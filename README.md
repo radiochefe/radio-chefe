@@ -7,7 +7,7 @@
 **Seu engenheiro de corrida no rádio, para o Automobilista 2.**
 Ele acompanha a sua corrida e fala só o que importa, na hora certa. Em português ou inglês, grátis e 100% offline.
 
-[![Baixar para Windows](https://img.shields.io/badge/Baixar-Windows%2011%20%2F%2010%20(64%20bits)-e5383b?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/radiochefe/radio-chefe/releases/latest)
+[![Baixar para Windows](https://img.shields.io/badge/Baixar-Windows%2011%20%2F%2010%20(64%20bits)-e5383b?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe)
 &nbsp;
 [![Site](https://img.shields.io/badge/Site-radiochefe.github.io-ff6a3d?style=for-the-badge)](https://radiochefe.github.io)
 
@@ -70,7 +70,7 @@ Cada corrida fica guardada no seu PC, com classificação, gráficos, setores e 
 
 ### Como começar
 
-1. **Baixe** o instalador na página de [versões](https://github.com/radiochefe/radio-chefe/releases/latest) e instale. Não precisa ser administrador.
+1. **[Baixe o instalador](https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe)**, clique no arquivo baixado e instale. Não precisa ser administrador.
 2. No Automobilista 2, vá em **Opções → Sistema** e ligue a **Memória compartilhada** no modo **Project CARS 2**.
 3. Abra o **Rádio Chefe** pelo atalho na área de trabalho e clique em **Ligar o rádio**.
 4. Entre na pista. Pronto: ele já está com você.
@@ -103,7 +103,7 @@ Feito no Brasil, por quem corre. 🇧🇷
 
 It follows your race and says only what matters, right when it matters. In English or Portuguese, free and fully offline.
 
-**[⬇ Download for Windows 11 / 10 (64-bit)](https://github.com/radiochefe/radio-chefe/releases/latest)** · **[Website](https://radiochefe.github.io)**
+**[⬇ Download for Windows 11 / 10 (64-bit)](https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe)** · **[Website](https://radiochefe.github.io)**
 
 | | |
 |---|---|
