@@ -1,0 +1,60 @@
+pneus_no_ponto:
+  - "Pneus no ponto, pode atacar."
+  - "{nome_}pneus na temperatura, pode ir."
+
+pneus_ainda_frios:
+  - "Pneus ainda frios, {graus} graus abaixo do normal. Cuidado nas freadas."
+  - "{nome_}os pneus ainda não esquentaram, faltam uns {graus} graus."
+
+relargada_pneus_frios:
+  - "Pneus frios depois do safety car: cuidado nas primeiras freadas."
+  - "{nome_}pneus e freios esfriaram atrás do safety car, vai com cuidado na relargada."
+
+pneu_quente:
+  - "Pneu {pneu} esquentando, {graus} graus acima do normal. Cuida nas curvas."
+  - "{nome_}o {pneu} está {graus} graus acima do normal, esquentando demais. Alivia um pouco."
+
+pneus_todos_quentes:
+  - "Pneus superaquecendo, todos acima do normal. Alivia um pouco o ritmo."
+  - "{nome_}os quatro pneus estão quentes demais. Menos derrapagem."
+
+vida_boa:
+  - "Pneus com {vida} por cento de vida, aderência ainda boa."
+  - "{nome_}pneus em {vida} por cento de vida, tudo certo com a aderência."
+
+vida_caindo:
+  - "Pneus em {vida} por cento de vida: começam a perder um pouco de rendimento."
+  - "{nome_}vida dos pneus em {vida} por cento, a aderência começa a cair."
+
+vida_50:
+  - "Pneus com metade da vida: já muito gastos, perdendo aderência."
+  - "{nome_}pneus em cinquenta por cento: muito gastos, cuidado nas freadas."
+
+vida_baixa:
+  - "Pneus em {vida} por cento de vida: aderência caindo muito. Hora de pensar em trocar."
+  - "{nome_}só {vida} por cento de vida nos pneus, está escorregando. Pensa em parar."
+
+pneus_nao_chegam_parada:
+  - "Atenção com os pneus: no ritmo atual aguentam mais umas {voltas}, não chegam até a nossa parada."
+  - "{nome_}o desgaste preocupa: os pneus aguentam mais umas {voltas}, menos do que falta para a parada."
+
+pneus_nao_chegam:
+  - "Pneus não chegam ao fim: no ritmo atual aguentam mais umas {voltas}."
+  - "{nome_}o desgaste preocupa: os pneus não chegam ao fim, aguentam mais umas {voltas}."
+
+pneus_vao_ate_o_fim:
+  - "Desgaste tranquilo, {pct} por cento: os pneus vão até o fim."
+  - "{nome_}pneus bem, vão até a bandeirada."
+
+freios_quentes:
+  - "Freios {lado} esquentando, pico de {graus} graus. Alivia um pouco nas freadas."
+  - "{nome_}freios {lado} quentes. Freia um pouco antes, sem pisar tão forte."
+
+freios_superaquecendo:
+  - "Freios {lado} superaquecendo, {graus} graus! Alivia nas freadas."
+
+freios_frios:
+  - "Freios frios demais, cuidado na freada."
+
+pressoes_no_box:
+  - "Pressões a quente na última volta: {pressoes}."

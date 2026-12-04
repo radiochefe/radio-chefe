@@ -1,0 +1,60 @@
+track_id: Monza:Monza_2020
+circuito: Monza
+fonte: auto + nomes conferidos pelo piloto
+comprimento_m: 5789
+curvas:
+- n: 1
+  nome: Variante del Rettifilo
+  inicio_m: 875
+  fim_m: 970
+  sentido: direita
+- n: 2
+  nome: Variante del Rettifilo
+  inicio_m: 945
+  fim_m: 1030
+  sentido: esquerda
+- n: 3
+  nome: Curva Grande
+  inicio_m: 1295
+  fim_m: 1570
+  sentido: direita
+- n: 4
+  nome: Variante della Roggia
+  inicio_m: 2085
+  fim_m: 2185
+  sentido: esquerda
+- n: 5
+  nome: Variante della Roggia
+  inicio_m: 2165
+  fim_m: 2250
+  sentido: direita
+- n: 6
+  nome: Lesmo 1
+  inicio_m: 2450
+  fim_m: 2675
+  sentido: direita
+- n: 7
+  nome: Lesmo 2
+  inicio_m: 2805
+  fim_m: 2980
+  sentido: direita
+- n: 8
+  nome: Variante Ascari
+  inicio_m: 3890
+  fim_m: 4015
+  sentido: esquerda
+- n: 9
+  nome: Variante Ascari
+  inicio_m: 4000
+  fim_m: 4125
+  sentido: direita
+- n: 10
+  nome: Variante Ascari
+  inicio_m: 4110
+  fim_m: 4245
+  sentido: esquerda
+- n: 11
+  nome: Parabólica
+  inicio_m: 5070
+  fim_m: 5495
+  sentido: direita

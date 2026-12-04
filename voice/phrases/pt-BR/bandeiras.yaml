@@ -1,0 +1,45 @@
+amarela:
+  - "Amarela."
+  - "Bandeira amarela."
+  - "Amarela, cuidado."
+
+amarela_acidente:
+  - "Amarela! Carro parado à frente."
+  - "Cuidado, acidente à frente."
+  - "Amarela, carro batido à frente."
+
+verde:
+  - "Verde, pista livre."
+  - "Bandeira verde."
+  - "Verde."
+
+safety_car:
+  - "Safety car na pista."
+  - "Amarela geral, safety car."
+
+safety_car_relargada:
+  - "Safety car entra nessa volta. Prepara a relargada."
+  - "Relargada chegando, safety car sai nessa volta."
+
+safety_car_fim:
+  - "Verde, verde! Relargada."
+  - "Bandeira verde, pode acelerar."
+
+preta:
+  - "Bandeira preta. Fomos desclassificados."
+
+azul_ele_mais_rapido:
+  - "Azul: {quem} vem uma volta na frente, {delta} mais rápido. Facilita na reta, sem perder tempo na curva."
+
+azul_voce_mais_rapido:
+  - "{quem} está uma volta na frente, mas você é {delta} mais rápido. Não precisa abrir: segue o seu ritmo, só não fecha a porta."
+  - "{nome_}{quem} está uma volta na frente, mas o seu ritmo é melhor. Segue o seu ritmo, sem devolver nada."
+
+azul_mesmo_ritmo:
+  - "{quem} está uma volta na frente, no mesmo ritmo que você. Não precisa abrir, só não fecha a porta."
+
+azul_formula:
+  - "Bandeira azul: {quem} vai te dar volta. Deixa passar na reta."
+
+azul_sem_ritmo:
+  - "Azul: {quem} vem uma volta na frente, colado em você. Facilita na reta."

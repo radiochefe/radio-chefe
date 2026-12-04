@@ -1,0 +1,20 @@
+melhor_volta_corrida:
+  - "Fastest lap of the race! {tempo}."
+  - "{nome_}fastest lap of the race, {tempo}."
+  - "Fastest lap of everyone, {tempo}. Nice!"
+
+melhor_volta_pessoal:
+  - "Personal best lap, {tempo}."
+  - "{nome_}down by {ganho}: {tempo}."
+  - "Personal best, {tempo}. {ganho} quicker."
+
+setor_melhorou:
+  - "Sector {setor} improved, {ganho}."
+  - "{nome_}sector {setor} quicker, {ganho}."
+
+recorde_pessoal:
+  - "Personal record here with this car: {tempo}, {ganho} better than the old one."
+  - "{nome_}that's your record at this track with this car, {tempo}. {ganho} quicker than the old one."
+
+recorde_junto:
+  - "And that's your record here with this car, {ganho} better."

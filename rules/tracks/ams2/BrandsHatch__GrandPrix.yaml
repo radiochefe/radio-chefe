@@ -1,0 +1,50 @@
+track_id: BrandsHatch:GrandPrix
+circuito: Brands Hatch
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Paddock Hill
+  inicio_m: 200
+  fim_m: 380
+- n: 2
+  nome: Druids
+  inicio_m: 550
+  fim_m: 670
+  ultrapassagem: true
+- n: 3
+  nome: Graham Hill
+  inicio_m: 820
+  fim_m: 910
+  ultrapassagem: true
+- n: 4
+  nome: Surtees
+  inicio_m: 1150
+  fim_m: 1320
+- n: 5
+  nome: Hawthorns
+  inicio_m: 1950
+  fim_m: 2120
+- n: 6
+  nome: Westfield
+  inicio_m: 2300
+  fim_m: 2400
+- n: 7
+  nome: Dingle Dell
+  inicio_m: 2500
+  fim_m: 2650
+  ultrapassagem: true
+- n: 8
+  nome: Sheen
+  inicio_m: 2710
+  fim_m: 2760
+  ultrapassagem: true
+- n: 9
+  nome: Stirlings
+  inicio_m: 2940
+  fim_m: 3050
+  ultrapassagem: true
+- n: 10
+  nome: Clearways
+  inicio_m: 3230
+  fim_m: 3430

@@ -1,0 +1,56 @@
+track_id: Bathurst:Bathurst_2020
+circuito: Bathurst
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Hell Corner
+  inicio_m: 210
+  fim_m: 310
+  ultrapassagem: true
+- n: 2
+  nome: Griffin's Bend
+  inicio_m: 1300
+  fim_m: 1490
+  ultrapassagem: true
+- n: 3
+  nome: Cutting
+  inicio_m: 1710
+  fim_m: 1910
+  ultrapassagem: true
+- n: 4
+  nome: Quarry
+  inicio_m: 2110
+  fim_m: 2230
+- n: 5
+  nome: McPhillamy Park
+  inicio_m: 2750
+  fim_m: 2950
+- n: 6
+  nome: Skyline
+  inicio_m: 3100
+  fim_m: 3160
+  ultrapassagem: true
+- n: 7
+  nome: Esses
+  inicio_m: 3230
+  fim_m: 3310
+- n: 8
+  nome: Dipper
+  inicio_m: 3360
+  fim_m: 3450
+- n: 9
+  nome: Forrest's Elbow
+  inicio_m: 3690
+  fim_m: 3800
+  ultrapassagem: true
+- n: 10
+  nome: Chase
+  inicio_m: 5030
+  fim_m: 5510
+  ultrapassagem: true
+- n: 11
+  nome: Murray's
+  inicio_m: 5880
+  fim_m: 5970
+  ultrapassagem: true

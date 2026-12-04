@@ -1,0 +1,26 @@
+chuva_comecou:
+  - "Começou a chover, {nivel} por enquanto. A pista vai ficar escorregadia."
+  - "{nome_}começou a chover: {nivel}. Cuidado nas freadas."
+
+chuva_aumentou:
+  - "A chuva aumentou: {nivel} agora."
+  - "{nome_}chuva aumentando: {nivel} agora."
+
+chuva_diminuiu:
+  - "A chuva diminuiu: {nivel} agora."
+
+chuva_parou:
+  - "A chuva parou. A pista ainda vai secar aos poucos."
+  - "{nome_}parou de chover. O traçado seca primeiro."
+
+chuva_de_slick:
+  - "Você está de slick com {nivel}. Se o ritmo cair muito, o pneu de chuva passa a valer."
+
+seco_de_chuva:
+  - "Sem chuva há três minutos e você de pneu de chuva. Quando o traçado secar, o slick volta a valer."
+
+pista_esfriou:
+  - "A pista esfriou {graus} graus, está em {temp}. Menos aderência, cuidado nas freadas."
+
+pista_esquentou:
+  - "A pista esquentou {graus} graus, está em {temp}. Os pneus vão sofrer mais."

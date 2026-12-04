@@ -1,0 +1,35 @@
+track_id: Daytona:Daytona_Speedway_Tri_Oval
+circuito: Daytona
+fonte: crewchief
+comprimento_m: 4000
+curvas:
+- n: 1
+  nome: Tri-oval
+  inicio_m: 0
+  fim_m: 225
+  ultrapassagem: true
+- n: 2
+  nome: Curva 1
+  inicio_m: 595
+  fim_m: 1065
+  ultrapassagem: true
+- n: 3
+  nome: Curva 2
+  inicio_m: 1066
+  fim_m: 1535
+  ultrapassagem: true
+- n: 4
+  nome: Curva 3
+  inicio_m: 2430
+  fim_m: 2912
+  ultrapassagem: true
+- n: 5
+  nome: Curva 4
+  inicio_m: 2912
+  fim_m: 3395
+  ultrapassagem: true
+- n: 6
+  nome: Tri-oval
+  inicio_m: 3745
+  fim_m: 4000
+  ultrapassagem: true

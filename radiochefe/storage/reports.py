@@ -1,0 +1,415 @@
+from __future__ import annotations
+
+import json
+import logging
+import sqlite3
+import uuid
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from radiochefe.state import events as ev
+from radiochefe.state import field as fld
+from radiochefe.state.race_context import LapRecord, RaceContext
+
+log = logging.getLogger(__name__)
+
+DB_PATH = Path("data/radiochefe.db")
+TRACE_STEP_M = 20.0
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS sessoes (
+    id TEXT PRIMARY KEY,
+    jogo TEXT, pista_id TEXT, pista TEXT, carro TEXT, classe TEXT, tipo TEXT,
+    inicio TEXT, fim TEXT,
+    voltas INTEGER, largada INTEGER, chegada INTEGER, carros INTEGER,
+    melhor_volta REAL, abandono INTEGER, punicao_s REAL, multiclasse INTEGER,
+    regras TEXT
+);
+CREATE TABLE IF NOT EXISTS voltas (
+    sessao TEXT, n INTEGER, tempo REAL, combustivel REAL, valida INTEGER, pit INTEGER, verde INTEGER,
+    primeira INTEGER, posicao INTEGER, setores TEXT, desgaste REAL, vel_max REAL, dano INTEGER,
+    PRIMARY KEY (sessao, n)
+);
+CREATE TABLE IF NOT EXISTS falas (
+    sessao TEXT, t REAL, chave TEXT, prioridade TEXT, texto TEXT
+);
+CREATE INDEX IF NOT EXISTS falas_sessao ON falas (sessao);
+CREATE TABLE IF NOT EXISTS tracados (
+    sessao TEXT, n INTEGER, dados TEXT, PRIMARY KEY (sessao, n)
+);
+CREATE TABLE IF NOT EXISTS classificacao (
+    sessao TEXT PRIMARY KEY, dados TEXT
+);
+CREATE TABLE IF NOT EXISTS eventos (
+    sessao TEXT, t REAL, volta INTEGER, tipo TEXT, detalhe TEXT
+);
+CREATE INDEX IF NOT EXISTS eventos_sessao ON eventos (sessao);
+"""
+
+NEW_SESSION_COLUMNS = [("origem", "TEXT"), ("melhor_sessao", "REAL"), ("largada_classe", "INTEGER"),
+                       ("chegada_classe", "INTEGER"), ("carros_classe", "INTEGER"), ("comprimento", "REAL")]
+SESSION_COLUMNS = ["id", "jogo", "pista_id", "pista", "carro", "classe", "tipo", "inicio", "fim", "voltas",
+                   "largada", "chegada", "carros", "melhor_volta", "abandono", "punicao_s", "multiclasse", "regras",
+                   *[c for c, _ in NEW_SESSION_COLUMNS]]
+
+
+def open_db(path: Path, readonly: bool = False) -> sqlite3.Connection:
+    if readonly:
+        con = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, check_same_thread=False)
+        con.row_factory = sqlite3.Row
+        return con
+    path.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(path, check_same_thread=False)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.executescript(SCHEMA)
+    have = {r[1] for r in con.execute("PRAGMA table_info(sessoes)")}
+    for name, kind in NEW_SESSION_COLUMNS:
+        if name not in have:
+            con.execute(f"ALTER TABLE sessoes ADD COLUMN {name} {kind}")
+    if "compactada" not in have:
+        con.execute("ALTER TABLE sessoes ADD COLUMN compactada INTEGER")
+    colunas = {r[1] for r in con.execute("PRAGMA table_info(voltas)")}
+    if "posicao_classe" not in colunas:
+        con.execute("ALTER TABLE voltas ADD COLUMN posicao_classe INTEGER")
+    if "desgaste_medio" not in colunas:
+        con.execute("ALTER TABLE voltas ADD COLUMN desgaste_medio REAL")
+    con.commit()
+    return con
+
+
+@dataclass
+class _Sessao:
+    id: str
+    inicio: str
+    t0: float
+    laps: list[LapRecord]
+    spoken_from: int
+    meta: dict = field(default_factory=dict)
+    posicoes: dict[int, tuple[int, int | None]] = field(default_factory=dict)
+    fim: str | None = None
+    meta_t: float = -1e9
+    salva_em: int = -1
+    tracados: dict[int, dict[str, list]] = field(default_factory=dict)
+    eventos: list[tuple[float, int, str, str]] = field(default_factory=list)
+    classificacao: list[dict] = field(default_factory=list)
+    carros: dict = field(default_factory=dict)
+    voltas_carros: dict = field(default_factory=dict)
+    _voltas_antes: dict = field(default_factory=dict)
+    _invalida: dict = field(default_factory=dict)
+
+
+def _event_row(e: ev.Event, lap: int) -> tuple[str, str] | None:
+    if isinstance(e, ev.PitEntered):
+        return "box_entrada", ""
+    if isinstance(e, ev.PitExited):
+        return "box_saida", json.dumps({"pit_lane_s": round(e.lane_time, 1),
+                                        "parado_s": round(e.stopped_time, 1) if e.stopped_time else None,
+                                        "litros": round(e.fuel_added, 1) if e.fuel_added else None})
+    if isinstance(e, ev.DamageTaken):
+        return "dano", json.dumps({k: v for k, v in asdict(e).items() if k != "t"}, ensure_ascii=False, default=str)
+    if isinstance(e, ev.TrackLimitWarning):
+        return "limite_de_pista", str(e.count)
+    if isinstance(e, ev.SafetyCarChanged):
+        return "safety_car", "entrou" if e.active else "saiu"
+    if isinstance(e, ev.PlayerRetired):
+        return "abandono", "desclassificado" if e.disqualified else ""
+    if isinstance(e, ev.DriveThroughReceived):
+        return "punicao", "drive-through"
+    if isinstance(e, ev.StopGoReceived):
+        return "punicao", "stop-and-go"
+    if isinstance(e, ev.PersonalRecord):
+        return "recorde", f"{e.time:.3f}"
+    return None
+
+
+def _voltas_det(ctx: RaceContext, c, voltas_carros: dict | None) -> list[list]:
+    tempos = {n: (t, pit) for n, t, pit in ctx.rival_laps.get(c.index, [])}
+    pos = (voltas_carros or {}).get(c.index, {})
+    out = []
+    for n in sorted(set(tempos) | set(pos)):
+        t, pit = tempos.get(n, (None, False))
+        p = pos.get(n, [None, None, True])
+        out.append([n, round(t, 3) if t else None, bool(pit) or n in ctx.car_stops.get(c.index, []), p[2], p[0], p[1],
+                    ctx.car_lap_sectors.get(c.index, {}).get(n)])
+    return out
+
+
+def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: dict | None = None) -> list[dict]:
+    from radiochefe.telemetry.model import CarStatus, SessionKind
+
+    f = ctx.frame
+
+    def conta(c) -> bool:
+        return bool(c.name and c.position and "safety car" not in c.name.lower())
+
+    agora = {c.index: c for c in f.cars if conta(c)}
+    if vistos is not None:
+        vistos.update(agora)
+        todos = dict(vistos)
+    else:
+        todos = agora
+    if not todos:
+        return []
+    fora = (CarStatus.DNF, CarStatus.DQ)
+    saiu = {i for i in todos if i not in agora}
+
+    def abandonou(c) -> bool:
+        return c.status in fora or (c.index in saiu and c.status is not CarStatus.FINISHED)
+
+    if f.session.kind is SessionKind.RACE:
+        def ordem(c):
+            cruzou = ctx.lap_cross.get(c.index)
+            t = cruzou[1] if cruzou and cruzou[0] == c.laps_completed and c.laps_completed else 0.0
+            return (abandonou(c), -c.laps_completed, t, c.position)
+        if saiu:
+            cars = sorted(todos.values(), key=ordem)
+        else:
+            cars = sorted(todos.values(), key=lambda c: c.position)
+    else:
+        cars = sorted(todos.values(), key=lambda c: (c.index in saiu and not c.best_lap, c.best_lap is None,
+                                                     c.best_lap or 0.0, c.position))
+
+    def diff(a, b):
+        if a.laps_completed < b.laps_completed:
+            return None, b.laps_completed - a.laps_completed
+        ca, cb = ctx.lap_cross.get(a.index), ctx.lap_cross.get(b.index)
+        if ca and cb and ca[0] == cb[0]:
+            return round(max(ca[1] - cb[1], 0.0), 3), 0
+        return None, 0
+
+    lider, rows, prev = cars[0], [], None
+    for pos, c in enumerate(cars, 1):
+        gap = diff(c, lider) if c is not lider else (None, 0)
+        inter = diff(c, prev) if prev is not None else (None, 0)
+        rows.append({
+            "pos": pos if saiu else c.position, "nome": c.name, "carro": c.car_name, "classe": c.race_class,
+            "voce": (c.name == ctx.my_name) if ctx.my_name else c.is_player,
+            "largada": ctx.grid_positions.get(c.index), "voltas": c.laps_completed, "melhor": c.best_lap,
+            "paradas": [n for n in ctx.car_stops.get(c.index, []) if n <= max(c.laps_completed, 1)],
+            "fora": abandonou(c),
+            "saiu": c.index in saiu,
+            "desclassificado": c.status is CarStatus.DQ,
+            "gap_s": gap[0], "gap_voltas": gap[1], "int_s": inter[0], "int_voltas": inter[1],
+            "setores": _setores(ctx, c),
+            "voltas_det": _voltas_det(ctx, c, voltas_carros),
+            "setores_melhor": _setores_da_melhor(ctx, c),
+        })
+        prev = c
+    return rows
+
+
+def _setores_da_melhor(ctx: RaceContext, c) -> list | None:
+    jogo = [x for x in (c.best_sectors or ()) if x]
+    if len(jogo) == 3 and c.best_lap and abs(sum(jogo) - c.best_lap) < 0.02:
+        return [round(x, 3) for x in jogo]
+    return ctx.best_lap_sectors.get(c.index)
+
+
+def _setores(ctx: RaceContext, c) -> list | None:
+    medidos = ctx.best_sector_any.get(c.index, [None, None, None])
+    jogo = list(c.best_sectors) + [None] * 3
+    out = [min((x for x in (medidos[i], jogo[i]) if x), default=None) for i in range(3)]
+    return out if any(out) else None
+
+
+class ReportWriter:
+    def __init__(self, path: Path | None = DB_PATH, origem: str = "ao_vivo", inicio: str | None = None) -> None:
+        self.path = path
+        self.origem = origem
+        self.inicio = inicio
+        self._t_base: float | None = None
+        self.cur: _Sessao | None = None
+        self._db: sqlite3.Connection | None = None
+        self.saved: list[str] = []
+
+    def _conn(self) -> sqlite3.Connection | None:
+        if self.path is None:
+            return None
+        if self._db is None:
+            try:
+                self._db = open_db(self.path)
+            except sqlite3.Error:
+                log.exception("Não consegui abrir o banco de relatórios em %s", self.path)
+                self._db = None
+        return self._db
+
+    def close(self) -> None:
+        if self._db is not None:
+            self._db.close()
+            self._db = None
+
+    def observe(self, ctx: RaceContext, events: list[ev.Event], spoken: list) -> None:
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None:
+            return
+        if any(isinstance(e, ev.SessionReset) for e in events) and self.cur is not None:
+            self.save(spoken)
+            self.cur = None
+        if self.cur is None or self.cur.laps is not ctx.laps:
+            if self.cur is not None:
+                self.save(spoken)
+            inicio = datetime.now().isoformat(timespec="seconds")
+            if self.inicio:
+                if self._t_base is None:
+                    self._t_base = f.t
+                try:
+                    inicio = (datetime.fromisoformat(self.inicio) + timedelta(seconds=f.t - self._t_base)).isoformat(
+                        timespec="seconds")
+                except ValueError:
+                    pass
+            self.cur = _Sessao(uuid.uuid4().hex, inicio, f.t, ctx.laps, len(spoken))
+        s = self.cur
+        lap_now = p.laps_completed + 1
+        for e in events:
+            if isinstance(e, ev.LapCompleted) and p.position:
+                s.posicoes[e.number] = (p.position, fld.class_position(f, p))
+            row = _event_row(e, lap_now)
+            if row is not None:
+                s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
+        self._trace(ctx, s, lap_now)
+        self._voltas_dos_carros(f, s)
+        end = any(isinstance(e, ev.SessionFinished | ev.PlayerRetired) for e in events)
+        if not end and s.meta and f.t - s.meta_t < 1.0:
+            return
+        s.meta_t = f.t
+        mine = [c for c in f.cars if c.race_class == p.race_class and c.name]
+        cls_pos = sorted(c.position for c in mine if c.position)
+        others = [c.best_lap for c in f.cars if c.best_lap]
+        antes = s.meta or {}
+        s.meta = {
+            "jogo": f.game, "pista_id": f.session.track_id, "pista": f.session.track_name,
+            "carro": p.car_name, "classe": p.car_class, "tipo": f.session.kind.value,
+            "largada": ctx.start_position, "chegada": p.position,
+            "carros": max(len([c for c in f.cars if c.name and fld.is_competitor(c)]), antes.get("carros") or 0),
+            "melhor_volta": p.best_lap or antes.get("melhor_volta"),
+            "abandono": bool(ctx.retired), "punicao_s": ctx.time_penalty_s,
+            "multiclasse": bool(ctx.multiclass()),
+            "regras": {k: v for k, v in asdict(ctx.session_rules).items() if v is not None and k != "raw"},
+            "melhor_sessao": min(others) if others else antes.get("melhor_sessao"),
+            "largada_classe": ctx.start_class_position,
+            "chegada_classe": (cls_pos.index(p.position) + 1) if p.position in cls_pos else None,
+            "carros_classe": len(mine), "comprimento": f.session.track_length,
+        }
+        if f.session.kind.value in ("corrida", "classificacao", "treino"):
+            s.classificacao = classificacao(ctx, s.carros, s.voltas_carros)
+            da_classe = [r for r in s.classificacao if r.get("classe") == p.race_class]
+            eu = next((i for i, r in enumerate(da_classe) if r.get("voce")), None)
+            if eu is not None:
+                s.meta["chegada_classe"] = eu + 1
+                s.meta["carros_classe"] = max(len(da_classe), s.meta["carros_classe"])
+                s.meta["chegada"] = next(r["pos"] for r in s.classificacao if r.get("voce"))
+        if end:
+            s.fim = datetime.now().isoformat(timespec="seconds") if self.origem == "ao_vivo" else s.inicio
+            self.save(spoken)
+
+    def _trace(self, ctx: RaceContext, s: _Sessao, lap: int) -> None:
+        f, p = ctx.frame, ctx.player
+        if p.lap_distance is None or not f.in_car:
+            return
+        tr = s.tracados.setdefault(lap, {"d": [], "v": [], "a": [], "f": [], "m": [], "x": [], "z": []})
+        b = int(p.lap_distance // TRACE_STEP_M)
+        if tr["d"] and b < tr["d"][-1] - 20:
+            for k in tr:
+                tr[k].clear()
+        elif tr["d"] and b <= tr["d"][-1]:
+            return
+        wp = p.world_pos or (None, None, None)
+        tr["d"].append(b)
+        tr["v"].append(round(f.car.speed * 3.6, 1))
+        tr["a"].append(round(f.car.throttle or 0.0, 2))
+        tr["f"].append(round(f.car.brake or 0.0, 2))
+        tr["m"].append(f.car.gear)
+        tr["x"].append(round(wp[0], 1) if wp[0] is not None else None)
+        tr["z"].append(round(wp[2], 1) if len(wp) > 2 and wp[2] is not None else None)
+
+    @staticmethod
+    def _voltas_dos_carros(f, s: _Sessao) -> None:
+        for c in f.cars:
+            if not c.name or not c.position:
+                continue
+            i = c.index
+            antes = s._voltas_antes.get(i)
+            if antes is not None and c.laps_completed > antes:
+                s.voltas_carros.setdefault(i, {})[c.laps_completed] = [
+                    c.position, fld.class_position(f, c), not s._invalida.get(i, False)]
+                s._invalida[i] = False
+            elif c.lap_invalid:
+                s._invalida[i] = True
+            s._voltas_antes[i] = c.laps_completed
+
+    def save(self, spoken: list) -> bool:
+        s = self.cur
+        if s is None or not s.meta or (not s.laps and not (s.meta.get("tipo") == "corrida" and s.meta.get("abandono"))):
+            return False
+        db = self._conn()
+        if db is None:
+            return False
+        m = s.meta
+        fim = s.fim or (datetime.now().isoformat(timespec="seconds") if self.origem == "ao_vivo" else s.inicio)
+        falas = [(t, msg.key, msg.priority.name, msg.text) for t, msg in spoken[s.spoken_from:]]
+        done = {r.number for r in s.laps}
+        values = [s.id, m["jogo"], m["pista_id"], m["pista"], m["carro"], m["classe"], m["tipo"], s.inicio, fim,
+                  len(s.laps), m["largada"], m["chegada"], m["carros"], m["melhor_volta"], int(m["abandono"]),
+                  m["punicao_s"], int(m["multiclasse"]), json.dumps(m["regras"], ensure_ascii=False, default=str),
+                  self.origem, m["melhor_sessao"], m["largada_classe"], m["chegada_classe"], m["carros_classe"],
+                  m["comprimento"]]
+        try:
+            with db:
+                for table in ("voltas", "falas", "tracados", "eventos", "classificacao"):
+                    db.execute(f"DELETE FROM {table} WHERE sessao = ?", (s.id,))  # nosec B608 - tabela fixa
+                db.execute(f"INSERT OR REPLACE INTO sessoes ({','.join(SESSION_COLUMNS)}) "
+                           f"VALUES ({','.join('?' * len(SESSION_COLUMNS))})", values)
+                db.executemany(
+                    "INSERT OR REPLACE INTO voltas (sessao, n, tempo, combustivel, valida, pit, verde, primeira, posicao,"
+                    " setores, desgaste, vel_max, dano, posicao_classe, desgaste_medio) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    [(s.id, r.number, r.time, r.fuel_used, int(r.valid), int(r.pit), int(r.green), int(r.first),
+                      s.posicoes.get(r.number, (None, None))[0], json.dumps(list(r.sectors)), r.wear, r.top_speed,
+                      int(r.damaged), s.posicoes.get(r.number, (None, None))[1], r.wear_avg) for r in s.laps])
+                db.executemany("INSERT OR REPLACE INTO tracados VALUES (?,?,?)",
+                               [(s.id, n, json.dumps(tr, separators=(",", ":"))) for n, tr in s.tracados.items()
+                                if n in done and len(tr["d"]) >= 10])
+                db.executemany("INSERT INTO eventos VALUES (?,?,?,?,?)", [(s.id, *e) for e in s.eventos])
+                if s.classificacao:
+                    db.execute("INSERT OR REPLACE INTO classificacao VALUES (?,?)",
+                               (s.id, json.dumps(s.classificacao, ensure_ascii=False)))
+                    if m["tipo"] == "corrida":
+                        quali_pelo_grid(db, m["pista_id"], s.inicio, s.classificacao)
+                db.executemany("INSERT INTO falas VALUES (?,?,?,?,?)",
+                               [(s.id, round(t - s.t0, 2), k, pr, tx) for t, k, pr, tx in falas])
+        except sqlite3.Error:
+            log.exception("Não consegui salvar o relatório")
+            return False
+        if s.id not in self.saved:
+            self.saved.append(s.id)
+        s.salva_em = len(s.laps)
+        return True
+
+
+def quali_pelo_grid(db: sqlite3.Connection, pista_id: str, inicio: str, corrida: list[dict]) -> bool:
+    grid = {r["nome"]: r["largada"] for r in corrida if r.get("largada")}
+    if not grid:
+        return False
+    try:
+        t_corrida = datetime.fromisoformat(inicio)
+        for sid, ini in db.execute("SELECT id, inicio FROM sessoes WHERE pista_id = ? AND tipo = 'classificacao' "
+                                   "AND inicio < ? ORDER BY inicio DESC LIMIT 1", (pista_id, inicio)):
+            if (t_corrida - datetime.fromisoformat(ini)).total_seconds() > 3 * 3600:
+                return False
+            linha = db.execute("SELECT dados FROM classificacao WHERE sessao = ?", (sid,)).fetchone()
+            if not linha:
+                return False
+            dados = json.loads(linha[0])
+            if all(r.get("melhor") for r in dados):
+                return False
+            dados.sort(key=lambda r: (grid.get(r["nome"], 999), r.get("pos") or 999))
+            for i, r in enumerate(dados, 1):
+                r["pos"] = i
+            db.execute("UPDATE classificacao SET dados = ? WHERE sessao = ?", (json.dumps(dados, ensure_ascii=False), sid))
+            voce = next((r["pos"] for r in dados if r.get("voce")), None)
+            if voce:
+                db.execute("UPDATE sessoes SET chegada = ? WHERE id = ?", (voce, sid))
+            return True
+    except (ValueError, KeyError, TypeError, sqlite3.Error):
+        log.exception("Não consegui ajustar a quali pelo grid")
+    return False

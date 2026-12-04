@@ -1,0 +1,187 @@
+sem_dados:
+  - "Ainda não tenho dados do carro."
+
+combustivel_chega:
+  - "{mapa}Temos {litros}, gastando {consumo} por volta. {Faltam}: chega até o fim com {sobra} de sobra."
+  - "{mapa}{litros} no tanque, média de {consumo} por volta. {Faltam} e dá até a bandeirada, sobrando {sobra}."
+
+combustivel_chega_justo:
+  - "{mapa}Temos {litros}, gastando {consumo} por volta. {Faltam}: chega, mas no limite, sobra só {sobra}. Sem forçar o motor."
+
+combustivel_nao_chega_parar:
+  - "{mapa}Temos {litros}, gastando {consumo} por volta: dá para {voltas}, e {faltam}. Não chega: box no fim da volta {volta}, coloca {abastecer}."
+
+combustivel_nao_chega_economia:
+  - "{mapa}Temos {litros}, gastando {consumo} por volta. {Faltam} e não chega por {falta}: economizando {por_volta} por volta, chega."
+
+combustivel_sem_consumo:
+  - "Temos {litros}. Ainda estou medindo o consumo."
+
+combustivel_simples:
+  - "Temos {litros}, gastando {consumo} por volta: dá para {voltas}."
+  - "{litros} no tanque, média de {consumo} por volta. Dá para {voltas}."
+
+estrategia_sem_parada:
+  - "{mapa}Não precisa parar mais. {Faltam} e o combustível dá até o fim, sobrando {sobra}."
+  - "{mapa}Sem parada daqui para o fim: {faltam} e o combustível fecha, com {sobra} de sobra."
+
+estrategia_chega_justo:
+  - "{mapa}Não precisa parar, mas é no limite: {faltam} e sobra só {sobra}. Sem forçar o motor."
+
+estrategia_parar:
+  - "{mapa}{Faltam} e o combustível não chega: mais uma parada, box no fim da volta {volta}, coloca {abastecer}, já com margem."
+
+estrategia_economia:
+  - "{mapa}{Faltam}: dá sem parar se economizar {por_volta} por volta. Vale a pena, economiza uma parada."
+
+estrategia_dano:
+  - "Com esse dano, a estratégia é parar: {motivo}. Box para reparar."
+
+estrategia_treino:
+  - "Ainda não estamos na corrida: o combustível dá para {voltas}. Para o plano da corrida eu preciso da duração da prova; deixa a tela das regras aberta uns segundos."
+
+estrategia_treino_sem_consumo:
+  - "Ainda não tenho o consumo deste carro aqui: dá umas duas voltas limpas que eu monto o plano da corrida."
+
+estrategia_sem_dados:
+  - "Ainda estou medindo o consumo. Na próxima volta te passo a estratégia."
+
+tempo_voltas:
+  - "Faltam {voltas}."
+
+tempo_ultima:
+  - "Última volta!"
+  - "É a última volta."
+
+tempo_minutos:
+  - "Faltam {minutos}{mais}, umas {voltas}."
+
+tempo_acabou:
+  - "Acabou o tempo. Faltam {voltas} para a bandeirada."
+
+tempo_minutos_sem_voltas:
+  - "Faltam {minutos}{mais}."
+
+tempo_sem:
+  - "Esta sessão não tem fim marcado."
+
+tl_nenhum:
+  - "Nenhum aviso de limite de pista."
+
+tl_conta:
+  - "{avisos} de limite de pista. O limite da sala eu ainda não vi: o jogo mostra na tela das regras e no primeiro aviso."
+
+tl_conta_limite:
+  - "{avisos} de limite de pista, de {limite}. {resto}"
+
+pneus:
+  - "Pneus: dianteiros {frente} graus, traseiros {tras}{estado}. Vida em {desgaste} por cento.{vida}"
+
+freios:
+  - "Freios: dianteiros {frente} graus, traseiros {tras}.{pico}"
+
+pressao:
+  - "Pressões a quente: {pressoes}."
+
+dano:
+  - "{texto}"
+
+regras:
+  - "{texto}"
+
+regras_nao_lidas:
+  - "Ainda não li as regras. Deixa a tela de configuração da corrida aberta uns segundos antes de pilotar."
+
+tempo_volta:
+  - "{ultima}{melhor}"
+
+ritmo:
+  - "{texto}"
+
+ritmo_sem_dados:
+  - "Ainda não tenho voltas limpas para medir o ritmo. Depois da segunda volta eu te passo."
+
+volta_sem_tempo:
+  - "Ainda não temos volta completa."
+
+clima:
+  - "Pista a {pista} graus, ar a {ar}.{tendencia}{chuva}"
+
+visao_geral:
+  - "{posicao}. {andamento}. {combustivel}"
+
+volume_mais:
+  - "Volume mais alto."
+
+volume_menos:
+  - "Volume mais baixo."
+
+nivel_silencio:
+  - "Ok, modo silêncio: só emergências. Diga Rádio Chefe, normal, para voltar."
+
+nivel_necessario:
+  - "Ok, só o necessário."
+
+nivel_normal:
+  - "Ok, nível normal."
+
+nivel_fala_mais:
+  - "Ok, vou falar mais."
+
+nada_para_repetir:
+  - "Ainda não falei nada."
+
+volta_guiada_armada:
+  - "Volta guiada em {circuito}: começa na próxima passagem pela linha."
+  - "Beleza, na próxima volta eu te falo o nome de cada curva de {circuito}."
+
+volta_guiada_sem_curvas:
+  - "Ainda não tenho as curvas dessa pista. Dá uma volta limpa que eu mapeio, e depois a gente confere os nomes."
+
+volta_guiada_fim:
+  - "Essa foi uma volta guiada completa no circuito de {circuito}."
+
+volta_perfeita:
+  - "Sua volta perfeita, somando os melhores setores, é {tempo}{diff}."
+
+volta_perfeita_sem_dados:
+  - "Ainda não tenho os três setores completos."
+
+consistencia_boa:
+  - "Muito consistente: suas voltas variam só {variacao}. Continua assim."
+
+consistencia_media:
+  - "Consistência boa, dá para melhorar um pouco: suas voltas variam uns {variacao}."
+
+consistencia_ruim:
+  - "Ritmo irregular: suas voltas variam {variacao}. Busca regularidade."
+
+consistencia_sem_dados:
+  - "Ainda preciso de pelo menos três voltas limpas para medir a consistência. Volta de box não conta."
+
+modo_delta_ligado:
+  - "Modo delta ligado: a cada setor eu falo a diferença para a sua melhor volta."
+
+modo_delta_desligado:
+  - "Modo delta desligado."
+
+parar_agora:
+  - "{texto}"
+
+estrategia_plano:
+  - "{texto}"
+
+melhorar_sem_dados:
+  - "Ainda não tenho voltas suficientes para comparar. Dá mais umas duas voltas limpas que eu te falo onde melhorar."
+
+fora_da_sessao:
+  - "Você não está numa sessão agora: não tenho essa resposta. Quando entrar na pista eu acompanho."
+  - "Agora você está fora da pista, sem sessão rolando. Essa eu respondo quando você voltar a correr."
+fora_ultimo:
+  - "Você não está numa sessão agora. Da última vez, {na_sessao}, {resultado}."
+fora_acabou:
+  - "{a_sessao} acabou: {resultado}."
+fora_sem_resultado:
+  - "Você não está numa sessão agora e não tenho resultado para contar."
+sessao_acabou:
+  - "A sessão já acabou, essa não tem mais o que responder. Pergunta da visão geral que eu conto o resultado."

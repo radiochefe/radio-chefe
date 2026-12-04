@@ -1,0 +1,376 @@
+<script>
+  import { api, comparar, comparacao } from "../lib/api.svelte.js";
+  import * as F from "../lib/fmt.js";
+  import Chart from "../lib/Chart.svelte";
+  import MapaPista from "../lib/MapaPista.svelte";
+  import Classificacao from "../lib/Classificacao.svelte";
+  import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
+  import { t } from "../lib/i18n.svelte.js";
+  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo } from "../lib/calculos.js";
+
+  let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }) } = $props();
+  let d = $state(null);
+  let voltaMapa = $state(null);
+  let aba = $state(null);
+  let tracado = $state(null);
+  let falasFiltro = $state("todas");
+
+  const LIMITE_VOLTAS = 10;
+  let voltasAbertas = $state(false);
+
+  let piloto = $state("");
+  const linhaPiloto = $derived(piloto && d ? d.classificacao?.find((l) => l.nome === piloto && !l.voce) ?? null : null);
+  const outro = $derived(!!linhaPiloto);
+  const voltasVis = $derived.by(() => {
+    if (!d) return [];
+    if (!outro) return d.voltas;
+    return (linhaPiloto.voltas_det || []).map(([n, tempo, pit, valida, posicao, posicao_classe, setores]) => ({
+      n, tempo, pit, valida, posicao, posicao_classe, primeira: n === 1, setores: setores || [], combustivel: null,
+      desgaste_medio: null, dano: false }));
+  });
+  const voltasMostradas = $derived(
+    voltasAbertas || voltasVis.length <= LIMITE_VOLTAS ? voltasVis : voltasVis.slice(0, LIMITE_VOLTAS));
+
+  api("corrida", id).then((r) => {
+    d = r;
+    if (r) voltaMapa = melhorComTracado(r.voltas, r.tracados);
+  });
+
+  $effect(() => {
+    if (voltaMapa != null) api("tracado", id, voltaMapa).then((t) => (tracado = t));
+  });
+
+  const s = $derived(d?.sessao);
+  const corrida = $derived(s?.tipo === "corrida");
+  const chegada = $derived(s ? s.chegada_classe || s.chegada : null);
+  const largada = $derived(s ? s.largada_classe || s.largada : null);
+  const validas = $derived(voltasVis.filter((v) => v.tempo > 0));
+  const melhorN = $derived(melhorVolta(validas));
+
+  const opPosicao = $derived.by(() => {
+    if (!d || !corrida) return null;
+
+    const naClasse = s.multiclasse && voltasVis.some((v) => v.posicao_classe);
+    const campo = naClasse ? "posicao_classe" : "posicao";
+    const inicio = outro ? (naClasse ? null : linhaPiloto.largada) : naClasse ? s.largada_classe : s.largada;
+    const pts = voltasVis.filter((v) => v[campo]).map((v) => [v.n, v[campo]]);
+    if (pts.length < 2) return null;
+
+    const pits = voltasVis.filter((v, i) => v.pit && !(i && voltasVis[i - 1].pit)).map((v) => ({ xAxis: v.n }));
+    const maxPos = Math.max(...pts.map((p) => p[1]), inicio || 1);
+    return {
+      grid: grade(),
+      tooltip: tooltip({ trigger: "axis", formatter: (p) => `${t("cor.volta_n", { n: p[0].value[0] })}: <b>P${p[0].value[1]}</b>` }),
+
+      xAxis: eixoX({ type: "value", name: t("cor.eixo_volta"), nameLocation: "middle", nameGap: 26,
+        min: inicio ? 0 : pts[0][0] - 1, max: pts[pts.length - 1][0],
+        minInterval: 1 }),
+      yAxis: eixoY({ type: "value", inverse: true, min: 1, max: maxPos, minInterval: 1,
+        axisLabel: { color: C.muted, formatter: (v) => `P${v}` } }),
+      series: [{
+        type: "line", step: "end", data: inicio ? [[0, inicio], ...pts] : pts, showSymbol: false,
+        lineStyle: { width: 2, color: C.series[0] }, itemStyle: { color: C.series[0] },
+        markLine: pits.length ? { symbol: "none", silent: true, label: { formatter: t("cor.box"), color: C.muted },
+          lineStyle: { color: C.axis, type: "dashed", width: 1 }, data: pits } : undefined,
+      }],
+    };
+  });
+
+  const abas = $derived.by(() => {
+    if (!d) return [];
+    const a = [];
+    if (opPosicao) a.push(["posicao", s.multiclasse ? t("cor.aba.posicao_classe") : t("cor.aba.posicao")]);
+    if (opRitmo) a.push(["tempos", t("cor.aba.tempos")]);
+    if (voltasVis.length) a.push(["voltas", t("cor.aba.voltas")]);
+    return a;
+  });
+  $effect(() => {
+    if (abas.length && !abas.some(([k]) => k === aba)) aba = abas[0][0];
+  });
+
+  const ritmoMedio = $derived(calcRitmo(validas));
+  const opRitmo = $derived.by(() => {
+    if (!d || validas.length < 2) return null;
+    const med = ritmoMedio;
+    const teto = med * 1.08;
+    const pts = validas.map((v) => ({
+      value: [v.n, Math.min(v.tempo, teto)],
+      real: v.tempo, v,
+      symbol: "circle",
+      symbolSize: v.pit ? 10 : 8,
+      itemStyle: { color: v.pit ? C.critical : !v.valida ? C.warning : C.series[0], borderColor: C.surface, borderWidth: 2 },
+    }));
+    return {
+      grid: grade(),
+      tooltip: tooltip({
+        trigger: "item",
+        formatter: (p) => {
+          const v = p.data.v;
+          const extras = [v.pit ? t("cor.box") : "", v.valida ? "" : t("cor.invalida"), v.dano ? t("cor.com_dano") : "", v.primeira ? t("cor.largada") : ""]
+            .filter(Boolean).join(" · ");
+          return `${t("cor.volta_n", { n: v.n })}: <b>${F.tempo(v.tempo)}</b>${extras ? `<br><span style="color:${C.muted}">${extras}</span>` : ""}`;
+        },
+      }),
+      xAxis: eixoX({ type: "value", name: t("cor.eixo_volta"), nameLocation: "middle", nameGap: 26, minInterval: 1,
+        min: Math.max(1, voltasVis[0].n), max: voltasVis[voltasVis.length - 1].n }),
+      yAxis: eixoY({ type: "value", scale: true, max: teto, axisLabel: { color: C.muted, formatter: (v) => F.tempo(v) } }),
+      series: [{
+        type: "line", data: pts, lineStyle: { width: 2, color: C.series[0] }, symbolSize: 8,
+        markLine: { symbol: "none", silent: true, data: [{ yAxis: med }], label: { show: false },
+          lineStyle: { color: C.text, opacity: 0.75, type: "dashed", width: 1.5 } },
+      }],
+    };
+  });
+
+  const TIPOS_EVENTO = ["box_entrada", "box_saida", "dano", "limite_de_pista", "safety_car", "abandono", "punicao", "recorde"];
+  const nomeEvento = (tp) => (TIPOS_EVENTO.includes(tp) ? t(`cor.ev.${tp}`) : tp);
+
+  function detalheEvento(e) {
+    try {
+      if (e.tipo === "box_saida") {
+        const x = JSON.parse(e.detalhe);
+        return [x.parado_s ? t("cor.ev.parado", { s: x.parado_s.toFixed(1) }) : "", x.litros ? `+${x.litros} L` : "",
+          t("cor.ev.pit_lane", { s: x.pit_lane_s })].filter(Boolean).join(" · ");
+      }
+      if (e.tipo === "dano") {
+        const x = JSON.parse(e.detalhe);
+
+        const lado = x.direction ? t(`cor.ev.lado.${x.direction}`) : "";
+        return [x.hard ? t("cor.ev.forte") : t("cor.ev.leve"), lado.startsWith("cor.ev.lado.") ? x.direction : lado]
+          .filter(Boolean).join(" · ");
+      }
+      if (e.tipo === "limite_de_pista") return t("cor.ev.aviso_n", { n: e.detalhe });
+      if (e.tipo === "recorde") return F.tempo(Number(e.detalhe));
+    } catch {  }
+    return e.detalhe || "";
+  }
+
+  const falas = $derived(d ? d.falas.filter((f) => falasFiltro === "todas"
+    || (falasFiltro === "urgentes" && (f.prioridade === "EMERGENCIA" || f.prioridade === "ALTA"))
+    || (falasFiltro === "respostas" && f.chave.startsWith("resposta."))) : []);
+
+  const relogio = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const naComparacao = (n) => comparacao.voltas.some((v) => v[0] === id && v[1] === n);
+</script>
+<div class="tela">
+
+<button class="btn" onclick={voltar}>← {t("bv.voltar")}</button>
+
+{#if !d}
+  <div class="vazio">{t("comum.carregando")}</div>
+{:else}
+  {#if d.grupo && d.grupo.length > 1}
+    <div class="abas-sessao" role="tablist">
+      {#each d.grupo as g}
+        <button role="tab" aria-selected={g.id === id} class:ativa={g.id === id} onclick={() => g.id !== id && trocar(g.id)}>
+          {F.tipo(g.tipo)}
+          <span class="muted">{g.chegada ? `P${g.chegada}` : F.tempo(g.melhor_volta)}</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
+  <header class="topo">
+    <div>
+      <div class="muted">{F.tipo(s.tipo)} · {F.data(s.inicio)}{s.origem && s.origem !== "ao_vivo" ? ` · ${t("cor.importada")}` : ""}</div>
+      <h1>{F.pista(s.pista)}</h1>
+      <div class="secondary">{s.carro} <span class="muted">· {s.classe}{s.multiclasse ? ` · ${t("cor.multiclasse")}` : ""}</span></div>
+    </div>
+    {#if corrida || chegada}
+      <div class="resultado">
+        {#if s.abandono}
+          <div class="grande critico">{t("cor.ev.abandono")}</div>
+        {:else}
+          <div class="grande">{F.pos(chegada)}</div>
+          <div class="muted">{s.multiclasse ? t("cor.na_classe") : t("cor.geral")}{largada && corrida ? ` · ${t("sl.largou", { pos: F.pos(largada) })}` : ""}</div>
+        {/if}
+      </div>
+    {/if}
+  </header>
+
+  <div class="tiles">
+    <div class="tile"><div class="label">{t("cor.sua_melhor")}</div><div class="value">{F.tempo(s.melhor_volta)}</div>
+      {#if s.melhor_sessao && s.melhor_volta}
+        <div class="sub">{s.melhor_volta <= s.melhor_sessao + 0.0005 ? t("cor.mais_rapida") : t("cor.da_mais_rapida", { delta: F.delta(s.melhor_volta - s.melhor_sessao) })}</div>
+      {/if}
+    </div>
+    <div class="tile"><div class="label">{t("cor.recorde")}</div><div class="value">{F.tempo(d.recorde)}</div>
+      <div class="sub">{t("cor.recorde_sub")}</div></div>
+    <div class="tile"><div class="label">{t("cor.aba.voltas")}</div><div class="value">{s.voltas}</div>
+      <div class="sub">{s.comprimento ? `${(s.comprimento * s.voltas / 1000).toFixed(1)} km` : ""}</div></div>
+    <div class="tile"><div class="label">{t("cor.carros")}</div><div class="value">{s.carros}</div>
+      <div class="sub">{s.multiclasse ? t("cor.na_sua_classe", { n: s.carros_classe }) : ""}</div></div>
+    {#if s.punicao_s}
+      <div class="tile"><div class="label">{t("cor.ev.punicao")}</div><div class="value">+{s.punicao_s} s</div></div>
+    {/if}
+  </div>
+
+  {#if d.classificacao?.length}
+    <div class="card" style="margin: 14px 0"><h2>{corrida ? t("cor.classificacao") : t("cor.resultado")}</h2>
+      <Classificacao linhas={d.classificacao} multiclasse={!!s.multiclasse} modo={corrida ? "corrida" : "tempo"}
+        selecionado={piloto || null} onescolher={(n) => (piloto = n || "")} /></div>
+  {/if}
+
+  {#if s.compactada}
+    <div class="card compactada muted">{t("cor.compactada")}</div>
+  {/if}
+  {#if !s.compactada && (abas.length || outro)}
+    <div class="card" style="margin-top: 14px">
+      <div class="linha-titulo">
+        <div class="seletor" role="tablist" aria-label={t("cor.dados")}>
+          {#each abas as [chave, nome]}
+            <button role="tab" class:ativa={aba === chave} aria-selected={aba === chave} onclick={() => (aba = chave)}>{nome}</button>
+          {/each}
+        </div>
+        {#if d.classificacao?.length > 1}
+          <label class="filtro-piloto">{t("cor.piloto")}
+            <select bind:value={piloto} aria-label={t("cor.piloto")}>
+              {#each d.classificacao as l (l.nome)}
+                <option value={l.voce ? "" : l.nome}>{l.voce ? `${l.nome} (${t("cor.voce")})` : l.nome}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
+      </div>
+      {#if outro && !voltasVis.length}
+        <div class="muted vazio-piloto">{t("cor.sem_dados_piloto", { nome: linhaPiloto.nome })}</div>
+      {/if}
+      {#if aba === "posicao" && opPosicao}
+        <Chart option={opPosicao} height={300} />
+      {:else if aba === "tempos" && opRitmo}
+        <Chart option={opRitmo} height={300} />
+        <div class="muted legenda-mini">
+          <span style="color:{C.series[0]}">●</span> {t("cor.valida")} &nbsp;
+          <span style="color:{C.warning}">●</span> {t("cor.invalida")} &nbsp;
+          <span style="color:{C.critical}">●</span> {t("cor.com_box")} &nbsp;
+          {#if ritmoMedio}<span class="tracejado" aria-hidden="true"></span> {t("cor.ritmo", { tempo: F.tempo(ritmoMedio) })}{/if}
+        </div>
+      {:else if aba === "voltas"}
+        <div class="rolagem">
+          <table>
+      <thead><tr><th>{t("av.volta")}</th><th>{t("cor.tempo")}</th><th>S1</th><th>S2</th><th>S3</th>{#if corrida}<th>{t("av.posicao")}</th>{/if}
+        <th>{t("av.combustivel")}</th><th>{t("cor.vida_pneu")}</th><th></th><th></th></tr></thead>
+      <tbody>
+        {#each voltasMostradas as v, i (v.n)}
+          <tr class:melhor={v.n === melhorN}>
+            <td>{v.n}</td>
+            <td class:invalida={!v.valida}>{F.tempo(v.tempo)}</td>
+            {#each [0, 1, 2] as i}<td class="muted">{F.tempo(v.setores[i])}</td>{/each}
+            {#if corrida}<td>{F.pos(s.multiclasse && v.posicao_classe ? v.posicao_classe : v.posicao)}</td>{/if}
+            <td class="muted">{v.combustivel ? F.litros(v.combustivel) : "—"}</td>
+            <td class="muted">{v.desgaste_medio != null ? `${Math.round((1 - v.desgaste_medio) * 100)}%` : "—"}</td>
+            <td>
+
+              {#if v.pit && !(i && voltasVis[i - 1].pit)}<span class="badge">{t("cor.box")}</span>{/if}
+              {#if !v.valida}<span class="badge warning">{t("cor.invalida")}</span>{/if}
+              {#if v.dano && !(i && voltasVis[i - 1].dano)}<span class="badge critical">{t("cor.batida")}</span>{/if}
+              {#if v.n === melhorN}<span class="badge good">{t("av.melhor")}</span>{/if}
+            </td>
+            <td>{#if !outro && d.tracados.includes(v.n)}<button class="btn mini" onclick={() => (voltaMapa = v.n)}>{t("cor.mapa")}</button>{/if}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+        </div>
+        {#if voltasVis.length > LIMITE_VOLTAS}
+          <button class="btn mini expandir" onclick={() => (voltasAbertas = !voltasAbertas)}>
+            {voltasAbertas ? `${t("comum.menos")} ▲` : `${t("comum.mais", { n: voltasVis.length - LIMITE_VOLTAS })} ▼`}
+          </button>
+        {/if}
+      {/if}
+    </div>
+  {/if}
+
+  {#if !s.compactada && d.tracados.length}
+    <div class="card" style="margin-top: 14px">
+      <div class="linha-titulo">
+        <h2>{t("cor.mapa_titulo")}</h2>
+        <select bind:value={voltaMapa} aria-label={t("cor.volta_mapa")}>
+          {#each d.tracados as n}
+            {@const v = d.voltas.find((x) => x.n === n)}
+            <option value={n}>{t("cor.volta_n", { n })}{v?.tempo ? ` · ${F.tempo(v.tempo)}` : ""}{n === melhorN ? ` (${t("av.melhor")})` : ""}</option>
+          {/each}
+        </select>
+        <button class="btn" disabled={naComparacao(voltaMapa)} onclick={() => comparar(id, voltaMapa)}>
+          {naComparacao(voltaMapa) ? t("cor.na_comparacao") : t("cor.comparar")}
+        </button>
+        {#if comparacao.voltas.length}<button class="btn" onclick={() => ir("comparar")}>{t("cor.abrir_comparacao", { n: comparacao.voltas.length })}</button>{/if}
+      </div>
+      <MapaPista {tracado} setores={d.voltas.find((v) => v.n === voltaMapa)?.setores} />
+    </div>
+  {/if}
+
+  {#if !s.compactada}
+  <div class="duas" style="margin-top: 14px">
+    <div class="card">
+      <h2>{t("cor.aconteceu")}</h2>
+      {#if !d.eventos.length}<div class="muted">{t("cor.nada")}</div>{/if}
+      <ul class="linha-tempo">
+        {#each d.eventos as e}
+          <li><span class="quando num">{relogio(e.t)}</span><span class="volta muted">{t("cor.volta_min", { n: e.volta })}</span>
+            <span>{nomeEvento(e.tipo)}</span> <span class="muted">{detalheEvento(e)}</span></li>
+        {/each}
+      </ul>
+    </div>
+    <div class="card">
+      <div class="linha-titulo">
+        <h2>{t("cor.falou", { n: d.falas.length })}</h2>
+        <select bind:value={falasFiltro} aria-label={t("cor.filtro_falas")}>
+          <option value="todas">{t("cor.todas")}</option><option value="urgentes">{t("cor.urgentes")}</option><option value="respostas">{t("cor.respostas")}</option>
+        </select>
+      </div>
+      <ul class="linha-tempo falas">
+        {#each falas as f}
+          <li><span class="quando num">{relogio(f.t)}</span>
+            <span class="prio {f.prioridade.toLowerCase()}" title={f.prioridade}></span><span>{f.texto}</span></li>
+        {/each}
+      </ul>
+    </div>
+  </div>
+  {/if}
+{/if}
+</div>
+
+<style>
+  .abas-sessao { display: flex; gap: 6px; margin-top: 14px; background: var(--surface-1); border: 1px solid var(--border);
+                 border-radius: 12px; padding: 5px; width: fit-content; }
+  .abas-sessao button { background: none; border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; color: var(--text-secondary);
+                        display: inline-flex; gap: 8px; align-items: baseline; font-weight: 500; }
+  .abas-sessao button:hover { color: var(--text-primary); background: var(--surface-2); }
+  .abas-sessao button.ativa { background: var(--surface-3); color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--brand); }
+  .topo { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 14px; gap: 20px;
+          padding: 22px 26px; border-radius: var(--radius); border: 1px solid var(--border);
+          background: radial-gradient(600px 260px at 100% 0%, var(--glow), transparent 65%),
+                      repeating-linear-gradient(135deg, var(--stripe) 0 2px, transparent 2px 12px), var(--surface-1); }
+  .topo h1 { margin: 6px 0 2px; font-size: 30px; letter-spacing: -0.01em; }
+  .resultado { text-align: right; }
+  .grande { font-family: var(--num); font-size: 60px; font-weight: 700; line-height: 0.95; }
+  .critico { color: var(--critical); font-size: 26px; }
+  .duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-top: 14px; }
+  .linha-titulo { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .linha-titulo h2 { margin: 0; margin-right: auto; }
+  .legenda-mini { font-size: 12px; margin-top: 4px; }
+  .compactada { margin-top: 14px; font-size: 13px; }
+  .tracejado { display: inline-block; width: 18px; vertical-align: middle; border-top: 2px dashed var(--text-primary);
+               opacity: .75; margin-right: 2px; }
+  .filtro-piloto { margin-left: auto; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-secondary); }
+  .filtro-piloto select { max-width: 200px; }
+  .vazio-piloto { padding: 16px 0; }
+  tr.melhor td { background: color-mix(in srgb, var(--good) 8%, transparent); }
+  td.invalida { color: var(--warning); text-decoration: line-through; }
+  .btn.mini { padding: 2px 8px; font-size: 12px; }
+  .linha-tempo { list-style: none; margin: 0; padding: 0; max-height: 380px; overflow: auto; }
+  .linha-tempo li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--grid); align-items: baseline; }
+  .quando { color: var(--text-muted); min-width: 44px; }
+  .volta { min-width: 30px; }
+  .prio { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--text-muted); align-self: center; }
+  .prio.emergencia { background: var(--critical); }
+  .prio.alta { background: var(--warning); }
+  .seletor { display: inline-flex; flex-wrap: wrap; background: var(--surface-2); border: 1px solid var(--border);
+             border-radius: 9px; padding: 3px; }
+  .seletor button { background: none; border: 0; padding: 7px 14px; border-radius: 7px; cursor: pointer;
+                    color: var(--text-secondary); font-size: 13px; }
+  .seletor button.ativa { background: var(--surface-3); color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--brand); }
+  .rolagem { overflow-x: auto; }
+  .rolagem th, .rolagem td { text-align: center; }
+  .expandir { display: block; margin: 10px auto 2px; }
+</style>

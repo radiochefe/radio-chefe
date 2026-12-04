@@ -1,0 +1,759 @@
+from __future__ import annotations
+
+import json
+import logging
+import re
+import sqlite3
+import sys
+from collections import defaultdict
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from radiochefe.core import control
+from radiochefe.storage.reports import DB_PATH, open_db
+
+_TIPOS_DE_CARRO: dict | None = None
+
+log = logging.getLogger(__name__)
+
+APRENDIDO = Path("data/aprendido")
+AO_VIVO = Path("data/logs/ao_vivo.jsonl")
+SAIDA_RADIO = Path("data/logs/radio_saida.log")
+RAIZ = Path.cwd() if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]
+VOLTAR_BYTES = 400_000
+
+
+def agora() -> datetime:
+    return datetime.now()
+
+
+RE_CIRCUITO_LONGO = re.compile(r"^(\w+) Circuit de \1-\w+\s*")
+
+
+def nome_pista(nome: str | None) -> str:
+    p = (nome or "").split()
+    norm = (nome or "").replace("-", " ").lower().split()
+    for k in range(len(norm) // 2, 0, -1):
+        if norm[:k] == norm[k:2 * k]:
+            n = acc = 0
+            while acc < k and n < len(p):
+                acc += len(p[n].split("-"))
+                n += 1
+            return " ".join(p[n:])
+    return RE_CIRCUITO_LONGO.sub(r"\1 ", nome or "") if nome else ""
+
+
+def _row(r: sqlite3.Row) -> dict:
+    d = dict(r)
+    if "pista" in d:
+        d["pista"] = nome_pista(d["pista"])
+    if "regras" in d and isinstance(d["regras"], str):
+        try:
+            d["regras"] = json.loads(d["regras"])
+        except ValueError:
+            d["regras"] = {}
+    return d
+
+
+ORDEM_SESSAO = {"treino": 0, "time_attack": 0, "desconhecida": 0, "warmup": 1, "classificacao": 2, "corrida": 3}
+GRUPO_HORAS = 3.0
+
+
+def agrupar(sessoes: list[dict]) -> list[dict]:
+    from datetime import datetime
+
+    def quando(s):
+        try:
+            return datetime.fromisoformat(s["inicio"])
+        except (TypeError, ValueError):
+            return None
+
+    grupos: list[list[dict]] = []
+    for s in sorted(sessoes, key=lambda s: s["inicio"] or ""):
+        g = grupos[-1] if grupos else None
+        if g is not None:
+            ult = g[-1]
+            t0, t1 = quando(ult), quando(s)
+            perto = t0 is not None and t1 is not None and (t1 - t0).total_seconds() <= GRUPO_HORAS * 3600
+            ordem = ORDEM_SESSAO.get(s["tipo"], 0) > ORDEM_SESSAO.get(ult["tipo"], 0)
+            if s["pista_id"] == ult["pista_id"] and perto and ordem:
+                g.append(s)
+                continue
+        grupos.append([s])
+    out = []
+    for g in grupos:
+        principal = next((s for s in reversed(g) if s["tipo"] == "corrida"), g[-1])
+        melhores = [s["melhor_volta"] for s in g if s.get("melhor_volta")]
+        out.append({**principal, "grupo": [{"id": s["id"], "tipo": s["tipo"], "inicio": s["inicio"],
+                                            "chegada": s.get("chegada_classe") or s.get("chegada"),
+                                            "melhor_volta": s.get("melhor_volta"), "voltas": s.get("voltas")} for s in g],
+                    "melhor_grupo": min(melhores) if melhores else None, "inicio_grupo": g[0]["inicio"]})
+    out.sort(key=lambda x: x["inicio_grupo"] or "", reverse=True)
+    return out
+
+
+_MAPAS = Path(__file__).resolve().parents[2] / "rules" / "tracks" / "mapas_ams2.yaml"
+_giros: dict[str, float] | None = None
+BOX_PONTA_M = 25.0
+
+
+def _giro(pista_id: str) -> float:
+    global _giros
+    if _giros is None:
+        try:
+            import yaml
+            _giros = {str(k): float(v) for k, v in (yaml.safe_load(_MAPAS.read_text(encoding="utf-8")) or {}).items()}
+        except (OSError, ValueError, TypeError):
+            _giros = {}
+    return _giros.get(pista_id, 0.0)
+
+
+def mapa_xy(pista_id: str, xs: list, zs: list) -> tuple[list, list]:
+    import math
+    g = math.radians(_giro(pista_id))
+    c, s = math.cos(g), math.sin(g)
+    mx, my = [], []
+    for x, z in zip(xs, zs, strict=False):
+        if x is None or z is None:
+            mx.append(None)
+            my.append(None)
+        else:
+            mx.append(round(x * c - z * s, 1))
+            my.append(round(x * s + z * c, 1))
+    return mx, my
+
+class Bridge:
+    def __init__(self, db_path: Path = DB_PATH, aprendido: Path = APRENDIDO, ao_vivo: Path = AO_VIVO,
+                 run: Path = control.RUN) -> None:
+        self.db_path = db_path
+        self.aprendido = aprendido
+        self.ao_vivo_path = ao_vivo
+        self.run = run
+        self._box_cache: dict[str, list] = {}
+        self._con: sqlite3.Connection | None = None
+        self._proc = None
+
+    def _cmds(self):
+        self._cfg()
+        if getattr(self, "_comandos", None) is None:
+            from radiochefe.panel.comandos import Comandos
+
+            self._comandos = Comandos()
+        return self._comandos
+
+    def _cfg(self):
+        if getattr(self, "_configuracoes", None) is None:
+            from radiochefe.panel.configuracoes import Configuracoes
+
+            self._configuracoes = Configuracoes()
+            from radiochefe import idioma
+
+            idioma.definir(self._configuracoes.atuais().idioma)
+        return self._configuracoes
+
+    def comandos(self) -> dict:
+        return self._cmds().listar()
+
+    def comando_verificar(self, nome: str, frase: str, ignorar: list | None = None) -> dict:
+        return self._cmds().verificar(nome, frase, ignorar)
+
+    def comandos_salvar(self, mudancas: dict) -> dict:
+        r = self._cmds().salvar(mudancas)
+        return {**r, **({"lista": self._cmds().listar()} if r.get("ok") else {})}
+
+    def comando_restaurar(self, nome: str | None = None) -> dict:
+        self._cmds().restaurar(nome)
+        return {"ok": True, "lista": self._cmds().listar()}
+
+    def comando_testar(self, texto: str) -> dict:
+        return self._cmds().testar(texto)
+
+    def configuracoes(self) -> dict:
+        d = self._cfg().listar()
+        d["microfones"] = self._cfg().microfones()
+        return d
+
+    def configuracao_salvar(self, chave: str, valor) -> dict:
+        return self._cfg().salvar(chave, valor)
+
+    def detectar_botao(self) -> dict:
+        return self._cfg().detectar_botao()
+
+    def ouvir_voz(self, voz: str, velocidade: float, volume: float, efeito: bool) -> dict:
+        return self._cfg().ouvir_voz(voz, velocidade, volume, efeito)
+
+    def perfil(self) -> dict:
+        s = self._cfg().atuais()
+        return {"nome": s.nome, "voz": s.voz_atual, "boas_vindas_feita": s.boas_vindas_feita, "tema": s.tema, "idioma": s.idioma,
+                "tem_corridas": bool(self.db_path.exists())}
+
+    def tema_salvar(self, tema: str) -> dict:
+        r = self._cfg().salvar("tema", tema)
+        janela = getattr(self, "_janela", None)
+        if r.get("ok") and janela is not None:
+            from radiochefe.panel.janela import pintar
+
+            pintar(janela, tema)
+        return r
+
+    def idioma_salvar(self, idioma: str) -> dict:
+        r = self._cfg().salvar("idioma", idioma)
+        janela = getattr(self, "_janela", None)
+        if r.get("ok") and janela is not None:
+            from radiochefe import idioma as _idioma
+
+            try:
+                janela.set_title(_idioma.nome_programa())
+            except Exception as e:  # noqa: BLE001 - o título é só enfeite
+                log.debug("título da janela: %s", e)
+        return r
+
+    def falar(self, texto: str, voz: str | None = None) -> dict:
+        s = self._cfg().atuais()
+        return self._cfg().ouvir_voz(voz or s.voz_atual, s.velocidade_voz, s.volume, s.efeito_radio, texto=texto)
+
+    def concluir_boas_vindas(self, respostas: dict) -> dict:
+        erros = {}
+        for chave, valor in (respostas or {}).items():
+            r = self._cfg().salvar(chave, valor)
+            if not r.get("ok"):
+                erros[chave] = r.get("erro")
+        self._cfg().salvar("boas_vindas_feita", True)
+        return {"ok": not erros, "erros": erros, "perfil": self.perfil()}
+
+    LINKS = {"vbcable": "https://vb-audio.com/Cable/"}
+
+    def abrir_link(self, nome: str) -> dict:
+        import os
+
+        url = self.LINKS.get(nome)
+        if url is None:
+            return {"ok": False, "erro": "link desconhecido"}
+        try:
+            os.startfile(url)  # noqa: S606 - abre no navegador da pessoa
+            return {"ok": True}
+        except OSError as e:
+            return {"ok": False, "erro": str(e)}
+
+    def feedback_info(self) -> dict:
+        from radiochefe.panel import feedback
+
+        return {"configurado": feedback.configurado(), "diagnostico": feedback.diagnostico(), "tipos": feedback.TIPOS,
+                "pendentes": len(feedback.pendentes())}
+
+    def feedback_enviar(self, tipo: str, mensagem: str, contato: str = "", com_diagnostico: bool = True) -> dict:
+        from radiochefe.panel import feedback
+
+        return feedback.enviar(tipo, mensagem, contato, com_diagnostico)
+
+    def feedback_reenviar(self) -> dict:
+        from radiochefe.panel import feedback
+
+        return feedback.enviar_pendentes()
+
+    def armazenamento(self) -> dict:
+        from radiochefe.panel import armazenamento as A
+        from radiochefe.telemetry.session_recorder import PASTA
+        return A.resumo(self.db_path, getattr(self, "gravacoes", PASTA))
+
+    def armazenamento_previa(self, meses: list, o_que: list) -> dict:
+        from radiochefe.panel import armazenamento as A
+        from radiochefe.telemetry.session_recorder import PASTA
+        return {"ok": True, **A.previa(meses, o_que, self.db_path, getattr(self, "gravacoes", PASTA))}
+
+    def armazenamento_apagar(self, meses: list, o_que: list) -> dict:
+        from radiochefe.panel import armazenamento as A
+        from radiochefe.telemetry.session_recorder import PASTA
+        if self._con is not None:
+            self._con.close()
+            self._con = None
+        self.__dict__.pop("_caixas", None)
+        try:
+            return A.apagar(meses, o_que, self.db_path, getattr(self, "gravacoes", PASTA))
+        except Exception:  # noqa: BLE001 - erro na limpeza não derruba o painel
+            log.exception("Erro na limpeza do armazenamento")
+            return {"ok": False}
+
+    def radio_reiniciar(self) -> dict:
+        self.radio_desligar("reiniciado para valer a configuração nova")
+        return self.radio_ligar()
+
+    def _atualizador(self):
+        if getattr(self, "_atu", None) is None:
+            from radiochefe.atualizacao.atualizador import Atualizador
+
+            self._atu = Atualizador()
+        return self._atu
+
+    def _em_sessao(self) -> bool:
+        e = self.radio_estado()
+        return bool(e["ligado"] and e.get("status") and e["status"].get("estado") in ("pista", "menu"))
+
+    def notificacoes(self) -> dict:
+        try:
+            r = self._atualizador().notificacoes(self._cfg().atuais().idioma)
+            r["pode_instalar"] = self._atualizador().pode_instalar(control.running_pid(self.run) is not None)
+            return r
+        except Exception:  # noqa: BLE001 - o sininho nunca derruba o painel
+            log.exception("Erro no sininho")
+            return {"itens": [], "nao_lidas": 0}
+
+    def notificacoes_lidas(self, ids: list) -> dict:
+        self._atualizador().marcar_lidas(list(ids or []))
+        return self.notificacoes()
+
+    def atualizacao_confirmar(self) -> dict:
+        self._atualizador().confirmar()
+        return {"ok": True}
+
+    def atualizacao_instalar(self) -> dict:
+        if not self._atualizador().instalar(control.running_pid(self.run) is not None):
+            return {"ok": False}
+        janela = getattr(self, "_janela", None)
+        if janela is not None:
+            __import__("threading").Timer(0.5, janela.destroy).start()
+        return {"ok": True}
+
+    def radio_estado(self) -> dict:
+        from radiochefe.core import status
+
+        pid = control.running_pid(self.run)
+        st = status.read(self.run / "status.json") if pid is not None else None
+        if st and st.get("pista"):
+            st["pista"] = nome_pista(st["pista"])
+        return {"ligado": pid is not None, "pid": pid, "status": st}
+
+    def radio_ligar(self) -> dict:
+        import subprocess
+        import sys
+
+        if control.running_pid(self.run) is not None:
+            return self.radio_estado()
+        exe = Path(sys.executable)
+        if exe.name.lower() == "pythonw.exe":
+            exe = exe.with_name("python.exe") if exe.with_name("python.exe").exists() else exe
+        SAIDA_RADIO.parent.mkdir(parents=True, exist_ok=True)
+        anterior = RAIZ / SAIDA_RADIO
+        try:
+            if anterior.exists() and anterior.stat().st_size:
+                anterior.replace(anterior.with_name("radio_saida.anterior.log"))
+        except OSError:
+            pass
+        saida = open(RAIZ / SAIDA_RADIO, "w", encoding="utf-8")
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        env = {**__import__("os").environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
+        self._proc = subprocess.Popen([str(exe), "-m", "radiochefe"], cwd=RAIZ, stdout=saida,
+                                      stderr=subprocess.STDOUT, creationflags=flags, env=env)
+        for _ in range(40):
+            if control.running_pid(self.run) is not None:
+                break
+            if self._proc.poll() is not None:
+                return {"ligado": False, "erro": "o rádio fechou ao abrir; veja data/logs/radio_saida.log"}
+            __import__("time").sleep(0.1)
+        return self.radio_estado()
+
+    def radio_desligar(self, motivo: str = "botão Desligar do painel") -> dict:
+        import time
+
+        pid = control.running_pid(self.run)
+        if pid is None:
+            return self.radio_estado()
+        control.request_stop(self.run, motivo)
+        for _ in range(100):
+            if not control.process_alive(pid):
+                break
+            time.sleep(0.1)
+        else:
+            try:
+                import os
+                import signal
+
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+        return self.radio_estado()
+
+    def ao_vivo(self, desde: int = -1) -> dict:
+        p = self.ao_vivo_path
+        if not p.exists():
+            return {"linhas": [], "fim": 0}
+        tam = p.stat().st_size
+        if desde is None or desde < 0 or desde > tam:
+            inicio = max(0, tam - VOLTAR_BYTES)
+            with open(p, "rb") as fh:
+                fh.seek(inicio)
+                bloco = fh.read()
+            marca = bloco.rfind(b'"tipo": "radio", "texto": "ligado"')
+            if marca >= 0:
+                desde = inicio + bloco.rfind(b"\n", 0, marca) + 1
+            else:
+                desde = inicio + (bloco.find(b"\n") + 1 if inicio else 0)
+        with open(p, "rb") as fh:
+            fh.seek(desde)
+            dados = fh.read(2_000_000)
+        corte = dados.rfind(b"\n") + 1
+        linhas = []
+        for raw in dados[:corte].splitlines():
+            try:
+                linhas.append(json.loads(raw.decode("utf-8")))
+            except (ValueError, UnicodeDecodeError):
+                continue
+        return {"linhas": linhas[-800:], "fim": desde + corte}
+
+    def _db(self) -> sqlite3.Connection | None:
+        if self._con is None:
+            if not self.db_path.exists():
+                return None
+            open_db(self.db_path).close()
+            self._con = open_db(self.db_path, readonly=True)
+        return self._con
+
+    def _q(self, sql: str, args: tuple = ()) -> list[dict]:
+        db = self._db()
+        if db is None:
+            return []
+        return [_row(r) for r in db.execute(sql, args)]
+
+    @staticmethod
+    def _categoria(classe: str | None, carro: str | None) -> str:
+        from radiochefe.config.rules import load_rules
+        from radiochefe.engineer import car_parts
+
+        global _TIPOS_DE_CARRO
+        if _TIPOS_DE_CARRO is None:
+            _TIPOS_DE_CARRO = load_rules("ams2").tipos_de_carro
+        return car_parts.car_type(classe or "", carro or "", _TIPOS_DE_CARRO)
+
+    def filtros(self) -> dict:
+        carros = [{"carro": r["carro"], "categoria": self._categoria(r["classe"], r["carro"])}
+                  for r in self._q("SELECT carro, MAX(classe) AS classe FROM sessoes WHERE carro != '' "
+                                   "GROUP BY carro ORDER BY carro")]
+        ordem = ["formula", "prototipo", "gt", "carro", "caminhao"]
+        return {
+            "pistas": self._q("SELECT pista_id, MAX(pista) AS pista FROM sessoes GROUP BY pista_id ORDER BY pista"),
+            "carros": carros,
+            "categorias": [c for c in ordem if any(x["categoria"] == c for x in carros)],
+            "tipos": [r["tipo"] for r in self._q("SELECT DISTINCT tipo FROM sessoes ORDER BY tipo")],
+        }
+
+    def corridas(self, filtro: dict | None = None) -> list[dict]:
+        f = filtro or {}
+        where, args = ["1=1"], []
+        for campo in ("tipo", "pista_id", "carro"):
+            if f.get(campo):
+                where.append(f"{campo} = ?")
+                args.append(f[campo])
+        if f.get("texto"):
+            where.append("(pista LIKE ? OR carro LIKE ? OR classe LIKE ?)")
+            args += [f"%{f['texto']}%"] * 3
+        # nosec B608 - os nomes de coluna são fixos (tupla acima); os valores vão como parâmetro
+        return self._q(f"SELECT * FROM sessoes WHERE {' AND '.join(where)} ORDER BY inicio DESC", tuple(args))  # nosec B608
+
+    def eventos(self, filtro: dict | None = None) -> list[dict]:
+        f = dict(filtro or {})
+        tipo = f.pop("tipo", None)
+        todas = self.corridas({})
+        multi = {s["id"] for s in todas if s.get("multiclasse")}
+        grupos = agrupar(todas)
+        out = []
+        for g in grupos:
+            if tipo == "multiclasse":
+                if not any(s["id"] in multi for s in g["grupo"]):
+                    continue
+            elif tipo and not any(s["tipo"] == tipo for s in g["grupo"]):
+                continue
+            if f.get("categoria") and self._categoria(g.get("classe"), g.get("carro")) != f["categoria"]:
+                continue
+            if f.get("pista_id") and g["pista_id"] != f["pista_id"]:
+                continue
+            if f.get("carro") and g["carro"] != f["carro"]:
+                continue
+            if f.get("texto"):
+                t = f["texto"].lower()
+                if t not in f"{g['pista']} {g['carro']} {g['classe']}".lower():
+                    continue
+            out.append(g)
+        return out
+
+    def corrida(self, sid: str) -> dict | None:
+        s = self._q("SELECT * FROM sessoes WHERE id = ?", (sid,))
+        if not s:
+            return None
+        voltas = self._q("SELECT * FROM voltas WHERE sessao = ? ORDER BY n", (sid,))
+        for v in voltas:
+            v["setores"] = json.loads(v["setores"] or "[]")
+        com_tracado = [r["n"] for r in self._q("SELECT n FROM tracados WHERE sessao = ? ORDER BY n", (sid,))]
+        eventos = self._q("SELECT t, volta, tipo, detalhe FROM eventos WHERE sessao = ? ORDER BY t", (sid,))
+        falas = self._q("SELECT t, chave, prioridade, texto FROM falas WHERE sessao = ? ORDER BY t", (sid,))
+        try:
+            cl = self._q("SELECT dados FROM classificacao WHERE sessao = ?", (sid,))
+            classificacao = json.loads(cl[0]["dados"]) if cl else []
+        except Exception:  # noqa: BLE001 - banco antigo sem a tabela
+            classificacao = []
+        grupo = next((g["grupo"] for g in agrupar(self.corridas({"pista_id": s[0]["pista_id"]}))
+                      if any(x["id"] == sid for x in g["grupo"])), [])
+        return {"sessao": s[0], "voltas": voltas, "tracados": com_tracado, "eventos": eventos, "falas": falas,
+                "classificacao": classificacao,
+                "recorde": self._recorde(s[0]["pista_id"], s[0]["carro"]), "grupo": grupo}
+
+    def tracado(self, sid: str, n: int) -> dict | None:
+        r = self._q("SELECT t.dados, s.pista_id FROM tracados t JOIN sessoes s ON s.id = t.sessao "
+                    "WHERE t.sessao = ? AND t.n = ?", (sid, int(n)))
+        if not r:
+            return None
+        tr = json.loads(r[0]["dados"])
+        tr["mx"], tr["my"] = mapa_xy(r[0]["pista_id"], tr.get("x", []), tr.get("z", []))
+        tr["caixa"] = self._caixa_da_sessao(sid, r[0]["pista_id"])
+        return tr
+
+    def _caixa_da_sessao(self, sid: str, pista_id: str) -> list | None:
+        cache = self.__dict__.setdefault("_caixas", {})
+        if sid in cache:
+            return cache[sid]
+        limites = []
+        for row in self._q("SELECT dados FROM tracados WHERE sessao = ?", (sid,)):
+            t = json.loads(row["dados"])
+            mx, my = mapa_xy(pista_id, t.get("x", []), t.get("z", []))
+            xs, ys = [v for v in mx if v is not None], [v for v in my if v is not None]
+            if len(xs) > 50:
+                limites.append((min(xs), max(xs), min(ys), max(ys)))
+        caixa = None
+        if limites:
+            caixa = [sorted(v)[len(v) // 2] for v in zip(*limites, strict=True)]
+        cache[sid] = caixa
+        return caixa
+
+    def comparar(self, voltas: list) -> list[dict]:
+        out = []
+        for sid, n in voltas[:4]:
+            tr = self.tracado(sid, n)
+            meta = self._q("SELECT s.pista, s.carro, s.tipo, s.inicio, v.tempo, v.setores FROM sessoes s "
+                           "LEFT JOIN voltas v ON v.sessao = s.id AND v.n = ? WHERE s.id = ?", (int(n), sid))
+            if tr and meta:
+                m = dict(meta[0])
+                m["setores"] = json.loads(m["setores"] or "[]")
+                out.append({"sessao": sid, "n": n, **m, "tracado": tr})
+        return out
+
+    def melhores_voltas(self, pista_id: str, carro: str | None = None, limite: int = 12) -> list[dict]:
+        args: list = [pista_id]
+        extra = ""
+        if carro:
+            extra = " AND s.carro = ?"
+            args.append(carro)
+        return self._q(
+            "SELECT v.sessao, v.n, v.tempo, s.carro, s.tipo, s.inicio FROM voltas v JOIN sessoes s ON s.id = v.sessao "  # nosec B608
+            "JOIN tracados t ON t.sessao = v.sessao AND t.n = v.n "
+            f"WHERE s.pista_id = ? AND v.valida = 1 AND v.pit = 0 AND v.tempo > 0{extra} ORDER BY v.tempo LIMIT ?",
+            (*args, int(limite)))
+
+    def _aprendido(self) -> dict:
+        try:
+            return json.loads((self.aprendido / "ams2" / "paradas.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def _recorde(self, pista_id: str, carro: str) -> float | None:
+        return (self._aprendido().get("recordes") or {}).get(f"{pista_id}|{carro}")
+
+    def _melhor_tracado(self, pista_id: str) -> dict | None:
+        r = self._q("SELECT t.dados FROM tracados t JOIN sessoes s ON s.id = t.sessao JOIN voltas v ON v.sessao = t.sessao "
+                    "AND v.n = t.n WHERE s.pista_id = ? AND v.valida = 1 AND v.pit = 0 AND v.tempo > 0 "
+                    "ORDER BY v.tempo LIMIT 1", (pista_id,))
+        if not r:
+            r = self._q("SELECT t.dados FROM tracados t JOIN sessoes s ON s.id = t.sessao WHERE s.pista_id = ? LIMIT 1",
+                        (pista_id,))
+        return json.loads(r[0]["dados"]) if r else None
+
+    def _box(self, pista_id: str) -> list[tuple[float, float]]:
+        if pista_id not in self._box_cache:
+            try:
+                todos = json.loads((self.aprendido / "ams2" / "box.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                todos = {}
+            pts = todos.get(pista_id) or self._box_de_outra_variante(pista_id, todos)
+            mx, my = mapa_xy(pista_id, [p[0] for p in pts], [p[1] for p in pts])
+            self._box_cache[pista_id] = list(zip(mx, my, strict=False))
+        return self._box_cache[pista_id]
+
+    def _box_de_outra_variante(self, pista_id: str, todos: dict) -> list:
+        import math
+        local = pista_id.split(":")[0]
+        tr = self._melhor_tracado(pista_id)
+        if not tr:
+            return []
+        linha = [(x, z) for x, z in zip(tr.get("x", []), tr.get("z", []), strict=False) if x is not None and z is not None]
+        for outra, pts in todos.items():
+            if outra == pista_id or outra.split(":")[0] != local or len(pts) < 2:
+                continue
+            pontas = (pts[0], pts[-1])
+            if linha and all(min(math.dist(p, q) for q in linha) <= BOX_PONTA_M for p in pontas):
+                return pts
+        return []
+
+    def _desenho(self, pista_id: str, pontos: int = 160) -> tuple[str, str]:
+        tr = self._melhor_tracado(pista_id)
+        if not tr:
+            return "", ""
+        mx, my = mapa_xy(pista_id, tr.get("x", []), tr.get("z", []))
+        pts = [(x, y) for x, y in zip(mx, my, strict=False) if x is not None and y is not None]
+        if len(pts) < 10:
+            return "", ""
+        passo = max(1, len(pts) // pontos)
+        pts = pts[::passo] + [pts[0]]
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        lado = max(max(xs) - min(xs), max(ys) - min(ys)) or 1.0
+        ox = (lado - (max(xs) - min(xs))) / 2 - min(xs)
+        oy = (lado - (max(ys) - min(ys))) / 2 - min(ys)
+
+        def svg(lista):
+            return " ".join(f"{(x + ox) / lado * 100:.1f},{(lado - (y + oy)) / lado * 100:.1f}" for x, y in lista)
+        return svg(pts), svg(self._box(pista_id))
+
+    def contorno(self, pista_id: str, pontos: int = 160) -> str:
+        return self._desenho(pista_id, pontos)[0]
+
+    def pista(self, pista_id: str) -> dict | None:
+        sessoes = self._q("SELECT * FROM sessoes WHERE pista_id = ? ORDER BY inicio DESC", (pista_id,))
+        if not sessoes:
+            return None
+        recordes = self._aprendido().get("recordes") or {}
+        carros: dict[str, dict] = {}
+        for s in sessoes:
+            c = carros.setdefault(s["carro"], {"carro": s["carro"], "classe": s["classe"], "melhor": None, "sessoes": 0,
+                                               "ultima": s["inicio"]})
+            c["sessoes"] += 1
+            if s["melhor_volta"] and (c["melhor"] is None or s["melhor_volta"] < c["melhor"]):
+                c["melhor"] = s["melhor_volta"]
+        for c in carros.values():
+            rec = recordes.get(f"{pista_id}|{c['carro']}")
+            if rec and (c["melhor"] is None or rec < c["melhor"]):
+                c["melhor"] = rec
+        salas = [g for g in agrupar(sessoes)]
+        comprimento = sessoes[0]["comprimento"]
+        voltas = sum(s["voltas"] or 0 for s in sessoes)
+        melhor_tr = self._q(
+            "SELECT v.sessao, v.n, v.tempo, v.setores FROM voltas v JOIN tracados t ON t.sessao = v.sessao AND"
+            " t.n = v.n JOIN sessoes s ON s.id = v.sessao WHERE s.pista_id = ? AND v.valida = 1 AND v.tempo > 0"
+            " ORDER BY v.tempo ASC LIMIT 1", (pista_id,))
+        melhor_tracado = None
+        if melhor_tr:
+            melhor_tracado = dict(melhor_tr[0])
+            melhor_tracado["setores"] = json.loads(melhor_tracado["setores"] or "[]")
+        return {"pista_id": pista_id, "pista": sessoes[0]["pista"], "comprimento": comprimento,
+                "contorno": self.contorno(pista_id, 320),
+                "carros": sorted(carros.values(), key=lambda c: c["melhor"] or 1e9),
+                "salas": len(salas), "voltas": voltas, "ultima": sessoes[0]["inicio"],
+                "km": round(voltas * comprimento / 1000, 1) if comprimento else None,
+                "melhor_tracado": melhor_tracado}
+
+    def pistas(self) -> list[dict]:
+        sessoes = self._q("SELECT pista_id, pista, carro, tipo, melhor_volta, comprimento, inicio FROM sessoes")
+        recordes = self._aprendido().get("recordes") or {}
+        por: dict[str, dict] = {}
+        for s in sessoes:
+            p = por.setdefault(s["pista_id"], {"pista_id": s["pista_id"], "pista": s["pista"], "sessoes": 0,
+                                               "comprimento": s["comprimento"], "ultima": s["inicio"], "carros": {}})
+            p["sessoes"] += 1
+            p["ultima"] = max(p["ultima"] or "", s["inicio"] or "")
+            c = p["carros"].setdefault(s["carro"], {"carro": s["carro"], "sessoes": 0, "melhor": None})
+            c["sessoes"] += 1
+            if s["melhor_volta"] and (c["melhor"] is None or s["melhor_volta"] < c["melhor"]):
+                c["melhor"] = s["melhor_volta"]
+        for p in por.values():
+            for c in p["carros"].values():
+                c["recorde"] = recordes.get(f"{p['pista_id']}|{c['carro']}")
+            p["carros"] = sorted(p["carros"].values(), key=lambda c: -c["sessoes"])
+            p["contorno"] = self.contorno(p["pista_id"])
+        return sorted(por.values(), key=lambda p: p["ultima"] or "", reverse=True)
+
+    def estatisticas(self, filtro: dict | None = None) -> dict:
+        f = dict(filtro or {})
+        periodo = f.pop("periodo", "") or ""
+        f["tipo"] = "corrida"
+        corridas = self.corridas(f)
+        qualis = self.corridas({**f, "tipo": "classificacao"})
+        dias = {"semana": 7, "mes": 30, "ano": 365}.get(periodo)
+        if dias:
+            corte = (agora() - timedelta(days=dias)).isoformat(timespec="seconds")
+            corridas = [c for c in corridas if (c["inicio"] or "") >= corte]
+            qualis = [q for q in qualis if (q["inicio"] or "") >= corte]
+
+        def pos(c):
+            return c["chegada_classe"] or c["chegada"]
+
+        terminadas = [c for c in corridas if pos(c) and not c["abandono"]]
+        km = 0.0
+        for c in corridas:
+            if c["comprimento"] and c["voltas"]:
+                km += c["comprimento"] * c["voltas"] / 1000
+
+        def serie(chave):
+            grupos: dict[str, dict] = defaultdict(lambda: {"corridas": 0, "vitorias": 0, "podios": 0, "soma": 0, "n": 0,
+                                                           "q_soma": 0, "q_n": 0})
+            for c in corridas:
+                g = grupos[chave(c)]
+                g["corridas"] += 1
+                if pos(c) and not c["abandono"]:
+                    g["vitorias"] += pos(c) == 1
+                    g["podios"] += pos(c) <= 3
+                    g["soma"] += pos(c)
+                    g["n"] += 1
+            for q in qualis:
+                if pos(q):
+                    g = grupos[chave(q)]
+                    g["q_soma"] += pos(q)
+                    g["q_n"] += 1
+            return [{"periodo": k, "corridas": v["corridas"], "vitorias": v["vitorias"], "podios": v["podios"],
+                     "media": round(v["soma"] / v["n"], 1) if v["n"] else None,
+                     "quali": round(v["q_soma"] / v["q_n"], 1) if v["q_n"] else None}
+                    for k, v in sorted(grupos.items()) if k]
+
+        def semana(c):
+            try:
+                d = datetime.fromisoformat(c["inicio"]).date()
+            except (TypeError, ValueError):
+                return ""
+            return (d - timedelta(days=d.weekday())).isoformat()
+
+        ganhos = [(c["largada_classe"] or c["largada"]) - pos(c) for c in terminadas if (c["largada_classe"] or c["largada"])]
+        q_pos = [pos(q) for q in qualis if pos(q)]
+        rapidas = sum(1 for c in corridas if c["melhor_volta"] and c["melhor_sessao"]
+                      and c["melhor_volta"] <= c["melhor_sessao"] + 1e-3)
+
+        def contar(chave):
+            n: dict[str, int] = defaultdict(int)
+            for c in corridas:
+                n[chave(c) or "?"] += 1
+            return sorted(({"nome": k, "n": v} for k, v in n.items()), key=lambda x: -x["n"])
+
+        chegadas: dict[str, int] = defaultdict(int)
+        for c in terminadas:
+            chegadas[f"P{pos(c)}" if pos(c) <= 10 else "P11+"] += 1
+        ordem = [f"P{i}" for i in range(1, 11)] + ["P11+"]
+        return {
+            "corridas": len(corridas), "terminadas": len(terminadas),
+            "vitorias": sum(1 for c in terminadas if pos(c) == 1),
+            "podios": sum(1 for c in terminadas if pos(c) <= 3),
+            "top5": sum(1 for c in terminadas if pos(c) <= 5),
+            "abandonos": sum(1 for c in corridas if c["abandono"]),
+            "voltas": sum(c["voltas"] or 0 for c in corridas), "km": round(km),
+            "ganho_medio": round(sum(ganhos) / len(ganhos), 1) if ganhos else None,
+            "media_chegada": round(sum(pos(c) for c in terminadas) / len(terminadas), 1) if terminadas else None,
+            "media_quali": round(sum(q_pos) / len(q_pos), 1) if q_pos else None, "qualis": len(q_pos),
+            "poles": sum(1 for p in q_pos if p == 1),
+            "voltas_rapidas": rapidas,
+            "evolucao": [{**m, "mes": m["periodo"]} for m in serie(lambda c: (c["inicio"] or "")[:7])],
+            "semanas": serie(semana),
+            "dias": serie(lambda c: (c["inicio"] or "")[:10]),
+            "periodo": periodo,
+            "por_classe": [{"classe": x["nome"], "n": x["n"]} for x in contar(lambda c: c["classe"])],
+            "por_pista": contar(lambda c: nome_pista(c["pista"])),
+            "por_carro": contar(lambda c: c["carro"])[:10],
+            "chegadas": [{"pos": k, "n": chegadas.get(k, 0)} for k in ordem if chegadas.get(k)],
+            "pistas": sorted({c["pista"] for c in corridas}),
+        }
+
+    def inicio(self) -> dict:
+        return {"tem_dados": self._db() is not None, "ultimas": self.eventos()[:8],
+                "estatisticas": self.estatisticas(), "pistas": len(self.pistas())}

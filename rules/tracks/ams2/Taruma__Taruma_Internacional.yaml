@@ -1,0 +1,40 @@
+track_id: Taruma:Taruma_Internacional
+circuito: Tarumã
+fonte: auto + nome pesquisado (Tala Larga, a curva longa de dois ápices em descida; Motorsport Magazine e autoentusiastas); as outras ficam numeradas; confira na volta guiada
+comprimento_m: 3048
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 65
+  fim_m: 380
+  sentido: esquerda
+- n: 2
+  nome: Curva 2
+  inicio_m: 480
+  fim_m: 760
+  sentido: esquerda
+- n: 3
+  nome: Curva 3
+  inicio_m: 775
+  fim_m: 1060
+  sentido: direita
+- n: 4
+  nome: Curva 4
+  inicio_m: 1125
+  fim_m: 1410
+  sentido: esquerda
+- n: 5
+  nome: Curva 5
+  inicio_m: 1410
+  fim_m: 1530
+  sentido: direita
+- n: 6
+  nome: Curva 6
+  inicio_m: 1615
+  fim_m: 2010
+  sentido: direita
+- n: 7
+  nome: Tala Larga
+  inicio_m: 2000
+  fim_m: 2640
+  sentido: esquerda

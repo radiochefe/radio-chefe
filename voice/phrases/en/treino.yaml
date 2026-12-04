@@ -1,0 +1,94 @@
+classificacao_comecou:
+  - "Qualifying is live. Track is clear, make it count."
+  - "{nome_}qualifying is open. Let's go get that lap."
+
+quali_volta:
+  - "{pos}, {tempo}, {gap} off pole.{setores}"
+  - "{nome_}{tempo}, {pos}. We're {gap} off pole.{setores}"
+
+quali_pole:
+  - "Provisional pole! {tempo}, {gap} ahead of second.{setores}"
+  - "{nome_}you're on pole! {tempo}, {gap} clear.{setores}"
+
+quali_pole_sozinho:
+  - "First lap on the board: {tempo}, provisional pole.{setores}"
+
+quali_nao_melhorou:
+  - "{tempo}, no improvement. Still {pos}."
+  - "That one didn't improve, {tempo}. Still {pos}."
+
+volta_invalidada_agora:
+  - "Off track, lap invalidated."
+  - "{nome_}this lap doesn't count anymore, invalidated."
+  - "Lap invalidated, you went off."
+
+volta_invalidada_proxima:
+  - "Since it was at the last corner, the game invalidated the new lap too. Use this one to warm up."
+  - "{nome_}the off was at the last corner, so this new lap is already invalidated too."
+
+volta_invalidada:
+  - "Lap invalidated, track limits."
+  - "{nome_}that one doesn't count, lap invalidated."
+
+treino_melhorou:
+  - "Best lap, {tempo}. {pos}, {gap} off the fastest.{setores}"
+  - "{nome_}down to {tempo}. {pos}, {gap} off the fastest.{setores}"
+
+tt_melhorou:
+  - "Best lap, {tempo}. The ghost is {gap} ahead.{setores}"
+  - "{nome_}down to {tempo}, {gap} behind the ghost.{setores}"
+
+tt_melhor:
+  - "Best lap, {tempo}: faster than the ghost!{setores}"
+
+tt_melhor_sozinho:
+  - "Best lap, {tempo}.{setores}"
+
+treino_mais_rapido:
+  - "Best lap, {tempo}, and the fastest of the session.{setores}"
+  - "{nome_}{tempo}: we're fastest in practice.{setores}"
+
+treino_setores:
+  - "{setores}"
+
+quali_fim_pole:
+  - "Pole position! You start ahead of everyone. Nice!"
+  - "{nome_}it's pole! We start first, excellent lap."
+
+quali_fim_primeira_fila:
+  - "P two, front row. We're {gap} off pole."
+  - "{nome_}front row, P two, {gap} off pole. Good qualifying."
+
+quali_fim_segunda_fila:
+  - "{pos}, second row. {gap} off pole."
+  - "Qualifying over: {pos}, {gap} off pole. We can fight at the front."
+
+quali_fim_meio:
+  - "Qualifying over, {pos} of {total}, {gap} off pole."
+  - "{pos}, we start in the front group. {gap} short of pole."
+
+quali_fim_atras:
+  - "Qualifying over, {pos} of {total}. We'll make it up in the race."
+  - "{nome_}{pos}. We're {gap} off pole, but the race is another story."
+
+quali_fim_sem_volta:
+  - "Qualifying over with no valid lap."
+
+treino_fim_primeiro:
+  - "Practice over, P one. We're the fastest, {tempo}. Good sign."
+  - "{nome_}end of practice: fastest on track, {tempo}."
+
+treino_fim_bom:
+  - "Practice over, {pos}. Best lap {tempo}, {gap} off the fastest. Good pace."
+  - "End of practice, {pos}, {gap} off the fastest. We're in good shape."
+
+treino_fim_meio:
+  - "Practice over, {pos} of {total}. {gap} off the fastest, room to improve."
+  - "{nome_}end of practice, {pos}. {gap} short of the fastest."
+
+treino_fim_atras:
+  - "Okay, practice over, {pos}. Plenty to improve: {gap} off the fastest."
+  - "Practice over, {pos} of {total}. Still {gap} to find."
+
+treino_fim_sem_volta:
+  - "Practice over."

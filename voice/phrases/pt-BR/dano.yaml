@@ -1,0 +1,47 @@
+batida_forte:
+  - "Batida forte. Tudo bem? Dano: {relatorio}."
+  - "{nome_}tudo certo aí? Batida forte. {relatorio}."
+
+dano_leve:
+  - "Dano leve, {relatorio}. Não deve atrapalhar, não compensa parar."
+  - "{nome_}só um arranhão: {relatorio}. Segue, não vale parar."
+
+dano_tomado:
+  - "Tomamos dano: {relatorio}. Vou ver se está custando tempo."
+  - "{nome_}dano registrado, {relatorio}. Já te falo se está custando."
+
+dano_treino:
+  - "Tomamos dano: {relatorio}. No {sessao} o que vale é a volta: box para reparar, o tempo parado não conta."
+  - "{nome_}pegou o carro: {relatorio}. Vem para o box consertar, no {sessao} a parada não custa nada."
+
+dano_grave:
+  - "Dano grave: {motivo}. Vamos precisar parar urgente para reparar."
+  - "{nome_}dano sério, {motivo}. Box para reparar, urgente."
+
+batida_suspensao:
+  - "Batida forte. Tudo bem? Dano: {relatorio}. Com a suspensão assim o carro anda torto: recomendo box para reparar."
+  - "{nome_}tudo certo? Pegou a suspensão: {relatorio}. Melhor vir para o box consertar."
+
+dano_suspensao:
+  - "Dano na suspensão: {relatorio}. O carro deve andar torto, recomendo box para reparar."
+
+carro_torto:
+  - "O volante está torto na reta, virado para a {lado}: a suspensão desalinhou. Box para reparar."
+  - "{nome_}volante torto na reta, você está corrigindo para a {lado}. Suspensão desalinhada, vem para o box."
+
+carro_torto_fim:
+  - "{nome_}volante torto na reta, você está corrigindo para a {lado}: a suspensão desalinhou. {conselho}"
+
+dano_suspensao_fim:
+  - "{nome_}pegou a suspensão: {relatorio}. O carro pode puxar um pouco. {conselho}"
+
+pneu_furado:
+  - "Pneu furado, {pneu}! Box nessa volta."
+  - "{nome_}furou o pneu {pneu}. Box, box!"
+
+dano_impacto:
+  - "Sobre o dano: {analise}"
+
+motor_apagou:
+  - "Motor apagou! Liga de novo."
+  - "Apagou o motor! Liga de novo."

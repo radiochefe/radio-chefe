@@ -1,0 +1,61 @@
+box_confirmado:
+  - "Box confirmed. Remember the limiter at pit entry."
+  - "{nome_}copy, box this lap. Limiter before the line."
+  - "Box confirmed. Don't forget the limiter."
+
+box_confirmado_completo:
+  - "{texto}"
+
+parada_obrigatoria_falta:
+  - "Heads up: the mandatory stop hasn't been done yet. {voltas} to go."
+  - "{nome_}don't forget the mandatory stop, {voltas} to go."
+
+parada_obrigatoria_ultima:
+  - "Last chance for the mandatory stop: box this lap!"
+
+entrada_box_limitador:
+  - "Pit entry coming up. Limiter."
+  - "Get the limiter ready, pit entry."
+
+limitador_ligar:
+  - "Limiter!"
+  - "Limiter, limiter!"
+
+pit_acima_limite_treino:
+  - "Over the pit lane limit: {vel}, the limit is {limite}. Nothing happens in practice, but in a lobby with a race it can cost a grid place."
+  - "Came into the pits too fast, {vel} with a {limite} limit. Fine here in practice, but if the lobby has a race it can cost a grid place."
+
+pit_acima_limite_classificacao:
+  - "Over the pit lane limit: {vel}, the limit is {limite}. That can cost a grid place."
+
+pit_acima_limite_corrida:
+  - "Over the pit lane limit: {vel}, the limit is {limite}. That's {pen} seconds added to the final time."
+  - "{nome_}speeding in the pit lane, {vel} with a {limite} limit. We'll get {pen} seconds on the final time."
+
+saida_box:
+  - "Out you go. Respect the white line, limiter off only after it."
+  - "White line at pit exit. Limiter off after it."
+
+saida_box_pneu_frio:
+  - "Out you go. Respect the white line. Careful: cold tyres and brakes, take it easy on the first braking zones and corners."
+  - "White line at pit exit. New tyres and cold brakes: take it easy in the first few corners."
+
+limitador_desligar:
+  - "Limiter still on!"
+  - "Limiter off!"
+
+sc_estrategia:
+  - "{texto}"
+
+rival_saiu_box_frente:
+  - "{piloto} came out of the pits just ahead of you, {gap} up the road."
+
+rival_saiu_box_tras:
+  - "{piloto} came out of the pits just behind you, {gap} back."
+
+voltamos_do_box:
+  - "We rejoin in P {pos}{classe}.{perto}"
+
+sc_azar:
+  - "{nome_}{texto}"
+  - "Ah, man, {texto}"

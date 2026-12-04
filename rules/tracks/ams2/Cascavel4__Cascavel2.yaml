@@ -1,0 +1,40 @@
+track_id: Cascavel4:Cascavel2
+circuito: Cascavel
+fonte: auto + nomes pesquisados (Bacião, S em subida, Curva da Lua; Nobres do Grid e Catve); confira na volta guiada
+comprimento_m: 3031
+curvas:
+- n: 1
+  nome: Bacião
+  inicio_m: 235
+  fim_m: 660
+  sentido: esquerda
+- n: 2
+  nome: S
+  inicio_m: 905
+  fim_m: 1085
+  sentido: esquerda
+- n: 3
+  nome: S
+  inicio_m: 1085
+  fim_m: 1300
+  sentido: direita
+- n: 4
+  nome: Curva da Lua
+  inicio_m: 1360
+  fim_m: 1535
+  sentido: direita
+- n: 5
+  nome: Curva 5
+  inicio_m: 1705
+  fim_m: 1920
+  sentido: esquerda
+- n: 6
+  nome: Curva 6
+  inicio_m: 1895
+  fim_m: 2080
+  sentido: esquerda
+- n: 7
+  nome: Curva 7
+  inicio_m: 2610
+  fim_m: 2855
+  sentido: esquerda

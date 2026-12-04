@@ -1,0 +1,26 @@
+{
+  "name": "radiochefe-painel",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Painel do Rádio Chefe (Svelte + Vite + ECharts). O build vira um HTML só em radiochefe/panel/web.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "e2e": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@testing-library/svelte": "5.2.8",
+    "jsdom": "26.1.0",
+    "playwright-core": "1.54.2",
+    "svelte": "5.59.1",
+    "vite": "8.3.8",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "echarts": "6.1.0"
+  }
+}

@@ -1,0 +1,26 @@
+chuva_comecou:
+  - "It's starting to rain, {nivel} for now. The track will get slippery."
+  - "{nome_}rain starting: {nivel}. Careful under braking."
+
+chuva_aumentou:
+  - "Rain getting heavier: {nivel} now."
+  - "{nome_}rain picking up: {nivel} now."
+
+chuva_diminuiu:
+  - "Rain easing: {nivel} now."
+
+chuva_parou:
+  - "The rain has stopped. The track will dry slowly."
+  - "{nome_}rain has stopped. The racing line dries first."
+
+chuva_de_slick:
+  - "You're on slicks in {nivel}. If the pace drops a lot, wets become worth it."
+
+seco_de_chuva:
+  - "No rain for three minutes and you're on wets. Once the line dries, slicks are the way to go."
+
+pista_esfriou:
+  - "Track temp down {graus} degrees, now {temp}. Less grip, careful under braking."
+
+pista_esquentou:
+  - "Track temp up {graus} degrees, now {temp}. The tyres will suffer more."

@@ -1,0 +1,61 @@
+box_confirmado:
+  - "Box confirmado. Lembra do limitador na entrada."
+  - "{nome_}entendido, box nessa volta. Limitador antes da linha."
+  - "Box confirmado. Não esquece o limitador."
+
+box_confirmado_completo:
+  - "{texto}"
+
+parada_obrigatoria_falta:
+  - "Atenção: a parada obrigatória ainda não foi feita. Faltam {voltas}."
+  - "{nome_}não esquece a parada obrigatória, faltam {voltas}."
+
+parada_obrigatoria_ultima:
+  - "Última chance para a parada obrigatória: box nessa volta!"
+
+entrada_box_limitador:
+  - "Entrada do box chegando. Limitador."
+  - "Prepara o limitador, entrada do box."
+
+limitador_ligar:
+  - "Limitador!"
+  - "Limitador, limitador!"
+
+pit_acima_limite_treino:
+  - "Passou do limite no pit lane: {vel}, o limite é {limite}. No treino livre não dá nada, mas num lobby com corrida pode custar uma posição no grid."
+  - "Entrou rápido demais no box, {vel} com limite de {limite}. Aqui no treino passa, mas se o lobby tiver corrida pode custar uma posição no grid."
+
+pit_acima_limite_classificacao:
+  - "Passou do limite no pit lane: {vel}, o limite é {limite}. Isso pode custar uma posição no grid."
+
+pit_acima_limite_corrida:
+  - "Passou do limite no pit lane: {vel}, o limite é {limite}. São {pen} segundos de punição no tempo final."
+  - "{nome_}acima do limite no box, {vel} com limite de {limite}. Vamos levar {pen} segundos no tempo final."
+
+saida_box:
+  - "Saindo. Respeita a linha branca, limitador só depois dela."
+  - "Linha branca na saída. Desliga o limitador depois dela."
+
+saida_box_pneu_frio:
+  - "Saindo. Respeita a linha branca. Cuidado: pneu e freio frios, pega leve nas primeiras freadas e curvas."
+  - "Linha branca na saída. Pneu novo e freio frio: vai com calma nas primeiras curvas."
+
+limitador_desligar:
+  - "Limitador ainda ligado!"
+  - "Desliga o limitador!"
+
+sc_estrategia:
+  - "{texto}"
+
+rival_saiu_box_frente:
+  - "{piloto} saiu do box logo à sua frente, a {gap}."
+
+rival_saiu_box_tras:
+  - "{piloto} saiu do box logo atrás de você, a {gap}."
+
+voltamos_do_box:
+  - "Voltamos em pê {pos}{classe}.{perto}"
+
+sc_azar:
+  - "{nome_}{texto}"
+  - "Poxa, {texto}"

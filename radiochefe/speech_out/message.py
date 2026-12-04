@@ -1,0 +1,46 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import IntEnum
+
+
+class Priority(IntEnum):
+    EMERGENCIA = 0
+    ALTA = 1
+    NORMAL = 2
+    BAIXA = 3
+
+
+@dataclass(slots=True)
+class Message:
+    key: str
+    text: str
+    priority: Priority = Priority.NORMAL
+    level: int = 3
+    created: float = 0.0
+    ttl: float = 30.0
+    short_text: str | None = None
+    still_valid: Callable[[], bool] | None = None
+    post_race_ok: bool = False
+    retries: int = 0
+    radio_fx: bool = True
+    fura_fila: bool = False
+
+    @property
+    def retried(self) -> bool:
+        return self.retries > 0
+
+    @property
+    def expires_at(self) -> float:
+        return self.created + self.ttl
+
+    def is_valid(self, now: float) -> bool:
+        if now > self.expires_at:
+            return False
+        if self.still_valid is not None:
+            try:
+                return bool(self.still_valid())
+            except Exception:  # noqa: BLE001 - uma checagem com defeito não pode derrubar a fala
+                return False
+        return True

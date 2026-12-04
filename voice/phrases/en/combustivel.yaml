@@ -1,0 +1,71 @@
+nao_chega_ao_fim:
+  - "{nome_}at this pace we're {litros} short of the finish. Save {por_volta} a lap and we make it."
+  - "Fuel doesn't add up: {litros} short. Saving {por_volta} a lap gets us there."
+  - "{nome_}on current consumption we end up {litros} short. Suggest saving {por_volta} a lap."
+
+nao_chega_precisa_parar:
+  - "{nome_}fuel doesn't add up and saving won't fix it. Suggest pitting for {abastecer}, with margin."
+  - "On this consumption we won't make the finish. Worth a stop: {abastecer} gives us plenty."
+  - "{nome_}at this pace we're {litros} short. I think we'll need to stop for about {abastecer}, with margin."
+
+nao_chega_sem_reabastecer:
+  - "Fuel doesn't add up and refuelling isn't allowed in this lobby: {litros} short. We need to save {por_volta} a lap."
+
+nao_chega_nem_tanque_cheio:
+  - "Fuel doesn't add up even with a full tank. We'll need two stops."
+
+mapa_combustivel:
+  - "Fuel map {mapa}: {efeito}. I'll redo the average over the next laps."
+  - "{nome_}map {mapa}, {efeito}. Recalculating consumption over the next laps."
+
+no_limite:
+  - "Fuel is on the limit: we make the flag, but no margin. Lift a little at the end of the straights."
+  - "{nome_}we can finish, but it's tight. Save a bit and we get there."
+
+agora_chega:
+  - "Good, with this consumption the fuel now makes it to the end."
+  - "{nome_}fuel adds up now, we make it to the end."
+
+reabastecido_chega:
+  - "With what we put in, fuel makes it to the end."
+  - "{nome_}refuel was spot on, we make the flag now."
+
+box_na_volta:
+  - "On this consumption the fuel won't make the end. Suggest box at the end of lap {volta}."
+  - "{nome_}fuel is short: box at the end of lap {volta}."
+
+box_na_volta_com_litros:
+  - "On this consumption the fuel won't make the end. Suggest box at the end of lap {volta} for about {abastecer}, with margin."
+  - "{nome_}fuel is short: box at the end of lap {volta}. Put in {abastecer}, with margin."
+
+box_ultima_chance:
+  - "Reminder: box at the end of next lap, lap {volta}. The fuel won't last longer than that."
+  - "{nome_}confirming, box at the end of lap {volta}, no margin for more."
+
+box_nessa_volta:
+  - "Fuel won't last another lap. Box this lap!"
+  - "{nome_}box this lap, the fuel won't do another one."
+
+metade_da_prova_chega:
+  - "Half distance. Fuel makes it to the end."
+  - "{nome_}half distance, fuel is fine to the flag."
+
+metade_da_prova_nao_chega:
+  - "Half distance. At this pace we're {litros} short of the finish."
+  - "{nome_}half distance and the fuel still doesn't add up: {litros} short."
+
+meio_tanque_chega:
+  - "Half a tank. We make it to the end."
+  - "{nome_}we're on half a tank, and it's enough."
+
+meio_tanque_nao_chega:
+  - "Half a tank. At this pace we won't make the end, {litros} short."
+
+voltas_restantes:
+  - "{nome_}fuel for {voltas}."
+  - "Fuel for {voltas} more."
+  - "Tank good for {voltas}, {nome}."
+
+acabando:
+  - "Fuel running out! Box, box."
+  - "{nome_}fuel's nearly gone, box now!"

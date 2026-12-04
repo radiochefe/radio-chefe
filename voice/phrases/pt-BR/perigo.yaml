@@ -1,0 +1,59 @@
+perigo_rodou:
+  - "Cuidado, carro rodou à frente!"
+  - "Carro rodando lá na frente, cuidado!"
+
+perigo_lento:
+  - "Carro lento à frente."
+  - "Atenção, carro lento à frente."
+
+perigo_fora:
+  - "Carro saiu da pista à frente."
+  - "Carro fora da pista lá na frente."
+
+perigo_parado_pista:
+  - "Carro parado na pista à frente!"
+  - "Cuidado, carro parado na pista!"
+
+perigo_parado_fora:
+  - "Carro parado fora da pista à frente."
+
+perigo_contramao:
+  - "Carro na contramão à frente!"
+  - "Cuidado, carro na contramão!"
+
+perigo_voltando:
+  - "Cuidado, carro voltando para a pista à frente!"
+  - "Carro voltando para a pista, atenção!"
+
+perigo_minha_saida:
+  - "Cuidado na saída do box: carro vindo na pista."
+  - "Cuidado ao entrar na pista: carro chegando."
+
+perigo_saindo_box:
+  - "Cuidado, carro saindo do box!"
+  - "Atenção, adversário saindo dos boxes do seu lado!"
+
+retorno_vindo:
+  - "{quem} vindo, cuidado!"
+
+retorno_vindo_varios:
+  - "{n} carros vindo, juntos. Cuidado!"
+
+retorno_mais_um:
+  - "Mais um vindo!"
+
+retorno_mais_varios:
+  - "Mais {n} vindo!"
+
+retorno_chegando_varios:
+  - "{n} carros chegando atrás, juntos. Cuidado ao voltar."
+
+retorno_chegando:
+  - "{quem} chegando atrás. Cuidado ao voltar."
+
+retorno_livre:
+  - "Livre atrás."
+  - "Pista livre atrás."
+
+retorno_passou_livre:
+  - "Passou. Livre atrás."

@@ -1,0 +1,57 @@
+track_id: Goiania:GoianiaMixed
+circuito: Goiânia
+fonte: auto + nomes pesquisados (guia da Cuore Sportivo e relato do Nobres do Grid; casados por lado e velocidade); confira na volta guiada
+comprimento_m: 3847
+curvas:
+- n: 1
+  nome: Curva Um
+  nome_en: Turn One
+  inicio_m: 545
+  fim_m: 925
+  sentido: direita
+- n: 2
+  nome: Mergulho
+  inicio_m: 1075
+  fim_m: 1250
+  sentido: direita
+- n: 3
+  nome: Miolo
+  inicio_m: 1310
+  fim_m: 1635
+  sentido: direita
+- n: 4
+  nome: Curva 4
+  inicio_m: 1635
+  fim_m: 1840
+  sentido: esquerda
+- n: 5
+  nome: Bico de Pato
+  inicio_m: 1880
+  fim_m: 2040
+  sentido: esquerda
+- n: 6
+  nome: Bico de Pato
+  inicio_m: 2015
+  fim_m: 2140
+  sentido: esquerda
+- n: 7
+  nome: Curva 6
+  inicio_m: 2135
+  fim_m: 2265
+  sentido: direita
+- n: 8
+  nome: Esse
+  inicio_m: 2410
+  fim_m: 2625
+  sentido: esquerda
+- n: 9
+  nome: Esse
+  inicio_m: 2605
+  fim_m: 2865
+  sentido: direita
+- n: 10
+  nome: Curva Zero
+  nome_en: Turn Zero
+  inicio_m: 3160
+  fim_m: 3475
+  sentido: direita

@@ -1,0 +1,54 @@
+- versao: 0.2.9
+  data: 2026-12-04
+  pt-BR:
+    - "Rádio: largando na pole com largada lançada, ele lembra, depois do briefing, o limite de 120 km/h da volta de apresentação."
+  en:
+    - "Radio: on pole with a rolling start, it reminds you of the 120 km/h formation lap limit right after the briefing."
+
+- versao: 0.2.8
+  data: 2026-12-04
+  pt-BR:
+    - "Feedback: clicando em Enviar, a mensagem vai direto para quem cuida do Rádio Chefe, sem abrir o navegador."
+  en:
+    - "Feedback: clicking Send delivers your message straight to the people who look after Radio Chef, without opening the browser."
+
+- versao: 0.2.4
+  data: 2026-12-04
+  pt-BR:
+    - "Time trial: a cada volta, o rádio compara com o fantasma (quanto e em qual setor você perde)."
+  en:
+    - "Time trial: each lap, the radio compares you with the ghost (how much and in which sector)."
+
+- versao: 0.2.2
+  data: 2026-12-03
+  pt-BR:
+    - "Histórico: filtro Multiclasse, para ver só as corridas com mais de uma classe."
+  en:
+    - "History: Multiclass filter, to see only the races with more than one class."
+
+- versao: 0.2.1
+  data: 2026-12-03
+  pt-BR:
+    - "Novo: tutorial em vídeo em inglês."
+    - "Novo: os botões laterais do mouse voltam e avançam entre as telas."
+  en:
+    - "New: tutorial video in English."
+    - "New: the side buttons on your mouse go back and forward between screens."
+
+- versao: 0.2.0
+  data: 2026-12-03
+  pt-BR:
+    - "Novo: o sininho mostra o que chegou em cada versão, e o programa se atualiza sozinho."
+    - "Novo: na tela da corrida, os gráficos e os setores de qualquer piloto."
+    - "Novo: em Configurações, Armazenamento mostra quanto ocupa e limpa os meses antigos."
+  en:
+    - "New: the bell shows what came in each version, and the program updates itself."
+    - "New: on the race screen, the charts and sectors of any driver."
+    - "New: in Settings, Storage shows how much space is used and clears old months."
+
+- versao: 0.1.0
+  data: 2026-11-25
+  pt-BR:
+    - "Primeira versão de testes do Rádio Chefe."
+  en:
+    - "First test version of Radio Chef."

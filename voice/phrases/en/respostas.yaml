@@ -1,0 +1,187 @@
+sem_dados:
+  - "No car data yet."
+
+combustivel_chega:
+  - "{mapa}We have {litros}, using {consumo} a lap. {Faltam}: we make the end with {sobra} to spare."
+  - "{mapa}{litros} in the tank, averaging {consumo} a lap. {Faltam} and it's enough for the flag, with {sobra} to spare."
+
+combustivel_chega_justo:
+  - "{mapa}We have {litros}, using {consumo} a lap. {Faltam}: we make it, but it's tight, only {sobra} to spare. Don't push the engine."
+
+combustivel_nao_chega_parar:
+  - "{mapa}We have {litros}, using {consumo} a lap: good for {voltas}, with {faltam}. Not enough: box at the end of lap {volta}, put in {abastecer}."
+
+combustivel_nao_chega_economia:
+  - "{mapa}We have {litros}, using {consumo} a lap. {Faltam} and we're {falta} short: save {por_volta} a lap and we make it."
+
+combustivel_sem_consumo:
+  - "We have {litros}. Still measuring consumption."
+
+combustivel_simples:
+  - "We have {litros}, using {consumo} a lap: good for {voltas}."
+  - "{litros} in the tank, averaging {consumo} a lap. Good for {voltas}."
+
+estrategia_sem_parada:
+  - "{mapa}No more stops needed. {Faltam} and the fuel makes the end, with {sobra} to spare."
+  - "{mapa}No stop from here to the end: {faltam} and the fuel adds up, with {sobra} to spare."
+
+estrategia_chega_justo:
+  - "{mapa}No need to stop, but it's tight: {faltam} and only {sobra} to spare. Don't push the engine."
+
+estrategia_parar:
+  - "{mapa}{Faltam} and the fuel won't make it: one more stop, box at the end of lap {volta}, put in {abastecer}, with margin."
+
+estrategia_economia:
+  - "{mapa}{Faltam}: we can make it without stopping if you save {por_volta} a lap. Worth it, it saves a stop."
+
+estrategia_dano:
+  - "With this damage, the plan is to stop: {motivo}. Box for repairs."
+
+estrategia_treino:
+  - "We're not in the race yet: the fuel is good for {voltas}. For the race plan I need the race length; leave the rules screen open for a few seconds."
+
+estrategia_treino_sem_consumo:
+  - "I don't have this car's consumption here yet: do a couple of clean laps and I'll put the race plan together."
+
+estrategia_sem_dados:
+  - "Still measuring consumption. I'll give you the strategy next lap."
+
+tempo_voltas:
+  - "{voltas} to go."
+
+tempo_ultima:
+  - "Last lap!"
+  - "This is the last lap."
+
+tempo_minutos:
+  - "{minutos}{mais} to go, about {voltas}."
+
+tempo_acabou:
+  - "Time's up. {voltas} to the flag."
+
+tempo_minutos_sem_voltas:
+  - "{minutos}{mais} to go."
+
+tempo_sem:
+  - "This session has no set end."
+
+tl_nenhum:
+  - "No track limits warnings."
+
+tl_conta:
+  - "{avisos} for track limits. I haven't seen the lobby's limit yet: the game shows it on the rules screen and on the first warning."
+
+tl_conta_limite:
+  - "{avisos} for track limits, out of {limite}. {resto}"
+
+pneus:
+  - "Tyres: fronts {frente} degrees, rears {tras}{estado}. Life at {desgaste} percent.{vida}"
+
+freios:
+  - "Brakes: fronts {frente} degrees, rears {tras}.{pico}"
+
+pressao:
+  - "Hot pressures: {pressoes}."
+
+dano:
+  - "{texto}"
+
+regras:
+  - "{texto}"
+
+regras_nao_lidas:
+  - "I haven't read the rules yet. Leave the race settings screen open for a few seconds before you drive."
+
+tempo_volta:
+  - "{ultima}{melhor}"
+
+ritmo:
+  - "{texto}"
+
+ritmo_sem_dados:
+  - "No clean laps yet to measure the pace. I'll tell you after the second lap."
+
+volta_sem_tempo:
+  - "No complete lap yet."
+
+clima:
+  - "Track {pista} degrees, air {ar}.{tendencia}{chuva}"
+
+visao_geral:
+  - "{posicao}. {andamento}. {combustivel}"
+
+volume_mais:
+  - "Volume up."
+
+volume_menos:
+  - "Volume down."
+
+nivel_silencio:
+  - "Okay, quiet mode: emergencies only. Say Radio Chef, normal, to go back."
+
+nivel_necessario:
+  - "Okay, essentials only."
+
+nivel_normal:
+  - "Okay, normal level."
+
+nivel_fala_mais:
+  - "Okay, I'll talk more."
+
+nada_para_repetir:
+  - "I haven't said anything yet."
+
+volta_guiada_armada:
+  - "Guided lap of {circuito}: it starts next time across the line."
+  - "Alright, next lap I'll call out the name of every corner at {circuito}."
+
+volta_guiada_sem_curvas:
+  - "I don't have the corners for this track yet. Do a clean lap so I can map it, then we check the names."
+
+volta_guiada_fim:
+  - "That was a full guided lap of {circuito}."
+
+volta_perfeita:
+  - "Your perfect lap, adding up your best sectors, is {tempo}{diff}."
+
+volta_perfeita_sem_dados:
+  - "I don't have all three sectors yet."
+
+consistencia_boa:
+  - "Very consistent: your laps vary by only {variacao}. Keep it up."
+
+consistencia_media:
+  - "Good consistency, room to improve a bit: your laps vary by about {variacao}."
+
+consistencia_ruim:
+  - "Inconsistent pace: your laps vary by {variacao}. Look for consistency."
+
+consistencia_sem_dados:
+  - "I still need at least three clean laps to measure consistency. In and out laps don't count."
+
+modo_delta_ligado:
+  - "Delta mode on: every sector I'll tell you the gap to your best lap."
+
+modo_delta_desligado:
+  - "Delta mode off."
+
+parar_agora:
+  - "{texto}"
+
+estrategia_plano:
+  - "{texto}"
+
+melhorar_sem_dados:
+  - "Not enough laps to compare yet. Do a couple more clean laps and I'll tell you where to improve."
+
+fora_da_sessao:
+  - "You're not in a session right now, so I don't have that. I'll be with you once you're on track."
+  - "No session running right now. Ask me again when you're back on track."
+fora_ultimo:
+  - "You're not in a session right now. In the last {na_sessao}, {resultado}."
+fora_acabou:
+  - "{a_sessao} is over: {resultado}."
+fora_sem_resultado:
+  - "You're not in a session right now and I have no result to tell you."
+sessao_acabou:
+  - "The session is already over, so there's nothing left to answer there. Ask for the overview and I'll give you the result."

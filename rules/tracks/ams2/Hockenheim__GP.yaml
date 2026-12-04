@@ -1,0 +1,60 @@
+track_id: Hockenheim:GP
+circuito: Hockenheim
+fonte: auto + nomes pesquisados (Nordkurve, Spitzkehre depois da Parabolika, Mercedes, Sachs, Südkurve; Wikipédia); as outras só numeradas; confira na volta guiada
+comprimento_m: 4541
+curvas:
+- n: 1
+  nome: Nordkurve
+  inicio_m: 190
+  fim_m: 400
+  sentido: direita
+- n: 2
+  nome: Curva 2
+  inicio_m: 770
+  fim_m: 925
+  sentido: direita
+- n: 3
+  nome: Curva 3
+  inicio_m: 910
+  fim_m: 1065
+  sentido: esquerda
+- n: 4
+  nome: Spitzkehre
+  inicio_m: 2030
+  fim_m: 2165
+  sentido: direita
+- n: 5
+  nome: Curva 5
+  inicio_m: 2445
+  fim_m: 2620
+  sentido: direita
+- n: 6
+  nome: Curva 6
+  inicio_m: 2745
+  fim_m: 2925
+  sentido: esquerda
+- n: 7
+  nome: Curva 7
+  inicio_m: 2910
+  fim_m: 3090
+  sentido: direita
+- n: 8
+  nome: Mercedes
+  inicio_m: 3325
+  fim_m: 3575
+  sentido: direita
+- n: 9
+  nome: Sachs
+  inicio_m: 3680
+  fim_m: 3885
+  sentido: esquerda
+- n: 10
+  nome: Curva 10
+  inicio_m: 3860
+  fim_m: 3975
+  sentido: esquerda
+- n: 11
+  nome: Südkurve
+  inicio_m: 3960
+  fim_m: 4390
+  sentido: direita

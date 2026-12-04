@@ -1,0 +1,69 @@
+track_id: SpaFrancorchamps:Spa_Francorchamps_2020
+circuito: Spa-Francorchamps
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: La Source
+  inicio_m: 360
+  fim_m: 430
+  ultrapassagem: true
+- n: 2
+  nome: Eau Rouge
+  inicio_m: 1000
+  fim_m: 1230
+- n: 3
+  nome: Raidillon
+  inicio_m: 1255
+  fim_m: 1370
+- n: 4
+  nome: Kemmel
+  inicio_m: 1580
+  fim_m: 1710
+  ultrapassagem: true
+- n: 5
+  nome: Les Combes
+  inicio_m: 2370
+  fim_m: 2530
+  ultrapassagem: true
+- n: 6
+  nome: Curva 9
+  inicio_m: 2600
+  fim_m: 2700
+  ultrapassagem: true
+- n: 7
+  nome: Bruxelles
+  inicio_m: 2940
+  fim_m: 3150
+  ultrapassagem: true
+- n: 8
+  nome: Curva 11
+  inicio_m: 3230
+  fim_m: 3367
+  ultrapassagem: true
+- n: 9
+  nome: Pouhon
+  inicio_m: 3700
+  fim_m: 4140
+- n: 10
+  nome: Curva 13
+  inicio_m: 4425
+  fim_m: 4560
+- n: 11
+  nome: Campus
+  inicio_m: 4588
+  fim_m: 4730
+- n: 12
+  nome: Stavelot
+  inicio_m: 4850
+  fim_m: 5240
+  ultrapassagem: true
+- n: 13
+  nome: Blanchimont
+  inicio_m: 6070
+  fim_m: 6230
+- n: 14
+  nome: Bus Stop
+  inicio_m: 6670
+  fim_m: 6800
+  ultrapassagem: true

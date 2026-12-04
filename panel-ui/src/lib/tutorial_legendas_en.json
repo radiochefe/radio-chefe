@@ -1,0 +1,1318 @@
+{
+ "duracao": 490.67,
+ "faixa": 0.1388888888888889,
+ "capitulos": [
+  {
+   "t0": 0.0,
+   "titulo": "Introduction"
+  },
+  {
+   "t0": 16.8,
+   "titulo": "Getting the game ready"
+  },
+  {
+   "t0": 37.63,
+   "titulo": "Turning on the radio"
+  },
+  {
+   "t0": 92.25,
+   "titulo": "Talking to your engineer"
+  },
+  {
+   "t0": 160.65,
+   "titulo": "Controlling the radio"
+  },
+  {
+   "t0": 196.3,
+   "titulo": "What it tells you on its own"
+  },
+  {
+   "t0": 269.99,
+   "titulo": "Customising the commands"
+  },
+  {
+   "t0": 305.17,
+   "titulo": "Your races"
+  },
+  {
+   "t0": 414.44,
+   "titulo": "Settings"
+  },
+  {
+   "t0": 452.08,
+   "titulo": "What's new and feedback"
+  },
+  {
+   "t0": 484.76,
+   "titulo": "Have a good race"
+  }
+ ],
+ "legendas": [
+  {
+   "t0": 1.3,
+   "t1": 2.65,
+   "quem": "Narradora",
+   "texto": "This is Radio Chef:"
+  },
+  {
+   "t0": 2.65,
+   "t1": 4.72,
+   "quem": "Narradora",
+   "texto": "a race engineer on the radio,"
+  },
+  {
+   "t0": 4.72,
+   "t1": 8.14,
+   "quem": "Narradora",
+   "texto": "who reads the telemetry from Automobilista 2 and"
+  },
+  {
+   "t0": 8.14,
+   "t1": 10.2,
+   "quem": "Narradora",
+   "texto": "talks to you during the race."
+  },
+  {
+   "t0": 10.55,
+   "t1": 11.2,
+   "quem": "Narradora",
+   "texto": "It's free,"
+  },
+  {
+   "t0": 11.2,
+   "t1": 12.9,
+   "quem": "Narradora",
+   "texto": "it works without internet,"
+  },
+  {
+   "t0": 12.9,
+   "t1": 15.95,
+   "quem": "Narradora",
+   "texto": "and everything it saves stays on your computer."
+  },
+  {
+   "t0": 18.1,
+   "t1": 19.62,
+   "quem": "Narradora",
+   "texto": "Before your first race,"
+  },
+  {
+   "t0": 19.62,
+   "t1": 22.78,
+   "quem": "Narradora",
+   "texto": "the game needs to share its data with the radio."
+  },
+  {
+   "t0": 23.13,
+   "t1": 25.79,
+   "quem": "Narradora",
+   "texto": "In Automobilista 2, go to Options,"
+  },
+  {
+   "t0": 25.79,
+   "t1": 27.35,
+   "quem": "Narradora",
+   "texto": "open the System tab,"
+  },
+  {
+   "t0": 27.35,
+   "t1": 30.93,
+   "quem": "Narradora",
+   "texto": "and under Shared Memory choose Project CARS 2."
+  },
+  {
+   "t0": 31.28,
+   "t1": 32.85,
+   "quem": "Narradora",
+   "texto": "You only do this once."
+  },
+  {
+   "t0": 32.85,
+   "t1": 33.64,
+   "quem": "Narradora",
+   "texto": "After that,"
+  },
+  {
+   "t0": 33.64,
+   "t1": 36.78,
+   "quem": "Narradora",
+   "texto": "just open Radio Chef together with the game."
+  },
+  {
+   "t0": 39.4,
+   "t1": 41.48,
+   "quem": "Narradora",
+   "texto": "To start, click Turn on the radio,"
+  },
+  {
+   "t0": 41.48,
+   "t1": 43.19,
+   "quem": "Narradora",
+   "texto": "here at the top of the menu."
+  },
+  {
+   "t0": 43.56,
+   "t1": 46.28,
+   "quem": "Narradora",
+   "texto": "The light turns green and it says On air."
+  },
+  {
+   "t0": 46.28,
+   "t1": 48.55,
+   "quem": "Narradora",
+   "texto": "It waits for the game to open and,"
+  },
+  {
+   "t0": 48.55,
+   "t1": 49.94,
+   "quem": "Narradora",
+   "texto": "once you're on track,"
+  },
+  {
+   "t0": 49.94,
+   "t1": 51.74,
+   "quem": "Narradora",
+   "texto": "it starts reading the race:"
+  },
+  {
+   "t0": 51.74,
+   "t1": 53.8,
+   "quem": "Narradora",
+   "texto": "the track name appears up here."
+  },
+  {
+   "t0": 54.15,
+   "t1": 56.93,
+   "quem": "Narradora",
+   "texto": "The race strip shows your position in class,"
+  },
+  {
+   "t0": 56.93,
+   "t1": 58.96,
+   "quem": "Narradora",
+   "texto": "the lap, your last and best lap,"
+  },
+  {
+   "t0": 58.96,
+   "t1": 62.0,
+   "quem": "Narradora",
+   "texto": "and the gap to the car ahead and the car behind."
+  },
+  {
+   "t0": 62.37,
+   "t1": 63.26,
+   "quem": "Narradora",
+   "texto": "And the fuel."
+  },
+  {
+   "t0": 63.26,
+   "t1": 64.78,
+   "quem": "Narradora",
+   "texto": "Notice it's in yellow:"
+  },
+  {
+   "t0": 64.78,
+   "t1": 68.16,
+   "quem": "Narradora",
+   "texto": "the radio worked out that this tank won't make it"
+  },
+  {
+   "t0": 68.16,
+   "t1": 68.92,
+   "quem": "Narradora",
+   "texto": "to the end."
+  },
+  {
+   "t0": 69.99,
+   "t1": 72.37,
+   "quem": "Rádio Chefe",
+   "texto": "On this consumption we won't make the finish."
+  },
+  {
+   "t0": 72.37,
+   "t1": 73.05,
+   "quem": "Rádio Chefe",
+   "texto": "Worth a stop:"
+  },
+  {
+   "t0": 73.05,
+   "t1": 74.9,
+   "quem": "Rádio Chefe",
+   "texto": "forty-eight litres gives us plenty."
+  },
+  {
+   "t0": 75.92,
+   "t1": 77.61,
+   "quem": "Narradora",
+   "texto": "Below is the race chat."
+  },
+  {
+   "t0": 77.61,
+   "t1": 80.04,
+   "quem": "Narradora",
+   "texto": "On the left, what the radio said,"
+  },
+  {
+   "t0": 80.04,
+   "t1": 82.18,
+   "quem": "Narradora",
+   "texto": "with a colour for each topic."
+  },
+  {
+   "t0": 82.18,
+   "t1": 84.61,
+   "quem": "Narradora",
+   "texto": "On the right, what you asked for."
+  },
+  {
+   "t0": 85.8,
+   "t1": 89.23,
+   "quem": "Narradora",
+   "texto": "Tick Details and you also see the system messages,"
+  },
+  {
+   "t0": 89.23,
+   "t1": 91.7,
+   "quem": "Narradora",
+   "texto": "like the rules read from the screen."
+  },
+  {
+   "t0": 92.14,
+   "t1": 93.92,
+   "quem": "Rádio Chefe",
+   "texto": "Track limits, the first of three."
+  },
+  {
+   "t0": 94.02,
+   "t1": 95.05,
+   "quem": "Narradora",
+   "texto": "During the race,"
+  },
+  {
+   "t0": 95.05,
+   "t1": 98.34,
+   "quem": "Narradora",
+   "texto": "just call Radio Chef and say what you want to know."
+  },
+  {
+   "t0": 98.34,
+   "t1": 99.95,
+   "quem": "Narradora",
+   "texto": "Let's ask about the fuel."
+  },
+  {
+   "t0": 100.34,
+   "t1": 102.3,
+   "quem": "Piloto",
+   "texto": "Radio Chef, fuel."
+  },
+  {
+   "t0": 103.37,
+   "t1": 105.24,
+   "quem": "Rádio Chefe",
+   "texto": "Since lap two the engine uses more:"
+  },
+  {
+   "t0": 105.24,
+   "t1": 105.82,
+   "quem": "Rádio Chefe",
+   "texto": "richer map."
+  },
+  {
+   "t0": 105.82,
+   "t1": 107.26,
+   "quem": "Rádio Chefe",
+   "texto": "We have thirty-four litres,"
+  },
+  {
+   "t0": 107.26,
+   "t1": 109.12,
+   "quem": "Rádio Chefe",
+   "texto": "using two point three litres a lap:"
+  },
+  {
+   "t0": 109.12,
+   "t1": 110.29,
+   "quem": "Rádio Chefe",
+   "texto": "good for fifteen laps,"
+  },
+  {
+   "t0": 110.29,
+   "t1": 111.79,
+   "quem": "Rádio Chefe",
+   "texto": "with thirty-four laps to go."
+  },
+  {
+   "t0": 111.79,
+   "t1": 112.37,
+   "quem": "Rádio Chefe",
+   "texto": "Not enough:"
+  },
+  {
+   "t0": 112.37,
+   "t1": 114.07,
+   "quem": "Rádio Chefe",
+   "texto": "box at the end of lap seventeen,"
+  },
+  {
+   "t0": 114.07,
+   "t1": 115.46,
+   "quem": "Rádio Chefe",
+   "texto": "put in forty-eight litres."
+  },
+  {
+   "t0": 115.22,
+   "t1": 117.99,
+   "quem": "Narradora",
+   "texto": "It took the consumption from the last few laps,"
+  },
+  {
+   "t0": 117.99,
+   "t1": 120.99,
+   "quem": "Narradora",
+   "texto": "checked how much of the race is left and worked out"
+  },
+  {
+   "t0": 120.99,
+   "t1": 122.29,
+   "quem": "Narradora",
+   "texto": "that it won't make it."
+  },
+  {
+   "t0": 122.29,
+   "t1": 125.24,
+   "quem": "Narradora",
+   "texto": "So it already told you which lap to pit on and how"
+  },
+  {
+   "t0": 125.24,
+   "t1": 127.24,
+   "quem": "Narradora",
+   "texto": "many litres to add, with a margin."
+  },
+  {
+   "t0": 127.61,
+   "t1": 131.59,
+   "quem": "Narradora",
+   "texto": "Each question accepts many ways of saying it:"
+  },
+  {
+   "t0": 131.59,
+   "t1": 134.16,
+   "quem": "Narradora",
+   "texto": "fuel, gas, tank, consumption."
+  },
+  {
+   "t0": 134.16,
+   "t1": 136.64,
+   "quem": "Narradora",
+   "texto": "And it's the same for tyres,"
+  },
+  {
+   "t0": 136.64,
+   "t1": 138.14,
+   "quem": "Narradora",
+   "texto": "strategy, rivals,"
+  },
+  {
+   "t0": 138.14,
+   "t1": 139.82,
+   "quem": "Narradora",
+   "texto": "pace and much more."
+  },
+  {
+   "t0": 140.17,
+   "t1": 142.55,
+   "quem": "Piloto",
+   "texto": "Radio Chef, rival behind."
+  },
+  {
+   "t0": 143.62,
+   "t1": 145.55,
+   "quem": "Rádio Chefe",
+   "texto": "Your rival behind is Ilya Malyuev,"
+  },
+  {
+   "t0": 145.55,
+   "t1": 146.4,
+   "quem": "Rádio Chefe",
+   "texto": "P two in class,"
+  },
+  {
+   "t0": 146.4,
+   "t1": 148.04,
+   "quem": "Rádio Chefe",
+   "texto": "three point two seconds away,"
+  },
+  {
+   "t0": 148.04,
+   "t1": 149.35,
+   "quem": "Rádio Chefe",
+   "texto": "is three tenths faster:"
+  },
+  {
+   "t0": 149.35,
+   "t1": 151.56,
+   "quem": "Rádio Chefe",
+   "texto": "he'll catch you in about thirteen laps."
+  },
+  {
+   "t0": 151.56,
+   "t1": 153.72,
+   "quem": "Rádio Chefe",
+   "texto": "You're faster at Turn 8 and at Turn 7."
+  },
+  {
+   "t0": 153.68,
+   "t1": 156.43,
+   "quem": "Narradora",
+   "texto": "And if you've set up a button on your wheel,"
+  },
+  {
+   "t0": 156.43,
+   "t1": 158.44,
+   "quem": "Narradora",
+   "texto": "just press it and say the topic,"
+  },
+  {
+   "t0": 158.44,
+   "t1": 160.06,
+   "quem": "Narradora",
+   "texto": "without saying Radio Chef."
+  },
+  {
+   "t0": 162.14,
+   "t1": 164.82,
+   "quem": "Narradora",
+   "texto": "You also control the radio by voice."
+  },
+  {
+   "t0": 164.82,
+   "t1": 166.31,
+   "quem": "Narradora",
+   "texto": "Missed what it said?"
+  },
+  {
+   "t0": 166.31,
+   "t1": 167.95,
+   "quem": "Narradora",
+   "texto": "Just ask it to repeat."
+  },
+  {
+   "t0": 169.13,
+   "t1": 171.83,
+   "quem": "Narradora",
+   "texto": "It talks at four levels: silence,"
+  },
+  {
+   "t0": 171.83,
+   "t1": 174.46,
+   "quem": "Narradora",
+   "texto": "essentials, normal and detailed."
+  },
+  {
+   "t0": 174.46,
+   "t1": 176.18,
+   "quem": "Narradora",
+   "texto": "To make it talk less,"
+  },
+  {
+   "t0": 176.18,
+   "t1": 177.82,
+   "quem": "Narradora",
+   "texto": "say essentials only."
+  },
+  {
+   "t0": 179.0,
+   "t1": 181.37,
+   "quem": "Piloto",
+   "texto": "Radio Chef, essentials only."
+  },
+  {
+   "t0": 182.44,
+   "t1": 184.22,
+   "quem": "Rádio Chefe",
+   "texto": "Okay, essentials only."
+  },
+  {
+   "t0": 184.87,
+   "t1": 186.99,
+   "quem": "Narradora",
+   "texto": "To go back, just say normal."
+  },
+  {
+   "t0": 186.99,
+   "t1": 190.11,
+   "quem": "Narradora",
+   "texto": "And if it's talking and you want silence,"
+  },
+  {
+   "t0": 190.11,
+   "t1": 190.79,
+   "quem": "Narradora",
+   "texto": "say stop."
+  },
+  {
+   "t0": 191.16,
+   "t1": 193.2,
+   "quem": "Piloto",
+   "texto": "Radio Chef, normal."
+  },
+  {
+   "t0": 194.27,
+   "t1": 195.65,
+   "quem": "Rádio Chefe",
+   "texto": "Okay, normal level."
+  },
+  {
+   "t0": 198.14,
+   "t1": 199.55,
+   "quem": "Narradora",
+   "texto": "Besides answering,"
+  },
+  {
+   "t0": 199.55,
+   "t1": 202.43,
+   "quem": "Narradora",
+   "texto": "it tells you what matters on its own."
+  },
+  {
+   "t0": 202.43,
+   "t1": 203.45,
+   "quem": "Narradora",
+   "texto": "Let's listen."
+  },
+  {
+   "t0": 205.07,
+   "t1": 206.99,
+   "quem": "Rádio Chefe",
+   "texto": "We're catching the GT3 cars."
+  },
+  {
+   "t0": 206.99,
+   "t1": 208.56,
+   "quem": "Rádio Chefe",
+   "texto": "Pick your spot to pass."
+  },
+  {
+   "t0": 209.83,
+   "t1": 210.38,
+   "quem": "Rádio Chefe",
+   "texto": "Yellow!"
+  },
+  {
+   "t0": 210.38,
+   "t1": 211.82,
+   "quem": "Rádio Chefe",
+   "texto": "Car stopped ahead."
+  },
+  {
+   "t0": 213.09,
+   "t1": 214.83,
+   "quem": "Rádio Chefe",
+   "texto": "Car rejoining the track, heads up!"
+  },
+  {
+   "t0": 215.5,
+   "t1": 215.89,
+   "quem": "Narradora",
+   "texto": "First,"
+  },
+  {
+   "t0": 215.89,
+   "t1": 218.98,
+   "quem": "Narradora",
+   "texto": "that we're catching the slower cars from another"
+  },
+  {
+   "t0": 218.98,
+   "t1": 219.37,
+   "quem": "Narradora",
+   "texto": "class."
+  },
+  {
+   "t0": 219.37,
+   "t1": 222.15,
+   "quem": "Narradora",
+   "texto": "In multiclass races it handles the traffic:"
+  },
+  {
+   "t0": 222.15,
+   "t1": 225.31,
+   "quem": "Narradora",
+   "texto": "it warns you about backmarkers ahead and when the"
+  },
+  {
+   "t0": 225.31,
+   "t1": 227.57,
+   "quem": "Narradora",
+   "texto": "faster cars are coming from behind."
+  },
+  {
+   "t0": 228.77,
+   "t1": 231.07,
+   "quem": "Narradora",
+   "texto": "Right after that came the accident ahead,"
+  },
+  {
+   "t0": 231.07,
+   "t1": 233.48,
+   "quem": "Narradora",
+   "texto": "which is urgent and goes out straight away."
+  },
+  {
+   "t0": 233.85,
+   "t1": 236.42,
+   "quem": "Narradora",
+   "texto": "The other messages wait for a good moment:"
+  },
+  {
+   "t0": 236.42,
+   "t1": 239.3,
+   "quem": "Narradora",
+   "texto": "it doesn't talk over you or your friends on the"
+  },
+  {
+   "t0": 239.3,
+   "t1": 240.09,
+   "quem": "Narradora",
+   "texto": "Discord call,"
+  },
+  {
+   "t0": 240.09,
+   "t1": 241.87,
+   "quem": "Narradora",
+   "texto": "and it prefers the straights."
+  },
+  {
+   "t0": 242.82,
+   "t1": 244.57,
+   "quem": "Narradora",
+   "texto": "When the safety car comes out,"
+  },
+  {
+   "t0": 244.57,
+   "t1": 247.55,
+   "quem": "Narradora",
+   "texto": "it works out right away whether it's worth pitting."
+  },
+  {
+   "t0": 247.98,
+   "t1": 249.2,
+   "quem": "Rádio Chefe",
+   "texto": "Yellow, careful."
+  },
+  {
+   "t0": 250.47,
+   "t1": 252.39,
+   "quem": "Rádio Chefe",
+   "texto": "Full course yellow, safety car."
+  },
+  {
+   "t0": 253.66,
+   "t1": 254.25,
+   "quem": "Rádio Chefe",
+   "texto": "Safety car."
+  },
+  {
+   "t0": 254.25,
+   "t1": 255.11,
+   "quem": "Rádio Chefe",
+   "texto": "No need to stop:"
+  },
+  {
+   "t0": 255.11,
+   "t1": 257.9,
+   "quem": "Rádio Chefe",
+   "texto": "the fuel makes it to the end and the tyres are good,"
+  },
+  {
+   "t0": 257.9,
+   "t1": 259.45,
+   "quem": "Rádio Chefe",
+   "texto": "at ninety-eight percent life."
+  },
+  {
+   "t0": 259.45,
+   "t1": 259.93,
+   "quem": "Rádio Chefe",
+   "texto": "Stay out,"
+  },
+  {
+   "t0": 259.93,
+   "t1": 262.45,
+   "quem": "Rádio Chefe",
+   "texto": "stopping now would cost about fourteen seconds."
+  },
+  {
+   "t0": 262.33,
+   "t1": 265.46,
+   "quem": "Narradora",
+   "texto": "Here the fuel already reached the end and the tyres"
+  },
+  {
+   "t0": 265.46,
+   "t1": 266.07,
+   "quem": "Narradora",
+   "texto": "were fine,"
+  },
+  {
+   "t0": 266.07,
+   "t1": 269.13,
+   "quem": "Narradora",
+   "texto": "so the numbers showed that pitting would only lose"
+  },
+  {
+   "t0": 269.13,
+   "t1": 269.44,
+   "quem": "Narradora",
+   "texto": "time."
+  },
+  {
+   "t0": 271.5,
+   "t1": 274.23,
+   "quem": "Narradora",
+   "texto": "Every phrase it understands is on the Voice"
+  },
+  {
+   "t0": 274.23,
+   "t1": 276.4,
+   "quem": "Narradora",
+   "texto": "commands screen, grouped by topic."
+  },
+  {
+   "t0": 276.77,
+   "t1": 279.67,
+   "quem": "Narradora",
+   "texto": "You can add your own way of saying things."
+  },
+  {
+   "t0": 279.67,
+   "t1": 281.47,
+   "quem": "Narradora",
+   "texto": "I'll add a phrase to fuel."
+  },
+  {
+   "t0": 282.95,
+   "t1": 285.82,
+   "quem": "Narradora",
+   "texto": "Done: the phrase works right away,"
+  },
+  {
+   "t0": 285.82,
+   "t1": 287.75,
+   "quem": "Narradora",
+   "texto": "even with the radio on."
+  },
+  {
+   "t0": 288.13,
+   "t1": 291.5,
+   "quem": "Narradora",
+   "texto": "If the phrase already belongs to another command,"
+  },
+  {
+   "t0": 291.5,
+   "t1": 293.77,
+   "quem": "Narradora",
+   "texto": "it warns you and asks what to do."
+  },
+  {
+   "t0": 294.9,
+   "t1": 297.61,
+   "quem": "Narradora",
+   "texto": "A phrase can only call one command."
+  },
+  {
+   "t0": 297.61,
+   "t1": 298.93,
+   "quem": "Narradora",
+   "texto": "Here I'll cancel."
+  },
+  {
+   "t0": 299.29,
+   "t1": 301.37,
+   "quem": "Narradora",
+   "texto": "And up here you can test it:"
+  },
+  {
+   "t0": 301.37,
+   "t1": 304.72,
+   "quem": "Narradora",
+   "texto": "type a phrase and see which command it calls."
+  },
+  {
+   "t0": 306.66,
+   "t1": 309.9,
+   "quem": "Narradora",
+   "texto": "Everything the radio records becomes a report."
+  },
+  {
+   "t0": 309.9,
+   "t1": 312.36,
+   "quem": "Narradora",
+   "texto": "Your Profile has your achievements,"
+  },
+  {
+   "t0": 312.36,
+   "t1": 314.19,
+   "quem": "Narradora",
+   "texto": "averages and latest races."
+  },
+  {
+   "t0": 314.57,
+   "t1": 316.34,
+   "quem": "Narradora",
+   "texto": "History has every session,"
+  },
+  {
+   "t0": 316.34,
+   "t1": 317.29,
+   "quem": "Narradora",
+   "texto": "with practice,"
+  },
+  {
+   "t0": 317.29,
+   "t1": 320.64,
+   "quem": "Narradora",
+   "texto": "qualifying and race from the same lobby together."
+  },
+  {
+   "t0": 321.17,
+   "t1": 323.53,
+   "quem": "Narradora",
+   "texto": "You can search by track or car."
+  },
+  {
+   "t0": 323.53,
+   "t1": 326.96,
+   "quem": "Narradora",
+   "texto": "Let's open a multiclass race at Road Atlanta."
+  },
+  {
+   "t0": 327.77,
+   "t1": 330.99,
+   "quem": "Narradora",
+   "texto": "Just below the result are the standings for every"
+  },
+  {
+   "t0": 330.99,
+   "t1": 332.5,
+   "quem": "Narradora",
+   "texto": "driver, with the class,"
+  },
+  {
+   "t0": 332.5,
+   "t1": 333.94,
+   "quem": "Narradora",
+   "texto": "the stops and the gap."
+  },
+  {
+   "t0": 333.94,
+   "t1": 336.77,
+   "quem": "Narradora",
+   "texto": "The bar shows which lap each one pitted on."
+  },
+  {
+   "t0": 337.13,
+   "t1": 338.97,
+   "quem": "Narradora",
+   "texto": "Above it, the ideal lap:"
+  },
+  {
+   "t0": 338.97,
+   "t1": 342.28,
+   "quem": "Narradora",
+   "texto": "the sum of the fastest sectors of the race,"
+  },
+  {
+   "t0": 342.28,
+   "t1": 343.9,
+   "quem": "Narradora",
+   "texto": "and who set each one."
+  },
+  {
+   "t0": 344.28,
+   "t1": 346.16,
+   "quem": "Narradora",
+   "texto": "In qualifying and practice,"
+  },
+  {
+   "t0": 346.16,
+   "t1": 349.56,
+   "quem": "Narradora",
+   "texto": "the table shows the sectors of each driver's best"
+  },
+  {
+   "t0": 349.56,
+   "t1": 349.84,
+   "quem": "Narradora",
+   "texto": "lap,"
+  },
+  {
+   "t0": 349.84,
+   "t1": 352.68,
+   "quem": "Narradora",
+   "texto": "and the best in each sector is in purple."
+  },
+  {
+   "t0": 353.05,
+   "t1": 354.24,
+   "quem": "Narradora",
+   "texto": "Back to the race:"
+  },
+  {
+   "t0": 354.24,
+   "t1": 356.98,
+   "quem": "Narradora",
+   "texto": "below the table there are three charts."
+  },
+  {
+   "t0": 356.98,
+   "t1": 359.29,
+   "quem": "Narradora",
+   "texto": "The first is position lap by lap,"
+  },
+  {
+   "t0": 359.29,
+   "t1": 361.04,
+   "quem": "Narradora",
+   "texto": "with the pit stop marked."
+  },
+  {
+   "t0": 361.41,
+   "t1": 363.59,
+   "quem": "Narradora",
+   "texto": "The second, the time of each lap,"
+  },
+  {
+   "t0": 363.59,
+   "t1": 366.84,
+   "quem": "Narradora",
+   "texto": "with invalid laps and pit laps in another colour,"
+  },
+  {
+   "t0": 366.84,
+   "t1": 368.56,
+   "quem": "Narradora",
+   "texto": "and the average pace line."
+  },
+  {
+   "t0": 368.94,
+   "t1": 371.6,
+   "quem": "Narradora",
+   "texto": "And all of this works for any driver:"
+  },
+  {
+   "t0": 371.6,
+   "t1": 373.76,
+   "quem": "Narradora",
+   "texto": "click their name in the table."
+  },
+  {
+   "t0": 373.76,
+   "t1": 375.49,
+   "quem": "Narradora",
+   "texto": "Here, the leader's pace,"
+  },
+  {
+   "t0": 375.49,
+   "t1": 376.28,
+   "quem": "Narradora",
+   "texto": "lap by lap."
+  },
+  {
+   "t0": 376.66,
+   "t1": 379.58,
+   "quem": "Narradora",
+   "texto": "And the third chart is the list of laps,"
+  },
+  {
+   "t0": 379.58,
+   "t1": 380.83,
+   "quem": "Narradora",
+   "texto": "with the sectors,"
+  },
+  {
+   "t0": 380.83,
+   "t1": 382.8,
+   "quem": "Narradora",
+   "texto": "the fuel and the tyre wear."
+  },
+  {
+   "t0": 383.17,
+   "t1": 384.06,
+   "quem": "Narradora",
+   "texto": "Further down,"
+  },
+  {
+   "t0": 384.06,
+   "t1": 387.24,
+   "quem": "Narradora",
+   "texto": "the lap map shows where you brake and where you"
+  },
+  {
+   "t0": 387.24,
+   "t1": 389.27,
+   "quem": "Narradora",
+   "texto": "accelerate, from red to green."
+  },
+  {
+   "t0": 389.66,
+   "t1": 390.73,
+   "quem": "Narradora",
+   "texto": "In Compare laps,"
+  },
+  {
+   "t0": 390.73,
+   "t1": 393.93,
+   "quem": "Narradora",
+   "texto": "you put laps side by side and see where you gain"
+  },
+  {
+   "t0": 393.93,
+   "t1": 394.87,
+   "quem": "Narradora",
+   "texto": "and lose time."
+  },
+  {
+   "t0": 395.91,
+   "t1": 398.85,
+   "quem": "Narradora",
+   "texto": "This chart shows the cumulative difference:"
+  },
+  {
+   "t0": 398.85,
+   "t1": 400.42,
+   "quem": "Narradora",
+   "texto": "where the line goes up,"
+  },
+  {
+   "t0": 400.42,
+   "t1": 402.13,
+   "quem": "Narradora",
+   "texto": "the second lap lost time."
+  },
+  {
+   "t0": 402.51,
+   "t1": 403.21,
+   "quem": "Narradora",
+   "texto": "In Tracks,"
+  },
+  {
+   "t0": 403.21,
+   "t1": 405.16,
+   "quem": "Narradora",
+   "texto": "every circuit you've driven,"
+  },
+  {
+   "t0": 405.16,
+   "t1": 407.4,
+   "quem": "Narradora",
+   "texto": "with the best time for each car."
+  },
+  {
+   "t0": 407.76,
+   "t1": 410.64,
+   "quem": "Narradora",
+   "texto": "And in Statistics, your progress,"
+  },
+  {
+   "t0": 410.64,
+   "t1": 412.56,
+   "quem": "Narradora",
+   "texto": "with filters by track,"
+  },
+  {
+   "t0": 412.56,
+   "t1": 413.88,
+   "quem": "Narradora",
+   "texto": "car and period."
+  },
+  {
+   "t0": 416.11,
+   "t1": 418.27,
+   "quem": "Narradora",
+   "texto": "In Settings you choose the voice,"
+  },
+  {
+   "t0": 418.27,
+   "t1": 418.93,
+   "quem": "Narradora",
+   "texto": "the speed,"
+  },
+  {
+   "t0": 418.93,
+   "t1": 421.94,
+   "quem": "Narradora",
+   "texto": "the volume and how many messages it gives you."
+  },
+  {
+   "t0": 422.31,
+   "t1": 423.41,
+   "quem": "Narradora",
+   "texto": "On each option,"
+  },
+  {
+   "t0": 423.41,
+   "t1": 426.32,
+   "quem": "Narradora",
+   "texto": "the question mark explains what it does."
+  },
+  {
+   "t0": 426.7,
+   "t1": 428.69,
+   "quem": "Narradora",
+   "texto": "Further down are the microphone,"
+  },
+  {
+   "t0": 428.69,
+   "t1": 431.04,
+   "quem": "Narradora",
+   "texto": "the wheel button and the call options:"
+  },
+  {
+   "t0": 431.04,
+   "t1": 434.27,
+   "quem": "Narradora",
+   "texto": "it can wait for everyone to go quiet before talking,"
+  },
+  {
+   "t0": 434.27,
+   "t1": 436.06,
+   "quem": "Narradora",
+   "texto": "or listen only to your voice."
+  },
+  {
+   "t0": 436.44,
+   "t1": 439.47,
+   "quem": "Narradora",
+   "texto": "This button switches between the dark and the light"
+  },
+  {
+   "t0": 439.47,
+   "t1": 439.83,
+   "quem": "Narradora",
+   "texto": "theme."
+  },
+  {
+   "t0": 439.83,
+   "t1": 442.63,
+   "quem": "Narradora",
+   "texto": "You can change anything here whenever you like."
+  },
+  {
+   "t0": 443.02,
+   "t1": 444.96,
+   "quem": "Narradora",
+   "texto": "And at the bottom of the page,"
+  },
+  {
+   "t0": 444.96,
+   "t1": 448.06,
+   "quem": "Narradora",
+   "texto": "Storage shows how much space the recordings take"
+  },
+  {
+   "t0": 448.06,
+   "t1": 449.48,
+   "quem": "Narradora",
+   "texto": "and clears old months,"
+  },
+  {
+   "t0": 449.48,
+   "t1": 451.49,
+   "quem": "Narradora",
+   "texto": "without losing your statistics."
+  },
+  {
+   "t0": 453.59,
+   "t1": 456.1,
+   "quem": "Narradora",
+   "texto": "This bell, at the top of the menu,"
+  },
+  {
+   "t0": 456.1,
+   "t1": 458.53,
+   "quem": "Narradora",
+   "texto": "shows what's new in each version."
+  },
+  {
+   "t0": 458.92,
+   "t1": 460.7,
+   "quem": "Narradora",
+   "texto": "Radio Chef updates itself:"
+  },
+  {
+   "t0": 460.7,
+   "t1": 464.06,
+   "quem": "Narradora",
+   "texto": "it downloads the new version outside of races and"
+  },
+  {
+   "t0": 464.06,
+   "t1": 466.19,
+   "quem": "Narradora",
+   "texto": "installs it with the radio off."
+  },
+  {
+   "t0": 466.19,
+   "t1": 468.25,
+   "quem": "Narradora",
+   "texto": "Here you can see what changed."
+  },
+  {
+   "t0": 468.63,
+   "t1": 470.78,
+   "quem": "Narradora",
+   "texto": "Found a bug or have an idea?"
+  },
+  {
+   "t0": 470.78,
+   "t1": 474.16,
+   "quem": "Narradora",
+   "texto": "On the Feedback screen you can report a bug,"
+  },
+  {
+   "t0": 474.16,
+   "t1": 476.7,
+   "quem": "Narradora",
+   "texto": "make a suggestion or send praise."
+  },
+  {
+   "t0": 477.09,
+   "t1": 479.9,
+   "quem": "Narradora",
+   "texto": "And this video is always under Tutorial,"
+  },
+  {
+   "t0": 479.9,
+   "t1": 481.73,
+   "quem": "Narradora",
+   "texto": "the last item in the menu,"
+  },
+  {
+   "t0": 481.73,
+   "t1": 484.19,
+   "quem": "Narradora",
+   "texto": "so you can watch it again any time."
+  },
+  {
+   "t0": 485.66,
+   "t1": 486.8,
+   "quem": "Narradora",
+   "texto": "Radio on air."
+  },
+  {
+   "t0": 486.8,
+   "t1": 488.63,
+   "quem": "Narradora",
+   "texto": "Now it's over to you:"
+  },
+  {
+   "t0": 488.63,
+   "t1": 490.12,
+   "quem": "Narradora",
+   "texto": "see you on track."
+  }
+ ]
+}

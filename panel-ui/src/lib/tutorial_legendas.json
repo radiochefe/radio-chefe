@@ -1,0 +1,1360 @@
+{
+ "duracao": 512.67,
+ "faixa": 0.1388888888888889,
+ "capitulos": [
+  {
+   "t0": 0.0,
+   "titulo": "Apresentação"
+  },
+  {
+   "t0": 16.25,
+   "titulo": "Deixando o jogo pronto"
+  },
+  {
+   "t0": 37.46,
+   "titulo": "Ligando o rádio"
+  },
+  {
+   "t0": 93.82,
+   "titulo": "Conversando com o engenheiro"
+  },
+  {
+   "t0": 170.86,
+   "titulo": "Controlando o rádio"
+  },
+  {
+   "t0": 210.99,
+   "titulo": "O que ele avisa sozinho"
+  },
+  {
+   "t0": 289.03,
+   "titulo": "Personalizando os comandos"
+  },
+  {
+   "t0": 324.46,
+   "titulo": "Suas corridas"
+  },
+  {
+   "t0": 437.64,
+   "titulo": "Configurações"
+  },
+  {
+   "t0": 477.45,
+   "titulo": "Novidades e feedback"
+  },
+  {
+   "t0": 507.11,
+   "titulo": "Boa corrida"
+  }
+ ],
+ "legendas": [
+  {
+   "t0": 1.3,
+   "t1": 2.61,
+   "quem": "Narradora",
+   "texto": "Este é o Rádio Chefe:"
+  },
+  {
+   "t0": 2.61,
+   "t1": 4.73,
+   "quem": "Narradora",
+   "texto": "um engenheiro de corrida no rádio,"
+  },
+  {
+   "t0": 4.73,
+   "t1": 7.78,
+   "quem": "Narradora",
+   "texto": "que lê a telemetria do Automobilista 2 e conversa"
+  },
+  {
+   "t0": 7.78,
+   "t1": 9.46,
+   "quem": "Narradora",
+   "texto": "com você durante a corrida."
+  },
+  {
+   "t0": 9.81,
+   "t1": 12.16,
+   "quem": "Narradora",
+   "texto": "É gratuito, funciona sem internet,"
+  },
+  {
+   "t0": 12.16,
+   "t1": 15.4,
+   "quem": "Narradora",
+   "texto": "e tudo o que ele guarda fica no seu computador."
+  },
+  {
+   "t0": 17.55,
+   "t1": 19.29,
+   "quem": "Narradora",
+   "texto": "Antes da primeira corrida,"
+  },
+  {
+   "t0": 19.29,
+   "t1": 22.57,
+   "quem": "Narradora",
+   "texto": "o jogo precisa compartilhar os dados com o rádio."
+  },
+  {
+   "t0": 22.92,
+   "t1": 24.35,
+   "quem": "Narradora",
+   "texto": "No Automobilista 2,"
+  },
+  {
+   "t0": 24.35,
+   "t1": 26.77,
+   "quem": "Narradora",
+   "texto": "entre em Opções, na aba Sistema,"
+  },
+  {
+   "t0": 26.77,
+   "t1": 30.55,
+   "quem": "Narradora",
+   "texto": "e em Memória compartilhada escolha Project CARS 2."
+  },
+  {
+   "t0": 30.9,
+   "t1": 32.78,
+   "quem": "Narradora",
+   "texto": "Isso é feito uma vez só."
+  },
+  {
+   "t0": 32.78,
+   "t1": 33.33,
+   "quem": "Narradora",
+   "texto": "Depois,"
+  },
+  {
+   "t0": 33.33,
+   "t1": 36.61,
+   "quem": "Narradora",
+   "texto": "é só abrir o Rádio Chefe junto com o jogo."
+  },
+  {
+   "t0": 38.97,
+   "t1": 39.91,
+   "quem": "Narradora",
+   "texto": "Para começar,"
+  },
+  {
+   "t0": 39.91,
+   "t1": 41.65,
+   "quem": "Narradora",
+   "texto": "clique em Ligar o rádio,"
+  },
+  {
+   "t0": 41.65,
+   "t1": 43.17,
+   "quem": "Narradora",
+   "texto": "aqui no alto do menu."
+  },
+  {
+   "t0": 43.53,
+   "t1": 45.7,
+   "quem": "Narradora",
+   "texto": "A luz fica verde e aparece No ar."
+  },
+  {
+   "t0": 45.7,
+   "t1": 47.41,
+   "quem": "Narradora",
+   "texto": "Ele espera o jogo abrir e,"
+  },
+  {
+   "t0": 47.41,
+   "t1": 49.19,
+   "quem": "Narradora",
+   "texto": "quando você entra na pista,"
+  },
+  {
+   "t0": 49.19,
+   "t1": 50.7,
+   "quem": "Narradora",
+   "texto": "começa a ler a corrida:"
+  },
+  {
+   "t0": 50.7,
+   "t1": 53.13,
+   "quem": "Narradora",
+   "texto": "o nome da pista aparece aqui em cima."
+  },
+  {
+   "t0": 53.52,
+   "t1": 56.72,
+   "quem": "Narradora",
+   "texto": "Na faixa da corrida estão a sua posição na classe,"
+  },
+  {
+   "t0": 56.72,
+   "t1": 57.23,
+   "quem": "Narradora",
+   "texto": "a volta,"
+  },
+  {
+   "t0": 57.23,
+   "t1": 58.9,
+   "quem": "Narradora",
+   "texto": "a última e a melhor volta,"
+  },
+  {
+   "t0": 58.9,
+   "t1": 62.04,
+   "quem": "Narradora",
+   "texto": "e a distância para o carro da frente e o de trás."
+  },
+  {
+   "t0": 62.39,
+   "t1": 63.44,
+   "quem": "Narradora",
+   "texto": "E o combustível."
+  },
+  {
+   "t0": 63.44,
+   "t1": 65.47,
+   "quem": "Narradora",
+   "texto": "Repare que ele está em amarelo:"
+  },
+  {
+   "t0": 65.47,
+   "t1": 68.61,
+   "quem": "Narradora",
+   "texto": "o rádio calculou que esse tanque não chega até o"
+  },
+  {
+   "t0": 68.61,
+   "t1": 68.87,
+   "quem": "Narradora",
+   "texto": "fim."
+  },
+  {
+   "t0": 69.89,
+   "t1": 71.95,
+   "quem": "Rádio Chefe",
+   "texto": "Pelo consumo não chega ao fim."
+  },
+  {
+   "t0": 71.95,
+   "t1": 73.05,
+   "quem": "Rádio Chefe",
+   "texto": "Vale uma parada:"
+  },
+  {
+   "t0": 73.05,
+   "t1": 75.59,
+   "quem": "Rádio Chefe",
+   "texto": "quarenta e oito litros dão com folga."
+  },
+  {
+   "t0": 76.64,
+   "t1": 79.2,
+   "quem": "Narradora",
+   "texto": "Embaixo fica a conversa da corrida."
+  },
+  {
+   "t0": 79.2,
+   "t1": 81.54,
+   "quem": "Narradora",
+   "texto": "À esquerda, o que o rádio falou,"
+  },
+  {
+   "t0": 81.54,
+   "t1": 83.73,
+   "quem": "Narradora",
+   "texto": "com uma cor para cada assunto."
+  },
+  {
+   "t0": 83.73,
+   "t1": 85.78,
+   "quem": "Narradora",
+   "texto": "À direita, o que você pediu."
+  },
+  {
+   "t0": 86.98,
+   "t1": 88.28,
+   "quem": "Narradora",
+   "texto": "Marcando Detalhes,"
+  },
+  {
+   "t0": 88.28,
+   "t1": 91.17,
+   "quem": "Narradora",
+   "texto": "aparecem também as mensagens do sistema,"
+  },
+  {
+   "t0": 91.17,
+   "t1": 93.27,
+   "quem": "Narradora",
+   "texto": "como as regras lidas da tela."
+  },
+  {
+   "t0": 93.54,
+   "t1": 94.77,
+   "quem": "Rádio Chefe",
+   "texto": "Limite de pista,"
+  },
+  {
+   "t0": 94.77,
+   "t1": 96.23,
+   "quem": "Rádio Chefe",
+   "texto": "o primeiro de três."
+  },
+  {
+   "t0": 95.59,
+   "t1": 96.82,
+   "quem": "Narradora",
+   "texto": "Durante a corrida,"
+  },
+  {
+   "t0": 96.82,
+   "t1": 100.01,
+   "quem": "Narradora",
+   "texto": "é só chamar Rádio Chefe e falar o que você quer"
+  },
+  {
+   "t0": 100.01,
+   "t1": 100.42,
+   "quem": "Narradora",
+   "texto": "saber."
+  },
+  {
+   "t0": 100.42,
+   "t1": 102.53,
+   "quem": "Narradora",
+   "texto": "Vamos perguntar do combustível."
+  },
+  {
+   "t0": 102.91,
+   "t1": 105.81,
+   "quem": "Piloto",
+   "texto": "Rádio Chefe, combustível."
+  },
+  {
+   "t0": 106.88,
+   "t1": 109.41,
+   "quem": "Rádio Chefe",
+   "texto": "Desde a volta duas o motor gasta mais:"
+  },
+  {
+   "t0": 109.41,
+   "t1": 110.48,
+   "quem": "Rádio Chefe",
+   "texto": "mapa mais forte."
+  },
+  {
+   "t0": 110.48,
+   "t1": 112.35,
+   "quem": "Rádio Chefe",
+   "texto": "Temos trinta e cinco litros,"
+  },
+  {
+   "t0": 112.35,
+   "t1": 115.28,
+   "quem": "Rádio Chefe",
+   "texto": "gastando dois vírgula três litros por volta:"
+  },
+  {
+   "t0": 115.28,
+   "t1": 117.21,
+   "quem": "Rádio Chefe",
+   "texto": "dá para quinze voltas e meia,"
+  },
+  {
+   "t0": 117.21,
+   "t1": 119.81,
+   "quem": "Rádio Chefe",
+   "texto": "e faltam trinta e quatro voltas e meia."
+  },
+  {
+   "t0": 119.81,
+   "t1": 120.48,
+   "quem": "Rádio Chefe",
+   "texto": "Não chega:"
+  },
+  {
+   "t0": 120.48,
+   "t1": 122.48,
+   "quem": "Rádio Chefe",
+   "texto": "box no fim da volta dezessete,"
+  },
+  {
+   "t0": 122.48,
+   "t1": 124.48,
+   "quem": "Rádio Chefe",
+   "texto": "coloca quarenta e oito litros."
+  },
+  {
+   "t0": 123.6,
+   "t1": 126.14,
+   "quem": "Narradora",
+   "texto": "Ele pegou o consumo das últimas voltas,"
+  },
+  {
+   "t0": 126.14,
+   "t1": 129.15,
+   "quem": "Narradora",
+   "texto": "viu quanto falta de corrida e concluiu que não"
+  },
+  {
+   "t0": 129.15,
+   "t1": 129.54,
+   "quem": "Narradora",
+   "texto": "chega."
+  },
+  {
+   "t0": 129.54,
+   "t1": 132.54,
+   "quem": "Narradora",
+   "texto": "Por isso já disse em que volta parar e quantos"
+  },
+  {
+   "t0": 132.54,
+   "t1": 134.3,
+   "quem": "Narradora",
+   "texto": "litros colocar, com margem."
+  },
+  {
+   "t0": 134.65,
+   "t1": 138.25,
+   "quem": "Narradora",
+   "texto": "Cada pergunta aceita vários jeitos de falar:"
+  },
+  {
+   "t0": 138.25,
+   "t1": 140.7,
+   "quem": "Narradora",
+   "texto": "combustível, gasolina, tanque,"
+  },
+  {
+   "t0": 140.7,
+   "t1": 141.36,
+   "quem": "Narradora",
+   "texto": "consumo."
+  },
+  {
+   "t0": 141.36,
+   "t1": 143.98,
+   "quem": "Narradora",
+   "texto": "E é assim com pneus, estratégia,"
+  },
+  {
+   "t0": 143.98,
+   "t1": 146.19,
+   "quem": "Narradora",
+   "texto": "rivais, ritmo e muito mais."
+  },
+  {
+   "t0": 146.55,
+   "t1": 149.65,
+   "quem": "Piloto",
+   "texto": "Rádio Chefe, rival atrás."
+  },
+  {
+   "t0": 150.72,
+   "t1": 152.9,
+   "quem": "Rádio Chefe",
+   "texto": "Seu rival atrás é Ilya Malyuev,"
+  },
+  {
+   "t0": 152.9,
+   "t1": 154.16,
+   "quem": "Rádio Chefe",
+   "texto": "pê dois da classe,"
+  },
+  {
+   "t0": 154.16,
+   "t1": 156.35,
+   "quem": "Rádio Chefe",
+   "texto": "a dois segundos e três décimos,"
+  },
+  {
+   "t0": 156.35,
+   "t1": 158.46,
+   "quem": "Rádio Chefe",
+   "texto": "anda três décimos mais rápido:"
+  },
+  {
+   "t0": 158.46,
+   "t1": 160.78,
+   "quem": "Rádio Chefe",
+   "texto": "chega em você em umas dez voltas."
+  },
+  {
+   "t0": 160.78,
+   "t1": 163.8,
+   "quem": "Rádio Chefe",
+   "texto": "Você é mais rápido na Curva 8 e na Curva 7."
+  },
+  {
+   "t0": 163.31,
+   "t1": 163.45,
+   "quem": "Narradora",
+   "texto": "E,"
+  },
+  {
+   "t0": 163.45,
+   "t1": 166.12,
+   "quem": "Narradora",
+   "texto": "se você configurou um botão no volante,"
+  },
+  {
+   "t0": 166.12,
+   "t1": 168.79,
+   "quem": "Narradora",
+   "texto": "é só apertar o botão e falar o assunto,"
+  },
+  {
+   "t0": 168.79,
+   "t1": 170.3,
+   "quem": "Narradora",
+   "texto": "sem dizer Rádio Chefe."
+  },
+  {
+   "t0": 172.35,
+   "t1": 175.36,
+   "quem": "Narradora",
+   "texto": "Você também controla o rádio pela voz."
+  },
+  {
+   "t0": 175.36,
+   "t1": 177.18,
+   "quem": "Narradora",
+   "texto": "Perdeu o que ele disse?"
+  },
+  {
+   "t0": 177.18,
+   "t1": 179.07,
+   "quem": "Narradora",
+   "texto": "É só pedir para repetir."
+  },
+  {
+   "t0": 180.25,
+   "t1": 182.45,
+   "quem": "Narradora",
+   "texto": "Ele fala em quatro níveis:"
+  },
+  {
+   "t0": 182.45,
+   "t1": 184.15,
+   "quem": "Narradora",
+   "texto": "silêncio, essencial,"
+  },
+  {
+   "t0": 184.15,
+   "t1": 185.76,
+   "quem": "Narradora",
+   "texto": "normal e detalhado."
+  },
+  {
+   "t0": 185.76,
+   "t1": 187.54,
+   "quem": "Narradora",
+   "texto": "Para ele falar menos,"
+  },
+  {
+   "t0": 187.54,
+   "t1": 189.32,
+   "quem": "Narradora",
+   "texto": "diga só o necessário."
+  },
+  {
+   "t0": 190.5,
+   "t1": 193.43,
+   "quem": "Piloto",
+   "texto": "Rádio Chefe, só o necessário."
+  },
+  {
+   "t0": 195.22,
+   "t1": 197.16,
+   "quem": "Rádio Chefe",
+   "texto": "Ok, só o necessário."
+  },
+  {
+   "t0": 197.92,
+   "t1": 200.23,
+   "quem": "Narradora",
+   "texto": "Para voltar, é só dizer normal."
+  },
+  {
+   "t0": 200.23,
+   "t1": 200.38,
+   "quem": "Narradora",
+   "texto": "E,"
+  },
+  {
+   "t0": 200.38,
+   "t1": 203.8,
+   "quem": "Narradora",
+   "texto": "se ele estiver falando e você quiser silêncio,"
+  },
+  {
+   "t0": 203.8,
+   "t1": 204.54,
+   "quem": "Narradora",
+   "texto": "diga para."
+  },
+  {
+   "t0": 204.89,
+   "t1": 207.51,
+   "quem": "Piloto",
+   "texto": "Rádio Chefe, normal."
+  },
+  {
+   "t0": 208.58,
+   "t1": 210.34,
+   "quem": "Rádio Chefe",
+   "texto": "Ok, nível normal."
+  },
+  {
+   "t0": 212.81,
+   "t1": 214.26,
+   "quem": "Narradora",
+   "texto": "Além de responder,"
+  },
+  {
+   "t0": 214.26,
+   "t1": 216.84,
+   "quem": "Narradora",
+   "texto": "ele avisa sozinho o que importa."
+  },
+  {
+   "t0": 216.84,
+   "t1": 217.8,
+   "quem": "Narradora",
+   "texto": "Vamos ouvir."
+  },
+  {
+   "t0": 219.45,
+   "t1": 221.7,
+   "quem": "Rádio Chefe",
+   "texto": "Estamos alcançando os GT3."
+  },
+  {
+   "t0": 221.7,
+   "t1": 223.78,
+   "quem": "Rádio Chefe",
+   "texto": "Escolhe bem onde passar."
+  },
+  {
+   "t0": 225.05,
+   "t1": 227.15,
+   "quem": "Rádio Chefe",
+   "texto": "Cuidado, acidente à frente."
+  },
+  {
+   "t0": 228.42,
+   "t1": 228.93,
+   "quem": "Rádio Chefe",
+   "texto": "Cuidado,"
+  },
+  {
+   "t0": 228.93,
+   "t1": 231.3,
+   "quem": "Rádio Chefe",
+   "texto": "carro voltando para a pista à frente!"
+  },
+  {
+   "t0": 232.11,
+   "t1": 232.69,
+   "quem": "Narradora",
+   "texto": "Primeiro,"
+  },
+  {
+   "t0": 232.69,
+   "t1": 235.71,
+   "quem": "Narradora",
+   "texto": "que estamos alcançando os carros mais lentos de"
+  },
+  {
+   "t0": 235.71,
+   "t1": 236.55,
+   "quem": "Narradora",
+   "texto": "outra classe."
+  },
+  {
+   "t0": 236.55,
+   "t1": 239.44,
+   "quem": "Narradora",
+   "texto": "Em corrida multiclasse ele cuida do trânsito:"
+  },
+  {
+   "t0": 239.44,
+   "t1": 242.46,
+   "quem": "Narradora",
+   "texto": "avisa dos retardatários à frente e de quando os"
+  },
+  {
+   "t0": 242.46,
+   "t1": 244.33,
+   "quem": "Narradora",
+   "texto": "mais rápidos chegam por trás."
+  },
+  {
+   "t0": 245.44,
+   "t1": 248.0,
+   "quem": "Narradora",
+   "texto": "Logo depois veio o acidente à frente,"
+  },
+  {
+   "t0": 248.0,
+   "t1": 249.95,
+   "quem": "Narradora",
+   "texto": "que é urgente e sai na hora."
+  },
+  {
+   "t0": 250.31,
+   "t1": 252.87,
+   "quem": "Narradora",
+   "texto": "Os outros avisos esperam um bom momento:"
+  },
+  {
+   "t0": 252.87,
+   "t1": 256.0,
+   "quem": "Narradora",
+   "texto": "ele não fala por cima de você nem dos seus amigos"
+  },
+  {
+   "t0": 256.0,
+   "t1": 257.4,
+   "quem": "Narradora",
+   "texto": "na chamada do Discord,"
+  },
+  {
+   "t0": 257.4,
+   "t1": 258.61,
+   "quem": "Narradora",
+   "texto": "e prefere as retas."
+  },
+  {
+   "t0": 259.25,
+   "t1": 261.02,
+   "quem": "Narradora",
+   "texto": "Quando entra o safety car,"
+  },
+  {
+   "t0": 261.02,
+   "t1": 263.33,
+   "quem": "Narradora",
+   "texto": "ele calcula na hora se vale parar."
+  },
+  {
+   "t0": 263.67,
+   "t1": 265.0,
+   "quem": "Rádio Chefe",
+   "texto": "Bandeira amarela."
+  },
+  {
+   "t0": 266.26,
+   "t1": 268.01,
+   "quem": "Rádio Chefe",
+   "texto": "Safety car na pista."
+  },
+  {
+   "t0": 269.28,
+   "t1": 270.02,
+   "quem": "Rádio Chefe",
+   "texto": "Safety car."
+  },
+  {
+   "t0": 270.02,
+   "t1": 271.24,
+   "quem": "Rádio Chefe",
+   "texto": "Não precisa parar:"
+  },
+  {
+   "t0": 271.24,
+   "t1": 274.55,
+   "quem": "Rádio Chefe",
+   "texto": "o combustível dá até o fim e os pneus estão bons,"
+  },
+  {
+   "t0": 274.55,
+   "t1": 277.06,
+   "quem": "Rádio Chefe",
+   "texto": "com noventa e oito por cento de vida."
+  },
+  {
+   "t0": 277.06,
+   "t1": 278.01,
+   "quem": "Rádio Chefe",
+   "texto": "Fica na pista,"
+  },
+  {
+   "t0": 278.01,
+   "t1": 280.85,
+   "quem": "Rádio Chefe",
+   "texto": "parar agora custaria uns catorze segundos."
+  },
+  {
+   "t0": 281.38,
+   "t1": 284.32,
+   "quem": "Narradora",
+   "texto": "Aqui o combustível já dava até o fim e os pneus"
+  },
+  {
+   "t0": 284.32,
+   "t1": 285.13,
+   "quem": "Narradora",
+   "texto": "estavam bons,"
+  },
+  {
+   "t0": 285.13,
+   "t1": 288.07,
+   "quem": "Narradora",
+   "texto": "então a conta mostrou que parar só faria perder"
+  },
+  {
+   "t0": 288.07,
+   "t1": 288.44,
+   "quem": "Narradora",
+   "texto": "tempo."
+  },
+  {
+   "t0": 290.53,
+   "t1": 293.57,
+   "quem": "Narradora",
+   "texto": "Todas as frases que ele entende estão na tela"
+  },
+  {
+   "t0": 293.57,
+   "t1": 294.64,
+   "quem": "Narradora",
+   "texto": "Comandos de voz,"
+  },
+  {
+   "t0": 294.64,
+   "t1": 296.13,
+   "quem": "Narradora",
+   "texto": "separadas por assunto."
+  },
+  {
+   "t0": 296.49,
+   "t1": 299.17,
+   "quem": "Narradora",
+   "texto": "Dá para colocar o seu jeito de falar."
+  },
+  {
+   "t0": 299.17,
+   "t1": 302.01,
+   "quem": "Narradora",
+   "texto": "Vou adicionar uma frase no combustível."
+  },
+  {
+   "t0": 303.71,
+   "t1": 305.65,
+   "quem": "Narradora",
+   "texto": "Pronto: a frase já vale,"
+  },
+  {
+   "t0": 305.65,
+   "t1": 307.67,
+   "quem": "Narradora",
+   "texto": "mesmo com o rádio ligado."
+  },
+  {
+   "t0": 308.03,
+   "t1": 310.74,
+   "quem": "Narradora",
+   "texto": "Se a frase já pertence a outro comando,"
+  },
+  {
+   "t0": 310.74,
+   "t1": 313.04,
+   "quem": "Narradora",
+   "texto": "ele avisa e pergunta o que fazer."
+  },
+  {
+   "t0": 314.14,
+   "t1": 317.05,
+   "quem": "Narradora",
+   "texto": "Uma frase só pode chamar um comando."
+  },
+  {
+   "t0": 317.05,
+   "t1": 318.34,
+   "quem": "Narradora",
+   "texto": "Aqui eu cancelo."
+  },
+  {
+   "t0": 318.7,
+   "t1": 320.74,
+   "quem": "Narradora",
+   "texto": "E aqui em cima dá para testar:"
+  },
+  {
+   "t0": 320.74,
+   "t1": 324.01,
+   "quem": "Narradora",
+   "texto": "escreva uma frase e veja qual comando ela chama."
+  },
+  {
+   "t0": 325.97,
+   "t1": 328.84,
+   "quem": "Narradora",
+   "texto": "Tudo o que o rádio grava vira relatório."
+  },
+  {
+   "t0": 328.84,
+   "t1": 331.35,
+   "quem": "Narradora",
+   "texto": "No Perfil ficam as suas conquistas,"
+  },
+  {
+   "t0": 331.35,
+   "t1": 333.65,
+   "quem": "Narradora",
+   "texto": "as médias e as últimas corridas."
+  },
+  {
+   "t0": 334.01,
+   "t1": 336.64,
+   "quem": "Narradora",
+   "texto": "No Histórico estão todas as sessões,"
+  },
+  {
+   "t0": 336.64,
+   "t1": 337.45,
+   "quem": "Narradora",
+   "texto": "com treino,"
+  },
+  {
+   "t0": 337.45,
+   "t1": 340.73,
+   "quem": "Narradora",
+   "texto": "classificação e corrida da mesma sala juntos."
+  },
+  {
+   "t0": 341.09,
+   "t1": 343.78,
+   "quem": "Narradora",
+   "texto": "Dá para procurar por pista ou carro."
+  },
+  {
+   "t0": 343.78,
+   "t1": 347.67,
+   "quem": "Narradora",
+   "texto": "Vamos abrir uma corrida multiclasse em Road Atlanta."
+  },
+  {
+   "t0": 348.03,
+   "t1": 351.27,
+   "quem": "Narradora",
+   "texto": "Logo abaixo do resultado fica a classificação de"
+  },
+  {
+   "t0": 351.27,
+   "t1": 353.36,
+   "quem": "Narradora",
+   "texto": "todos os pilotos, com a classe,"
+  },
+  {
+   "t0": 353.36,
+   "t1": 355.05,
+   "quem": "Narradora",
+   "texto": "as paradas e a diferença."
+  },
+  {
+   "t0": 355.05,
+   "t1": 358.49,
+   "quem": "Narradora",
+   "texto": "A barra mostra em que volta cada um foi para o box."
+  },
+  {
+   "t0": 358.86,
+   "t1": 360.9,
+   "quem": "Narradora",
+   "texto": "Em cima dela, a volta ideal:"
+  },
+  {
+   "t0": 360.9,
+   "t1": 364.03,
+   "quem": "Narradora",
+   "texto": "a soma dos setores mais rápidos da corrida,"
+  },
+  {
+   "t0": 364.03,
+   "t1": 365.55,
+   "quem": "Narradora",
+   "texto": "com quem fez cada um."
+  },
+  {
+   "t0": 365.9,
+   "t1": 367.72,
+   "quem": "Narradora",
+   "texto": "Na classificação e no treino,"
+  },
+  {
+   "t0": 367.72,
+   "t1": 370.84,
+   "quem": "Narradora",
+   "texto": "a tabela mostra os setores da melhor volta de cada"
+  },
+  {
+   "t0": 370.84,
+   "t1": 371.28,
+   "quem": "Narradora",
+   "texto": "piloto,"
+  },
+  {
+   "t0": 371.28,
+   "t1": 373.66,
+   "quem": "Narradora",
+   "texto": "e o melhor de cada setor fica em roxo."
+  },
+  {
+   "t0": 374.03,
+   "t1": 375.4,
+   "quem": "Narradora",
+   "texto": "De volta à corrida:"
+  },
+  {
+   "t0": 375.4,
+   "t1": 378.13,
+   "quem": "Narradora",
+   "texto": "embaixo da tabela ficam três gráficos."
+  },
+  {
+   "t0": 378.13,
+   "t1": 380.8,
+   "quem": "Narradora",
+   "texto": "O primeiro é a posição volta a volta,"
+  },
+  {
+   "t0": 380.8,
+   "t1": 382.81,
+   "quem": "Narradora",
+   "texto": "com a parada no box marcada."
+  },
+  {
+   "t0": 383.19,
+   "t1": 385.41,
+   "quem": "Narradora",
+   "texto": "O segundo, o tempo de cada volta,"
+  },
+  {
+   "t0": 385.41,
+   "t1": 388.72,
+   "quem": "Narradora",
+   "texto": "com as voltas inválidas e as de box em outra cor,"
+  },
+  {
+   "t0": 388.72,
+   "t1": 390.41,
+   "quem": "Narradora",
+   "texto": "e a linha do ritmo médio."
+  },
+  {
+   "t0": 390.78,
+   "t1": 393.59,
+   "quem": "Narradora",
+   "texto": "E tudo isso vale para qualquer piloto:"
+  },
+  {
+   "t0": 393.59,
+   "t1": 395.81,
+   "quem": "Narradora",
+   "texto": "clique no nome dele na tabela."
+  },
+  {
+   "t0": 395.81,
+   "t1": 397.52,
+   "quem": "Narradora",
+   "texto": "Aqui, o ritmo do líder,"
+  },
+  {
+   "t0": 397.52,
+   "t1": 398.7,
+   "quem": "Narradora",
+   "texto": "volta por volta."
+  },
+  {
+   "t0": 399.08,
+   "t1": 402.02,
+   "quem": "Narradora",
+   "texto": "E o terceiro gráfico é a lista das voltas,"
+  },
+  {
+   "t0": 402.02,
+   "t1": 403.08,
+   "quem": "Narradora",
+   "texto": "com os setores,"
+  },
+  {
+   "t0": 403.08,
+   "t1": 405.53,
+   "quem": "Narradora",
+   "texto": "o combustível e o desgaste do pneu."
+  },
+  {
+   "t0": 405.9,
+   "t1": 406.76,
+   "quem": "Narradora",
+   "texto": "Mais abaixo,"
+  },
+  {
+   "t0": 406.76,
+   "t1": 409.95,
+   "quem": "Narradora",
+   "texto": "o mapa da volta mostra onde você freia e onde"
+  },
+  {
+   "t0": 409.95,
+   "t1": 412.07,
+   "quem": "Narradora",
+   "texto": "acelera, do vermelho ao verde."
+  },
+  {
+   "t0": 412.44,
+   "t1": 413.82,
+   "quem": "Narradora",
+   "texto": "Em Comparar voltas,"
+  },
+  {
+   "t0": 413.82,
+   "t1": 417.32,
+   "quem": "Narradora",
+   "texto": "você coloca voltas lado a lado e vê onde ganha e"
+  },
+  {
+   "t0": 417.32,
+   "t1": 418.56,
+   "quem": "Narradora",
+   "texto": "onde perde tempo."
+  },
+  {
+   "t0": 419.59,
+   "t1": 422.56,
+   "quem": "Narradora",
+   "texto": "Este gráfico mostra a diferença acumulada:"
+  },
+  {
+   "t0": 422.56,
+   "t1": 423.83,
+   "quem": "Narradora",
+   "texto": "onde a linha sobe,"
+  },
+  {
+   "t0": 423.83,
+   "t1": 425.88,
+   "quem": "Narradora",
+   "texto": "a segunda volta perdeu tempo."
+  },
+  {
+   "t0": 426.25,
+   "t1": 426.9,
+   "quem": "Narradora",
+   "texto": "Em Pistas,"
+  },
+  {
+   "t0": 426.9,
+   "t1": 428.97,
+   "quem": "Narradora",
+   "texto": "cada circuito em que você andou,"
+  },
+  {
+   "t0": 428.97,
+   "t1": 431.1,
+   "quem": "Narradora",
+   "texto": "com o melhor tempo de cada carro."
+  },
+  {
+   "t0": 431.45,
+   "t1": 434.11,
+   "quem": "Narradora",
+   "texto": "E em Estatísticas, a sua evolução,"
+  },
+  {
+   "t0": 434.11,
+   "t1": 435.82,
+   "quem": "Narradora",
+   "texto": "com filtros por pista,"
+  },
+  {
+   "t0": 435.82,
+   "t1": 437.07,
+   "quem": "Narradora",
+   "texto": "carro e período."
+  },
+  {
+   "t0": 439.14,
+   "t1": 441.85,
+   "quem": "Narradora",
+   "texto": "Nas Configurações você escolhe a voz,"
+  },
+  {
+   "t0": 441.85,
+   "t1": 442.81,
+   "quem": "Narradora",
+   "texto": "a velocidade,"
+  },
+  {
+   "t0": 442.81,
+   "t1": 445.23,
+   "quem": "Narradora",
+   "texto": "o volume e quantos avisos ele dá."
+  },
+  {
+   "t0": 445.59,
+   "t1": 446.6,
+   "quem": "Narradora",
+   "texto": "Em cada opção,"
+  },
+  {
+   "t0": 446.6,
+   "t1": 449.93,
+   "quem": "Narradora",
+   "texto": "o ponto de interrogação explica o que ela faz."
+  },
+  {
+   "t0": 450.29,
+   "t1": 452.28,
+   "quem": "Narradora",
+   "texto": "Mais abaixo ficam o microfone,"
+  },
+  {
+   "t0": 452.28,
+   "t1": 455.05,
+   "quem": "Narradora",
+   "texto": "o botão do volante e as opções da chamada:"
+  },
+  {
+   "t0": 455.05,
+   "t1": 458.36,
+   "quem": "Narradora",
+   "texto": "ele pode esperar todo mundo ficar em silêncio para"
+  },
+  {
+   "t0": 458.36,
+   "t1": 460.61,
+   "quem": "Narradora",
+   "texto": "falar, ou considerar só a sua voz."
+  },
+  {
+   "t0": 460.98,
+   "t1": 464.23,
+   "quem": "Narradora",
+   "texto": "Este botão alterna entre o tema escuro e o claro."
+  },
+  {
+   "t0": 464.23,
+   "t1": 467.22,
+   "quem": "Narradora",
+   "texto": "Tudo aqui pode ser mudado quando você quiser."
+  },
+  {
+   "t0": 467.59,
+   "t1": 468.99,
+   "quem": "Narradora",
+   "texto": "E, no fim da página,"
+  },
+  {
+   "t0": 468.99,
+   "t1": 472.41,
+   "quem": "Narradora",
+   "texto": "o Armazenamento mostra quanto espaço as gravações"
+  },
+  {
+   "t0": 472.41,
+   "t1": 474.64,
+   "quem": "Narradora",
+   "texto": "ocupam e limpa os meses antigos,"
+  },
+  {
+   "t0": 474.64,
+   "t1": 476.88,
+   "quem": "Narradora",
+   "texto": "sem perder as suas estatísticas."
+  },
+  {
+   "t0": 478.96,
+   "t1": 481.22,
+   "quem": "Narradora",
+   "texto": "Este sininho, no alto do menu,"
+  },
+  {
+   "t0": 481.22,
+   "t1": 483.85,
+   "quem": "Narradora",
+   "texto": "mostra as novidades de cada versão."
+  },
+  {
+   "t0": 484.21,
+   "t1": 486.58,
+   "quem": "Narradora",
+   "texto": "O Rádio Chefe se atualiza sozinho:"
+  },
+  {
+   "t0": 486.58,
+   "t1": 490.14,
+   "quem": "Narradora",
+   "texto": "baixa a versão nova fora das corridas e instala com"
+  },
+  {
+   "t0": 490.14,
+   "t1": 491.39,
+   "quem": "Narradora",
+   "texto": "o rádio desligado."
+  },
+  {
+   "t0": 491.39,
+   "t1": 493.14,
+   "quem": "Narradora",
+   "texto": "Aqui você vê o que mudou."
+  },
+  {
+   "t0": 493.5,
+   "t1": 495.85,
+   "quem": "Narradora",
+   "texto": "Achou um erro ou teve uma ideia?"
+  },
+  {
+   "t0": 495.85,
+   "t1": 498.86,
+   "quem": "Narradora",
+   "texto": "Na tela Feedback dá para relatar um erro,"
+  },
+  {
+   "t0": 498.86,
+   "t1": 500.25,
+   "quem": "Narradora",
+   "texto": "sugerir ou elogiar."
+  },
+  {
+   "t0": 500.63,
+   "t1": 503.43,
+   "quem": "Narradora",
+   "texto": "E este vídeo fica sempre no item Tutorial,"
+  },
+  {
+   "t0": 503.43,
+   "t1": 504.56,
+   "quem": "Narradora",
+   "texto": "o último do menu,"
+  },
+  {
+   "t0": 504.56,
+   "t1": 506.56,
+   "quem": "Narradora",
+   "texto": "para você rever quando quiser."
+  },
+  {
+   "t0": 508.01,
+   "t1": 509.04,
+   "quem": "Narradora",
+   "texto": "Rádio no ar."
+  },
+  {
+   "t0": 509.04,
+   "t1": 510.49,
+   "quem": "Narradora",
+   "texto": "Agora é com você:"
+  },
+  {
+   "t0": 510.49,
+   "t1": 512.12,
+   "quem": "Narradora",
+   "texto": "nos vemos na pista."
+  }
+ ]
+}

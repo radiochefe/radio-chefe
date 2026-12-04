@@ -1,0 +1,80 @@
+briefing_treino:
+  - "{nome_}treino começando. Vamos fazer voltas consistentes, achar o ritmo e chegar na classificação com um tempo bom. Pneu frio na volta de saída: vai com calma no começo."
+  - "Bom treino. A ideia é voltas limpas e consistentes: achar o ritmo agora para tirar mais na classificação. Primeira volta só para esquentar os pneus."
+
+briefing_apresentacao:
+  - "{nome_}volta de apresentação: esquenta os pneus e os freios para a primeira curva. {longa}Largada limpa, sem toques, sem forçar demais na primeira curva.{atras}"
+  - "Apresentação. Pneus e freios na temperatura, zigue-zague e freadas firmes. {longa}Larga limpo e sobrevive à primeira curva.{atras}"
+
+vai_comecar:
+  - "Vai começar. Boa corrida."
+  - "{nome_}luzes chegando. Boa largada."
+  - "Vamos lá, concentração. Boa corrida."
+
+largada_lancada:
+  - "Fim da volta de apresentação. Prepara a largada."
+  - "{nome_}largada lançada chegando. Atenção na relargada do pelotão."
+
+fim_vitoria:
+  - "Vencemos! {pos}. Parabéns pela corrida."
+  - "{nome_}é vitória! {pos}. Corrida perfeita."
+  - "Bandeirada, {pos}. Você venceu, parabéns."
+
+fim_vitoria_vindo_de_tras:
+  - "Vencemos! Largamos de {largada} e chegamos {pos}. Excelente trabalho."
+  - "{nome_}é vitória! De {largada} para {pos}. Excelente trabalho."
+  - "Bandeirada! Largamos {largada}, chegamos {pos}. Corrida perfeita, parabéns."
+
+fim_podio:
+  - "Pódio! {pos}. Bom trabalho."
+  - "{nome_}terminamos no pódio, {pos}."
+  - "Bandeirada, {pos}. É pódio."
+
+fim_podio_recuperacao:
+  - "Que corrida! Largamos {largada} e chegamos no pódio, {pos}."
+  - "{nome_}recuperação de respeito: de {largada} para o pódio, {pos}."
+
+fim_recuperacao:
+  - "Boa, excelente corrida de recuperação. Largamos {largada}, terminamos {pos}."
+  - "{nome_}grande recuperação. De {largada} para {pos}."
+  - "Bandeirada, {pos}. Ótima corrida de recuperação."
+
+fim_vitoria_virada:
+  - "Vencemos! Corrida incrível{nome_virgula}: caímos para {pior} e ainda chegamos {pos}. Que recuperação!"
+
+fim_podio_virada:
+  - "Pódio! Corrida incrível{nome_virgula}: caímos para {pior} e ainda chegamos {pos}. Que recuperação!"
+  - "Bandeirada, {pos}, é pódio! Excelente corrida de recuperação{nome_virgula}: chegamos a estar em {pior}."
+
+fim_virada:
+  - "Bandeirada, {pos}. Grande corrida de recuperação{nome_virgula}: caímos para {pior} e viemos buscando."
+
+fim_dificil:
+  - "Corrida difícil. Terminamos {pos}."
+  - "{nome_}não foi fácil hoje. {pos}."
+
+fim_esforco:
+  - "Valeu pelo esforço. {pos}."
+  - "{nome_}bandeirada, {pos}. A gente melhora na próxima."
+
+fim_normal:
+  - "Bandeirada. Terminamos {pos}."
+  - "{nome_}fim de prova, {pos}. Bom trabalho."
+  - "Finalizamos em {pos}."
+
+abandono:
+  - "Hoje não foi o nosso dia."
+  - "{nome_}que pena. Hoje não foi o nosso dia."
+
+desclassificado:
+  - "Fomos desclassificados."
+
+lider_ultima_tempo:
+  - "Acabou o tempo: o líder está na última volta.{voce}"
+
+lider_ultima:
+  - "O líder abriu a última volta.{voce}"
+
+ultima_volta:
+  - "Última volta! Bandeirada na próxima passagem."
+  - "{nome_}última volta, vamos com tudo até a bandeirada."

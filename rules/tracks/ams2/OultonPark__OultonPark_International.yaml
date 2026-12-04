@@ -1,0 +1,51 @@
+track_id: OultonPark:OultonPark_International
+circuito: Oulton Park
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Old Hall
+  inicio_m: 130
+  fim_m: 310
+  ultrapassagem: true
+- n: 2
+  nome: Dentons
+  inicio_m: 480
+  fim_m: 575
+- n: 3
+  nome: Cascades
+  inicio_m: 615
+  fim_m: 845
+  ultrapassagem: true
+- n: 4
+  nome: Lakeside
+  inicio_m: 1240
+  fim_m: 1490
+  ultrapassagem: true
+- n: 5
+  nome: Shell Oils
+  inicio_m: 1525
+  fim_m: 1720
+  ultrapassagem: true
+- n: 6
+  nome: Brittens
+  inicio_m: 1920
+  fim_m: 2120
+- n: 7
+  nome: Knickerbrook
+  inicio_m: 2675
+  fim_m: 2790
+- n: 8
+  nome: Druids
+  inicio_m: 3285
+  fim_m: 3505
+  ultrapassagem: true
+- n: 9
+  nome: Lodge
+  inicio_m: 3870
+  fim_m: 3985
+  ultrapassagem: true
+- n: 10
+  nome: Deer Leap
+  inicio_m: 4075
+  fim_m: 4120

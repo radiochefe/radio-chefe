@@ -1,0 +1,1272 @@
+from __future__ import annotations
+
+import math
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+
+from radiochefe.state import events as ev
+from radiochefe.state import field
+from radiochefe.telemetry.model import (
+    CarState,
+    Flag,
+    PitMode,
+    SessionKind,
+    SessionPhase,
+    TelemetryFrame,
+)
+
+LAP_TIME_DELAY_S = 1.5
+STRAIGHT_STEER_MAX = 0.12
+STRAIGHT_THROTTLE_MIN = 0.85
+STRAIGHT_HOLD_S = 1.0
+BATTLE_GAP_S = 1.0
+PLAYER_STOPPED_SPEED = 4.0
+SPIN_YAW_RATE = 0.8
+OFFTRACK_SLOW_SPEED = 25.0
+PLAYER_CAUSED_WINDOW_S = 8.0
+
+
+DAMAGE_MIN_STEP = 0.01
+HARD_HIT_AERO = 0.12
+HARD_HIT_SUSP = 0.15
+HARD_HIT_ENGINE = 0.08
+IMPACT_ACCEL = 6.0
+
+
+TL_DEBOUNCE_S = 5.0
+NEARBY_M = 40.0
+PAUSE_GAP_S = 1.0
+TYRE_BOUND_MARGIN_S = 3.0
+
+
+@dataclass(slots=True)
+class LapRecord:
+    number: int
+    end_t: float
+    time: float | None
+    fuel_used: float | None
+    valid: bool
+    pit: bool
+    green: bool
+    first: bool
+    top_speed: float | None = None
+    sectors: tuple[float | None, ...] = ()
+    damaged: bool = False
+    wear: float | None = None
+    wear_avg: float | None = None
+    full_throttle: float | None = None
+    stopped: bool = False
+    wot_per_rev: float | None = None
+
+
+WOT_MIN_S = 20.0
+WOT_WINDOW_S = 30.0
+CAP_WINDOW_S = 5.0
+DEFAULT_PIT_ENTRY_FRACTION = 0.85
+TYRE_CHANGED_DROP = 0.004
+DEFAULT_PIT_LOSS_S = 25.0
+GRID_STILL_S = 1.0
+DEFAULT_BOX_BRAKE_LEAD_M = 30.0
+PACE_LAPS = 5
+PACE_OUTLIER = 1.04
+
+
+def pace_of(times: list[float]) -> float | None:
+    vals = [t for t in times if t and t > 0][-PACE_LAPS:]
+    if not vals:
+        return None
+    best = min(vals)
+    kept = sorted(t for t in vals if t <= best * PACE_OUTLIER)
+    return kept[len(kept) // 2]
+
+
+def sem_extremos(vals: list[float]) -> list[float]:
+    v = [x for x in vals if x and x > 0]
+    if len(v) >= 3:
+        med = sorted(v)[len(v) // 2]
+        return [x for x in v if 0.6 * med <= x <= 1.3 * med]
+    if len(v) == 2 and max(v) > 1.4 * min(v):
+        return [min(v)]
+    return v
+
+
+class RaceContext:
+    def __init__(self) -> None:
+        self.frame: TelemetryFrame | None = None
+        self.track_limit_max: float | None = None
+        self.pit_entry_by_track: dict[str, float] = {}
+        self.reference_by_track_car: dict[tuple[str, str], dict[str, float]] = {}
+        from radiochefe.vision.session_rules import SessionRules
+
+        self.session_rules = SessionRules()
+        self.box_obs_by_track: dict[str, dict[int, float]] = {}
+        self.box_brake_leads: list[float] = []
+        self.refuel_rates_by_class: dict[str, list[float]] = {}
+        self.tyre_change_s_by_class: dict[str, float] = {}
+        self.tyre_normal_by_class: dict[str, list[float]] = {}
+        self.pit_lane_loss_by_track: dict[str, list[float]] = {}
+        self.fuel_by_track_car: dict[str, list[float]] = {}
+        self.fuel_dist_by_track_car: dict[str, list[float]] = {}
+        self._fd_prev: tuple[float, float] | None = None
+        self.track_lengths: dict[str, float] = {}
+        self.records: dict[str, float] = {}
+        self.fuel_estimated = False
+        self.learned_path: Path | None = None
+        self.class_best_by_track: dict[str, dict[str, float]] = {}
+        self._class_best_t = -1e9
+        self.garage_box: dict[str, tuple[float, str]] = {}
+        self._reset_state()
+
+    def reference(self) -> dict[str, float] | None:
+        f, p = self.frame, self.player
+        if not f or not p:
+            return None
+        return self.reference_by_track_car.get((f.session.track_id, p.car_name))
+
+    def pit_entry_distance(self) -> tuple[float | None, bool]:
+        f = self.frame
+        if not f or not f.session.track_length:
+            return None, False
+        known = self.pit_entry_by_track.get(f.session.track_id)
+        if known is not None:
+            return known, True
+        return DEFAULT_PIT_ENTRY_FRACTION * f.session.track_length, False
+
+    def laps_to_next_pit_entry(self) -> float | None:
+        f, p = self.frame, self.player
+        entry, _ = self.pit_entry_distance()
+        if not f or not p or entry is None or p.lap_distance is None:
+            return None
+        length = f.session.track_length
+        d = p.lap_distance
+        dist = entry - d if d < entry else entry + length - d
+        return dist / length
+
+    def _reset_state(self) -> None:
+        self.session_key: tuple | None = None
+        self.prev: TelemetryFrame | None = None
+        self.laps: list[LapRecord] = []
+        self.race_start_t: float | None = None
+        self.start_position: int | None = None
+        self.finished = False
+        self.retired = False
+        self.grid_announced = False
+        self._formation_seen = False
+        self._grid_still_t: float | None = None
+        self.track_limits = 0
+        self.stops_done = 0
+        self.fuel_at_lap_start: float | None = None
+        self.fuel_at_race_start: float | None = None
+        self.track_temp_at_start: float | None = None
+        self.lap_invalid = False
+        self.lap_pit = False
+        self.lap_green = True
+        self._pending_laps: list[LapRecord] = []
+        self._speed_hist: deque[tuple] = deque(maxlen=8)
+        self._last_damage_t: float | None = None
+        self._lap_top = 0.0
+        self._lap_stopped = False
+        self._lap_ft = [0, 0]
+        self._sector_times: list[float | None] = [None, None, None]
+        self._dmg_prev: tuple | None = None
+        self.damaged_since_lap: int | None = None
+        self.damage_direction: str | None = None
+        self.start_class_position: int | None = None
+        self._last_tl_t = -1e9
+        self.time_penalty_s = 0.0
+        self.damage_zones: list[str] = []
+        self.rival_lap_tops: dict[int, list[float]] = {}
+        self._rival_top_now: dict[int, float] = {}
+        self._rival_laps_prev: dict[int, int] = {}
+        self._pit_enter_t: float | None = None
+        self._pit_stop_t: float | None = None
+        self._pit_fuel_in: float | None = None
+        self._pit_compound_in: str | None = None
+        self._dt_active = False
+        self._dt_suspended = False
+        self._dt_check_at: float | None = None
+        self.dt_received_lap: int | None = None
+        self._stopped_t: float | None = None
+        self._straight_since: float | None = None
+        self._saw_time_left = False
+        self.leader_target_laps: int | None = None
+        self.rival_laps: dict[int, list[tuple[int, float, bool]]] = {}
+        self._rival_pending: dict[int, tuple[float, int, bool]] = {}
+        self._rival_lap_pit: dict[int, bool] = {}
+        self.tyre_stops: list[int] = []
+        self._pit_wear_in: tuple[float | None, ...] | None = None
+        self.tyre_set_start_lap = 0
+        self.tyre_set_wear0 = 0.0
+        self._box_approach: list[tuple[float, float, float]] = []
+        self.grid_positions: dict[int, int] = {}
+        self._stop_fuel: list[tuple[float, float, float]] = []
+        self.cars_stopped: set[int] = set()
+        self.pit_losses: list[float] = []
+        self.my_box_seen: float | None = None
+        self.joined_late = False
+        self.lap_cross: dict[int, tuple[int, float]] = {}
+        self.car_stops: dict[int, list[int]] = {}
+        self._andou: set[int] = set()
+        self.best_sector_any: dict[int, list[float | None]] = {}
+        self.best_lap_sectors: dict[int, list[float]] = {}
+        self.car_lap_sectors: dict[int, dict[int, list]] = {}
+        self._sector_prev: dict[int, tuple[int, bool, bool]] = {}
+        self._sector_pending: dict[int, list] = {}
+        self._cross_prev: dict[int, int] = {}
+        self._in_pit: dict[int, bool] = {}
+        self._car_done: set[int] = set()
+        self._finished_seen: dict[int, float] = {}
+        self.my_name: str | None = None
+        self.fuel_at_join: float | None = None
+        self.laps_at_join: int | None = None
+        self._lap_wot = [0.0, 0.0, 0.0]
+        self._wot_win: deque[tuple[float, float, float]] = deque()
+        self._cap_win: deque[tuple[float, float]] = deque()
+        self.wot_seconds = 0.0
+
+    @property
+    def player(self) -> CarState | None:
+        return self.frame.player if self.frame else None
+
+    @property
+    def over(self) -> bool:
+        return self.finished or self.retired
+
+    @property
+    def in_race(self) -> bool:
+        f = self.frame
+        return bool(f and f.session.kind is SessionKind.RACE and f.session.phase is SessionPhase.GREEN
+                    and not self.finished)
+
+    @property
+    def laps_completed(self) -> int:
+        p = self.player
+        return p.laps_completed if p else 0
+
+    def lap_fraction(self) -> float:
+        f, p = self.frame, self.player
+        if not f or not p or not f.session.track_length or p.lap_distance is None:
+            return 0.0
+        return min(max(p.lap_distance / f.session.track_length, 0.0), 1.0)
+
+    def seconds_since_race_start(self) -> float | None:
+        if self.race_start_t is None or self.frame is None:
+            return None
+        return self.frame.t - self.race_start_t
+
+    def on_straight(self) -> bool:
+        return self._straight_since is not None and self.frame is not None and \
+            self.frame.t - self._straight_since >= STRAIGHT_HOLD_S
+
+    def drive_through_pending(self) -> bool:
+        return self._dt_active or self._dt_suspended
+
+    def player_stopped_recently(self, window: float = PLAYER_CAUSED_WINDOW_S) -> bool:
+        return self._stopped_t is not None and self.frame is not None and self.frame.t - self._stopped_t <= window
+
+    def gaps(self) -> tuple[float | None, float | None]:
+        f, p = self.frame, self.player
+        if not f or not p or not p.position or not f.session.track_length or p.lap_distance is None:
+            return None, None
+        length = f.session.track_length
+        my = p.laps_completed * length + p.lap_distance
+        speed = max(f.car.speed, 20.0)
+        ahead = behind = None
+        front, back = field.class_neighbor(f, p, -1), field.class_neighbor(f, p, +1)
+        if front is not None and front.lap_distance is not None:
+            ahead = max(front.laps_completed * length + front.lap_distance - my, 0.0) / speed
+        if back is not None and back.lap_distance is not None:
+            behind = max(my - back.laps_completed * length - back.lap_distance, 0.0) / speed
+        return ahead, behind
+
+    def class_position(self, car: CarState | None = None) -> int | None:
+        car = car or self.player
+        return field.class_position(self.frame, car) if car else None
+
+    def class_neighbor(self, offset: int) -> CarState | None:
+        p = self.player
+        return field.class_neighbor(self.frame, p, offset) if p else None
+
+    def multiclass(self) -> bool:
+        return field.is_multiclass(self.frame)
+
+    def car_nearby(self, metres: float = NEARBY_M) -> bool:
+        f, p = self.frame, self.player
+        if not f or not p or p.lap_distance is None or not f.session.track_length:
+            return False
+        length = f.session.track_length
+        for c in field.competitors(f):
+            if c.is_player or c.lap_distance is None or c.pit_mode is not PitMode.NONE:
+                continue
+            d = abs(c.lap_distance - p.lap_distance)
+            if min(d, length - d) < metres:
+                return True
+        return False
+
+    def in_battle(self, gap_s: float = BATTLE_GAP_S) -> bool:
+        if self.frame is not None and self.frame.session.kind is SessionKind.TIME_ATTACK:
+            return False
+        ahead, behind = self.gaps()
+        close = (ahead is not None and ahead < gap_s) or (behind is not None and behind < gap_s)
+        return close or (self.multiclass() and self.car_nearby())
+
+    def green_lap_records(self) -> list[LapRecord]:
+        return [lap for lap in self.laps if not lap.pit and lap.green and not lap.first and lap.fuel_used]
+
+    def avg_lap_time(self) -> float | None:
+        tempos = [lap.time for lap in self.laps if lap.time and not lap.pit and lap.green and not lap.first]
+        if not tempos:
+            return None
+        tempos.sort()
+        return tempos[len(tempos) // 2]
+
+    def fastest_lap_time(self) -> float | None:
+        tempos = [lap.time for lap in self.laps if lap.time and not lap.pit]
+        return min(tempos) if tempos else None
+
+    def my_pace(self) -> float | None:
+        return pace_of([lap.time for lap in self.laps if lap.time and not lap.pit and lap.green and not lap.first])
+
+    def car_pace(self, car: CarState) -> float | None:
+        if car.is_player:
+            return self.my_pace()
+        laps = [t for n, t, pit in self.rival_laps.get(car.index, []) if not pit and n > 1]
+        return pace_of(laps)
+
+    def progress(self, car: CarState) -> float | None:
+        f = self.frame
+        if not f or not f.session.track_length or car.lap_distance is None:
+            return None
+        return car.laps_completed + min(max(car.lap_distance / f.session.track_length, 0.0), 0.999)
+
+    def leader(self) -> CarState | None:
+        cars = [c for c in field.competitors(self.frame) if c.position]
+        return min(cars, key=lambda c: c.position) if cars else None
+
+    @staticmethod
+    def _lap_margin(laps_ahead: float) -> float:
+        return 0.03 + 0.005 * max(laps_ahead, 0.0)
+
+    def race_time_left(self) -> float | None:
+        f, lead = self.frame, self.leader()
+        if not f or not lead:
+            return None
+        prog = self.progress(lead)
+        lap = self.car_pace(lead) or self.fastest_lap_time()
+        if prog is None or not lap:
+            return None
+        s = f.session
+        if s.laps_total:
+            return max(s.laps_total - prog, 0.0) * lap
+        target = self.leader_target_laps
+        if target is None:
+            if s.time_remaining is None or s.time_remaining <= 0:
+                return None
+            ahead = s.time_remaining / lap
+            target = math.floor(prog + ahead + self._lap_margin(ahead)) + 1 + s.extra_laps_after_time
+        return max(target - prog, 0.0) * lap
+
+    def laps_remaining(self, exato: bool = False) -> float | None:
+        f, p = self.frame, self.player
+        if not f or not p:
+            return None
+        s = f.session
+        mine = self.laps_completed + self.lap_fraction()
+        if s.laps_total:
+            return max(s.laps_total - mine, 0.0)
+        left = self.race_time_left()
+        if left is None:
+            return None
+        lead_lap = self.car_pace(self.leader()) or self.fastest_lap_time()
+        if p.position == 1:
+            return max(left / lead_lap, 0.0) if lead_lap else None
+        if left <= 0:
+            return max(math.ceil(mine) - mine, 0.0)
+        my_lap = self.my_pace() or self.fastest_lap_time()
+        if not my_lap:
+            return None
+        ahead = left / my_lap
+        lead = self.leader()
+        prog = self.progress(lead) if lead is not None else None
+        if not exato or prog is None or not lead_lap:
+            return max(math.ceil(mine + ahead + self._lap_margin(ahead)) - mine, 0.0)
+        alvo = round(prog + left / lead_lap)
+        vantagem = alvo - (mine + ahead)
+        inteiras = max(math.floor(vantagem), 0)
+        if inteiras >= 1 and vantagem - inteiras < self._lap_margin(ahead):
+            inteiras -= 1
+        return max(alvo - inteiras - mine, 0.0)
+
+    def pit_lane_key(self) -> str:
+        f = self.frame
+        tid = f.session.track_id if f else ""
+        kmh = self.session_rules.pit_speed_kmh
+        return f"{tid}@{kmh}" if kmh else tid
+
+    def pit_lane_loss(self) -> float | None:
+        vals = sorted(self.pit_lane_loss_by_track.get(self.pit_lane_key(), [])) if self.frame else []
+        return vals[len(vals) // 2] if vals else None
+
+    def pit_loss(self) -> float:
+        lane = self.pit_lane_loss()
+        if lane is not None:
+            p = self.player
+            return lane + (self.tyre_change_s_by_class.get(p.car_class, 15.0) if p else 15.0)
+        vals = sorted(self.pit_losses)
+        return vals[len(vals) // 2] if vals else DEFAULT_PIT_LOSS_S
+
+    def finish_projection(self, stops_left: dict[int, int] | None = None,
+                          loss: float | None = None) -> dict[int, float]:
+        f, p = self.frame, self.player
+        left = self.race_time_left()
+        if not f or not p or left is None:
+            return {}
+        stops_left = stops_left or {}
+        loss = self.pit_loss() if loss is None else loss
+        out: dict[int, float] = {}
+        for c in f.cars:
+            if c.race_class != p.race_class or c.position is None:
+                continue
+            prog, pace = self.progress(c), self.car_pace(c)
+            if prog is None:
+                continue
+            driving = max(left - stops_left.get(c.index, 0) * loss, 0.0)
+            out[c.index] = prog + (driving / pace if pace else 0.0)
+        return out
+
+    def tyre_wear_max(self) -> float | None:
+        tyres = self.frame.car.tyres if self.frame else ()
+        vals = [t.wear for t in tyres if t.wear is not None]
+        return max(vals) if vals else None
+
+    def tyre_wear_avg(self) -> float | None:
+        tyres = self.frame.car.tyres if self.frame else ()
+        vals = [t.wear for t in tyres if t.wear is not None]
+        return sum(vals) / len(vals) if len(vals) == 4 else None
+
+    def tyre_set_laps(self) -> list[LapRecord]:
+        return [lap for lap in self.laps if lap.number > self.tyre_set_start_lap and not lap.pit]
+
+    def tyre_wear_per_lap(self) -> float | None:
+        laps = [lap for lap in self.tyre_set_laps() if lap.wear is not None]
+        if not laps:
+            return None
+        return max((laps[-1].wear - self.tyre_set_wear0) / len(laps), 0.0)
+
+    def tyre_pace_loss(self) -> float | None:
+        times = [lap.time for lap in self.tyre_set_laps() if lap.time and lap.green and not lap.first]
+        if len(times) < 4:
+            return None
+        start, recent = min(times[:3]), pace_of(times[-3:])
+        return recent - start if recent else None
+
+    def _track_wot(self, f: TelemetryFrame, prev: TelemetryFrame) -> None:
+        p, pp = f.player, prev.player
+        pedal = f.car.throttle_pedal if f.car.throttle_pedal is not None else f.car.throttle
+        if (p.pit_mode is not PitMode.NONE or f.car.speed < 20 or pedal < 0.98 or f.flags.full_course_yellow
+                or f.car.fuel_l is None or prev.car.fuel_l is None or not f.car.rpm
+                or p.lap_distance is None or p.lap_distance == pp.lap_distance):
+            return
+        d, dt = prev.car.fuel_l - f.car.fuel_l, f.t - prev.t
+        if not (0.0 < dt < 0.5):
+            return
+        self._cap_win.append((dt, f.car.throttle))
+        self.wot_seconds += dt
+        while sum(x[0] for x in self._cap_win) > CAP_WINDOW_S:
+            self._cap_win.popleft()
+        if not 0.0 <= d < 0.05:
+            return
+        rev = f.car.rpm / 60.0 * dt
+        self._lap_wot[0] += d
+        self._lap_wot[1] += rev
+        self._lap_wot[2] += dt
+        self._wot_win.append((d, rev, dt))
+        while sum(x[2] for x in self._wot_win) > WOT_WINDOW_S:
+            self._wot_win.popleft()
+
+    def throttle_cap(self) -> float | None:
+        if sum(x[0] for x in self._cap_win) < CAP_WINDOW_S - 1:
+            return None
+        return max(x[1] for x in self._cap_win)
+
+    def recent_wot_per_rev(self) -> float | None:
+        secs = sum(x[2] for x in self._wot_win)
+        revs = sum(x[1] for x in self._wot_win)
+        if secs < WOT_WINDOW_S - 5 or revs <= 0:
+            return None
+        return sum(x[0] for x in self._wot_win) / revs
+
+    def stopped_before_join(self, use: float | None) -> bool:
+        cap = self.frame.car.fuel_capacity_l if self.frame else None
+        if not self.joined_late or self.fuel_at_join is None or not cap or not use or self.laps_at_join is None:
+            return False
+        return self.fuel_at_join > cap - use * self.laps_at_join + 2 * use
+
+    def mandatory_tyres_done(self, min_tyres: int | None) -> bool:
+        need = min_tyres or 1
+        return any(n >= need for n in self.tyre_stops)
+
+    def _learn_box(self, car: CarState, d: float) -> None:
+        f = self.frame
+        g = self.grid_positions.get(car.index)
+        if g is None or not f or not f.session.track_id or f.session.kind is not SessionKind.RACE or self.multiclass():
+            return
+        obs = self.box_obs_by_track.setdefault(f.session.track_id, {})
+        if obs.get(g) is None or abs(obs[g] - d) > 1.0:
+            obs[g] = d
+            self.save_learned()
+
+    def box_layout(self) -> tuple[float, float, int | None] | None:
+        f = self.frame
+        obs = self.box_obs_by_track.get(f.session.track_id, {}) if f else {}
+        if len(obs) < 3:
+            return None
+        pts = sorted(obs.items())
+        slopes = sorted((d2 - d1) / (g2 - g1) for i, (g1, d1) in enumerate(pts) for g2, d2 in pts[i + 1:])
+        spacing = slopes[len(slopes) // 2]
+        if not 4.0 <= spacing <= 30.0:
+            return None
+        firsts = sorted(d - spacing * (g - 1) for g, d in pts)
+        first = firsts[len(firsts) // 2]
+        fits = [g for g, d in pts if abs(d - (first + spacing * (g - 1))) < spacing / 3]
+        if len(fits) < 3:
+            return None
+        capacity = None
+        for g, d in pts:
+            k = round((d - first) / spacing) + 1
+            if g not in fits and 1 <= k < g:
+                capacity = g - k
+        return first, spacing, capacity
+
+    def _my_grid_slot(self) -> int | None:
+        p = self.player
+        g = self.grid_positions.get(p.index) if p else None
+        layout = self.box_layout()
+        if g is None:
+            return None
+        cap = layout[2] if layout else None
+        return ((g - 1) % cap) + 1 if cap else g
+
+    def my_box(self) -> tuple[float | None, bool]:
+        if self.my_box_seen is not None:
+            return self.my_box_seen, True
+        f = self.frame
+        g = self.garage_box.get(f.session.track_id) if f else None
+        if g is not None and (not g[1] or self.player is None or g[1] == self.player.car_name):
+            return g[0], True
+        if self.multiclass():
+            return None, False
+        layout, slot = self.box_layout(), self._my_grid_slot()
+        if layout is None or slot is None:
+            return None, False
+        first, spacing, _ = layout
+        return first + spacing * (slot - 1), False
+
+    def my_box_rank(self) -> int | None:
+        layout = self.box_layout()
+        box, _ = self.my_box()
+        if layout is None or box is None:
+            return None
+        first, spacing, _ = layout
+        return max(1, round((box - first) / spacing) + 1)
+
+    def box_brake_lead(self) -> float:
+        leads = sorted(self.box_brake_leads)
+        return leads[len(leads) // 2] if leads else DEFAULT_BOX_BRAKE_LEAD_M
+
+    def distance_to(self, target: float) -> float | None:
+        f, p = self.frame, self.player
+        if not f or not p or p.lap_distance is None or not f.session.track_length:
+            return None
+        return (target - p.lap_distance) % f.session.track_length
+
+    def session_duration_s(self) -> float | None:
+        s = self.frame.session if self.frame else None
+        if not s:
+            return None
+        if s.time_total:
+            return s.time_total
+        lap = self.avg_lap_time()
+        return s.laps_total * lap if s.laps_total and lap else None
+
+    def update(self, f: TelemetryFrame) -> list[ev.Event]:
+        out: list[ev.Event] = []
+        t = f.t
+        if f.session.phase is SessionPhase.RESTARTING:
+            if self.session_key is not None:
+                out.append(ev.SessionReset(t, "reinicio"))
+            self._reset_state()
+            self.frame = f
+            return out
+        if f.player is None:
+            self.frame = f
+            return out
+        if f.session.phase is SessionPhase.MENU and self.race_start_t is not None and not self.over:
+            self.retired = True
+            out.append(ev.PlayerRetired(t, False, f.player.position))
+            self.frame = f
+            return out
+
+        key = (f.session.track_id, f.session.kind)
+        if (key == self.session_key and f.session.kind is SessionKind.RACE and self.race_start_t is not None
+                and f.session.phase in (SessionPhase.FORMATION, SessionPhase.COUNTDOWN)
+                and f.player.laps_completed == 0):
+            self.session_key = ("outra corrida",)
+        if key != self.session_key:
+            if self.session_key is not None:
+                out.append(ev.SessionReset(t, "nova_sessao"))
+            self._reset_state()
+            self.session_key = key
+            self.track_limit_max = None
+            tl = f.session.track_length
+            if f.session.track_id and tl and abs(self.track_lengths.get(f.session.track_id, 0.0) - tl) > 1.0:
+                self.track_lengths[f.session.track_id] = float(tl)
+                self.save_learned()
+        self.frame = f
+        prev = self.prev
+        self.prev = f
+        if prev is None or prev.player is None:
+            self.fuel_at_lap_start = f.car.fuel_l
+            self._speed_hist.append((t, f.car.speed, f.car.local_velocity))
+            self._track_damage(f, t)
+            return out
+
+        p, pp = f.player, prev.player
+        racing = f.session.phase is SessionPhase.GREEN
+        if self.track_limit_max is None and self.session_rules.track_limits_max:
+            self.track_limit_max = self.session_rules.track_limits_max
+
+        if f.in_car and abs(f.car.steering) < STRAIGHT_STEER_MAX and f.car.throttle > STRAIGHT_THROTTLE_MIN:
+            if self._straight_since is None:
+                self._straight_since = t
+        else:
+            self._straight_since = None
+        if racing and f.in_car and p.pit_mode is PitMode.NONE:
+            spinning = f.car.yaw_rate is not None and abs(f.car.yaw_rate) > SPIN_YAW_RATE
+            off_slow = f.car.damage.crash is not None and f.car.speed < OFFTRACK_SLOW_SPEED
+            if f.car.speed < PLAYER_STOPPED_SPEED or spinning or off_slow:
+                self._stopped_t = t
+
+        if f.session.track_id and f.cars and t - self._class_best_t > 2.0:
+            self._class_best_t = t
+            bests = field.class_best_laps(field.competitors(f))
+            if bests:
+                guard = self.class_best_by_track.setdefault(f.session.track_id, {})
+                for k, v in bests.items():
+                    guard[k] = min(guard.get(k, v), v)
+        self._largada_e_fases(f, prev, out)
+        self._bandeiras_e_punicoes(f, prev, out)
+        self._box(f, prev, out)
+
+        self._learn_fuel_distance(f)
+        self._speed_hist.append((t, f.car.speed, f.car.local_velocity))
+        out.extend(self._track_damage(f, t))
+
+        if f.in_car:
+            self._lap_top = max(self._lap_top, f.car.speed)
+            if f.car.speed < 3.0:
+                self._lap_stopped = True
+            if p.pit_mode is PitMode.NONE and f.car.speed > 15:
+                self._lap_ft[0] += f.car.throttle > 0.95
+                self._lap_ft[1] += 1
+            self._track_wot(f, prev)
+        if p.sector and pp.sector and p.sector != pp.sector and p.current_sectors:
+            idx = pp.sector - 1
+            if 0 <= idx < len(p.current_sectors) and idx < 3:
+                self._sector_times[idx] = p.current_sectors[idx]
+        self._track_rival_speeds(f)
+        self._track_classification(f)
+
+        self._voltas(f, prev, out)
+        return out
+
+    def _largada_e_fases(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
+        t, p = f.t, f.player
+        racing = f.session.phase is SessionPhase.GREEN
+        is_race_session = f.session.kind is SessionKind.RACE
+        if f.session.phase is SessionPhase.FORMATION:
+            self._formation_seen = True
+        if is_race_session and f.session.phase is SessionPhase.COUNTDOWN and f.in_car and f.car.speed > 8.0:
+            self._formation_seen = True
+        if not (is_race_session and f.session.phase is SessionPhase.COUNTDOWN and f.car.speed < 1.0):
+            self._grid_still_t = None
+        elif self._grid_still_t is None and f.in_car and not f.menu_open:
+            self._grid_still_t = t
+        if is_race_session and not self.grid_announced and self.race_start_t is None:
+            ending_formation = prev.session.phase is SessionPhase.FORMATION and \
+                f.session.phase is not SessionPhase.FORMATION and f.in_car and not f.menu_open
+            on_grid = (f.session.phase is SessionPhase.COUNTDOWN and not self._formation_seen
+                       and p.pit_mode is PitMode.NONE and not self.session_rules.formation_lap
+                       and not self.session_rules.rolling_start
+                       and self._grid_still_t is not None and t - self._grid_still_t >= GRID_STILL_S)
+            if ending_formation or on_grid:
+                self.grid_announced = True
+                out.append(ev.GridReady(t, rolling=ending_formation))
+
+        if is_race_session and self.race_start_t is not None and not self.finished and not self.retired:
+            from radiochefe.telemetry.model import CarStatus
+            if p.status in (CarStatus.DNF, CarStatus.DQ) or p.pit_mode is PitMode.GARAGE:
+                self.retired = True
+                out.append(ev.PlayerRetired(t, p.status is CarStatus.DQ, p.position))
+
+        if racing and is_race_session and self.race_start_t is None and not self.over and (
+                p.laps_completed >= 1 or (f.session.time_total and f.session.time_remaining is not None
+                                          and f.session.time_total - f.session.time_remaining > 20)):
+            elapsed = (f.session.time_total - f.session.time_remaining) if (
+                f.session.time_total and f.session.time_remaining is not None) else 0.0
+            self.race_start_t = t - max(elapsed, 0.0)
+            self.joined_late = True
+            self.fuel_at_join = f.car.fuel_l
+            self.laps_at_join = p.laps_completed
+
+        if f.session.phase != prev.session.phase:
+            if racing and self.race_start_t is None and f.session.kind is SessionKind.RACE:
+                self.race_start_t = t
+                self.start_position = p.position
+                self.start_class_position = field.class_position(f, p)
+                self.fuel_at_race_start = f.car.fuel_l
+                self.fuel_at_lap_start = f.car.fuel_l
+                self.track_temp_at_start = f.weather.track_c
+                self.grid_positions = {c.index: c.position for c in f.cars if c.position}
+                out.append(ev.RaceStarted(t, p.position))
+            elif f.session.phase is SessionPhase.CHEQUERED and not self.finished:
+                self.finished = True
+                out.append(ev.SessionFinished(t, p.position))
+
+        if racing and is_race_session and self.leader_target_laps is None:
+            tr = f.session.time_remaining
+            if tr is not None and tr > 0:
+                self._saw_time_left = True
+            elif self._saw_time_left:
+                lead = self.leader()
+                if lead is not None:
+                    self.leader_target_laps = lead.laps_completed + 1 + f.session.extra_laps_after_time
+
+    def _bandeiras_e_punicoes(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
+        t, p = f.t, f.player
+        pp = prev.player
+        if f.flags.player != prev.flags.player:
+            if (f.flags.player is Flag.BLACK_WHITE and f.session.kind is SessionKind.RACE
+                    and t - self._last_tl_t > TL_DEBOUNCE_S):
+                self._last_tl_t = t
+                self.track_limits += 1
+                out.append(ev.TrackLimitWarning(t, self.track_limits))
+            out.append(ev.FlagChanged(t, f.flags.player, prev.flags.player, f.flags.reason,
+                                      self.player_stopped_recently()))
+        if f.flags.full_course_yellow != prev.flags.full_course_yellow or \
+                f.flags.safety_car_phase != prev.flags.safety_car_phase:
+            out.append(ev.SafetyCarChanged(t, f.flags.full_course_yellow, f.flags.safety_car_phase))
+        if f.flags.full_course_yellow:
+            self.lap_green = False
+
+        dt = f.penalties.drive_through
+        if dt and not self._dt_active:
+            if self._dt_suspended:
+                self._dt_suspended, self._dt_check_at = False, None
+            else:
+                self.dt_received_lap = p.laps_completed
+                out.append(ev.DriveThroughReceived(t, p.laps_completed))
+            self._dt_active = True
+        elif not dt and self._dt_active:
+            self._dt_active, self._dt_suspended, self._dt_check_at = False, True, None
+        if self._dt_suspended and self._dt_check_at is None and p.pit_mode is PitMode.NONE \
+                and pp.pit_mode is not PitMode.NONE:
+            self._dt_check_at = t + 2.0
+        if self._dt_suspended and self._dt_check_at is not None and t >= self._dt_check_at:
+            self._dt_suspended, self._dt_check_at = False, None
+            self.dt_received_lap = None
+            out.append(ev.DriveThroughServed(t))
+        if f.penalties.stop_go and not prev.penalties.stop_go:
+            out.append(ev.StopGoReceived(t))
+
+    def _box(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
+        t, p = f.t, f.player
+        pp = prev.player
+        if p.pit_mode is not PitMode.NONE:
+            self.lap_pit = True
+        if p.pit_mode != pp.pit_mode:
+            if p.pit_mode is PitMode.ENTERING and self._pit_enter_t is None:
+                self._pit_enter_t = t
+                if p.lap_distance and p.lap_distance > 0 and f.session.track_id:
+                    self.pit_entry_by_track[f.session.track_id] = p.lap_distance
+                    self.save_learned()
+                self._pit_fuel_in = f.car.fuel_l
+                self._pit_compound_in = f.car.tyres[0].compound if f.car.tyres else None
+                self._pit_wear_in = tuple(ty.wear for ty in f.car.tyres)
+                self._box_approach = []
+                out.append(ev.PitEntered(t))
+            elif p.pit_mode is PitMode.STOPPED:
+                self._pit_stop_t = t
+                self._learn_my_box(f, p)
+                self._remember_garage(f, p)
+            elif p.pit_mode is PitMode.NONE and self._pit_enter_t is not None:
+                added = None
+                if self._pit_fuel_in is not None and f.car.fuel_l is not None and f.car.fuel_l > self._pit_fuel_in + 0.5:
+                    added = f.car.fuel_l - self._pit_fuel_in
+                    self.fuel_at_lap_start = f.car.fuel_l
+                changed = None
+                if self._pit_stop_t:
+                    self.stops_done += 1
+                    changed = self._tyres_changed(f)
+                    self._learn_stop_times(changed)
+                    self.tyre_stops.append(changed)
+                    if changed:
+                        self.tyre_set_start_lap = p.laps_completed
+                        self.tyre_set_wear0 = self.tyre_wear_max() or 0.0
+                out.append(ev.PitExited(
+                    t, t - self._pit_enter_t, (t - self._pit_stop_t) if self._pit_stop_t else None, added,
+                    self._pit_compound_in, f.car.tyres[0].compound if f.car.tyres else None, changed))
+                self._pit_enter_t = self._pit_stop_t = None
+        if p.pit_mode is PitMode.STOPPED and f.car.fuel_l is not None and f.in_car:
+            d = f.car.damage
+            self._stop_fuel.append((t, f.car.fuel_l, (d.aero or 0) + (d.engine or 0) + sum(d.suspension or ())))
+        if p.pit_mode is PitMode.ENTERING and p.lap_distance is not None:
+            self._box_approach.append((p.lap_distance, f.car.brake, f.car.speed))
+        if self.grid_positions:
+            for c in f.cars:
+                if not c.is_player and c.pit_mode is PitMode.STOPPED and c.lap_distance and \
+                        c.speed is not None and c.speed < 0.5:
+                    self._learn_box(c, c.lap_distance)
+                    self.cars_stopped.add(c.index)
+
+    def _voltas(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
+        t, p = f.t, f.player
+        pp = prev.player
+        if p.lap_invalid:
+            self.lap_invalid = True
+        if p.laps_completed > pp.laps_completed:
+            used = None
+            if self.fuel_at_lap_start is not None and f.car.fuel_l is not None:
+                used = self.fuel_at_lap_start - f.car.fuel_l
+                if used < 0:
+                    used = None
+            first = len(self.laps) + len(self._pending_laps) == 0 and f.session.kind is SessionKind.RACE
+            self._pending_laps.append(LapRecord(
+                p.laps_completed, t, None, used, not self.lap_invalid, self.lap_pit, self.lap_green, first,
+                top_speed=self._lap_top or None, sectors=tuple(self._sector_times),
+                damaged=self.damaged_since_lap is not None, wear=self.tyre_wear_max(),
+                wear_avg=self.tyre_wear_avg(),
+                full_throttle=self._lap_ft[0] / self._lap_ft[1] if self._lap_ft[1] >= 50 else None,
+                stopped=self._lap_stopped,
+                wot_per_rev=self._lap_wot[0] / self._lap_wot[1] if self._lap_wot[2] >= WOT_MIN_S else None))
+            self._lap_stopped = False
+            self._lap_wot = [0.0, 0.0, 0.0]
+            self._lap_ft = [0, 0]
+            self.fuel_at_lap_start = f.car.fuel_l
+            self.lap_invalid = bool(p.lap_invalid)
+            self.lap_pit = p.pit_mode is not PitMode.NONE
+            self.lap_green = not f.flags.full_course_yellow
+            self._lap_top = 0.0
+            self._sector_times = [None, None, None]
+        for rec in list(self._pending_laps):
+            if t >= rec.end_t + LAP_TIME_DELAY_S:
+                self._pending_laps.remove(rec)
+                rec.time = p.last_lap
+                self.laps.append(rec)
+                self._update_reference(f, rec)
+                self._learn_fuel(f, rec)
+                old = self._check_record(rec)
+                if old is not None:
+                    out.append(ev.PersonalRecord(t, rec.time, old))
+                out.append(ev.LapCompleted(t, rec.number, rec.time, rec.fuel_used, rec.valid, rec.pit, rec.green,
+                                           rec.first))
+
+    def tyres_changed_now(self) -> int:
+        if self.frame is None or self._pit_wear_in is None or self._pit_stop_t is None:
+            return 0
+        return self._tyres_changed(self.frame)
+
+    def _tyres_changed(self, f: TelemetryFrame) -> int:
+        before = self._pit_wear_in or ()
+        n = 0
+        for a, ty in zip(before, f.car.tyres, strict=False):
+            if a is not None and ty.wear is not None and a - ty.wear >= TYRE_CHANGED_DROP:
+                n += 1
+        return n
+
+    def _learn_stop_times(self, tyres_changed: int) -> None:
+        stop, self._stop_fuel = self._stop_fuel, []
+        if len(stop) < 2:
+            return
+        fuel = [(t, x) for t, x, _d in stop]
+        repaired = stop[-1][2] < stop[0][2] - 0.01
+        if any(b[0] - a[0] > PAUSE_GAP_S for a, b in zip(stop, stop[1:], strict=False)):
+            self.save_learned()
+            return
+        t0, f0 = fuel[0]
+        t1, f1 = fuel[-1]
+        rising = [(t, x) for t, x in fuel if x > f0 + 0.05]
+        fuel_time = 0.0
+        if f1 - f0 >= 3.0 and rising:
+            end = next(t for t, x in fuel if x >= f1 - 0.05)
+            fuel_time = end - rising[0][0]
+            if fuel_time > 1.0:
+                rates = self.refuel_rates_by_class.setdefault(self._my_class(), [])
+                rates.append((f1 - f0) / fuel_time)
+                del rates[:-10]
+        duration = t1 - t0
+        p = self.player
+        tyre_bound = fuel_time == 0.0 or duration - fuel_time >= TYRE_BOUND_MARGIN_S
+        if tyres_changed >= 4 and p is not None and not repaired and tyre_bound and duration < 60:
+            self.tyre_change_s_by_class[p.car_class] = duration - 0.3
+        self.save_learned()
+
+    def _my_class(self) -> str:
+        p = self.player
+        return p.car_class if p else ""
+
+    def refuel_rate(self, default: float, car_class: str | None = None) -> float:
+        rates = sorted(self.refuel_rates_by_class.get(self._my_class() if car_class is None else car_class, []))
+        return rates[len(rates) // 2] if rates else default
+
+    def load_learned(self, path: Path) -> None:
+        import json
+
+        self.learned_path = path
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        for key, v in (data.get("consumo") or {}).items():
+            if isinstance(v, list):
+                self.fuel_by_track_car[key] = [float(x) for x in v][-12:]
+        for tid, v in (data.get("perda_pit_lane") or {}).items():
+            if isinstance(v, list):
+                self.pit_lane_loss_by_track[tid] = [float(x) for x in v][-12:]
+        for tid, v in (data.get("pit") or {}).items():
+            if not isinstance(v, dict):
+                continue
+            if v.get("entrada") is not None:
+                self.pit_entry_by_track[tid] = float(v["entrada"])
+            vagas = v.get("vagas") or {}
+            if isinstance(vagas, dict):
+                self.box_obs_by_track[tid] = {int(g): float(d) for g, d in vagas.items()}
+        if isinstance(data.get("freada_vaga_m"), list):
+            self.box_brake_leads = [float(x) for x in data["freada_vaga_m"]][-12:]
+        for tid, v in (data.get("comprimentos") or {}).items():
+            if isinstance(v, int | float) and v > 0:
+                self.track_lengths[tid] = float(v)
+        for key, v in (data.get("recordes") or {}).items():
+            if isinstance(v, int | float) and v > 0:
+                self.records[key] = float(v)
+        for key, v in (data.get("referencia") or {}).items():
+            tid, _, car = key.partition("|")
+            if isinstance(v, dict) and tid:
+                self.reference_by_track_car[(tid, car)] = {k: float(x) for k, x in v.items()
+                                                           if isinstance(x, int | float)}
+        for cls, v in (data.get("pneus_normais") or {}).items():
+            if isinstance(v, list) and len(v) == 4:
+                self.tyre_normal_by_class[cls] = [float(x) for x in v]
+        for cls, v in (data.get("paradas") or {}).items():
+            if v.get("troca_pneus_s"):
+                self.tyre_change_s_by_class[cls] = float(v["troca_pneus_s"])
+            if v.get("taxas_abastecimento"):
+                self.refuel_rates_by_class[cls] = [float(x) for x in v["taxas_abastecimento"]][-10:]
+
+    def save_learned(self) -> None:
+        if self.learned_path is None:
+            return
+        import json
+
+        classes = set(self.tyre_change_s_by_class) | set(self.refuel_rates_by_class)
+        data = {"paradas": {c: {"troca_pneus_s": self.tyre_change_s_by_class.get(c),
+                                "taxas_abastecimento": [round(x, 2) for x in self.refuel_rates_by_class.get(c, [])]}
+                            for c in sorted(classes) if c},
+                "pneus_normais": {c: [round(x, 1) for x in v] for c, v in sorted(self.tyre_normal_by_class.items()) if c},
+                "perda_pit_lane": {t: [round(x, 1) for x in v] for t, v in sorted(self.pit_lane_loss_by_track.items())
+                                   if t},
+                "consumo": {k: [round(x, 2) for x in v] for k, v in sorted(self.fuel_by_track_car.items()) if k},
+                "pit": {t: {"entrada": round(self.pit_entry_by_track[t], 1) if t in self.pit_entry_by_track else None,
+                            "vagas": {str(g): round(d, 1) for g, d in sorted(self.box_obs_by_track.get(t, {}).items())}}
+                        for t in sorted(set(self.pit_entry_by_track) | set(self.box_obs_by_track)) if t},
+                "freada_vaga_m": [round(x, 1) for x in self.box_brake_leads[-12:]],
+                "comprimentos": {t: round(v, 1) for t, v in sorted(self.track_lengths.items()) if t},
+                "recordes": {k: round(v, 3) for k, v in sorted(self.records.items()) if k},
+                "referencia": {f"{t}|{c}": {k: round(x, 3) for k, x in v.items()}
+                               for (t, c), v in sorted(self.reference_by_track_car.items()) if t and v}}
+        try:
+            self.learned_path.parent.mkdir(parents=True, exist_ok=True)
+            self.learned_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        except OSError:
+            pass
+
+    def _remember_garage(self, f: TelemetryFrame, p: CarState) -> None:
+        if p.lap_distance and f.session.track_id:
+            self.garage_box[f.session.track_id] = (p.lap_distance, p.car_name)
+
+    def _learn_my_box(self, f: TelemetryFrame, p: CarState) -> None:
+        d, length = p.lap_distance, f.session.track_length
+        if d is None or not length or not f.session.track_id:
+            return
+        self.my_box_seen = d
+        self.cars_stopped.add(p.index)
+        self._learn_box(p, d)
+        for ld, brake, _speed in self._box_approach:
+            dist = (d - ld) % length
+            if brake > 0.3 and dist < 80.0:
+                self.box_brake_leads.append(dist)
+                break
+        self._box_approach = []
+
+    def _impact_direction(self) -> str | None:
+        h = list(self._speed_hist)
+        if len(h) < 3:
+            return None
+        if all(x[2] is not None for x in h[-5:]):
+            best = None
+            for (t0, _v0, a), (t1, _v1, b) in zip(h[-5:], h[-4:], strict=False):
+                if t1 - t0 <= 0:
+                    continue
+                dx, df = b[0] - a[0], b[1] - a[1]
+                mag = (dx * dx + df * df) ** 0.5 / (t1 - t0)
+                if best is None or mag > best[0]:
+                    best = (mag, dx, df)
+            if best is None or best[0] < IMPACT_ACCEL * 3:
+                return None
+            _mag, dx, df = best
+            if abs(df) >= abs(dx):
+                return "frente" if df < 0 else "traseira"
+            return "lateral"
+        if len(h) < 5:
+            return None
+        (t0, v0, _), (t1, v1, _), (t2, v2, _) = h[-5], h[-3], h[-1]
+        if t1 - t0 <= 0 or t2 - t1 <= 0:
+            return None
+        before = (v1 - v0) / (t1 - t0)
+        now = (v2 - v1) / (t2 - t1)
+        jump = now - before
+        if jump < -IMPACT_ACCEL:
+            return "frente"
+        if jump > IMPACT_ACCEL:
+            return "traseira"
+        return None
+
+    def _track_damage(self, f: TelemetryFrame, t: float) -> list[ev.Event]:
+        d = f.car.damage
+        if d.aero is None:
+            return []
+        cur = (d.aero or 0.0, d.engine or 0.0, tuple(d.suspension or ()), tuple(d.brakes or ()))
+        prev = self._dmg_prev
+        self._dmg_prev = cur
+        if prev is None:
+            return []
+        aero, eng = cur[0] - prev[0], cur[1] - prev[1]
+        susp = tuple(c - p for c, p in zip(cur[2], prev[2], strict=False))
+        brk = tuple(c - p for c, p in zip(cur[3], prev[3], strict=False))
+        total_now = cur[0] + cur[1] + sum(cur[2]) + sum(cur[3])
+        total_before = prev[0] + prev[1] + sum(prev[2]) + sum(prev[3])
+        if total_before > 0.02 and total_now < 0.3 * total_before:
+            self.damaged_since_lap = None
+            self.damage_direction = None
+            self.damage_zones = []
+            return [ev.DamageRepaired(t)]
+        if max([aero, eng, *susp, *brk, 0.0]) < DAMAGE_MIN_STEP:
+            return []
+        same_hit = self._last_damage_t is not None and t - self._last_damage_t < 1.0
+        self._last_damage_t = t
+        direction = self._impact_direction() if aero >= DAMAGE_MIN_STEP and not same_hit else None
+        if direction:
+            self.damage_direction = direction
+            if direction not in self.damage_zones:
+                self.damage_zones.append(direction)
+        if self.damaged_since_lap is None:
+            self.damaged_since_lap = self.laps_completed + 1
+        hard = aero >= HARD_HIT_AERO or max(susp, default=0) >= HARD_HIT_SUSP or eng >= HARD_HIT_ENGINE
+        return [ev.DamageTaken(t, aero, eng, susp, brk, direction, hard)]
+
+    def _track_rival_speeds(self, f: TelemetryFrame) -> None:
+        for c in f.cars:
+            if c.is_player or c.speed is None:
+                continue
+            i = c.index
+            if c.pit_mode is PitMode.NONE:
+                self._rival_top_now[i] = max(self._rival_top_now.get(i, 0.0), c.speed)
+            if c.pit_mode is not PitMode.NONE:
+                self._rival_lap_pit[i] = True
+            last = self._rival_laps_prev.get(i)
+            if last is not None and c.laps_completed > last:
+                if self._rival_top_now.get(i):
+                    self.rival_lap_tops.setdefault(i, []).append(self._rival_top_now[i])
+                    self._rival_top_now[i] = 0.0
+                self._rival_pending[i] = (f.t + LAP_TIME_DELAY_S, c.laps_completed, self._rival_lap_pit.get(i, False))
+                self._rival_lap_pit[i] = c.pit_mode is not PitMode.NONE
+            pend = self._rival_pending.get(i)
+            if pend is not None and f.t >= pend[0]:
+                del self._rival_pending[i]
+                if c.last_lap:
+                    self.rival_laps.setdefault(i, []).append((pend[1], c.last_lap, pend[2]))
+                    pace = self.car_pace(c)
+                    if pend[2] and pace and i in self.cars_stopped and 8.0 < c.last_lap - pace < 120.0:
+                        self.pit_losses.append(c.last_lap - pace)
+            self._rival_laps_prev[i] = c.laps_completed
+
+    def _track_classification(self, f: TelemetryFrame) -> None:
+        from radiochefe.telemetry.model import CarStatus
+        if self.my_name is None and f.in_car and f.player is not None and f.player.name:
+            self.my_name = f.player.name
+        for c in f.cars:
+            i = c.index
+            if i in self._car_done:
+                continue
+            last = self._cross_prev.get(i)
+            if last is not None and c.laps_completed > last:
+                self.lap_cross[i] = (c.laps_completed, f.t)
+            self._cross_prev[i] = c.laps_completed
+            if c.status is CarStatus.FINISHED:
+                first = self._finished_seen.setdefault(i, f.t)
+                if f.t - first > 5.0:
+                    self._car_done.add(i)
+            self._track_sectors(c)
+            if c.speed is not None and c.speed > 10.0 and c.pit_mode is PitMode.NONE:
+                self._andou.add(i)
+            if c.pit_mode is PitMode.NONE:
+                self._in_pit[i] = False
+            elif c.speed is not None and c.speed < 1.0 and not self._in_pit.get(i) and i in self._andou:
+                self._in_pit[i] = True
+                stops = self.car_stops.setdefault(i, [])
+                lap = c.laps_completed + 1
+                if not stops or stops[-1] != lap:
+                    stops.append(lap)
+
+    def _track_sectors(self, c: CarState) -> None:
+        if not c.sector:
+            return
+        prev = self._sector_prev.get(c.index)
+        fora_do_pit = c.pit_mode is PitMode.NONE
+        self._sector_prev[c.index] = (c.sector, bool(c.lap_invalid), fora_do_pit)
+        pend = self._sector_pending.setdefault(c.index, [None, None, None, False])
+        if c.lap_invalid:
+            pend[3] = True
+        if prev is None or prev[0] == c.sector or c.sector != prev[0] % 3 + 1:
+            return
+        k = prev[0] - 1
+        v = c.current_sectors[k] if len(c.current_sectors) > k else None
+        if prev[1]:
+            pend[3] = True
+        if v and v >= 5.0 and prev[2] and fora_do_pit:
+            pend[k] = v
+        if k == 2:
+            self.car_lap_sectors.setdefault(c.index, {})[c.laps_completed] = [
+                round(x, 3) if x else None for x in pend[:3]]
+            if not pend[3]:
+                best = self.best_sector_any.setdefault(c.index, [None, None, None])
+                for i in range(3):
+                    if pend[i] and (best[i] is None or pend[i] < best[i]):
+                        best[i] = pend[i]
+                if all(pend[:3]):
+                    antes = self.best_lap_sectors.get(c.index)
+                    if antes is None or sum(pend[:3]) < sum(antes):
+                        self.best_lap_sectors[c.index] = [round(x, 3) for x in pend[:3]]
+            self._sector_pending[c.index] = [None, None, None, bool(c.lap_invalid)]
+
+    def class_rivals_top_speed(self) -> float | None:
+        f, p = self.frame, self.player
+        if not f or not p:
+            return None
+        same_class = {c.index for c in f.cars if not c.is_player and c.race_class == p.race_class}
+        tops = sorted(max(v) for i, v in self.rival_lap_tops.items() if i in same_class and v)
+        return tops[len(tops) // 2] if tops else None
+
+    def _fuel_key(self) -> str:
+        f, p = self.frame, self.player
+        return f"{f.session.track_id}|{p.car_name}" if f and p else ""
+
+    def _learn_fuel(self, f: TelemetryFrame, rec: LapRecord) -> None:
+        if (not rec.fuel_used or rec.fuel_used <= 0 or rec.pit or not rec.green or rec.first or rec.stopped
+                or not self._fuel_key()):
+            return
+        vals = self.fuel_by_track_car.setdefault(self._fuel_key(), [])
+        vals.append(rec.fuel_used)
+        del vals[:-12]
+        if len(vals) % 3 == 0:
+            self.save_learned()
+
+    def known_fuel_per_lap(self) -> float | None:
+        self.fuel_estimated = False
+        vals = sorted(sem_extremos(self.fuel_by_track_car.get(self._fuel_key(), [])[-8:]))
+        if len(vals) >= 2:
+            return vals[min(len(vals) - 1, int(0.75 * len(vals)))]
+        f = self.frame
+        dist, litres = self.fuel_dist_by_track_car.get(self._fuel_key(), [0.0, 0.0])
+        if f and f.session.track_length and dist >= 0.8 * f.session.track_length and litres > 0:
+            return litres / dist * f.session.track_length * 1.03
+        est = self.fuel_from_other_tracks()
+        if est is not None:
+            self.fuel_estimated = True
+        return est
+
+    @staticmethod
+    def _car_base(name: str) -> str:
+        return name.split(" - ")[0].strip().lower()
+
+    def fuel_from_other_tracks(self) -> float | None:
+        f, p = self.frame, self.player
+        if not f or not p or not p.car_name or not f.session.track_length:
+            return None
+        base = self._car_base(p.car_name)
+        per_m = []
+        for key, vals in self.fuel_by_track_car.items():
+            tid, _, car = key.partition("|")
+            length = self.track_lengths.get(tid)
+            if tid == f.session.track_id or not length or len(vals) < 2 or self._car_base(car) != base:
+                continue
+            v = sorted(vals[-8:])
+            per_m.append(v[len(v) // 2] / length)
+        if not per_m:
+            return None
+        per_m.sort()
+        return per_m[len(per_m) // 2] * f.session.track_length * 1.10
+
+    def _check_record(self, rec: LapRecord) -> float | None:
+        key = self._fuel_key()
+        if not key or not rec.time or not rec.valid or rec.pit or rec.time <= 0:
+            return None
+        old = self.records.get(key)
+        if old is not None and rec.time >= old - 0.0005:
+            return None
+        self.records[key] = rec.time
+        self.save_learned()
+        return old
+
+    def _learn_fuel_distance(self, f: TelemetryFrame) -> None:
+        p = self.player
+        key = self._fuel_key()
+        ok = (p is not None and key and f.in_car and p.pit_mode is PitMode.NONE and f.car.fuel_l is not None
+              and p.lap_distance is not None and f.session.phase is SessionPhase.GREEN and f.car.speed > 10
+              and not f.flags.full_course_yellow and f.session.track_length)
+        if not ok:
+            self._fd_prev = None
+            return
+        cur = (p.lap_distance, f.car.fuel_l)
+        prev, self._fd_prev = self._fd_prev, cur
+        if prev is None:
+            return
+        dd = (cur[0] - prev[0]) % f.session.track_length
+        df = prev[1] - cur[1]
+        if 0 < dd < 200 and 0 <= df < 1.0:
+            acc = self.fuel_dist_by_track_car.setdefault(key, [0.0, 0.0])
+            acc[0] += dd
+            acc[1] += df
+
+    def _update_reference(self, f: TelemetryFrame, rec: LapRecord) -> None:
+        p = f.player
+        if f.session.kind is SessionKind.RACE or not p or rec.pit or rec.damaged or not rec.valid:
+            return
+        ref = self.reference_by_track_car.setdefault((f.session.track_id, p.car_name), {})
+        before = dict(ref)
+        if rec.top_speed:
+            ref["top_speed"] = max(ref.get("top_speed", 0.0), rec.top_speed)
+        if rec.time:
+            ref["best_lap"] = min(ref.get("best_lap", 1e9), rec.time)
+        if ref != before:
+            self.save_learned()
+
+
+class RecentEvents:
+
+    def __init__(self, maxlen: int = 200) -> None:
+        self.items: deque[ev.Event] = deque(maxlen=maxlen)
+
+    def extend(self, events: list[ev.Event]) -> None:
+        self.items.extend(events)

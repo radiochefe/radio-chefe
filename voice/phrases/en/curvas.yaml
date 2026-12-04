@@ -1,0 +1,68 @@
+travou_roda:
+  - "Lock-up {onde}."
+  - "{nome_}locked a wheel {onde}."
+
+patinou_roda:
+  - "Wheelspin {onde}, careful on the throttle."
+  - "{nome_}wheelspin {onde}."
+
+travando_sempre:
+  - "You keep locking up {onde}: brake a bit earlier or ease off the pedal."
+  - "{nome_}locking up again {onde}. Brake a bit earlier there."
+
+patinando_sempre:
+  - "You keep getting wheelspin {onde}: be smoother on the throttle there."
+
+disputa_curvas:
+  - "{texto}"
+
+ritmo_irregular:
+  - "Inconsistent pace: your laps are varying by {variacao}."
+  - "{nome_}your laps are swinging by {variacao}. Look for consistency."
+
+ritmo_consistente:
+  - "Very consistent laps, only {variacao} apart. Nice."
+
+delta_setor:
+  - "{delta}"
+
+delta_volta:
+  - "{tempo}, {delta}."
+
+guia_freada_reta:
+  - "Heavy braking at the end of the straight: {curva}{lado_}."
+  - "Now the heavy braking {de_curva}, end of the straight."
+  - "End of the straight, get ready to brake: {curva}."
+
+guia_freada:
+  - "Get ready to brake: {curva}, {tipo} speed corner."
+  - "Heavy braking for {curva}{lado_}."
+
+guia_mais_lenta:
+  - "Here comes {curva}, the slowest corner on the track."
+  - "{curva}: the slowest on the track, be patient on entry."
+
+guia_mais_rapida:
+  - "{curva}, the fastest corner on the track. Trust the car."
+  - "Now {curva}, the fastest on the circuit."
+
+guia_tipo:
+  - "Next: {curva}, {tipo} speed corner{lado_}."
+  - "Now {curva}, {tipo} speed{lado_}."
+  - "Here comes {curva}, {tipo} speed corner."
+
+guia_quase_pe:
+  - "Here comes {curva}, fast{lado_}: almost flat."
+  - "Next: {curva}, quick corner{lado_}, just a lift."
+
+guia_sem_perfil:
+  - "Next: {curva}{lado_}."
+  - "Here comes {curva}{lado_}."
+
+guia_emenda:
+  - "Straight into {na_proxima}."
+  - "And straight into {proxima}."
+
+guia_curto:
+  - "Now {curva}."
+  - "{curva_nome}."

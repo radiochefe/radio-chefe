@@ -1,0 +1,50 @@
+track_id: Adelaide:Modern
+circuito: Adelaide
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Chicane Senna
+  nome_en: Senna Chicane
+  inicio_m: 230
+  fim_m: 450
+  ultrapassagem: true
+- n: 2
+  nome: Wakefield
+  inicio_m: 685
+  fim_m: 765
+  ultrapassagem: true
+- n: 3
+  nome: Curva 5
+  inicio_m: 850
+  fim_m: 920
+- n: 4
+  nome: Curva 6
+  inicio_m: 990
+  fim_m: 1070
+- n: 5
+  nome: Curva 7
+  inicio_m: 1125
+  fim_m: 1205
+- n: 6
+  nome: Curva 9
+  inicio_m: 1780
+  fim_m: 1900
+- n: 7
+  nome: Grampo Dequetteville
+  nome_en: Dequetteville Hairpin
+  inicio_m: 2190
+  fim_m: 2285
+  ultrapassagem: true
+- n: 8
+  nome: Race Course
+  inicio_m: 2355
+  fim_m: 2665
+- n: 9
+  nome: Curva 15
+  inicio_m: 2750
+  fim_m: 2850
+- n: 10
+  nome: Curva 16
+  inicio_m: 2920
+  fim_m: 3050

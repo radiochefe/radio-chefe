@@ -1,0 +1,36 @@
+track_id: Snetterton:Snetterton_200
+circuito: Snetterton
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Riches
+  inicio_m: 295
+  fim_m: 555
+  ultrapassagem: true
+- n: 2
+  nome: Wilson
+  inicio_m: 735
+  fim_m: 950
+  ultrapassagem: true
+- n: 3
+  nome: Brundle
+  inicio_m: 1685
+  fim_m: 1810
+- n: 4
+  nome: Nelson
+  inicio_m: 1820
+  fim_m: 1920
+  ultrapassagem: true
+- n: 5
+  nome: Bomb Hole
+  inicio_m: 2010
+  fim_m: 2200
+- n: 6
+  nome: Coram
+  inicio_m: 2230
+  fim_m: 2610
+- n: 7
+  nome: Murray's
+  inicio_m: 2615
+  fim_m: 2740

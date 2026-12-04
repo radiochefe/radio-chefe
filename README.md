@@ -1,0 +1,131 @@
+<div align="center">
+
+<img src="imagens/logo.svg" width="96" alt="Rádio Chefe">
+
+# Rádio Chefe
+
+**Seu engenheiro de corrida no rádio, para o Automobilista 2.**
+Ele acompanha a sua corrida e fala só o que importa, na hora certa. Em português ou inglês, grátis e 100% offline.
+
+[![Baixar para Windows](https://img.shields.io/badge/Baixar-Windows%2011%20%2F%2010%20(64%20bits)-e5383b?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/radiochefe/radio-chefe/releases/latest)
+&nbsp;
+[![Site](https://img.shields.io/badge/Site-radiochefe.github.io-ff6a3d?style=for-the-badge)](https://radiochefe.github.io)
+
+![Grátis](https://img.shields.io/badge/grátis-sem%20cadastro-2ea043)
+![Offline](https://img.shields.io/badge/funciona-sem%20internet-2ea043)
+![Idiomas](https://img.shields.io/badge/idiomas-português%20%7C%20english-1f6feb)
+![Licença](https://img.shields.io/badge/licença-MIT-8b949e)
+
+[Português](#português) · [English](#english)
+
+<img src="imagens/corrida.png" width="900" alt="Resultado de uma corrida no painel do Rádio Chefe">
+
+</div>
+
+---
+
+## Português
+
+### O que ele faz por você
+
+| | |
+|---|---|
+| ⛽ **Combustível** | Quanto sobrou, quanto gasta por volta, se chega no fim e quantos litros pôr no box. |
+| 🛞 **Pneus e freios** | Temperatura, desgaste e quanto tempo o pneu ainda aguenta. |
+| 🏁 **Rivais** | Quem está chegando, quem parou, quem abandonou. No multiclasse, avisa dos carros mais rápidos vindo. |
+| 🔧 **Box e estratégia** | Quando parar, onde você volta, contagem até a entrada do box e o limite de velocidade. |
+| 🚩 **Bandeiras e punições** | Amarela com o local, azul, drive-through e aviso de limite de pista. |
+| ⏱️ **Ritmo e curvas** | Melhor volta, setores e o nome de cada curva numa volta guiada. |
+
+### Pergunte quando quiser
+
+Diga **"Rádio Chefe"** ou aperte um botão do volante e pergunte. Ele entende sem internet.
+
+> "Combustível" · "Quantas voltas faltam?" · "Carro da frente" · "Como estão os pneus?" · "Estratégia" · "Volta guiada" · "Para" (e ele se cala)
+
+Jogando com os amigos numa call? Ele espera a conversa acabar para falar.
+
+### O painel
+
+Cada corrida fica guardada no seu PC, com classificação, gráficos, setores e o traçado da sua melhor volta.
+
+<table>
+<tr>
+<td><img src="imagens/perfil.png" alt="Perfil do piloto"></td>
+<td><img src="imagens/pista_mapa.png" alt="Melhor volta pela velocidade"></td>
+</tr>
+<tr>
+<td align="center"><b>Seu perfil</b>: vitórias, pódios, poles e as últimas corridas</td>
+<td align="center"><b>Cada pista</b>: sua melhor volta, colorida pela velocidade</td>
+</tr>
+<tr>
+<td><img src="imagens/corrida_graficos.png" alt="Classificação e gráfico de posição"></td>
+<td><img src="imagens/comparar.png" alt="Comparar voltas"></td>
+</tr>
+<tr>
+<td align="center"><b>Volta a volta</b>: posição e tempos de qualquer piloto</td>
+<td align="center"><b>Comparar voltas</b>: onde você ganha e onde perde</td>
+</tr>
+</table>
+
+### Como começar
+
+1. **Baixe** o instalador na página de [versões](https://github.com/radiochefe/radio-chefe/releases/latest) e instale. Não precisa ser administrador.
+2. No Automobilista 2, vá em **Opções → Sistema** e ligue a **Memória compartilhada** no modo **Project CARS 2**.
+3. Abra o **Rádio Chefe** pelo atalho na área de trabalho e clique em **Ligar o rádio**.
+4. Entre na pista. Pronto: ele já está com você.
+
+> **O Windows mostrou "O Windows protegeu o computador"?** É o aviso normal para programas novos. Clique em **Mais informações → Executar assim mesmo**. O código está todo aqui, e cada versão traz o SHA-256 dos arquivos.
+
+### Requisitos
+
+- Windows 11 ou 10, **64 bits**
+- Automobilista 2
+- Headset com microfone (recomendado: assim o microfone não ouve o jogo nem os amigos)
+
+### Privacidade
+
+Nada sai do seu PC: sem conta, sem nuvem, sem rastreamento. A internet só é usada para buscar atualizações (dá para desligar) e para mandar um feedback, se você quiser.
+
+### Feito com
+
+Python · [Piper](https://github.com/rhasspy/piper) (voz) · [Vosk](https://alphacephei.com/vosk/) (reconhecimento de voz) · [Silero VAD](https://github.com/snakers4/silero-vad) · ONNX Runtime · pywebview · Svelte · Apache ECharts · OCR do Windows
+
+Inspirado no [Crew Chief](https://thecrewchief.org) (licença MIT). Créditos completos em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Feito no Brasil, por quem corre. 🇧🇷
+
+---
+
+## English
+
+### Radio Chef: your race engineer on the radio, for Automobilista 2
+
+It follows your race and says only what matters, right when it matters. In English or Portuguese, free and fully offline.
+
+**[⬇ Download for Windows 11 / 10 (64-bit)](https://github.com/radiochefe/radio-chefe/releases/latest)** · **[Website](https://radiochefe.github.io)**
+
+| | |
+|---|---|
+| ⛽ **Fuel** | How much is left, how much you burn per lap, whether you make the finish and how many litres to add. |
+| 🛞 **Tyres and brakes** | Temperature, wear and how long the tyres will last. |
+| 🏁 **Rivals** | Who is closing in, who pitted, who retired. In multiclass, it warns you about faster cars coming through. |
+| 🔧 **Pit and strategy** | When to stop, where you rejoin, the countdown to the pit entry and the speed limit. |
+| 🚩 **Flags and penalties** | Yellow with the location, blue, drive-through and track limit warnings. |
+| ⏱️ **Pace and corners** | Best lap, sectors and the name of every corner on a guided lap. |
+
+Say **"Radio Chef"** or press a wheel button and ask: *"Fuel"*, *"How many laps left?"*, *"Car ahead"*, *"Tyres"*, *"Strategy"*, *"Guided lap"*, *"Stop"*. It understands you offline, and waits for your friends to finish talking on voice chat.
+
+**Getting started:** install it (no admin needed), enable **Shared Memory → Project CARS 2** in Automobilista 2 (**Options → System**), open Radio Chef and click **Turn on the radio**.
+
+**Requirements:** Windows 11 or 10, 64-bit · Automobilista 2 · a headset with a microphone is recommended.
+
+**Privacy:** nothing leaves your PC. No account, no cloud, no tracking. Internet is only used to check for updates (optional) and to send feedback if you choose to.
+
+**Built with** Python, Piper, Vosk, Silero VAD, ONNX Runtime, pywebview, Svelte, Apache ECharts and Windows OCR. Inspired by [Crew Chief](https://thecrewchief.org) (MIT). Made in Brazil, by sim racers.
+
+---
+
+<div align="center">
+<sub>Licença MIT · MIT License</sub>
+</div>

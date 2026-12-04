@@ -1,0 +1,124 @@
+jogo: ams2
+nome: Automobilista 2
+
+track_limits:
+  tipo: avisos
+  limite: null
+  fonte: bandeira_preta_e_branca
+
+drive_through_voltas_para_cumprir: 2
+
+apresentacao_limite_kmh: 120
+apresentacao_limite_s: 5
+
+tipos_de_carro:
+  formula: ["f-", "formula", "f1", "f3", "fv10", "f-v10", "kart", "indy", "f-usa", "f-ultimate", "f-retro",
+            "f-reiza", "f-trainer", "f-inter"]
+  prototipo: ["lmp", "lmdh", "p1", "p2", "p3", "p4", "group c", "groupc", "mcr", "metalmoro", "sigma"]
+  gt: ["gt", "porsche cup", "cup", "gte", "gt3", "gt4", "gt1"]
+  caminhao: ["truck", "caminh"]
+
+combustivel:
+  percentil: 75
+  reserva_voltas_volta_curta: 2.0
+  reserva_voltas_volta_media: 1.5
+  reserva_voltas_volta_longa: 0.75
+  reserva_extra_prova_longa: 0.5
+  economia_maxima_pct: 8.0
+
+pneus:
+  temp_normal_padrao: 60
+  temp_normal_por_classe:
+    F-Ultimate_Gen2: 112
+    F-Ultimate_Gen1: 90
+    F-V10_Gen3: 70
+    F-3: 57
+    LMDh: 88
+    LMP2: 80
+    GTE: 84
+    GT3_Gen2: 76
+    Carrera Cup: 74
+    SprintRace: 65
+  temp_normal_por_tipo:
+    formula: 85
+    prototipo: 85
+    gt: 75
+  frio_abaixo_do_normal: 12
+  frio_pct: 0.12
+  no_ponto_abaixo_do_normal: 5
+  no_ponto_pct: 0.06
+  quente_acima_do_normal: 10
+  desgaste_limite: 0.50
+  avisos_vida: [80, 65, 50, 40, 30, 20, 10]
+
+parada:
+  taxa_abastecimento: 2.5
+  troca_pneus_s:
+    gt: 15.0
+    prototipo: 15.0
+    formula: 4.0
+    carro: 15.0
+    caminhao: 20
+  por_classe:
+    GT3_Gen2:
+      troca_pneus_s: 15.2
+      taxa_abastecimento: 2.5
+    Carrera Cup:
+      troca_pneus_s: 15.5
+      taxa_abastecimento: 2.5
+    SprintRace:
+      troca_pneus_s: 15.5
+      taxa_abastecimento: 2.5
+    LMDh:
+      troca_pneus_s: 14.2
+      taxa_abastecimento: 2.5
+    GTE:
+      troca_pneus_s: 15.5
+      taxa_abastecimento: 2.6
+    F-3:
+      troca_pneus_s: 16.2
+      taxa_abastecimento: 1.75
+    F-Ultimate_Gen2:
+      troca_pneus_s: 3.0
+      taxa_abastecimento: 12.0
+    LMP2:
+      troca_pneus_s: 15.3
+      taxa_abastecimento: 2.5
+    F-V10_Gen3:
+      troca_pneus_s: 5.5
+    F-Ultimate_Gen1:
+      troca_pneus_s: 2.8
+      taxa_abastecimento: 12.0
+
+freios:
+  ferro:   {frio: 150, quente: 850, superaquecido: 950}
+  carbono: {frio: 400, quente: 1200, superaquecido: 1500}
+tipos_de_freio:
+  carbono: [formula, prototipo]
+
+nomes_de_classe:
+  GT3_Gen2: GT3
+  GT3: GT3
+  GT4: GT4
+  GTE: GTE
+  GT1: GT1
+  LMDh: Hypercar
+  LMP1: LMP1
+  LMP2: LMP2
+  LMP2_LD: LMP2
+  LMP3: LMP3
+  LMP3_Gen2: LMP3
+  Carrera Cup: Porsche Cup
+  SprintRace: Sprint Race
+  F-3: Fórmula 3
+  F-Ultimate_Gen1: Fórmula Ultimate
+  F-Ultimate_Gen2: Fórmula Ultimate
+  F-V10_Gen3: Fórmula V10
+multiclasse:
+  aviso_mais_rapido_s: 20.0
+  aviso_mais_lento_s: 15.0
+  zona_minima_m: 100
+  perto_m: 15
+  brigando_m: 30
+
+punicao_pit_s: 10

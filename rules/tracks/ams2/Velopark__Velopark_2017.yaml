@@ -1,0 +1,50 @@
+track_id: Velopark:Velopark_2017
+circuito: Velopark
+fonte: "auto; o Velopark não tem nomes de curva, só números (a curva 6 bate com a oficial: freada de ~215 para ~75 km/h no fim da reta oposta)"
+comprimento_m: 2169
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 210
+  fim_m: 335
+  sentido: direita
+- n: 2
+  nome: Curva 2
+  inicio_m: 325
+  fim_m: 590
+  sentido: esquerda
+- n: 3
+  nome: Curva 3
+  inicio_m: 565
+  fim_m: 705
+  sentido: esquerda
+- n: 4
+  nome: Curva 4
+  inicio_m: 685
+  fim_m: 860
+  sentido: direita
+- n: 5
+  nome: Curva 5
+  inicio_m: 845
+  fim_m: 1035
+  sentido: esquerda
+- n: 6
+  nome: Curva 6
+  inicio_m: 1430
+  fim_m: 1540
+  sentido: esquerda
+- n: 7
+  nome: Curva 7
+  inicio_m: 1520
+  fim_m: 1585
+  sentido: direita
+- n: 8
+  nome: Curva 8
+  inicio_m: 1570
+  fim_m: 1710
+  sentido: esquerda
+- n: 9
+  nome: Curva 9
+  inicio_m: 1685
+  fim_m: 1815
+  sentido: esquerda

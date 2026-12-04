@@ -1,0 +1,70 @@
+track_id: Jacarepagua:Jacarepagua_2005
+circuito: Jacarepaguá
+fonte: auto + nomes pesquisados (Wikipédia, curvas do traçado de F1 casadas por lado e velocidade); confira na volta guiada
+comprimento_m: 4905
+curvas:
+- n: 1
+  nome: Molykote
+  inicio_m: 305
+  fim_m: 675
+  sentido: direita
+- n: 2
+  nome: Carlos Pace
+  inicio_m: 685
+  fim_m: 870
+  sentido: esquerda
+- n: 3
+  nome: Carlos Pace
+  inicio_m: 915
+  fim_m: 1185
+  sentido: esquerda
+- n: 4
+  nome: Suspiro
+  inicio_m: 1345
+  fim_m: 1515
+  sentido: esquerda
+- n: 5
+  nome: Nonato
+  inicio_m: 1525
+  fim_m: 1695
+  sentido: direita
+- n: 6
+  nome: Curva Norte
+  inicio_m: 1675
+  fim_m: 1945
+  sentido: esquerda
+- n: 7
+  nome: Curva Sul
+  inicio_m: 2785
+  fim_m: 3220
+  sentido: esquerda
+- n: 8
+  nome: Girão
+  inicio_m: 3210
+  fim_m: 3365
+  sentido: direita
+- n: 9
+  nome: Morette
+  inicio_m: 3470
+  fim_m: 3600
+  sentido: esquerda
+- n: 10
+  nome: Curva da Lagoa
+  inicio_m: 3675
+  fim_m: 3910
+  sentido: esquerda
+- n: 11
+  nome: Curva 11
+  inicio_m: 3890
+  fim_m: 3950
+  sentido: direita
+- n: 12
+  nome: Curva do Box
+  inicio_m: 4110
+  fim_m: 4315
+  sentido: esquerda
+- n: 13
+  nome: Curva da Vitória
+  inicio_m: 4455
+  fim_m: 4720
+  sentido: direita

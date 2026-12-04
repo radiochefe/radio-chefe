@@ -1,0 +1,140 @@
+rival_abandonou:
+  - "Abandono: {quem}.{ganho}"
+  - "{nome_}um a menos: abandonou {quem}.{ganho}"
+
+rival_desclassificado:
+  - "Desclassificado: {quem}.{ganho}"
+
+lider_geral_abandonou:
+  - "Abandono do líder geral: {quem}."
+
+lider_geral_desclassificado:
+  - "O líder geral foi desclassificado: {quem}."
+
+lider_box:
+  - "O líder, {piloto}, está entrando no box."
+  - "{nome_}o líder foi para o box: {piloto}."
+
+frente_box:
+  - "O carro da frente, {piloto}, está entrando no box."
+  - "{nome_}{piloto}, que está na sua frente, foi para o box."
+
+tras_box_undercut:
+  - "{piloto}, colado atrás de você, foi para o box: risco de undercut."
+  - "{nome_}o carro de trás, {piloto}, entrou no box. Risco de undercut, atenção ao ritmo nas próximas voltas."
+
+briga_box:
+  - "{piloto}, o {classe} que estava brigando com você, foi para o box."
+  - "{nome_}o {classe} da nossa briga, {piloto}, entrou no box."
+
+assumimos_lideranca:
+  - "Assumimos a liderança! Pê um."
+  - "{nome_}você é o líder! Agora é segurar."
+
+assumimos_lideranca_classe:
+  - "Assumimos a liderança da classe! Pê um."
+  - "{nome_}líder da classe! Agora é segurar."
+
+perdemos_lideranca:
+  - "Perdemos a liderança para {piloto}."
+
+nova_lideranca:
+  - "{piloto} é o novo líder."
+
+nova_lideranca_classe:
+  - "{piloto} assumiu a liderança da classe."
+
+rival_volta_mais_rapida:
+  - "Volta mais rápida{da} para {piloto}: {tempo}.{compara}"
+  - "{piloto} fez a volta mais rápida{da}, {tempo}.{compara}"
+
+ganhou_posicao:
+  - "Pê {pos}{classe}.{podio}{proximo}"
+  - "{nome_}subimos para pê {pos}{classe}.{podio}{proximo}"
+
+rival_rodou_ganhamos:
+  - "{rival}, que estava na nossa frente, rodou: assumimos pê {pos}{classe}.{podio} Demos sorte, mas o ritmo está bom, mantém assim.{proximo}"
+  - "{nome_}{rival} rodou lá na frente e passamos: pê {pos}{classe}.{podio} Mantém esse ritmo.{proximo}"
+
+rival_parou_ganhamos:
+  - "{rival}, que estava na nossa frente, ficou parado na pista: assumimos pê {pos}{classe}.{podio} Demos sorte, mas o ritmo está bom, mantém assim.{proximo}"
+  - "{nome_}{rival} parou na pista e passamos: pê {pos}{classe}.{podio} Mantém esse ritmo.{proximo}"
+
+perdeu_posicao:
+  - "Caímos para pê {pos}{classe}.{proximo}"
+
+multi_chegando_classe:
+  - "Os {classe} estão chegando em nós. Mantém a sua linha, sem mudar de repente."
+  - "{nome_}lá vêm os {classe}, mais rápidos. Segue a sua linha, sem mudar de repente."
+
+multi_rapido_atras:
+  - "Vem um {classe} mais rápido atrás, a {gap}. Mantém a linha."
+  - "{classe} chegando atrás. Segue a sua linha."
+
+multi_rapido_lider:
+  - "Vem o líder dos {classe} atrás, a {gap}. Mantém a linha."
+
+multi_rapidos_atras:
+  - "Vêm {n} {classe} mais rápidos atrás. Mantém a linha."
+
+multi_rapidos_brigando:
+  - "{n} {classe} chegando atrás, brigando entre eles. Cuidado, deixa espaço."
+
+multi_rapidos_mistos:
+  - "Vêm {n} mais rápidos atrás: {classes}. Mantém a linha."
+  - "{nome_}atenção atrás, {classes} chegando. Segue a sua linha."
+
+multi_rapido_longe:
+  - "Vem um {classe} mais rápido, a uns {gap} atrás. Chega em você em uns {catch}."
+
+multi_comboio_atras:
+  - "Os {classe} vêm chegando: {n} carros, o primeiro a uns {gap} atrás. Chegam em uns {catch}."
+  - "{nome_}lá vêm os {classe}, {n} carros. O primeiro está a uns {gap}, chega em uns {catch}."
+
+multi_alcancando_classe:
+  - "Estamos alcançando os {classe}. Escolhe bem onde passar."
+  - "{nome_}chegando nos {classe}, mais lentos. Passa com calma."
+
+multi_lento_frente:
+  - "Carro mais lento à frente, um {classe}."
+  - "{classe} à frente, a {gap}. Prepara a ultrapassagem."
+
+multi_lento_lider:
+  - "O líder dos {classe} está à frente, a {gap}. Ele está disputando a vitória da classe: passa com cuidado, sem atrapalhar."
+
+multi_lentos_frente:
+  - "Retardatários à frente: {n} {classe}."
+
+multi_lentos_brigando:
+  - "{n} {classe} à frente, brigando entre eles. Cuidado na ultrapassagem."
+
+multi_lentos_mistos:
+  - "Retardatários à frente: {classes}."
+
+multi_lentos_frente_treino:
+  - "Carros mais lentos à frente: {n} {classe}."
+
+multi_lentos_mistos_treino:
+  - "Carros mais lentos à frente: {classes}."
+
+multi_lento_longe:
+  - "Um {classe} mais lento a uns {gap} à frente. A gente alcança em uns {catch}."
+
+multi_comboio_frente:
+  - "Chegando no comboio dos {classe}: {n} carros a uns {gap} à frente. A gente alcança em uns {catch}."
+  - "{nome_}lá na frente, o comboio dos {classe}: {n} carros a uns {gap}. Alcançamos em uns {catch}."
+
+classe_carro:
+  - "O carro {onde} é {classe}."
+
+classe_sem_carro:
+  - "Não tem carro {onde} perto."
+
+lider_resposta:
+  - "{quem} lidera{classe}, {gap} na sua frente.{ritmo}"
+
+lider_somos_nos:
+  - "Somos nós! Pê um{classe}."
+
+rival_resposta:
+  - "{texto}"

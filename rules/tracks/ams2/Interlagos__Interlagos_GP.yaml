@@ -1,0 +1,67 @@
+track_id: Interlagos:Interlagos_GP
+circuito: Interlagos
+fonte: auto + nomes conferidos pelo piloto
+comprimento_m: 4295
+curvas:
+- n: 1
+  nome: S do Senna
+  nome_en: Senna S
+  inicio_m: 290
+  fim_m: 450
+  sentido: esquerda
+- n: 2
+  nome: S do Senna
+  nome_en: Senna S
+  inicio_m: 430
+  fim_m: 550
+  sentido: direita
+- n: 3
+  nome: Curva do Sol
+  inicio_m: 535
+  fim_m: 830
+  sentido: esquerda
+- n: 4
+  nome: Descida do Lago
+  inicio_m: 1350
+  fim_m: 1760
+  sentido: esquerda
+- n: 5
+  nome: Ferradura
+  inicio_m: 1975
+  fim_m: 2290
+  sentido: direita
+- n: 6
+  nome: Laranjinha
+  inicio_m: 2265
+  fim_m: 2425
+  sentido: direita
+- n: 7
+  nome: Pinheirinho
+  inicio_m: 2405
+  fim_m: 2615
+  sentido: esquerda
+- n: 8
+  nome: Bico de Pato
+  inicio_m: 2615
+  fim_m: 2870
+  sentido: direita
+- n: 9
+  nome: Mergulho
+  inicio_m: 2855
+  fim_m: 3165
+  sentido: esquerda
+- n: 10
+  nome: Junção
+  inicio_m: 3195
+  fim_m: 3490
+  sentido: esquerda
+- n: 11
+  nome: Café
+  inicio_m: 3465
+  fim_m: 3570
+  sentido: esquerda
+- n: 12
+  nome: Subida dos Boxes
+  inicio_m: 3570
+  fim_m: 3800
+  sentido: esquerda

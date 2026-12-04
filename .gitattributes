@@ -1,0 +1,7 @@
+# Normaliza quebras de linha no repositório (LF), converte no Windows ao fazer checkout
+* text=auto
+
+*.png binary
+*.jpg binary
+*.wav binary
+*.onnx binary

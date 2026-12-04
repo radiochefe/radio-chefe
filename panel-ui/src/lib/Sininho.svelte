@@ -1,0 +1,139 @@
+<script>
+
+  import Icon from "./Icon.svelte";
+  import { api } from "./api.svelte.js";
+  import { t, lingua } from "./i18n.svelte.js";
+
+  let dados = $state(window.__sino || { itens: [], nao_lidas: 0 });
+  let aberto = $state(false);
+  let naoLidasAoAbrir = $state(new Set());
+  let instalando = $state(false);
+  let caixa;
+  let listaEl = $state(null);
+
+  function portal(node) {
+    document.body.appendChild(node);
+    return { destroy() { node.remove(); } };
+  }
+
+  async function carregar() {
+    if (window.__sino) return;
+    try { dados = await api("notificacoes"); } catch {  }
+  }
+  carregar();
+  const relogio = setInterval(carregar, 60_000);
+  $effect(() => () => clearInterval(relogio));
+
+  async function alternar() {
+    aberto = !aberto;
+    if (!aberto) return;
+    naoLidasAoAbrir = new Set(dados.itens.filter((i) => !i.lida).map((i) => i.id));
+    if (naoLidasAoAbrir.size) {
+      if (window.__sino) dados = { ...dados, nao_lidas: 0, itens: dados.itens.map((i) => ({ ...i, lida: true })) };
+      else try { dados = await api("notificacoes_lidas", [...naoLidasAoAbrir]); } catch {  }
+    }
+  }
+
+  async function instalar() {
+    instalando = true;
+    try { const r = await api("atualizacao_instalar"); if (!r?.ok) instalando = false; } catch { instalando = false; }
+  }
+
+  function fora(e) {
+    if (aberto && caixa && !caixa.contains(e.target) && !listaEl?.contains(e.target)) aberto = false;
+  }
+  const tecla = (e) => { if (e.key === "Escape") aberto = false; };
+
+  const local = () => (lingua.atual === "en" ? "en-US" : "pt-BR");
+  const dataCurta = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso.length <= 10 ? iso + "T12:00:00" : iso);
+    return isNaN(d) ? "" : d.toLocaleDateString(local(), { day: "numeric", month: "short" });
+  };
+  const quando = (s) => (s ? new Date(s * 1000).toLocaleDateString(local(), { day: "numeric", month: "short" }) : "");
+</script>
+
+<svelte:window onclick={fora} onkeydown={tecla} />
+
+<div class="sino" bind:this={caixa}>
+  <button class="botao" class:ativo={aberto} onclick={alternar} title={t("sino.abrir")} aria-label={t("sino.abrir")}
+    aria-expanded={aberto}>
+    <Icon nome="sino" tamanho={16} />
+    {#if dados.nao_lidas}<span class="bolinha">{dados.nao_lidas > 9 ? "9+" : dados.nao_lidas}</span>{/if}
+  </button>
+
+  {#if aberto}
+    <div class="lista" use:portal bind:this={listaEl} role="dialog" aria-label={t("sino.titulo")}>
+      <div class="topo">
+        <b>{t("sino.titulo")}</b>
+        <button class="fechar" onclick={() => (aberto = false)} aria-label="Fechar"><Icon nome="fechar" tamanho={14} /></button>
+      </div>
+
+      {#if dados.pode_instalar && dados.pendente}
+        <div class="instalar">
+          <span>{t("sino.instalar_dica", { v: dados.pendente })}</span>
+          <button class="btn primario" disabled={instalando} onclick={instalar}>{t("sino.instalar")}</button>
+        </div>
+      {/if}
+
+      <div class="itens">
+        {#each dados.itens as i (i.id)}
+          <div class="item" class:nova={naoLidasAoAbrir.has(i.id)}>
+            <div class="cab">
+              {#if i.tipo === "versao"}
+                <span class="tag">{t("sino.versao", { v: i.versao })}</span><span class="muted">{dataCurta(i.data)}</span>
+              {:else}
+                <span class="tag aviso"><Icon nome="info" tamanho={12} />{t("sino.aviso")}</span><span class="muted">{quando(i.quando)}</span>
+              {/if}
+              {#if naoLidasAoAbrir.has(i.id)}<span class="ponto"></span>{/if}
+            </div>
+            {#if i.textos.length > 1}
+              <ul>{#each i.textos as tx}<li>{tx}</li>{/each}</ul>
+            {:else}
+              <p>{i.textos[0] ?? ""}</p>
+            {/if}
+          </div>
+        {:else}
+          <p class="muted vazio">{t("sino.vazio")}</p>
+        {/each}
+      </div>
+
+      <div class="rodape muted">
+        {dados.versao ? t("sino.rodape", { v: dados.versao }) + " " : ""}{t("sino.auto")}
+      </div>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .sino { position: relative; flex: none; }
+  .botao { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px;
+           cursor: pointer; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary); }
+  .botao:hover, .botao.ativo { color: var(--brand); border-color: var(--border-strong); }
+  .bolinha { position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+             background: var(--bad, #e5383b); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 17px;
+             text-align: center; box-shadow: 0 0 0 2px var(--nav-bg); }
+  .lista { position: fixed; top: 64px; left: 18px; z-index: 50; width: 340px; max-height: min(560px, calc(100vh - 90px));
+           display: flex; flex-direction: column; background: var(--surface-1); border: 1px solid var(--border-strong);
+           border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35); overflow: hidden;
+           animation: entra 0.16s ease-out; }
+  @keyframes entra { from { opacity: 0; transform: translateY(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .lista { animation: none; } }
+  .topo { display: flex; align-items: center; justify-content: space-between; padding: 13px 14px 10px; font-size: 14px; }
+  .fechar { background: none; border: 0; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 6px; display: grid; }
+  .fechar:hover { color: var(--text-primary); }
+  .instalar { margin: 0 12px 10px; padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px;
+              font-size: 12.5px; background: color-mix(in srgb, var(--good) 10%, transparent);
+              border: 1px solid color-mix(in srgb, var(--good) 35%, transparent); }
+  .itens { overflow-y: auto; padding: 0 6px 6px; }
+  .item { padding: 10px 8px; border-top: 1px solid var(--border); }
+  .item:first-child { border-top: 0; }
+  .cab { display: flex; align-items: center; gap: 8px; font-size: 11.5px; margin-bottom: 5px; }
+  .tag { font-weight: 700; color: var(--brand); display: inline-flex; align-items: center; gap: 4px; }
+  .tag.aviso { color: var(--text-secondary); }
+  .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); margin-left: auto; }
+  .item p, .item ul { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-primary); }
+  .item ul { padding-left: 17px; display: flex; flex-direction: column; gap: 4px; }
+  .vazio { padding: 14px 10px; font-size: 13px; }
+  .rodape { padding: 9px 14px 11px; font-size: 11.5px; border-top: 1px solid var(--border); background: var(--surface-2); }
+</style>

@@ -1,0 +1,43 @@
+track_id: ImolaAMS2:Imola_GP_1988
+circuito: Ímola
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Tamburello
+  inicio_m: 360
+  fim_m: 755
+- n: 2
+  nome: Villeneuve
+  inicio_m: 1180
+  fim_m: 1355
+- n: 3
+  nome: Tosa
+  inicio_m: 1395
+  fim_m: 1595
+  ultrapassagem: true
+- n: 4
+  nome: Piratella
+  inicio_m: 2055
+  fim_m: 2380
+- n: 5
+  nome: Acque Minerali
+  inicio_m: 2530
+  fim_m: 2660
+- n: 6
+  nome: Curva 6
+  inicio_m: 2665
+  fim_m: 2785
+- n: 7
+  nome: Variante Alta
+  inicio_m: 3200
+  fim_m: 3325
+- n: 8
+  nome: Rivazza
+  inicio_m: 3975
+  fim_m: 4240
+  ultrapassagem: true
+- n: 9
+  nome: Variante Bassa
+  inicio_m: 4240
+  fim_m: 4850

@@ -1,0 +1,45 @@
+<script>
+  import { api } from "../lib/api.svelte.js";
+  import * as F from "../lib/fmt.js";
+  import Icon from "../lib/Icon.svelte";
+  import Tracado from "../lib/Tracado.svelte";
+  import { t } from "../lib/i18n.svelte.js";
+
+  let { ir } = $props();
+  let pistas = $state(null);
+  api("pistas").then((p) => (pistas = p));
+</script>
+
+<div class="tela">
+  <div class="cabeca"><div><h1>{t("menu.pistas")}</h1><div class="sub">{t("pis.sub")}</div></div></div>
+
+  {#if pistas === null}
+    <div class="vazio">{t("comum.carregando")}</div>
+  {:else if !pistas.length}
+    <div class="card vazio">{t("pis.vazio")}</div>
+  {:else}
+    <div class="cartoes">
+      {#each pistas as p (p.pista_id)}
+        <div class="card pista">
+          <div class="desenho"><Tracado pontos={p.contorno} tamanho={112} /></div>
+          <div class="info">
+            <h3>{F.pista(p.pista)}</h3>
+            <div class="km digitos">{p.comprimento ? `${(p.comprimento / 1000).toFixed(2)} km` : "—"}</div>
+            <div class="muted ultima">{t("pis.ultima", { dia: F.dia(p.ultima) })}</div>
+            <button class="btn" onclick={() => ir("pista", { id: p.pista_id })}>{t("pis.detalhes")} <Icon nome="voltar" tamanho={14} /></button>
+          </div>
+        </div>
+      {/each}
+    </div>
+  {/if}
+</div>
+
+<style>
+  .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .pista { display: flex; gap: 18px; align-items: center; padding: 16px 18px; }
+  .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; align-items: flex-start; }
+  h3 { margin: 0; font-size: 16px; }
+  .km { font-size: 22px; font-weight: 600; margin-top: 2px; }
+  .ultima { font-size: 12px; margin-bottom: 10px; }
+  .btn :global(.icone) { transform: rotate(180deg); }
+</style>

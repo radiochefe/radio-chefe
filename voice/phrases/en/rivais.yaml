@@ -1,0 +1,140 @@
+rival_abandonou:
+  - "Retirement: {quem}.{ganho}"
+  - "{nome_}one less: {quem} has retired.{ganho}"
+
+rival_desclassificado:
+  - "Disqualified: {quem}.{ganho}"
+
+lider_geral_abandonou:
+  - "The overall leader has retired: {quem}."
+
+lider_geral_desclassificado:
+  - "The overall leader has been disqualified: {quem}."
+
+lider_box:
+  - "The leader, {piloto}, is coming into the pits."
+  - "{nome_}the leader has pitted: {piloto}."
+
+frente_box:
+  - "The car ahead, {piloto}, is coming into the pits."
+  - "{nome_}{piloto}, the car ahead of you, has pitted."
+
+tras_box_undercut:
+  - "{piloto}, right behind you, has pitted: undercut risk."
+  - "{nome_}the car behind, {piloto}, has pitted. Undercut risk, watch your pace for the next few laps."
+
+briga_box:
+  - "{piloto}, the {classe} you were fighting with, has pitted."
+  - "{nome_}the {classe} from our battle, {piloto}, has pitted."
+
+assumimos_lideranca:
+  - "We're leading! P one."
+  - "{nome_}you're the leader! Now hold on to it."
+
+assumimos_lideranca_classe:
+  - "We're leading the class! P one."
+  - "{nome_}class leader! Now hold on to it."
+
+perdemos_lideranca:
+  - "We've lost the lead to {piloto}."
+
+nova_lideranca:
+  - "{piloto} is the new leader."
+
+nova_lideranca_classe:
+  - "{piloto} has taken the class lead."
+
+rival_volta_mais_rapida:
+  - "Fastest lap{da} for {piloto}: {tempo}.{compara}"
+  - "{piloto} set the fastest lap{da}, {tempo}.{compara}"
+
+ganhou_posicao:
+  - "P {pos}{classe}.{podio}{proximo}"
+  - "{nome_}up to P {pos}{classe}.{podio}{proximo}"
+
+rival_rodou_ganhamos:
+  - "{rival}, who was ahead of us, spun: we're up to P {pos}{classe}.{podio} A bit of luck, but the pace is good, keep it up.{proximo}"
+  - "{nome_}{rival} spun up ahead and we're through: P {pos}{classe}.{podio} Keep this pace.{proximo}"
+
+rival_parou_ganhamos:
+  - "{rival}, who was ahead of us, stopped on track: we're up to P {pos}{classe}.{podio} A bit of luck, but the pace is good, keep it up.{proximo}"
+  - "{nome_}{rival} stopped on track and we're through: P {pos}{classe}.{podio} Keep this pace.{proximo}"
+
+perdeu_posicao:
+  - "Down to P {pos}{classe}.{proximo}"
+
+multi_chegando_classe:
+  - "The {classe} cars are catching us. Hold your line, no sudden moves."
+  - "{nome_}here come the {classe} cars, faster. Stay on your line, no sudden moves."
+
+multi_rapido_atras:
+  - "Faster {classe} behind, {gap} back. Hold your line."
+  - "{classe} coming up behind. Stay on your line."
+
+multi_rapido_lider:
+  - "The {classe} leader is behind, {gap} back. Hold your line."
+
+multi_rapidos_atras:
+  - "{n} faster {classe} cars behind. Hold your line."
+
+multi_rapidos_brigando:
+  - "{n} {classe} cars coming up behind, fighting each other. Careful, leave room."
+
+multi_rapidos_mistos:
+  - "{n} faster cars behind: {classes}. Hold your line."
+  - "{nome_}heads up behind, {classes} coming. Stay on your line."
+
+multi_rapido_longe:
+  - "Faster {classe} coming, about {gap} back. He'll be on you in about {catch}."
+
+multi_comboio_atras:
+  - "The {classe} cars are coming: {n} cars, the first about {gap} back. They'll be here in about {catch}."
+  - "{nome_}here come the {classe} cars, {n} of them. The first is about {gap} back, here in about {catch}."
+
+multi_alcancando_classe:
+  - "We're catching the {classe} cars. Pick your spot to pass."
+  - "{nome_}closing on the {classe} cars, they're slower. Pass them calmly."
+
+multi_lento_frente:
+  - "Slower car ahead, a {classe}."
+  - "{classe} ahead, {gap} up the road. Get ready to pass."
+
+multi_lento_lider:
+  - "The {classe} leader is ahead, {gap} up the road. He's fighting for the class win: pass carefully, don't hold him up."
+
+multi_lentos_frente:
+  - "Backmarkers ahead: {n} {classe} cars."
+
+multi_lentos_brigando:
+  - "{n} {classe} cars ahead, fighting each other. Careful when you pass."
+
+multi_lentos_mistos:
+  - "Backmarkers ahead: {classes}."
+
+multi_lentos_frente_treino:
+  - "Slower cars ahead: {n} {classe} cars."
+
+multi_lentos_mistos_treino:
+  - "Slower cars ahead: {classes}."
+
+multi_lento_longe:
+  - "Slower {classe} about {gap} ahead. We'll catch him in about {catch}."
+
+multi_comboio_frente:
+  - "Closing on the {classe} train: {n} cars about {gap} ahead. We'll catch them in about {catch}."
+  - "{nome_}up ahead, the {classe} train: {n} cars about {gap} away. We catch them in about {catch}."
+
+classe_carro:
+  - "The car {onde} is {classe}."
+
+classe_sem_carro:
+  - "No car close {onde}."
+
+lider_resposta:
+  - "{quem} leads{classe}, {gap} ahead of you.{ritmo}"
+
+lider_somos_nos:
+  - "It's us! P one{classe}."
+
+rival_resposta:
+  - "{texto}"

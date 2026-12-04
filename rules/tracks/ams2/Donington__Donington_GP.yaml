@@ -1,0 +1,46 @@
+track_id: Donington:Donington_GP
+circuito: Donington
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Redgate
+  inicio_m: 320
+  fim_m: 440
+  ultrapassagem: true
+- n: 2
+  nome: Craner Curves
+  inicio_m: 720
+  fim_m: 960
+- n: 3
+  nome: Grampo Velho
+  nome_en: Old Hairpin
+  inicio_m: 1060
+  fim_m: 1180
+  ultrapassagem: true
+- n: 4
+  nome: Mcleans
+  inicio_m: 1690
+  fim_m: 1800
+  ultrapassagem: true
+- n: 5
+  nome: Coppice
+  inicio_m: 2010
+  fim_m: 2240
+  ultrapassagem: true
+- n: 6
+  nome: Esses
+  inicio_m: 2770
+  fim_m: 2870
+  ultrapassagem: true
+- n: 7
+  nome: Grampo de Melbourne
+  nome_en: Melbourne Hairpin
+  inicio_m: 3240
+  fim_m: 3330
+  ultrapassagem: true
+- n: 8
+  nome: Goddards
+  inicio_m: 3610
+  fim_m: 3730
+  ultrapassagem: true

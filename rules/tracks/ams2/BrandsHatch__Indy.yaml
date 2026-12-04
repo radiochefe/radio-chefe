@@ -1,0 +1,27 @@
+track_id: BrandsHatch:Indy
+circuito: Brands Hatch
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Druids
+  inicio_m: 550
+  fim_m: 670
+  ultrapassagem: true
+- n: 2
+  nome: Graham Hill
+  inicio_m: 820
+  fim_m: 910
+  ultrapassagem: true
+- n: 3
+  nome: Surtees
+  inicio_m: 1150
+  fim_m: 1300
+- n: 4
+  nome: Clearways
+  inicio_m: 1400
+  fim_m: 1530
+- n: 5
+  nome: Paddock Hill
+  inicio_m: 2000
+  fim_m: 380

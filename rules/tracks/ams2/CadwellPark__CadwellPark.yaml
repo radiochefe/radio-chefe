@@ -1,0 +1,68 @@
+track_id: CadwellPark:CadwellPark
+circuito: Cadwell Park
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Coppice
+  inicio_m: 275
+  fim_m: 390
+  ultrapassagem: true
+- n: 2
+  nome: Direita antes da Charlies
+  nome_en: Charlies One
+  inicio_m: 466
+  fim_m: 588
+  ultrapassagem: true
+- n: 3
+  nome: Charlies
+  nome_en: Charlies Two
+  inicio_m: 635
+  fim_m: 810
+  ultrapassagem: true
+- n: 4
+  nome: Park
+  inicio_m: 1410
+  fim_m: 1515
+  ultrapassagem: true
+- n: 5
+  nome: Curva do Chris
+  nome_en: Chris Curve
+  inicio_m: 1565
+  fim_m: 1770
+  ultrapassagem: true
+- n: 6
+  nome: Gooseneck
+  inicio_m: 1890
+  fim_m: 2095
+- n: 7
+  nome: Mansfield
+  inicio_m: 2185
+  fim_m: 2310
+  ultrapassagem: true
+- n: 8
+  nome: Direita-esquerda depois da Mansfield
+  nome_en: Mountain Ascent
+  inicio_m: 2360
+  fim_m: 2470
+  ultrapassagem: true
+- n: 9
+  nome: Esquerda-direita antes da Montanha
+  nome_en: Mountain
+  inicio_m: 2610
+  fim_m: 2750
+  ultrapassagem: true
+- n: 10
+  nome: Halls Bend
+  nome_en: Hall Bends
+  inicio_m: 2900
+  fim_m: 3137
+- n: 11
+  nome: Grampo
+  nome_en: Hairpin
+  inicio_m: 3140
+  fim_m: 3200
+- n: 12
+  nome: Barn
+  inicio_m: 3270
+  fim_m: 3420

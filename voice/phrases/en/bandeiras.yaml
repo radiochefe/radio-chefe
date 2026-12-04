@@ -1,0 +1,45 @@
+amarela:
+  - "Yellow."
+  - "Yellow flag."
+  - "Yellow, careful."
+
+amarela_acidente:
+  - "Yellow! Car stopped ahead."
+  - "Careful, accident ahead."
+  - "Yellow, crashed car ahead."
+
+verde:
+  - "Green, track clear."
+  - "Green flag."
+  - "Green."
+
+safety_car:
+  - "Safety car on track."
+  - "Full course yellow, safety car."
+
+safety_car_relargada:
+  - "Safety car in this lap. Get ready for the restart."
+  - "Restart coming, safety car is in this lap."
+
+safety_car_fim:
+  - "Green, green! Restart."
+  - "Green flag, go go go."
+
+preta:
+  - "Black flag. We've been disqualified."
+
+azul_ele_mais_rapido:
+  - "Blue: {quem} is coming through a lap ahead, {delta} faster. Let him by on the straight, don't lose time in the corner."
+
+azul_voce_mais_rapido:
+  - "{quem} is a lap ahead, but you're {delta} faster. No need to move over: keep your pace, just don't close the door."
+  - "{nome_}{quem} is a lap ahead, but your pace is better. Keep your pace, don't give anything back."
+
+azul_mesmo_ritmo:
+  - "{quem} is a lap ahead, same pace as you. No need to move over, just don't close the door."
+
+azul_formula:
+  - "Blue flag: {quem} is lapping you. Let him by on the straight."
+
+azul_sem_ritmo:
+  - "Blue: {quem} is a lap ahead, right behind you. Let him by on the straight."

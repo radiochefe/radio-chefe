@@ -1,0 +1,58 @@
+track_id: Snetterton:Snetterton_300
+circuito: Snetterton
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Riches
+  inicio_m: 255
+  fim_m: 555
+  ultrapassagem: true
+- n: 2
+  nome: Wilson
+  inicio_m: 705
+  fim_m: 950
+  ultrapassagem: true
+- n: 3
+  nome: Palmer
+  inicio_m: 1025
+  fim_m: 1250
+- n: 4
+  nome: Agostini
+  inicio_m: 1590
+  fim_m: 1775
+  ultrapassagem: true
+- n: 5
+  nome: Hamilton
+  inicio_m: 1925
+  fim_m: 2070
+- n: 6
+  nome: Oggies
+  inicio_m: 2170
+  fim_m: 2345
+  ultrapassagem: true
+- n: 7
+  nome: Williams
+  inicio_m: 2395
+  fim_m: 2585
+- n: 8
+  nome: Brundle
+  inicio_m: 3265
+  fim_m: 3410
+  ultrapassagem: true
+- n: 9
+  nome: Nelson
+  inicio_m: 3415
+  fim_m: 3520
+- n: 10
+  nome: Bomb Hole
+  inicio_m: 3585
+  fim_m: 3775
+- n: 11
+  nome: Coram
+  inicio_m: 3825
+  fim_m: 4210
+- n: 12
+  nome: Murray's
+  inicio_m: 4260
+  fim_m: 4340

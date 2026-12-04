@@ -1,0 +1,42 @@
+track_id: ImolaAMS2:Imola_GP_2018
+circuito: Ímola
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Tamburello
+  inicio_m: 660
+  fim_m: 910
+  ultrapassagem: true
+- n: 2
+  nome: Villeneuve
+  inicio_m: 1290
+  fim_m: 1430
+- n: 3
+  nome: Tosa
+  inicio_m: 1640
+  fim_m: 1760
+  ultrapassagem: true
+- n: 4
+  nome: Piratella
+  inicio_m: 2250
+  fim_m: 2380
+- n: 5
+  nome: Acque Minerali
+  inicio_m: 2690
+  fim_m: 2870
+- n: 6
+  nome: Variante Alta
+  inicio_m: 3300
+  fim_m: 3380
+  ultrapassagem: true
+- n: 7
+  nome: Rivazza
+  inicio_m: 4070
+  fim_m: 4120
+  ultrapassagem: true
+- n: 8
+  nome: Rivazza
+  inicio_m: 4190
+  fim_m: 4270
+  ultrapassagem: true

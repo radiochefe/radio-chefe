@@ -1,0 +1,122 @@
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections.abc import Callable
+
+from radiochefe.vision.session_rules import SessionRules, missing_values, parse, parse_value
+
+log = logging.getLogger(__name__)
+
+POLL_S = 3.0
+NEW_SETUP_AFTER_S = 15 * 60
+
+
+class RulesWatcher:
+    def __init__(self, process_names: tuple[str, ...], in_menu: Callable[[], bool],
+                 on_rules: Callable[[SessionRules], None] | None = None,
+                 on_new_setup: Callable[[list[str]], None] | None = None) -> None:
+        self.process_names = process_names
+        self.in_menu = in_menu
+        self.on_rules = on_rules
+        self.on_new_setup = on_new_setup
+        self.rules = SessionRules()
+        self._last_screen: set[str] = set()
+        self.last_read_at = 0.0
+        self.race_happened = False
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="regras", daemon=True)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def mark_race(self) -> None:
+        self.race_happened = True
+
+    def read_once(self) -> SessionRules | None:
+        from radiochefe.vision.screen_ocr import capture, find_game_window, ocr, window_client_rect
+
+        hwnd = find_game_window(self.process_names)
+        rect = window_client_rect(hwnd) if hwnd else None
+        if not rect:
+            return None
+        img = capture(rect)
+        lines = ocr(img)
+        found = parse(lines)
+        self._retry_missing(img, lines, found)
+        if not found.known():
+            return None
+        return self.accept(found)
+
+    def accept(self, found: SessionRules) -> SessionRules:
+        now = time.monotonic()
+        screen = found.present()
+        conflicts = self.rules.conflicts(found, same_screen=screen == self._last_screen)
+        if self.race_happened or now - self.last_read_at > NEW_SETUP_AFTER_S or conflicts:
+            if conflicts and self.on_new_setup:
+                self.on_new_setup(conflicts)
+            self.rules = SessionRules()
+            self.race_happened = False
+        self._last_screen = screen
+        self.rules.merge(found)
+        self.last_read_at = now
+        if self.on_rules:
+            self.on_rules(self.rules)
+        return found
+
+    @staticmethod
+    def _retry_missing(img, lines, found: SessionRules) -> None:
+        for name, kind, ln in missing_values(lines, found):
+            h = max(ln.h, 12)
+            boxes = [(ln.x - 10, ln.y + h * 0.8, ln.x + max(ln.w, 160), ln.y + h * 2.6),
+                     (ln.x + ln.w + 10, ln.y - h * 0.4, ln.x + ln.w + 480, ln.y + h * 1.4)]
+            for x0, y0, x1, y1 in boxes:
+                box = (max(int(x0), 0), max(int(y0), 0), min(int(x1), img.width), min(int(y1), img.height))
+                if box[2] - box[0] < 8 or box[3] - box[1] < 6:
+                    continue
+                v = RulesWatcher._read_value(img.crop(box), name, kind)
+                if v is not None:
+                    setattr(found, name, v)
+                    found.raw[name] = str(v)
+                    break
+
+    @staticmethod
+    def _read_value(crop, name: str, kind: str):
+        import numpy as np
+        from PIL import Image, ImageDraw, ImageFont
+
+        from radiochefe.vision.screen_ocr import ocr
+
+        g = np.asarray(crop.convert("L")).astype(int)
+        ys, xs = np.nonzero(np.abs(g - np.median(g)) > 40)
+        if xs.size == 0:
+            return None
+        tight = crop.crop((max(int(xs.min()) - 4, 0), 0, int(xs.max()) + 5, crop.height))
+        bright = tuple(int(c) for c in crop.getpixel((int(xs[0]), int(ys[0]))))
+        for piece, scale in ((tight, 1), (crop, 2), (tight, 2)):
+            c = piece.resize((piece.width * scale, piece.height * scale), Image.LANCZOS) if scale > 1 else piece
+            canvas = Image.new("RGB", (c.width + 260, c.height + 80), c.getpixel((0, 0)))
+            try:
+                font = ImageFont.truetype("segoeui.ttf", int(14 * scale))
+            except OSError:
+                font = ImageFont.load_default()
+            ImageDraw.Draw(canvas).text((30, 40 + c.height // 2 - int(10 * scale)), "Valor", font=font, fill=bright)
+            canvas.paste(c, (30 + int(48 * scale) + 20, 40))
+            for o in ocr(canvas, upscale=1):
+                text = o.text.replace("Valor", "").strip()
+                v = parse_value(name, kind, text) if text else None
+                if v is not None:
+                    return v
+        return None
+
+    def _run(self) -> None:
+        while not self._stop.wait(POLL_S):
+            try:
+                if self.in_menu():
+                    self.read_once()
+            except Exception:  # noqa: BLE001 - falha de leitura de tela nunca derruba o programa
+                log.exception("Falha ao ler a tela do jogo")

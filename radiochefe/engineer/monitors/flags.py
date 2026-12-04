@@ -1,0 +1,141 @@
+from __future__ import annotations
+
+from radiochefe.engineer.monitor_base import Monitor
+from radiochefe.idioma import L
+from radiochefe.speech_out import numeros as N
+from radiochefe.speech_out.message import Message, Priority
+from radiochefe.speech_out.phrases import Phrases
+from radiochefe.state import events as ev
+from radiochefe.state.race_context import RaceContext
+from radiochefe.telemetry.model import Flag, PitMode, SessionKind, SessionPhase
+
+YELLOW_REPEAT_S = 15.0
+_YELLOWS = (Flag.YELLOW, Flag.DOUBLE_YELLOW)
+_ACCIDENT_REASONS = {"batida_individual", "batida_entre_carros", "carro_obstruindo"}
+
+
+class FlagsMonitor(Monitor):
+    name = "bandeiras"
+
+    def __init__(self, phrases: Phrases, drive_through_laps: int | None = None) -> None:
+        super().__init__(phrases)
+        self.drive_through_laps = drive_through_laps
+        self.wait_limit_s = 0.0
+        self.reset()
+
+    def reset(self) -> None:
+        self.last_yellow_t = -1e9
+        self.yellow_announced = False
+        self.dt_last_lap_warned = False
+        self.dt_warn_pending = False
+        self.sc_active = False
+        self.sc_resume_said = False
+        self.sc_end_t = -1e9
+        self.tl_pending: tuple[int, float] | None = None
+
+    def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
+        out: list[Message | None] = []
+        f = ctx.frame
+        if f is None:
+            return out
+        quali_lap = f.session.kind is SessionKind.QUALIFY
+        if self.tl_pending and (ctx.track_limit_max or f.t - self.tl_pending[1] >= self.wait_limit_s):
+            count, self.tl_pending = self.tl_pending[0], None
+            out.append(self._track_limits(ctx, count))
+        running = f.session.phase in (SessionPhase.GREEN, SessionPhase.FORMATION, SessionPhase.COUNTDOWN)
+
+        for e in events:
+            if isinstance(e, ev.SessionReset):
+                self.reset()
+            elif not running or ctx.over:
+                continue
+            elif isinstance(e, ev.FlagChanged):
+                out.extend(self._flag(ctx, e, quali_lap))
+            elif isinstance(e, ev.TrackLimitWarning):
+                if self.wait_limit_s > 0 and ctx.track_limit_max is None:
+                    self.tl_pending = (e.count, f.t)
+                else:
+                    out.append(self._track_limits(ctx, e.count))
+            elif isinstance(e, ev.SafetyCarChanged):
+                out.append(self._safety_car(ctx, e))
+            elif isinstance(e, ev.DriveThroughReceived):
+                self.dt_last_lap_warned = False
+                if self.drive_through_laps:
+                    out.append(self.msg(ctx, "dt", "drive_through", Priority.ALTA, level=1, ttl=20,
+                                        voltas=N.quantidade(self.drive_through_laps, L("volta", "lap"), L("voltas",
+                                                                                                          "laps"), True)))
+                else:
+                    out.append(self.msg(ctx, "dt", "drive_through_sem_prazo", Priority.ALTA, level=1, ttl=20))
+            elif isinstance(e, ev.DriveThroughServed):
+                out.append(self.msg(ctx, "dt", "drive_through_cumprido", Priority.NORMAL, level=3, ttl=30))
+            elif isinstance(e, ev.StopGoReceived):
+                out.append(self.msg(ctx, "sg", "stop_go", Priority.ALTA, level=1, ttl=20))
+            elif isinstance(e, ev.LapCompleted) and ctx.dt_received_lap is not None and self.drive_through_laps:
+                deadline = ctx.dt_received_lap + self.drive_through_laps
+                if not self.dt_last_lap_warned and e.number >= deadline - 1:
+                    self.dt_last_lap_warned = True
+                    self.dt_warn_pending = True
+        if self.dt_warn_pending and ctx.player and ctx.player.pit_mode is PitMode.NONE:
+            self.dt_warn_pending = False
+            if ctx.dt_received_lap is not None:
+                out.append(self.msg(ctx, "dt", "drive_through_ultima", Priority.EMERGENCIA, level=1, ttl=30))
+        return out
+
+    def _flag(self, ctx: RaceContext, e: ev.FlagChanged, quali_lap: bool) -> list[Message | None]:
+        t = e.t
+        if e.new in _YELLOWS:
+            if e.player_caused or t - self.last_yellow_t < YELLOW_REPEAT_S:
+                self.last_yellow_t = t
+                return []
+            self.last_yellow_t = t
+            self.yellow_announced = True
+            if e.reason in _ACCIDENT_REASONS:
+                return [self.msg(ctx, "amarela", "amarela_acidente", Priority.EMERGENCIA, level=1, ttl=8)]
+            if quali_lap:
+                return []
+            return [self.msg(ctx, "amarela", "amarela", Priority.ALTA, level=2, ttl=8)]
+        if e.new is Flag.GREEN and e.old in _YELLOWS and self.yellow_announced:
+            self.yellow_announced = False
+            if self.sc_active or t - self.sc_end_t < 10.0:
+                return []
+            return [self.msg(ctx, "amarela", "verde", Priority.ALTA, level=2, ttl=6)]
+        if e.new is Flag.BLACK:
+            return [self.msg(ctx, "preta", "preta", Priority.EMERGENCIA, level=1, ttl=15)]
+        return []
+
+    def _track_limits(self, ctx: RaceContext, count: int) -> Message | None:
+        limit = ctx.track_limit_max
+        ordinal = N.ordinal(count)
+        if limit:
+            limit = int(limit)
+            de = N.extenso(limit)
+            if count > limit:
+                return self.msg(ctx, "tl", "track_limits_passou", Priority.EMERGENCIA, level=1, ttl=15,
+                                ordinal=ordinal, limite=de)
+            if count == limit:
+                return self.msg(ctx, "tl", "track_limits_ultimo", Priority.ALTA, level=1, ttl=15, ordinal=ordinal,
+                                limite=de)
+            if count == limit - 1:
+                return self.msg(ctx, "tl", "track_limits_penultimo", Priority.ALTA, level=2, ttl=15,
+                                ordinal=ordinal, limite=de)
+            if count == 1:
+                return self.msg(ctx, "tl", "track_limits_restam", Priority.ALTA, level=2, ttl=15, ordinal=ordinal,
+                                limite=de)
+            return self.msg(ctx, "tl", "track_limits_de", Priority.NORMAL, level=3, ttl=15, ordinal=ordinal,
+                            limite=de)
+        if count == 1:
+            return self.msg(ctx, "tl", "track_limits_primeiro", Priority.ALTA, level=2, ttl=15)
+        return self.msg(ctx, "tl", "track_limits", Priority.ALTA, level=2, ttl=15, ordinal=ordinal)
+
+    def _safety_car(self, ctx: RaceContext, e: ev.SafetyCarChanged) -> Message | None:
+        if e.active and e.phase == "resume" and not self.sc_resume_said:
+            self.sc_active = self.sc_resume_said = True
+            return self.msg(ctx, "sc", "safety_car_relargada", Priority.ALTA, level=1, ttl=20)
+        if e.active and not self.sc_active:
+            self.sc_active = True
+            return self.msg(ctx, "sc", "safety_car", Priority.ALTA, level=1, ttl=20)
+        if not e.active and self.sc_active:
+            self.sc_active = self.sc_resume_said = False
+            self.sc_end_t = e.t
+            return self.msg(ctx, "sc", "safety_car_fim", Priority.ALTA, level=1, ttl=10)
+        return None

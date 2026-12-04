@@ -1,0 +1,384 @@
+from __future__ import annotations
+
+import logging
+import queue
+import time
+
+from radiochefe.config.rules import GameRules
+from radiochefe.config.settings import Settings
+from radiochefe.core.log import LiveLog
+from radiochefe.engineer.monitor_base import Monitor
+from radiochefe.engineer.monitors.blue_flag import BlueFlagMonitor
+from radiochefe.engineer.monitors.corners import CornersMonitor
+from radiochefe.engineer.monitors.damage import DamageMonitor
+from radiochefe.engineer.monitors.flags import FlagsMonitor
+from radiochefe.engineer.monitors.formation_speed import FormationSpeedMonitor
+from radiochefe.engineer.monitors.fuel import FuelMonitor
+from radiochefe.engineer.monitors.guided_lap import GuidedLapMonitor
+from radiochefe.engineer.monitors.hazards import HazardMonitor
+from radiochefe.engineer.monitors.lap_times import LapTimesMonitor
+from radiochefe.engineer.monitors.multiclass import MulticlassMonitor
+from radiochefe.engineer.monitors.pit_assist import PitAssistMonitor
+from radiochefe.engineer.monitors.practice_quali import PracticeQualiMonitor
+from radiochefe.engineer.monitors.rejoin import RejoinMonitor
+from radiochefe.engineer.monitors.rivals import RivalsMonitor
+from radiochefe.engineer.monitors.session_flow import SessionFlowMonitor
+from radiochefe.engineer.monitors.stall import StallMonitor
+from radiochefe.engineer.monitors.strategy import StrategyMonitor
+from radiochefe.engineer.monitors.track_mapper import TrackMapperMonitor
+from radiochefe.engineer.monitors.tyres import TyresBrakesMonitor
+from radiochefe.engineer.monitors.weather import WeatherMonitor
+from radiochefe.engineer.responder import Responder
+from radiochefe.idioma import L
+from radiochefe.speech_in.commands import Intent
+from radiochefe.speech_out.message import Message, Priority
+from radiochefe.speech_out.phrases import Phrases
+from radiochefe.speech_out.scheduler import Scheduler, SpeakContext
+from radiochefe.speech_out.speaker import Speaker
+from radiochefe.state import events as ev
+from radiochefe.state.race_context import RaceContext
+from radiochefe.telemetry.model import SessionPhase, TelemetryFrame
+
+log = logging.getLogger(__name__)
+
+ERRO_LOG_A_CADA_S = 600
+MONITOR_REINICIA_APOS = 50
+
+SPEAK_GRACE_S = 0.6
+MAX_RETRIES = 2
+DELIVERED_AT = 0.8
+DELIVERED_SHORT_AT, SHORT_CHARS = 0.5, 45
+PAUSE_BETWEEN_S = 0.8
+STOP_WINDOW_S = 4.0
+EMERGENCY_WAITS_S = 1.5
+
+
+class Engine:
+    def __init__(self, settings: Settings, rules: GameRules, speaker: Speaker,
+                 phrases: Phrases | None = None, live_log: LiveLog | None = None,
+                 report_path=None) -> None:
+        self.settings = settings
+        self.speaker = speaker
+        self.phrases = phrases or Phrases(nome=settings.nome)
+        self.ctx = RaceContext()
+        self.scheduler = Scheduler()
+        self.live = live_log or LiveLog(enabled=False)
+        self.fuel = FuelMonitor(self.phrases, rules.combustivel)
+        self.damage = DamageMonitor(self.phrases, rules.tipos_de_carro)
+        self.tyres = TyresBrakesMonitor(self.phrases, rules)
+        self.guided = GuidedLapMonitor(self.phrases, rules.jogo)
+        self.corners = CornersMonitor(self.phrases, self.guided.track)
+        self.mapper = TrackMapperMonitor(self.phrases, rules.jogo, on_mapped=lambda t: self.guided.forget_track(t.track_id))
+        self.pit_assist = PitAssistMonitor(self.phrases, self.fuel, rules.parada, rules.tipos_de_carro)
+        self.pit_assist.tyre_limit = rules.pneus.desgaste_limite
+        self.pit_assist.penalty_s = rules.punicao_pit_s
+        self.hazards = HazardMonitor(self.phrases)
+        self.strategy = StrategyMonitor(self.phrases, self.hazards, self.fuel, self.pit_assist, self.damage)
+        self.pit_assist.strategy = self.strategy
+        self.multiclass = MulticlassMonitor(self.phrases, rules.multiclasse, rules.nomes_de_classe)
+        self.flags = FlagsMonitor(self.phrases, rules.drive_through_voltas_para_cumprir)
+        self.on_track_limit = None
+        self.on_pit_entered = None
+        self.weather = WeatherMonitor(self.phrases)
+        self.monitors: list[Monitor] = [
+            self.fuel,
+            self.damage,
+            StallMonitor(self.phrases),
+            FormationSpeedMonitor(self.phrases, rules.apresentacao_limite_kmh, rules.apresentacao_limite_s),
+            self.weather,
+            self.flags,
+            SessionFlowMonitor(self.phrases),
+            self.pit_assist,
+            LapTimesMonitor(self.phrases),
+            self.hazards,
+            RejoinMonitor(self.phrases, self.hazards, rules.nomes_de_classe),
+            PracticeQualiMonitor(self.phrases),
+            self.tyres,
+            self.guided,
+            self.mapper,
+            self.corners,
+            RivalsMonitor(self.phrases),
+            self.multiclass,
+            BlueFlagMonitor(self.phrases, rules.tipos_de_carro),
+            self.strategy,
+        ]
+        self.events_log: list[ev.Event] = []
+        from radiochefe.storage.reports import ReportWriter
+
+        self.report = ReportWriter(report_path)
+        self.someone_talking = False
+        self.responder = Responder(self)
+        self._intents: queue.Queue[Intent] = queue.Queue()
+        self.level = settings.nivel_fala
+        self.last_spoken_at = -1e9
+        self._spoke_over_voice = False
+        self._was_busy = False
+        self.last_speech_end = -1e9
+        self.in_menu = True
+        self._erros: dict[str, list] = {}
+        self._falhas_seguidas: dict[str, int] = {}
+        self.fora_da_sessao = True
+        self.watching: str | None = None
+        self.watching_end_t: float | None = None
+        self.voice_activity = None
+        self.rules_watcher = None
+        self._session_began = time.monotonic()
+        self._session_seen: tuple | None = None
+
+    def apply_rules(self, rules) -> None:
+        from copy import deepcopy
+
+        self.ctx.session_rules = deepcopy(rules)
+        if rules.track_limits_max and self.ctx.track_limit_max is None:
+            self.ctx.track_limit_max = rules.track_limits_max
+
+    def _check_rules_match(self, frame: TelemetryFrame) -> None:
+        from radiochefe.vision.session_rules import SessionRules, parse_duration
+
+        r, s = self.ctx.session_rules, frame.session
+        minutes, laps, timed = parse_duration(r.duration)
+        wrong = None
+        if minutes and s.time_total and abs(minutes * 60 - s.time_total) > 90:
+            wrong = f"duração {r.duration} x corrida de {round(s.time_total / 60)} min"
+        elif laps and s.laps_total and laps != s.laps_total:
+            wrong = f"duração {r.duration} x corrida de {s.laps_total} voltas"
+        elif timed and s.laps_total and not s.time_total:
+            wrong = f"duração {r.duration} x corrida por voltas"
+        elif laps and s.time_total and not s.laps_total:
+            wrong = f"duração {r.duration} x corrida por tempo"
+        watcher = self.rules_watcher
+        if wrong and watcher is not None and getattr(watcher, "last_read_at", 0.0) >= self._session_began:
+            from dataclasses import replace
+
+            log.info("Duração lida na tela não bate (%s): fica a do jogo, o resto das regras vale", wrong)
+            self.live.write("regras", L(f"duração lida não bate ({wrong}): fica a do jogo, o resto das regras vale",
+                                        f"race length read doesn't match ({wrong}): using the game's, the other rules stand"))
+            self.ctx.session_rules = replace(r, duration=None)
+            watcher.rules = replace(watcher.rules, duration=None)
+            return
+        if wrong:
+            log.info("Regras lidas na tela eram de outra corrida (%s): descartadas", wrong)
+            self.live.write("regras", L(f"regras lidas eram de outra corrida ({wrong}): descartadas",
+                                        f"rules read were from another race ({wrong}): discarded"))
+            self.ctx.session_rules = SessionRules()
+            self.ctx.track_limit_max = None
+            if self.rules_watcher is not None:
+                self.rules_watcher.rules = SessionRules()
+
+    def submit_intent(self, intent: Intent) -> None:
+        self._intents.put(intent)
+
+    def _process_intents(self) -> None:
+        while True:
+            try:
+                intent = self._intents.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                msgs = self.responder.respond(intent)
+            except Exception:  # noqa: BLE001 - uma resposta com defeito não derruba o programa
+                log.exception("Erro respondendo ao comando %s", intent.name)
+                continue
+            self.live.write("entendeu", intent.text, comando=intent.name, numero=intent.number)
+            for m in msgs:
+                self.scheduler.submit(m)
+
+    def idle(self, now: float) -> Message | None:
+        self.fora_da_sessao = True
+        self._process_intents()
+        if not self.talking_enabled:
+            return None
+        return self._maybe_speak(now)
+
+    @property
+    def talking_enabled(self) -> bool:
+        return self.settings.modo == "completo"
+
+    SPECTATING_OK = frozenset({"sessao", "treino", "rivais", "tempos"})
+
+    def tick(self, frame: TelemetryFrame) -> Message | None:
+        self.fora_da_sessao = frame.session.phase is SessionPhase.MENU
+        events = self.ctx.update(frame)
+        key = (frame.session.track_id, frame.session.kind)
+        if key != self._session_seen or any(isinstance(e, ev.SessionReset) for e in events):
+            self._session_seen, self._session_began = key, time.monotonic()
+        if self.on_track_limit is not None:
+            for e in events:
+                if isinstance(e, ev.TrackLimitWarning):
+                    try:
+                        self.on_track_limit(e.count)
+                    except Exception:  # noqa: BLE001
+                        log.exception("Erro ao ler o limite de pista na tela")
+        if self.on_pit_entered is not None and any(isinstance(e, ev.PitEntered) for e in events):
+            try:
+                self.on_pit_entered()
+            except Exception:  # noqa: BLE001
+                log.exception("Erro ao ler o limite do pit na tela")
+        if self.report.path is not None:
+            try:
+                self.report.observe(self.ctx, events, self.speaker.spoken)
+            except Exception:  # noqa: BLE001 - relatório nunca derruba o rádio
+                self.registrar_erro("relatório")
+        if events:
+            self.events_log.extend(events)
+            if self.rules_watcher is not None and any(isinstance(e, ev.RaceStarted) for e in events):
+                self.rules_watcher.mark_race()
+        if any(isinstance(e, ev.RaceStarted) for e in events):
+            self._check_rules_match(frame)
+        if any(isinstance(e, ev.SessionReset) for e in events):
+            self.scheduler.clear()
+            self.speaker.stop()
+            if any(isinstance(e, ev.SessionReset) and e.reason == "nova_sessao" for e in events):
+                self.level = self.settings.nivel_fala
+            for m in self.monitors:
+                m.reset()
+
+        watching = getattr(frame, "spectating", None)
+        if watching != self.watching:
+            if watching:
+                if self.watching is None:
+                    self.scheduler.clear()
+                    print(f"[assistindo {watching}: só falo da sessão e do seu resultado]", flush=True)
+                    self.live.write("sistema", L(f"Assistindo {watching}: só falo da sessão e do seu resultado",
+                                                 f"Spectating {watching}: I'll only talk about the session and your result"))
+                self.watching, self.watching_end_t = watching, None
+            elif self.watching_end_t is None:
+                self.watching_end_t = frame.t
+            elif frame.t - self.watching_end_t >= 2.0:
+                self.watching = None
+                print("[de volta no seu carro]", flush=True)
+                self.live.write("sistema", L("De volta no seu carro", "Back in your car"))
+        else:
+            self.watching_end_t = None
+        watching = self.watching
+        for mon in self.monitors:
+            try:
+                for msg in mon.on_tick(self.ctx, events):
+                    if msg is not None and (not watching or mon.name in self.SPECTATING_OK):
+                        self.scheduler.submit(msg)
+                self._falhas_seguidas.pop(mon.name, None)
+            except Exception:  # noqa: BLE001 - um monitor com defeito não pode derrubar os outros
+                self.registrar_erro(f"monitor {mon.name}")
+                n = self._falhas_seguidas[mon.name] = self._falhas_seguidas.get(mon.name, 0) + 1
+                if n >= MONITOR_REINICIA_APOS:
+                    log.warning("Monitor %s falhou %d vezes seguidas: reiniciado", mon.name, n)
+                    self._falhas_seguidas.pop(mon.name, None)
+                    try:
+                        mon.reset()
+                    except Exception:  # noqa: BLE001
+                        self.registrar_erro(f"reiniciar {mon.name}")
+        self._process_intents()
+
+        if not self.talking_enabled:
+            self.scheduler.clear()
+            return None
+        return self._maybe_speak(frame.t)
+
+    def _talking(self) -> bool:
+        if self.voice_activity is not None:
+            return self.voice_activity.talking()
+        return self.someone_talking
+
+    def _quiet_for(self) -> float:
+        va = self.voice_activity
+        fn = getattr(va, "quiet_for", None)
+        return fn() if fn is not None else 1e9
+
+    def registrar_erro(self, onde: str) -> None:
+        agora = time.monotonic()
+        visto = self._erros.setdefault(onde, [0, -1e9])
+        visto[0] += 1
+        if agora - visto[1] >= ERRO_LOG_A_CADA_S:
+            log.exception("Erro em %s (%d vez(es) desde o último registro)", onde, visto[0])
+            visto[0], visto[1] = 0, agora
+
+    def recently_spoke(self, now: float) -> bool:
+        if self.speaker.busy(now) or any(m.retries for m in self.scheduler.queue):
+            return True
+        return now - self.last_speech_end < STOP_WINDOW_S
+
+    def close(self) -> None:
+        try:
+            cur = getattr(self.report, "cur", None)
+            if (cur is not None and cur.meta and cur.meta.get("tipo") == "corrida"
+                    and self.ctx.race_start_t is not None and not self.ctx.over):
+                cur.meta["abandono"] = True
+            self.report.save(self.speaker.spoken)
+        finally:
+            self.report.close()
+
+    def hush(self) -> None:
+        self.speaker.stop()
+        self.scheduler.queue = [m for m in self.scheduler.queue
+                                if m.priority is Priority.EMERGENCIA
+                                or not (m.retries or m.key.startswith("resposta."))]
+
+    def _requeue(self, playing: Message, now: float, played: float) -> None:
+        short = len(playing.text) <= SHORT_CHARS or playing.priority >= Priority.NORMAL
+        delivered = DELIVERED_SHORT_AT if short else DELIVERED_AT
+        if played >= delivered or playing.retries >= MAX_RETRIES or not playing.is_valid(now):
+            return
+        self.scheduler.submit(Message(
+            key=playing.key, text=playing.short_text or playing.text, priority=playing.priority, level=playing.level,
+            created=now, ttl=max(playing.expires_at - now, 8.0), still_valid=playing.still_valid,
+            post_race_ok=playing.post_race_ok, retries=playing.retries + 1, radio_fx=playing.radio_fx))
+
+    def _interrupt_for_voice(self, now: float) -> None:
+        playing = self.speaker.playing
+        if playing is None or playing.priority is Priority.EMERGENCIA:
+            return
+        played = self.speaker.progress(now)
+        self.speaker.stop()
+        self.live.write("interrompido", playing.text, chave=playing.key, tocou=round(played, 2))
+        self._requeue(playing, now, played)
+
+    def _maybe_speak(self, now: float) -> Message | None:
+        ctx = self.ctx
+        talking = self._talking()
+        speak_ctx = SpeakContext(
+            now=now,
+            level=self.level,
+            on_straight=ctx.on_straight(),
+            in_battle=ctx.in_battle(),
+            someone_talking=talking,
+            seconds_since_start=ctx.seconds_since_race_start(),
+            post_race=ctx.over,
+            quiet_for=self._quiet_for(),
+        )
+        busy = self.speaker.busy(now)
+        if self._was_busy and not busy:
+            self.last_speech_end = self.speaker.ended_at(now)
+        self._was_busy = busy
+        urgent = [m for m in self.scheduler.queue if m.priority is Priority.EMERGENCIA]
+        if busy:
+            playing = self.speaker.playing
+            cortam = urgent + [m for m in self.scheduler.queue if m.fura_fila and m.priority is not Priority.EMERGENCIA
+                               and m.level <= self.level]
+            if cortam and playing is not None and self.scheduler.preempts(cortam[0], playing):
+                if self.speaker.remaining(now) <= EMERGENCY_WAITS_S:
+                    return None
+                played = self.speaker.progress(now)
+                self.speaker.stop()
+                motivo = L("emergência", "emergency") if cortam[0].priority is Priority.EMERGENCIA else L("dano", "damage")
+                self.live.write("interrompido", playing.text, chave=playing.key, motivo=motivo)
+                self._requeue(playing, now, played)
+                self._was_busy = False
+            elif (talking and not self._spoke_over_voice and self.speaker.playing is not None
+                  and now - self.last_spoken_at > SPEAK_GRACE_S):
+                self._interrupt_for_voice(now)
+                return None
+            else:
+                return None
+        elif not urgent and now - self.last_speech_end < PAUSE_BETWEEN_S:
+            return None
+        n_dropped = len(self.scheduler.dropped)
+        allow = (lambda m: m.priority is Priority.EMERGENCIA or m.key.startswith("guia.")) if self.guided.active else None
+        msg = self.scheduler.next_message(speak_ctx, allow)
+        for m, why in self.scheduler.dropped[n_dropped:]:
+            self.live.write("descartou", m.text, motivo=why, chave=m.key)
+        if msg is not None:
+            self.live.write("falou", msg.text, chave=msg.key, prioridade=msg.priority.name)
+            self.speaker.speak(msg, now)
+            self.last_spoken_at = now
+            self._spoke_over_voice = talking
+        return msg

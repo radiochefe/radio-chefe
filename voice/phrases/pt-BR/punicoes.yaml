@@ -1,0 +1,52 @@
+track_limits_primeiro:
+  - "Aviso de limite de pista, o primeiro."
+  - "{nome_}primeiro aviso de limite de pista."
+  - "Limite de pista. Primeiro aviso."
+
+track_limits:
+  - "Aviso de limite de pista, é o {ordinal}."
+  - "{nome_}limite de pista, {ordinal} aviso."
+  - "Mais um limite de pista. Esse é o {ordinal}."
+
+track_limits_restam:
+  - "Limite de pista, o {ordinal} de {limite}."
+
+track_limits_de:
+  - "Limite de pista, {ordinal} de {limite}."
+
+track_limits_penultimo:
+  - "Limite de pista, {ordinal} de {limite}. Ainda tem mais um aviso antes da punição."
+  - "{nome_}{ordinal} limite de pista, de {limite}. Mais um ainda é só aviso, mas cuidado."
+
+track_limits_passou:
+  - "Passou do limite: {ordinal} aviso de pista, isso dá punição."
+
+track_limits_ultimo:
+  - "Limite de pista, {ordinal} de {limite}, o último aviso. O próximo dá punição, cuidado."
+  - "{nome_}{ordinal} limite de pista, de {limite}: acabou a margem. O próximo dá punição."
+
+drive_through:
+  - "Drive-through. Temos {voltas} para cumprir."
+  - "{nome_}tomamos drive-through, são {voltas} para pagar."
+
+drive_through_sem_prazo:
+  - "Drive-through para cumprir."
+
+drive_through_ultima:
+  - "Última volta para cumprir o drive-through. Box nessa volta."
+  - "{nome_}é agora: drive-through tem que ser nessa volta."
+
+drive_through_cumprido:
+  - "Drive-through cumprido."
+  - "Pronto, drive-through pago."
+
+stop_go:
+  - "Stop and go. Temos que parar no box para cumprir."
+
+apresentacao_lider:
+  - "{nome_}você puxa a fila: no máximo {limite} por hora até a largada. Mais de {segundos} segundos seguidos acima é punição."
+  - "Você lidera a apresentação: segura em {limite} por hora. Passar {segundos} segundos seguidos acima dá punição."
+
+apresentacao_fila:
+  - "Na apresentação, não passa o carro da frente. Se passar sem querer, devolve a posição logo."
+  - "{nome_}na volta de apresentação ninguém ultrapassa: se passar o da frente, devolve na hora."

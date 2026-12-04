@@ -1,0 +1,263 @@
+from __future__ import annotations
+
+import logging
+import unicodedata
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from radiochefe import idioma
+from radiochefe.speech_out import numeros as N
+
+log = logging.getLogger(__name__)
+
+PADRAO = Path("voice/commands.pt-BR.yaml")
+USUARIO = Path("user/commands.yaml")
+
+NUMEROS = {
+    "um": 1, "uma": 1, "dois": 2, "duas": 2, "três": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7,
+    "oito": 8, "nove": 9, "dez": 10, "onze": 11, "doze": 12, "treze": 13, "catorze": 14, "quatorze": 14,
+    "quinze": 15, "dezesseis": 16, "dezessete": 17, "dezoito": 18, "dezenove": 19, "vinte": 20,
+}
+NUMEROS = {normalize_key: v for k, v in NUMEROS.items() for normalize_key in (k, k.replace("ê", "e"))}
+_NUMEROS_FALADOS = ["um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez",
+                    "onze", "doze", "treze", "catorze", "quinze", "dezesseis", "dezessete", "dezoito",
+                    "dezenove", "vinte"]
+_NUMEROS_EN = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+               "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+_NUM_EN = {w: i for i, w in enumerate(_NUMEROS_EN, 1)} | {"to": 2, "too": 2, "for": 4}
+
+
+WAKE_MAX_ANTES = 1
+
+
+def numeros_falados() -> list[str]:
+    return _NUMEROS_EN if idioma.ingles() else _NUMEROS_FALADOS
+
+
+LITROS_MAX = 150
+_UNID = {"um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7,
+         "oito": 8, "nove": 9}
+_DEZ_A_DEZENOVE = {"dez": 10, "onze": 11, "doze": 12, "treze": 13, "catorze": 14, "quatorze": 14, "quinze": 15,
+                   "dezesseis": 16, "dezessete": 17, "dezoito": 18, "dezenove": 19}
+_DEZENAS = {"vinte": 20, "trinta": 30, "quarenta": 40, "cinquenta": 50, "sessenta": 60, "setenta": 70,
+            "oitenta": 80, "noventa": 90}
+_CENTENAS = {"cem": 100, "cento": 100, "duzentos": 200}
+
+
+def read_number(words: list[str], i: int) -> tuple[int, int] | None:
+    if i >= len(words):
+        return None
+    w = words[i]
+    if w.isdigit():
+        return int(w), i + 1
+    if idioma.ingles():
+        if w not in _NUM_EN or (w in ("to", "too", "for") and (i == 0 or words[i - 1] != "number")):
+            return None
+        return _NUM_EN[w], i + 1
+    total, j, ok = 0, i, False
+
+    def conj(k: int) -> bool:
+        return k + 1 < len(words) and words[k] == "e"
+
+    if words[j] in _CENTENAS:
+        total, j, ok = _CENTENAS[words[j]], j + 1, True
+        if total == 100 and words[i] == "cem":
+            return total, j
+        if conj(j):
+            j += 1
+        elif total:
+            return total, j
+    if j < len(words) and words[j] in _DEZENAS:
+        total, j, ok = total + _DEZENAS[words[j]], j + 1, True
+        if conj(j) and words[j + 1] in _UNID:
+            total, j = total + _UNID[words[j + 1]], j + 2
+        return total, j
+    if j < len(words) and words[j] in _DEZ_A_DEZENOVE:
+        return total + _DEZ_A_DEZENOVE[words[j]], j + 1
+    if j < len(words) and words[j] in _UNID:
+        return total + _UNID[words[j]], j + 1
+    if ok:
+        return total, (j - 1 if j > i and words[j - 1] == "e" else j)
+    return None
+
+
+def normalize(text: str) -> str:
+    t = unicodedata.normalize("NFD", text.lower())
+    t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
+    t = "".join(ch if ch.isalnum() or ch.isspace() else " " for ch in t)
+    return " ".join(t.split())
+
+
+@dataclass(slots=True)
+class Command:
+    name: str
+    description: str = ""
+    phrases: list[str] = field(default_factory=list)
+    always_on: bool = False
+
+
+@dataclass(slots=True)
+class Intent:
+    name: str
+    text: str
+    number: int | None = None
+
+
+class CommandSet:
+    def __init__(self, padrao: Path | None = None, usuario: Path | None = None) -> None:
+        padrao = padrao or idioma.arquivo_comandos()
+        usuario = usuario or idioma.arquivo_comandos_usuario()
+        self.wake: list[str] = [idioma.L("rádio chefe", "radio chef")]
+        self.commands: dict[str, Command] = {}
+        self.problems: list[str] = []
+        self._load(padrao, usuario)
+        self._index()
+
+    def _read(self, path: Path) -> dict:
+        if not path.exists():
+            return {}
+        try:
+            return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as e:
+            self.problems.append(f"Erro de YAML em {path}: {e}")
+            log.error("Erro de YAML em %s (ignorado): %s", path, e)
+            return {}
+
+    def _load(self, padrao: Path, usuario: Path) -> None:
+        base, extra = self._read(padrao), self._read(usuario)
+        self.wake = list(extra.get("ativacao") or base.get("ativacao") or self.wake)
+        merged: dict[str, dict] = {}
+        for src in (base.get("comandos") or {}, extra.get("comandos") or {}):
+            for name, spec in src.items():
+                if not isinstance(spec, dict):
+                    self.problems.append(f"Comando '{name}' mal formado (ignorado).")
+                    continue
+                merged.setdefault(name, {}).update(spec)
+        for name, spec in merged.items():
+            frases = [str(f) for f in spec.get("frases") or [] if str(f).strip()]
+            ok = []
+            for fr in frases:
+                if normalize(fr).startswith("radio"):
+                    self.problems.append(f"'{fr}' ({name}) começa com 'rádio' e confunde com a ativação: ignorada.")
+                else:
+                    ok.append(fr)
+            self.commands[name] = Command(name, str(spec.get("descricao", "")), ok, bool(spec.get("sempre_ativo")))
+        for p in self.problems:
+            log.warning(p)
+
+    def _index(self) -> None:
+        seen: dict[str, str] = {}
+        entries = []
+        for cmd in self.commands.values():
+            for fr in cmd.phrases:
+                fr = fr.replace("{litros}", "{n}")
+                has_n = "{n}" in fr
+                if has_n:
+                    pre, _, post = fr.partition("{n}")
+                    key = f"{normalize(pre)}|{{n}}|{normalize(post)}"
+                else:
+                    key = normalize(fr)
+                if key in seen and seen[key] != cmd.name:
+                    self.problems.append(f"'{fr}' está em '{seen[key]}' e em '{cmd.name}': vale o primeiro.")
+                    continue
+                seen[key] = cmd.name
+                entries.append((key, cmd.name, has_n))
+        self._entries = sorted(entries, key=lambda e: (not e[2], -len(e[0])))
+        self._wake_norm = [normalize(w) for w in self.wake]
+
+    def check_vocabulary(self, knows_word) -> list[str]:
+        removed = []
+        for cmd in self.commands.values():
+            keep = []
+            for fr in cmd.phrases:
+                words = [w for w in fr.replace("{n}", " ").replace("{litros}", " ").lower().split() if w]
+                unknown = [w for w in words if not knows_word(w)]
+                if unknown:
+                    removed.append(f"'{fr}' ({cmd.name}): o reconhecedor não conhece {', '.join(unknown)}")
+                else:
+                    keep.append(fr)
+            cmd.phrases = keep
+        for w in list(self.wake):
+            if not all(knows_word(x) for x in w.lower().split()):
+                removed.append(f"ativação '{w}' tem palavra desconhecida")
+        self.problems.extend(removed)
+        self._index()
+        return removed
+
+    def grammar(self) -> list[str]:
+        frases: set[str] = set(self.wake)
+        for cmd in self.commands.values():
+            for fr in cmd.phrases:
+                if "{litros}" in fr:
+                    frases.update(fr.replace("{litros}", N.extenso(n)) for n in range(1, LITROS_MAX + 1))
+                elif "{n}" in fr:
+                    frases.update(fr.replace("{n}", n) for n in numeros_falados())
+                else:
+                    frases.add(fr)
+        frases.update(f"{w} {f}" for w in self.wake for f in list(frases) if f not in self.wake)
+        return sorted(frases) + ["[unk]"]
+
+    def _wake_variants(self) -> list[str]:
+        variants = list(self._wake_norm)
+        for w in self._wake_norm:
+            parts = w.split()
+            if len(parts) > 1:
+                variants.append("^" + parts[-1])
+        return variants
+
+    def _after_wake(self, t: str) -> str | None:
+        words = t.split()
+        for w in self._wake_variants():
+            if w.startswith("^"):
+                if t == w[1:] or t.startswith(w[1:] + " "):
+                    return t[len(w) - 1:].strip()
+                continue
+            n = len(w.split())
+            for i in range(min(WAKE_MAX_ANTES, len(words) - n) + 1):
+                if " ".join(words[i:i + n]) == w:
+                    return " ".join(words[i + n:])
+        return None
+
+    def has_wake(self, text: str) -> bool:
+        return self._after_wake(normalize(text)) is not None
+
+    def strip_wake(self, text: str) -> str:
+        t = normalize(text)
+        depois = self._after_wake(t)
+        if depois is not None:
+            return depois
+        for w in self._wake_variants():
+            if not w.startswith("^"):
+                t = t.replace(w, " ")
+        return " ".join(t.split())
+
+    def _curta_o_bastante(self, t: str) -> bool:
+        vocab = {w for c in self.commands.values() if c.always_on for f in c.phrases for w in normalize(f).split()}
+        return sum(1 for w in t.split() if w not in vocab) <= 1
+
+    def match(self, text: str, only_always_on: bool = False) -> Intent | None:
+        t = f" {self.strip_wake(text)} "
+        if not t.strip():
+            return None
+        if only_always_on and not self._curta_o_bastante(t):
+            return None
+        for key, name, has_n in self._entries:
+            if only_always_on and not self.commands[name].always_on:
+                continue
+            if has_n:
+                pre, _, post = key.split("|")
+                words = t.split()
+                for i in range(len(words)):
+                    got = read_number(words, i)
+                    if not got or not got[0]:
+                        continue
+                    num, j = got
+                    before = " ".join(words[:i])
+                    after = " ".join(words[j:])
+                    if (not pre or f" {before} ".endswith(f" {pre} ")) and (not post or f" {after} ".startswith(f" {post} ")):
+                        return Intent(name, text, num)
+            elif f" {key} " in t:
+                return Intent(name, text)
+        return None

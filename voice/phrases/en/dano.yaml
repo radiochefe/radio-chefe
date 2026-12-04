@@ -1,0 +1,47 @@
+batida_forte:
+  - "Big hit. You okay? Damage: {relatorio}."
+  - "{nome_}all good there? Big hit. {relatorio}."
+
+dano_leve:
+  - "Light damage, {relatorio}. Shouldn't hurt, not worth stopping."
+  - "{nome_}just a scratch: {relatorio}. Keep going, not worth a stop."
+
+dano_tomado:
+  - "We've got damage: {relatorio}. I'll check if it's costing time."
+  - "{nome_}damage logged, {relatorio}. I'll let you know if it's costing us."
+
+dano_treino:
+  - "We've got damage: {relatorio}. In {sessao} it's all about the lap: box for repairs, the stop doesn't count."
+  - "{nome_}the car took a hit: {relatorio}. Come in and fix it, in {sessao} the stop costs nothing."
+
+dano_grave:
+  - "Serious damage: {motivo}. We need to pit urgently for repairs."
+  - "{nome_}heavy damage, {motivo}. Box for repairs, urgent."
+
+batida_suspensao:
+  - "Big hit. You okay? Damage: {relatorio}. With the suspension like that the car will pull: I recommend box for repairs."
+  - "{nome_}all good? The suspension took a hit: {relatorio}. Better come in and fix it."
+
+dano_suspensao:
+  - "Suspension damage: {relatorio}. The car will probably pull, I recommend box for repairs."
+
+carro_torto:
+  - "Steering is off-centre on the straight, turned to the {lado}: the suspension is out of line. Box for repairs."
+  - "{nome_}steering's crooked on the straight, you're correcting to the {lado}. Suspension is out, come to the box."
+
+carro_torto_fim:
+  - "{nome_}steering's crooked on the straight, you're correcting to the {lado}: the suspension is out of line. {conselho}"
+
+dano_suspensao_fim:
+  - "{nome_}the suspension took a hit: {relatorio}. The car may pull a little. {conselho}"
+
+pneu_furado:
+  - "Puncture, {pneu}! Box this lap."
+  - "{nome_}puncture on the {pneu}. Box, box!"
+
+dano_impacto:
+  - "About the damage: {analise}"
+
+motor_apagou:
+  - "Engine's stalled! Restart it."
+  - "Stalled! Fire it up again."

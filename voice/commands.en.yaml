@@ -1,0 +1,179 @@
+ativacao: ["radio chef"]
+
+comandos:
+  combustivel:
+    descricao: How much fuel there is, how many laps it lasts and how much is needed to finish
+    frases: [fuel, gas, petrol, tank, consumption, fuel level, how much fuel, how much fuel is left,
+             fuel left, how many litres, how many liters, litres, liters, how is the fuel, how's the fuel,
+             fuel check, do we make it, will the fuel last, enough fuel, fuel to the end]
+
+  estrategia:
+    descricao: Whether you need to stop, when and how much to put in
+    frases: [strategy, do i need to stop, do i need to pit, when do i stop, when do i pit, when should i pit,
+             when should i stop, pit stop, pit stops, how many stops, box, when is the box, pit, plan,
+             what's the plan, what is the plan, pit window, stop plan]
+
+  tempo:
+    descricao: How long until the end (laps or minutes)
+    frases: [time, laps, time left, laps left, how many laps, how many laps left, laps to go, how long,
+             how long to go, how much time, how much time left, remaining time, remaining laps, when does it end,
+             last lap, time remaining]
+
+  track_limits:
+    descricao: How many track limits warnings you have
+    frases: [track limits, track limit, limits, warnings, warning, how many warnings, cuts, track cuts,
+             cut, strikes, how many strikes, penalties, penalty, off track, how many cuts]
+
+  regras:
+    descricao: What it read on the session settings screen (mandatory stop, tyres, pit, limits)
+    frases: [rules, session rules, race rules, settings, race settings, mandatory stop, mandatory pit,
+             mandatory tyres, mandatory tires, tyre change, tire change, pit speed, pit limit, refuelling,
+             refueling, can we refuel]
+
+  dano:
+    descricao: Where the damage is, how bad and whether it is costing time
+    frases: [damage, car damage, damage report, how is the car, how's the car, car, crash, broken, wing,
+             front wing, rear wing, suspension, engine, brake damage, bodywork, nose, is the car okay]
+
+  tempo_volta:
+    descricao: Your last lap, your best and the best of the race
+    frases: [lap, lap time, lap times, best lap, my best lap, fastest lap, my lap, my lap time, how was the lap,
+             how was my lap, my time, last lap time]
+
+  ritmo:
+    descricao: Your average pace compared with the rivals and where you finish at that pace
+    frases: [pace, my pace, average pace, my average pace, how is the pace, how's the pace, how is my pace,
+             how's my pace, rivals pace, race pace, compare pace, am i fast, am i quick, am i slow, prediction,
+             where will i finish, where do i finish, finishing position, predicted position]
+
+  pneus:
+    descricao: Tyre temperature and wear, and how many laps they last
+    frases: [tyres, tires, tyre, tire, rubber, tyre temps, tire temps, tyre temperature, tire temperature, wear,
+             tyre wear, tire wear, how are the tyres, how are the tires, tyre life, tire life,
+             will the tyres last, will the tires last, tyres to the end, tires to the end]
+
+  volta_perfeita:
+    descricao: Your ideal lap adding up your best sectors
+    frases: [perfect lap, ideal lap, best sectors, sum of sectors, ideal time, theoretical best]
+
+  consistencia:
+    descricao: How much your laps are varying
+    frases: [consistency, consistent, am i consistent, how consistent, lap variation, how consistent am i]
+
+  melhorar:
+    descricao: Where you can improve - where you lose time to the fastest in class, where you make mistakes and lock up
+    frases: [where can i improve, where to improve, where do i improve, what can i improve, how can i improve,
+             where am i losing time, where do i lose time, where am i slow, where am i making mistakes,
+             where do i make mistakes, give me a tip, tip, any tips, where can i gain time, where to gain time,
+             coaching, help me improve]
+
+  modo_delta:
+    descricao: Turns the gap to your best lap at every sector on/off
+    frases: [delta mode, delta, delta on, delta off, turn on delta, turn off delta, sector delta]
+
+  volta_guiada:
+    descricao: A lap calling out the name of every corner (to check the track map)
+    frases: [guided lap, corner names, name the corners, call the corners, call out the corners, guide me,
+             track walk, reconnaissance lap, track guide, corners of the track]
+
+  freios:
+    descricao: Brake temperature
+    frases: [brakes, brake, brake temps, brake temperature, how are the brakes, discs]
+
+  pressao:
+    descricao: Tyre pressures (hot)
+    frases: [pressure, pressures, tyre pressure, tire pressure, tyre pressures, tire pressures, how many psi]
+
+  clima:
+    descricao: Track and air temperature, and whether it is raining
+    frases: [temperature, track temp, track temperature, air temp, air temperature, weather, asphalt,
+             rain, is it going to rain, will it rain, is it raining, how is the track, how's the track,
+             track hot, track cold, forecast, weather forecast, rain forecast, is it cooling down,
+             is it warming up]
+
+  visao_geral:
+    descricao: Quick race update
+    frases: [overview, how are we doing, how are we, update, summary, report, status, situation, position,
+             what position, where am i, what position am i, what's my position, give me an update]
+
+  classe_frente:
+    descricao: Which class the car just ahead is (multiclass)
+    frases: [class ahead, car ahead, which car is ahead, what car is ahead, what car is that ahead,
+             who is ahead, who's ahead, who is in front, who's in front, car in front, what car is in front,
+             which class is ahead, in front of me, car in front of me, who is in front of me]
+
+  classe_tras:
+    descricao: Which class the car just behind is (multiclass)
+    frases: [class behind, car behind, which car is behind, what car is behind, what car is that behind,
+             who is behind, who's behind, car behind me, what car is behind me, who is behind me,
+             which class is behind, behind me]
+
+  rival_frente:
+    descricao: Your class's position rival ahead (skips other classes and backmarkers), pace and prediction
+    frases: [rival ahead, rival in front, opponent ahead, my rival, next rival, who is my rival, who am i chasing,
+             who's my rival, the guy ahead]
+
+  rival_tras:
+    descricao: Your class's position rival behind, pace and whether he catches you
+    frases: [rival behind, opponent behind, who is chasing me, who's chasing me, who's behind me,
+             the guy behind, is he catching me]
+
+  parar_agora:
+    descricao: If you stop now, how much the stop costs and where you rejoin
+    frases: [if i stop now, if i pit now, where do i rejoin, where would i rejoin, position after the stop,
+             if i box now, where do i come out, what if i pit now, what if i stop now]
+
+  opcoes_estrategia:
+    descricao: Race strategy options (stop now/undercut vs. follow the plan) and the virtual position
+    frases: [strategy options, strategy option, options, what are the options, give me the options,
+             what if i stop earlier, stop earlier, pit earlier, pit early, other strategy, undercut,
+             under cut, over cut, stop later, pit later, stay out, stay out longer, extend the stint]
+
+  posicao_virtual:
+    descricao: Your position taking into account the stops the others still have to make
+    frases: [virtual position, virtually, where am i virtually, what's the virtual position, real position]
+
+  rivais_pararam:
+    descricao: Which cars of your class ahead of you (and just behind) have already pitted and who hasn't
+    frases: [have the rivals stopped, have the rivals pitted, who has pitted, who has stopped, who still has to stop,
+             who hasn't stopped, who hasn't pitted, who's pitted, have they stopped, have they pitted]
+
+  lider:
+    descricao: Who leads (your class) and how far away
+    frases: [leader, who is the leader, who's the leader, who is leading, who's leading, where is the leader,
+             gap to the leader, gap to leader, how far is the leader]
+
+  repete:
+    descricao: Repeats the last message
+    frases: [repeat, repeat that, say again, say that again, again, come again, what was that, pardon,
+             didn't get that, one more time]
+
+  volume_mais:
+    descricao: Turns the voice volume up
+    frases: [volume up, louder, turn it up, speak up, more volume, turn up the volume]
+
+  volume_menos:
+    descricao: Turns the voice volume down
+    frases: [volume down, quieter, turn it down, lower the volume, less volume, turn down the volume]
+
+  nivel_silencio:
+    descricao: Only talks for emergencies. Said while he is talking, it only makes him stop (doesn't change the mode).
+    frases: [silence, quiet, be quiet, quiet mode, silent mode, shut up]
+    sempre_ativo: true
+
+  nivel_necessario:
+    descricao: Essentials only
+    frases: [essentials only, talk less, only the important stuff, less talking, essential only, just the essentials]
+
+  nivel_normal:
+    descricao: Normal talk level
+    frases: [normal, back to normal, normal mode, normal level, you can talk]
+
+  nivel_fala_mais:
+    descricao: More detail
+    frases: [talk more, speak more, more details, more detail, tell me more, more information, more info]
+
+  parar_fala:
+    descricao: Stops talking right away
+    frases: [stop, stop talking, enough, okay, ok, got it, i know, copy, copy that, understood, alright, cancel]
+    sempre_ativo: true

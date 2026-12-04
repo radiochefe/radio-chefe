@@ -1,0 +1,77 @@
+track_id: VeloCitta:VeloCitta1
+circuito: Velocittà
+fonte: auto + nomes pesquisados (Caipirinha = a "Eau Rouge brasileira", compressão das curvas 3-4; Saca-rolha = S em descida depois da freada de ~200 km/h no fim da reta em descida; FlatOut/Stock Car); confira na volta guiada
+comprimento_m: 3328
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 300
+  fim_m: 515
+  sentido: esquerda
+- n: 2
+  nome: Curva 2
+  inicio_m: 540
+  fim_m: 745
+  sentido: esquerda
+- n: 3
+  nome: Caipirinha
+  inicio_m: 735
+  fim_m: 905
+  sentido: direita
+- n: 4
+  nome: Caipirinha
+  inicio_m: 895
+  fim_m: 1035
+  sentido: esquerda
+- n: 5
+  nome: Curva 5
+  inicio_m: 1040
+  fim_m: 1315
+  sentido: direita
+- n: 6
+  nome: Curva 6
+  inicio_m: 1355
+  fim_m: 1565
+  sentido: esquerda
+- n: 7
+  nome: Curva 7
+  inicio_m: 1630
+  fim_m: 1805
+  sentido: esquerda
+- n: 8
+  nome: Curva 8
+  inicio_m: 1795
+  fim_m: 1955
+  sentido: direita
+- n: 9
+  nome: Saca-rolha
+  nome_en: Corkscrew
+  inicio_m: 2235
+  fim_m: 2350
+  sentido: esquerda
+- n: 10
+  nome: Saca-rolha
+  nome_en: Corkscrew
+  inicio_m: 2330
+  fim_m: 2415
+  sentido: direita
+- n: 11
+  nome: Curva 11
+  inicio_m: 2390
+  fim_m: 2535
+  sentido: esquerda
+- n: 12
+  nome: Curva 12
+  inicio_m: 2520
+  fim_m: 2610
+  sentido: direita
+- n: 13
+  nome: Curva 13
+  inicio_m: 2605
+  fim_m: 2850
+  sentido: esquerda
+- n: 14
+  nome: Curva 14
+  inicio_m: 2830
+  fim_m: 3150
+  sentido: direita

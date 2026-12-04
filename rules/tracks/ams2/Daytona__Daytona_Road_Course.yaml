@@ -1,0 +1,49 @@
+track_id: Daytona:Daytona_Road_Course
+circuito: Daytona
+fonte: crewchief
+comprimento_m: 5800
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 420
+  fim_m: 560
+  ultrapassagem: true
+- n: 2
+  nome: Curva 2
+  inicio_m: 565
+  fim_m: 745
+- n: 3
+  nome: Ferradura
+  nome_en: Horseshoe
+  inicio_m: 870
+  fim_m: 1055
+  ultrapassagem: true
+- n: 4
+  nome: Curva 4
+  inicio_m: 1335
+  fim_m: 1525
+  ultrapassagem: true
+- n: 5
+  nome: Curva 5
+  inicio_m: 1620
+  fim_m: 1875
+  ultrapassagem: true
+- n: 6
+  nome: Curva 6
+  inicio_m: 2080
+  fim_m: 2250
+- n: 7
+  nome: Curva 7
+  inicio_m: 2330
+  fim_m: 3240
+  ultrapassagem: true
+- n: 8
+  nome: Bus Stop
+  inicio_m: 3735
+  fim_m: 4115
+  ultrapassagem: true
+- n: 9
+  nome: Curva 12
+  inicio_m: 4135
+  fim_m: 5100
+  ultrapassagem: true

@@ -1,0 +1,62 @@
+<script>
+
+  import * as F from "./fmt.js";
+  import { t } from "./i18n.svelte.js";
+  let { s, onclick } = $props();
+  const p = $derived(s.chegada_classe || s.chegada);
+  const largou = $derived(s.largada_classe || s.largada);
+  const ganho = $derived(s.tipo === "corrida" && !s.abandono && largou && p ? largou - p : null);
+  const sessoes = $derived(s.grupo || [{ id: s.id, tipo: s.tipo, chegada: p }]);
+
+  const temQuali = $derived(sessoes.some((x) => x.tipo === "classificacao"));
+  const curto = (tp) => (tp === "classificacao" ? t("sl.quali") : F.tipo(tp));
+</script>
+
+<tr class="clicavel" {onclick}>
+  <td class="muted nowrap">{F.data(s.inicio_grupo || s.inicio)}</td>
+  <td>{F.pista(s.pista)}</td>
+  <td><div class="carro">{F.carroCurto(s.carro)}</div><div class="classe muted">{s.classe}</div></td>
+  <td>
+    <span class="sessoes">
+      {#each sessoes as x}
+        <span class="sessao">
+          <span class="chip" class:principal={x.tipo === "corrida"}>{curto(x.tipo)}</span>
+          {#if x.tipo === "corrida" && s.abandono && x.id === s.id}<span class="pos aband">{t("sl.aband")}</span>
+          {:else if x.chegada}<span class="pos digitos" class:forte={x.tipo === "corrida"}>{F.pos(x.chegada)}</span>
+            {#if x.tipo === "corrida" && x.id === s.id && !temQuali && largou}<span class="largou">{t("sl.largou", { pos: F.pos(largou) })}</span>{/if}
+          {:else}<span class="pos muted">—</span>{/if}
+        </span>
+      {/each}
+    </span>
+  </td>
+  <td class="centro">
+    <span class="resultado">
+      {#if s.tipo === "corrida" && s.abandono}<span class="badge critical">{t("sl.abandono")}</span>
+      {:else if ganho > 0}<span class="badge good">▲ {ganho}</span>
+      {:else if ganho < 0}<span class="badge warning">▼ {-ganho}</span>
+      {:else if ganho === 0}<span class="badge">= 0</span>
+      {:else}<span class="muted">—</span>{/if}
+    </span>
+  </td>
+  <td class="num">{F.tempo(s.melhor_grupo ?? s.melhor_volta)}</td>
+</tr>
+
+<style>
+  .nowrap { white-space: nowrap; }
+
+  .carro { white-space: nowrap; }
+  .classe { font-size: 12px; }
+  .sessoes { display: inline-flex; gap: 6px; flex-wrap: nowrap; }
+  .sessao { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 52px; }
+  .chip { font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border);
+          color: var(--text-secondary); white-space: nowrap; }
+  .chip.principal { color: var(--text-primary); border-color: color-mix(in srgb, var(--brand) 45%, transparent);
+                    background: color-mix(in srgb, var(--brand) 12%, var(--surface-2)); }
+  .pos { font-size: 13px; color: var(--text-secondary); }
+  .pos.forte { color: var(--text-primary); font-weight: 700; }
+  .pos.aband { font-size: 11px; color: var(--critical-text); }
+  .largou { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+  .centro { text-align: center; padding-left: 40px; padding-right: 40px; }
+
+  .resultado { position: relative; display: inline-flex; align-items: center; }
+</style>

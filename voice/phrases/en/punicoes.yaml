@@ -1,0 +1,52 @@
+track_limits_primeiro:
+  - "Track limits warning, the first one."
+  - "{nome_}first track limits warning."
+  - "Track limits. First warning."
+
+track_limits:
+  - "Track limits warning, that's the {ordinal}."
+  - "{nome_}track limits, {ordinal} warning."
+  - "Another track limits. That's the {ordinal}."
+
+track_limits_restam:
+  - "Track limits, the {ordinal} of {limite}."
+
+track_limits_de:
+  - "Track limits, {ordinal} of {limite}."
+
+track_limits_penultimo:
+  - "Track limits, {ordinal} of {limite}. One more warning before a penalty."
+  - "{nome_}{ordinal} track limits, of {limite}. One more is still just a warning, but careful."
+
+track_limits_passou:
+  - "Over the limit: {ordinal} track limits warning, that's a penalty."
+
+track_limits_ultimo:
+  - "Track limits, {ordinal} of {limite}, the last warning. The next one is a penalty, careful."
+  - "{nome_}{ordinal} track limits, of {limite}: no margin left. The next one is a penalty."
+
+drive_through:
+  - "Drive-through. We have {voltas} to serve it."
+  - "{nome_}we've got a drive-through, {voltas} to serve it."
+
+drive_through_sem_prazo:
+  - "Drive-through to serve."
+
+drive_through_ultima:
+  - "Last lap to serve the drive-through. Box this lap."
+  - "{nome_}it's now: the drive-through has to be this lap."
+
+drive_through_cumprido:
+  - "Drive-through served."
+  - "Done, drive-through served."
+
+stop_go:
+  - "Stop and go. We have to stop in the pits to serve it."
+
+apresentacao_lider:
+  - "{nome_}you're leading the pack: {limite} kilometres an hour max until the start. More than {segundos} seconds over is a penalty."
+  - "You're leading the formation lap: hold it at {limite} kilometres an hour. {segundos} seconds in a row over the limit is a penalty."
+
+apresentacao_fila:
+  - "On the formation lap, don't pass the car ahead. If you do by mistake, give the place back straight away."
+  - "{nome_}no overtaking on the formation lap: if you pass the car ahead, hand it back right away."

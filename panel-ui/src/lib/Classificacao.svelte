@@ -1,0 +1,196 @@
+<script>
+
+  import * as F from "./fmt.js";
+  import { t } from "./i18n.svelte.js";
+  import { ganho, melhoresSetores as calcMelhoresSetores, voltaIdeal as calcVoltaIdeal } from "./calculos.js";
+
+  let { linhas = [], multiclasse = false, modo = "corrida", selecionado = null, onescolher = null } = $props();
+
+  const corrida = $derived(modo === "corrida");
+
+  const LIMITE = 20;
+  let aberto = $state(false);
+  $effect(() => { aberto = false; });
+  const linhasMostradas = $derived(aberto || linhas.length <= LIMITE ? linhas : linhas.slice(0, LIMITE));
+
+  const melhoresSetores = $derived(calcMelhoresSetores(linhas));
+  const voltaIdeal = $derived(calcVoltaIdeal(melhoresSetores));
+
+  const CORES = ["var(--critical)", "#4da3ff", "#3ddc97", "#ffb547", "#c08cff", "#2fd4c4", "#ff8fd1", "#b4e34a", "#ff9a52",
+    "#9fb8ff"];
+
+  const melhorDaClasse = $derived.by(() => {
+    const m = {};
+    for (const l of linhas) if (l.melhor && (!m[l.classe] || l.melhor < m[l.classe])) m[l.classe] = l.melhor;
+    return m;
+  });
+  const corDaClasse = $derived.by(() => {
+    const ordem = Object.keys(melhorDaClasse).sort((a, b) => melhorDaClasse[a] - melhorDaClasse[b]);
+    for (const l of linhas) if (!ordem.includes(l.classe)) ordem.push(l.classe);
+    return Object.fromEntries(ordem.map((c, i) => [c, CORES[i % CORES.length]]));
+  });
+  const roxo = (l) => l.melhor && l.melhor === melhorDaClasse[l.classe];
+
+  const comSetores = $derived(!corrida && linhas.some((l) => l.setores_melhor?.length === 3));
+  const melhorSetorDaClasse = $derived.by(() => {
+    const m = {};
+    for (const l of linhas) {
+      if (l.setores_melhor?.length !== 3) continue;
+      const x = (m[l.classe] ||= [null, null, null]);
+      l.setores_melhor.forEach((v, i) => { if (v && (x[i] == null || v < x[i])) x[i] = v; });
+    }
+    return m;
+  });
+  const setorRoxo = (l, i) => l.setores_melhor?.[i] && l.setores_melhor[i] === melhorSetorDaClasse[l.classe]?.[i];
+
+  const total = $derived(Math.max(1, ...linhas.map((l) => l.voltas || 0)));
+  const marcas = $derived.by(() => {
+    const passo = total > 40 ? 10 : 5;
+    const m = [];
+    for (let v = 0; v <= total; v += passo) m.push(v);
+    return m;
+  });
+
+  function dif(s, voltas) {
+    if (voltas) return t(voltas === 1 ? "cl.mais_volta" : "cl.mais_voltas", { n: voltas });
+    return s == null ? "—" : `+${s.toFixed(3)}`;
+  }
+  const pct = (v) => `${(100 * v) / total}%`;
+</script>
+
+{#if voltaIdeal}
+
+  <div class="ideal">
+    <div class="ideal-topo"><span class="ideal-rotulo">{t("cl.ideal")}</span> <span class="ideal-total">{F.tempo(voltaIdeal)}</span></div>
+    <div class="ideal-setores">
+      {#each melhoresSetores as s, i}
+        <span class="ideal-setor"><span class="s-roxo">S{i + 1}</span> <span class="ideal-piloto">{s.nome}</span> {F.tempo(s.tempo)}</span>
+      {/each}
+    </div>
+  </div>
+{/if}
+
+<div class="tabela" class:tempo={!corrida}>
+  <table>
+    <thead>
+      <tr>
+        <th class="num c-pos">{t("cl.pos")}</th>
+        {#if corrida}<th class="num c-ganho">+/−</th>{/if}
+        <th class="c-nome">{t("cl.piloto")}</th>
+        {#if multiclasse}<th class="classe c-classe">{t("cl.classe")}</th>{/if}
+        {#if corrida}
+          <th class="num paradas c-paradas">{t("cl.paradas")}</th><th class="num c-dif">{t("cl.diferenca")}</th>
+          <th class="num int c-int">{t("cl.intervalo")}</th>
+        {/if}
+        {#if comSetores}{#each [1, 2, 3] as n}<th class="num c-setor setor">S{n}</th>{/each}{/if}
+        <th class="num c-melhor">{t("cl.melhor")}</th>
+        {#if corrida}
+          <th class="c-stints"><div class="trilha regua">{#each marcas as v}<span style="left: {pct(v)}">{v}</span>{/each}</div></th>
+        {/if}
+      </tr>
+    </thead>
+    <tbody>
+      {#each linhasMostradas as l, i (l.nome + i)}
+        {@const g = ganho(l)}
+        <tr class:voce={l.voce} class:fora={l.fora} class:sel={onescolher && !l.voce && selecionado === l.nome}
+          class:clicavel={!!onescolher} onclick={() => onescolher?.(l.voce ? null : l.nome)}
+          title={onescolher ? t("cl.ver_graficos", { nome: l.nome }) : undefined}>
+          <td class="num pos">{l.pos}</td>
+          {#if corrida}
+            <td class="num">
+              {#if g > 0}<span class="sobe">▲{g}</span>{:else if g < 0}<span class="desce">▼{-g}</span>{:else if g === 0}<span class="muted">–</span>{:else}<span class="muted">—</span>{/if}
+            </td>
+          {/if}
+          <td class="nome" title={l.nome}>{l.nome}</td>
+          {#if multiclasse}<td class="classe" style="color: {corDaClasse[l.classe]}">{l.classe}</td>{/if}
+          {#if corrida}
+            <td class="num paradas">{l.paradas.length}</td>
+            <td class="num">{#if l.fora}<span title={l.saiu ? t("cl.saiu_na", { n: (l.voltas || 0) + 1 }) : t("cl.abandonou_na", { n: (l.voltas || 0) + 1 })}>{l.desclassificado ? "DSQ" : t("cl.abandonou")}</span>{:else if i === 0}{t("cl.lider")}{:else}{dif(l.gap_s, l.gap_voltas)}{/if}</td>
+            <td class="num muted int">{i === 0 || l.fora ? "" : dif(l.int_s, l.int_voltas)}</td>
+          {/if}
+          {#if comSetores}
+            {#each [0, 1, 2] as i}
+              <td class="num setor muted" class:roxo={setorRoxo(l, i)}>{l.setores_melhor?.[i] ? F.tempo(l.setores_melhor[i]) : "—"}</td>
+            {/each}
+          {/if}
+          <td class="num" class:roxo={roxo(l)}>{F.tempo(l.melhor)}</td>
+          {#if corrida}
+            <td>
+              <div class="trilha">
+                <div class="barra" style="width: {pct(l.voltas || 0)}"></div>
+                {#each l.paradas as p}
+                  <svg class="pneu" style="left: {pct(p)}" viewBox="0 0 16 16" aria-label={t("cl.parada_na", { n: p })}>
+                    <title>{t("cl.parada_na", { n: p })}</title>
+                    <circle cx="8" cy="8" r="7" class="borracha" />
+                    <circle cx="8" cy="8" r="4.2" class="faixa" />
+                    <circle cx="8" cy="8" r="2" class="aro" />
+                  </svg>
+                {/each}
+                <span class="fim" style="left: {pct(l.voltas || 0)}">{l.voltas}</span>
+              </div>
+            </td>
+          {/if}
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+  {#if linhas.length > LIMITE}
+    <button class="btn mini expandir" onclick={() => (aberto = !aberto)}>
+      {aberto ? `${t("comum.menos")} ▲` : `${t("comum.mais", { n: linhas.length - LIMITE })} ▼`}
+    </button>
+  {/if}
+</div>
+
+<style>
+
+  .ideal { display: inline-flex; flex-direction: column; gap: 6px; font-size: 12px; padding: 8px 12px;
+           margin-bottom: 10px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
+  .ideal-rotulo { font-weight: 700; color: var(--text-secondary); }
+  .ideal-setor { font-family: var(--num); font-variant-numeric: tabular-nums; }
+  .s-roxo { display: inline-block; background: var(--best); color: #fff; font-weight: 700; border-radius: 4px;
+            padding: 0 5px; margin-right: 4px; }
+  .ideal-topo { font-size: 13px; }
+  .ideal-total { font-weight: 700; font-family: var(--num); }
+  .ideal-setores { display: flex; flex-wrap: wrap; gap: 16px; }
+  .ideal-piloto { font-weight: 600; margin-right: 2px; }
+  .expandir { display: block; margin: 10px auto 2px; }
+
+  .tabela { container-type: inline-size; }
+  .tabela.tempo { max-width: 860px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  .c-pos { width: 34px; } .c-ganho { width: 40px; } .c-nome { width: 18%; } .c-classe { width: 80px; }
+  .c-paradas { width: 62px; } .c-dif { width: 80px; } .c-int { width: 76px; } .c-melhor { width: 72px; }
+  .c-stints { width: auto; }
+  .c-setor { width: 72px; }
+  .tempo .c-nome { width: auto; } .tempo .c-classe { width: 110px; } .tempo .c-melhor { width: 90px; }
+  th { text-align: left; font-weight: 600; color: var(--text-muted); font-size: 11px; text-transform: uppercase;
+       letter-spacing: .04em; padding: 6px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
+  td { padding: 6px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .num { text-align: center; font-family: var(--num); font-variant-numeric: tabular-nums; }
+  .pos { font-weight: 700; color: var(--text-primary); }
+  .nome { font-weight: 600; }
+  td.classe { font-weight: 700; }
+  tr.voce td { background: color-mix(in srgb, var(--text-primary) 9%, transparent); }
+  tr.clicavel { cursor: pointer; }
+  tr.clicavel:hover td { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+  tr.sel { outline: 1px solid var(--text-primary); outline-offset: -1px; }
+  tr.sel td { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+  tr.fora td { opacity: .55; }
+  .sobe { color: var(--good-text); font-weight: 600; }
+  .desce { color: var(--critical-text); font-weight: 600; }
+  .roxo { color: var(--best); font-weight: 700; }
+
+  .trilha { position: relative; height: 16px; margin: 0 30px 0 10px; min-width: 60px; }
+  .regua span { position: absolute; top: 2px; transform: translateX(-50%); font-size: 10px; letter-spacing: 0; }
+  .barra { position: absolute; top: 5px; left: 0; height: 6px; border-radius: 3px; background: var(--text-muted); opacity: .7; }
+  tr.voce .barra { background: var(--text-primary); opacity: .9; }
+  .pneu { position: absolute; top: 0; width: 16px; height: 16px; transform: translateX(-50%); overflow: visible; }
+  .borracha { fill: #1b1d22; stroke: var(--text-primary); stroke-width: 1; }
+  .faixa { fill: none; stroke: var(--text-secondary); stroke-width: 1.4; }
+  .aro { fill: var(--text-muted); }
+  .fim { position: absolute; top: 0; margin-left: 11px; font-size: 11px; line-height: 16px; color: var(--text-muted);
+         font-family: var(--num); }
+
+  @container (max-width: 640px) { .int { display: none; } .regua span:nth-child(even) { display: none; } }
+  @container (max-width: 520px) { .paradas { display: none; } .c-nome { width: 26%; } .setor { display: none; } }
+</style>

@@ -1,0 +1,20 @@
+melhor_volta_corrida:
+  - "Melhor volta da corrida! {tempo}."
+  - "{nome_}volta mais rápida da prova, {tempo}."
+  - "Melhor volta de todos, {tempo}. Boa!"
+
+melhor_volta_pessoal:
+  - "Melhor volta pessoal, {tempo}."
+  - "{nome_}baixou {ganho}: {tempo}."
+  - "Volta pessoal, {tempo}. {ganho} mais rápido."
+
+setor_melhorou:
+  - "Melhorou o setor {setor}, {ganho}."
+  - "{nome_}setor {setor} mais rápido, {ganho}."
+
+recorde_pessoal:
+  - "Recorde pessoal aqui com este carro: {tempo}, {ganho} melhor que o antigo."
+  - "{nome_}é o seu recorde nesta pista com este carro, {tempo}. {ganho} mais rápido que o antigo."
+
+recorde_junto:
+  - "E é o seu recorde aqui com este carro, {ganho} melhor."

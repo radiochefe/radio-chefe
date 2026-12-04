@@ -1,0 +1,94 @@
+classificacao_comecou:
+  - "Classificação valendo. Pista livre, capricha."
+  - "{nome_}classificação aberta. Vamos buscar a volta."
+
+quali_volta:
+  - "{pos}, {tempo}, a {gap} da pole.{setores}"
+  - "{nome_}{tempo}, {pos}. Ficamos a {gap} da pole.{setores}"
+
+quali_pole:
+  - "Pole provisória! {tempo}, {gap} na frente do segundo.{setores}"
+  - "{nome_}você está na pole! {tempo}, {gap} de vantagem.{setores}"
+
+quali_pole_sozinho:
+  - "Primeira volta na conta: {tempo}, pole provisória.{setores}"
+
+quali_nao_melhorou:
+  - "{tempo}, não melhorou. Continua {pos}."
+  - "Essa não melhorou, {tempo}. Seguimos {pos}."
+
+volta_invalidada_agora:
+  - "Saiu da pista, volta invalidada."
+  - "{nome_}essa volta não vale mais, invalidada."
+  - "Volta invalidada, saiu da pista."
+
+volta_invalidada_proxima:
+  - "Como foi na última curva, o jogo invalidou a volta nova também. Essa é para aquecer."
+  - "{nome_}a saída foi na última curva, então essa volta nova também já nasceu invalidada."
+
+volta_invalidada:
+  - "Volta invalidada, limite de pista."
+  - "{nome_}essa não vale, volta invalidada."
+
+treino_melhorou:
+  - "Melhor volta, {tempo}. {pos}, {gap} do mais rápido.{setores}"
+  - "{nome_}baixou para {tempo}. {pos}, {gap} do mais rápido.{setores}"
+
+tt_melhorou:
+  - "Melhor volta, {tempo}. O fantasma está {gap} na frente.{setores}"
+  - "{nome_}baixou para {tempo}, {gap} atrás do fantasma.{setores}"
+
+tt_melhor:
+  - "Melhor volta, {tempo}: mais rápido que o fantasma!{setores}"
+
+tt_melhor_sozinho:
+  - "Melhor volta, {tempo}.{setores}"
+
+treino_mais_rapido:
+  - "Melhor volta, {tempo}, e a mais rápida do treino.{setores}"
+  - "{nome_}{tempo}: somos os mais rápidos do treino.{setores}"
+
+treino_setores:
+  - "{setores}"
+
+quali_fim_pole:
+  - "Pole position! Você larga na frente de todo mundo. Boa!"
+  - "{nome_}é pole! Largamos em primeiro, excelente volta."
+
+quali_fim_primeira_fila:
+  - "Pê dois, primeira fila. Ficamos a {gap} da pole."
+  - "{nome_}primeira fila, pê dois, a {gap} da pole. Boa classificação."
+
+quali_fim_segunda_fila:
+  - "{pos}, segunda fila. {gap} da pole."
+  - "Classificação encerrada: {pos}, a {gap} da pole. Dá para brigar lá na frente."
+
+quali_fim_meio:
+  - "Classificação encerrada, {pos} de {total}, a {gap} da pole."
+  - "{pos}, largamos no pelotão da frente. Faltaram {gap} para a pole."
+
+quali_fim_atras:
+  - "Classificação encerrada, {pos} de {total}. Na corrida a gente recupera."
+  - "{nome_}{pos}. Ficamos a {gap} da pole, mas corrida é outra história."
+
+quali_fim_sem_volta:
+  - "Classificação encerrada sem volta válida."
+
+treino_fim_primeiro:
+  - "Treino finalizado, pê um. Somos os mais rápidos, {tempo}. Bom sinal."
+  - "{nome_}fim do treino: o mais rápido da pista, {tempo}."
+
+treino_fim_bom:
+  - "Treino finalizado, {pos}. Melhor volta {tempo}, {gap} do mais rápido. Bom ritmo."
+  - "Fim do treino, {pos}, a {gap} do mais rápido. Estamos bem."
+
+treino_fim_meio:
+  - "Treino finalizado, {pos} de {total}. {gap} do mais rápido, dá para melhorar."
+  - "{nome_}fim do treino, {pos}. Faltaram {gap} para o mais rápido."
+
+treino_fim_atras:
+  - "Boa, treino finalizado, {pos}. Temos bastante a melhorar: {gap} do mais rápido."
+  - "Treino encerrado, {pos} de {total}. Ainda tem {gap} para tirar."
+
+treino_fim_sem_volta:
+  - "Treino finalizado."

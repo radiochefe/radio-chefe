@@ -1,0 +1,59 @@
+perigo_rodou:
+  - "Careful, car spun ahead!"
+  - "Car spinning up ahead, careful!"
+
+perigo_lento:
+  - "Slow car ahead."
+  - "Heads up, slow car ahead."
+
+perigo_fora:
+  - "Car off track ahead."
+  - "Car off the track up ahead."
+
+perigo_parado_pista:
+  - "Car stopped on track ahead!"
+  - "Careful, car stopped on track!"
+
+perigo_parado_fora:
+  - "Car stopped off track ahead."
+
+perigo_contramao:
+  - "Car facing the wrong way ahead!"
+  - "Careful, car going the wrong way!"
+
+perigo_voltando:
+  - "Careful, car rejoining the track ahead!"
+  - "Car rejoining the track, heads up!"
+
+perigo_minha_saida:
+  - "Careful at pit exit: car coming on track."
+  - "Careful as you rejoin: car coming."
+
+perigo_saindo_box:
+  - "Careful, car leaving the pits!"
+  - "Heads up, rival coming out of the pits beside you!"
+
+retorno_vindo:
+  - "{quem} coming, careful!"
+
+retorno_vindo_varios:
+  - "{n} cars coming, together. Careful!"
+
+retorno_mais_um:
+  - "Another one coming!"
+
+retorno_mais_varios:
+  - "{n} more coming!"
+
+retorno_chegando_varios:
+  - "{n} cars coming up behind, together. Careful as you rejoin."
+
+retorno_chegando:
+  - "{quem} coming up behind. Careful as you rejoin."
+
+retorno_livre:
+  - "Clear behind."
+  - "Track clear behind."
+
+retorno_passou_livre:
+  - "Gone by. Clear behind."

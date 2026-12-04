@@ -1,0 +1,68 @@
+travou_roda:
+  - "Travou {onde}."
+  - "{nome_}roda travou {onde}."
+
+patinou_roda:
+  - "Patinou {onde}, cuidado com o acelerador."
+  - "{nome_}patinando {onde}."
+
+travando_sempre:
+  - "Você está travando sempre {onde}: freia um pouco antes ou alivia o pedal."
+  - "{nome_}de novo travando {onde}. Antecipa a freada ali."
+
+patinando_sempre:
+  - "Está patinando sempre {onde}: acelera mais progressivo ali."
+
+disputa_curvas:
+  - "{texto}"
+
+ritmo_irregular:
+  - "Ritmo irregular: suas voltas estão variando {variacao}."
+  - "{nome_}as voltas estão oscilando {variacao}. Busca regularidade."
+
+ritmo_consistente:
+  - "Voltas muito consistentes, variando só {variacao}. Boa."
+
+delta_setor:
+  - "{delta}"
+
+delta_volta:
+  - "{tempo}, {delta}."
+
+guia_freada_reta:
+  - "Freada forte no fim da reta: {curva}{lado_}."
+  - "Agora a freada forte {de_curva}, no fim da reta."
+  - "Fim da reta, prepara a freada: {curva}."
+
+guia_freada:
+  - "Prepara a freada: {curva}, curva de {tipo}."
+  - "Freada forte para {curva}{lado_}."
+
+guia_mais_lenta:
+  - "Lá vem {curva}, a curva mais lenta do circuito."
+  - "{curva}: a mais lenta da pista, paciência na entrada."
+
+guia_mais_rapida:
+  - "{curva}, a curva mais rápida da pista. Confia no carro."
+  - "Agora {curva}, a mais rápida do circuito."
+
+guia_tipo:
+  - "Próxima: {curva}, curva de {tipo}{lado_}."
+  - "Agora {curva}, de {tipo}{lado_}."
+  - "Lá vem {curva}, curva de {tipo}."
+
+guia_quase_pe:
+  - "Lá vem {curva}, de alta{lado_}: quase sem tirar o pé."
+  - "Próxima: {curva}, curva rápida{lado_}, só uma aliviada."
+
+guia_sem_perfil:
+  - "Próxima: {curva}{lado_}."
+  - "Lá vem {curva}{lado_}."
+
+guia_emenda:
+  - "E emenda {na_proxima}."
+  - "E já emenda com {proxima}."
+
+guia_curto:
+  - "Agora {curva}."
+  - "{curva_nome}."

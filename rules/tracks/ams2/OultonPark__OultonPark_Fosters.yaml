@@ -1,0 +1,43 @@
+track_id: OultonPark:OultonPark_Fosters
+circuito: Oulton Park
+fonte: crewchief
+comprimento_m: null
+curvas:
+- n: 1
+  nome: Old Hall
+  inicio_m: 130
+  fim_m: 310
+  ultrapassagem: true
+- n: 2
+  nome: Dentons
+  inicio_m: 480
+  fim_m: 575
+- n: 3
+  nome: Cascades
+  inicio_m: 615
+  fim_m: 745
+  ultrapassagem: true
+- n: 4
+  nome: Fosters
+  inicio_m: 800
+  fim_m: 860
+  ultrapassagem: true
+- n: 5
+  nome: Knickerbrook
+  inicio_m: 1020
+  fim_m: 1150
+- n: 6
+  nome: Druids
+  inicio_m: 1650
+  fim_m: 1870
+  ultrapassagem: true
+- n: 7
+  nome: Lodge
+  inicio_m: 2200
+  fim_m: 2330
+  ultrapassagem: true
+- n: 8
+  nome: Deer Leap
+  inicio_m: 2400
+  fim_m: 2525
+  ultrapassagem: true

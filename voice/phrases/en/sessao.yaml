@@ -1,0 +1,80 @@
+briefing_treino:
+  - "{nome_}practice is starting. Let's do consistent laps, find the pace and get to qualifying with a good time. Cold tyres on the out lap: take it easy at first."
+  - "Good practice. The idea is clean, consistent laps: find the pace now to get more out of qualifying. First lap just to warm the tyres."
+
+briefing_apresentacao:
+  - "{nome_}formation lap: get heat into the tyres and brakes for turn one. {longa}Clean start, no contact, don't overdo it into the first corner.{atras}"
+  - "Formation lap. Tyres and brakes up to temperature, weave and brake hard. {longa}Get a clean start and survive turn one.{atras}"
+
+vai_comecar:
+  - "Here we go. Have a good race."
+  - "{nome_}lights coming. Good start."
+  - "Here we go, focus. Have a good race."
+
+largada_lancada:
+  - "End of the formation lap. Get ready for the start."
+  - "{nome_}rolling start coming. Watch the pack on the restart."
+
+fim_vitoria:
+  - "We won! {pos}. Congratulations on the race."
+  - "{nome_}it's a win! {pos}. Perfect race."
+  - "Chequered flag, {pos}. You won, congratulations."
+
+fim_vitoria_vindo_de_tras:
+  - "We won! Started {largada} and finished {pos}. Excellent job."
+  - "{nome_}it's a win! From {largada} to {pos}. Excellent job."
+  - "Chequered flag! Started {largada}, finished {pos}. Perfect race, congratulations."
+
+fim_podio:
+  - "Podium! {pos}. Good job."
+  - "{nome_}we finished on the podium, {pos}."
+  - "Chequered flag, {pos}. That's a podium."
+
+fim_podio_recuperacao:
+  - "What a race! Started {largada} and made the podium, {pos}."
+  - "{nome_}serious comeback: from {largada} to the podium, {pos}."
+
+fim_recuperacao:
+  - "Nice, excellent recovery drive. Started {largada}, finished {pos}."
+  - "{nome_}great recovery. From {largada} to {pos}."
+  - "Chequered flag, {pos}. Great recovery drive."
+
+fim_vitoria_virada:
+  - "We won! Incredible race{nome_virgula}: we dropped to {pior} and still finished {pos}. What a comeback!"
+
+fim_podio_virada:
+  - "Podium! Incredible race{nome_virgula}: we dropped to {pior} and still finished {pos}. What a comeback!"
+  - "Chequered flag, {pos}, that's a podium! Excellent recovery drive{nome_virgula}: we were down in {pior} at one point."
+
+fim_virada:
+  - "Chequered flag, {pos}. Great recovery drive{nome_virgula}: we dropped to {pior} and fought back."
+
+fim_dificil:
+  - "Tough race. We finished {pos}."
+  - "{nome_}it wasn't easy today. {pos}."
+
+fim_esforco:
+  - "Thanks for the effort. {pos}."
+  - "{nome_}chequered flag, {pos}. We'll do better next time."
+
+fim_normal:
+  - "Chequered flag. We finished {pos}."
+  - "{nome_}end of the race, {pos}. Good job."
+  - "We finished {pos}."
+
+abandono:
+  - "Today wasn't our day."
+  - "{nome_}what a shame. Today wasn't our day."
+
+desclassificado:
+  - "We've been disqualified."
+
+lider_ultima_tempo:
+  - "Time's up: the leader is on the last lap.{voce}"
+
+lider_ultima:
+  - "The leader has started the last lap.{voce}"
+
+ultima_volta:
+  - "Last lap! Chequered flag next time across the line."
+  - "{nome_}last lap, give it everything to the flag."

@@ -1,0 +1,196 @@
+ativacao: ["rádio chefe"]
+
+comandos:
+  combustivel:
+    descricao: Quanto tem, quantas voltas dá e quanto precisa para terminar
+    frases: [combustível, gasolina, tanque, consumo, quanto combustível, quanto de gasolina, litros,
+             quantos litros, quanto tem no tanque, como está o combustível, como tá o combustível,
+             nível do tanque, abastecimento, vai dar, dá até o fim, chega até o fim]
+
+  estrategia:
+    descricao: Se precisa parar, quando e quanto colocar
+    frases: [estratégia, preciso parar, vou parar, tenho que parar, quando paro, quando eu paro, quando parar,
+             parar quando, quando devo parar, parada,
+             paradas, quantas paradas, box, quando é o box, pit, pit stop, plano, qual o plano]
+
+  tempo:
+    descricao: Quanto falta para o fim (voltas ou minutos)
+    frases: [tempo, voltas, quanto falta, quantas voltas, quantas voltas faltam, falta quanto, quanto tempo,
+             quanto tempo falta, cronômetro, relógio, tempo restante, voltas restantes, quando acaba,
+             última volta, falta muito]
+
+  track_limits:
+    descricao: Quantos avisos de limite de pista você já tomou
+    frases: [limite de pista, limites de pista, limite, limites, track, corte de pista, cortes de pista,
+             cortei a pista, corte, cortes, avisos, aviso, quantos avisos, advertência, advertências,
+             punição, punições, saída de pista, saídas de pista, quantos cortes, fora da pista,
+             pista, da pista, de pista]
+
+  regras:
+    descricao: O que ele leu na tela de configuração da sessão (parada obrigatória, pneus, pit, limites)
+    frases: [regras, regras da sessão, regras da corrida, configuração, configuração da corrida,
+             parada obrigatória, pit obrigatório, pneus obrigatórios, troca obrigatória, quantos pneus,
+             velocidade do pit, limite do pit, reabastecimento, pode abastecer]
+
+  dano:
+    descricao: Onde está o dano, quanto e se está custando tempo
+    frases: [dano, danos, dano do carro, danos do carro, avaria, avarias, estrago, como está o carro,
+             como tá o carro, carro, batida, bati, quebrou, quebrado, asa, asa dianteira, asa traseira,
+             suspensão, motor, freio quebrado, dano no freio, carroceria, bico]
+
+  tempo_volta:
+    descricao: Sua última volta, a melhor e a melhor da corrida
+    frases: [volta, melhor volta, minha melhor volta, volta mais rápida, minha volta, tempo de volta,
+             tempos de volta, como foi a volta, como foi minha volta, meu tempo, volta mais,
+             última volta minha, tempo da volta]
+
+  ritmo:
+    descricao: Seu ritmo médio comparado com os rivais e em que posição termina nesse ritmo
+    frases: [ritmo, meu ritmo, ritmo médio, meu ritmo médio, como está o ritmo, como tá o ritmo,
+             como está meu ritmo, ritmo dos rivais, ritmo de corrida, comparar ritmo, compara o ritmo,
+             estou rápido, tô rápido, estou lento, tô lento, previsão, vou terminar em que posição,
+             onde eu termino, onde vou terminar, posição final, em que posição eu termino]
+
+  pneus:
+    descricao: Temperatura e desgaste dos pneus e quantas voltas aguentam
+    frases: [pneus, pneu, borracha, borrachas, temperatura dos pneus, desgaste, desgaste dos pneus,
+             como estão os pneus, como tão os pneus, vida dos pneus, quanto aguenta o pneu, os pneus aguentam,
+             pneu vai até o fim]
+
+  volta_perfeita:
+    descricao: Sua volta ideal somando os melhores setores
+    frases: [volta perfeita, volta ideal, melhores setores, soma dos setores, tempo ideal]
+
+  consistencia:
+    descricao: Quanto as suas voltas estão variando
+    frases: [consistência, estou consistente, tô consistente, regularidade, estou regular, variação das voltas]
+
+  melhorar:
+    descricao: Onde você pode melhorar - onde perde tempo para o mais rápido da classe, onde erra e onde trava roda
+    frases: [onde posso melhorar, onde eu posso melhorar, onde melhorar, melhora onde, melhorar onde, onde melhoro,
+             onde eu melhoro, onde estou errando, onde eu estou errando, onde tô errando, onde eu tô errando,
+             onde eu erro, onde erro, onde estou perdendo tempo, onde eu perco tempo, onde perco tempo, onde perco,
+             o que posso melhorar, o que eu posso melhorar, como melhorar, como eu melhoro, me dá uma dica, dica,
+             onde ganhar tempo, onde ganho tempo, onde estou perdendo, onde eu estou perdendo, onde tô perdendo,
+             onde eu tô perdendo, onde eu perco]
+
+  modo_delta:
+    descricao: Liga/desliga a diferença para a sua melhor volta a cada setor
+    frases: [modo delta, delta, liga o delta, desliga o delta, diferença por setor]
+
+  volta_guiada:
+    descricao: Uma volta falando o nome de cada curva (para conferir o mapa da pista)
+    frases: [volta guiada, volta narrada, nome das curvas, nomes das curvas, fala as curvas, fala o nome das curvas,
+             me guia, guia a volta, volta de reconhecimento, curvas da pista]
+
+  freios:
+    descricao: Temperatura dos freios
+    frases: [freios, freio, temperatura dos freios, como estão os freios, como tão os freios, disco, discos]
+
+  pressao:
+    descricao: Pressão dos pneus (a quente)
+    frases: [pressão, pressões, pressão dos pneus, calibragem, quantas libras]
+
+  clima:
+    descricao: Temperatura da pista e do ar, e se está chovendo
+    frases: [temperatura, temperatura da pista, temperatura do ar, temperatura do asfalto, clima, asfalto,
+             chuva, vai chover, está chovendo, tá chovendo, como está a pista, como tá a pista, pista quente,
+             pista fria, calor, frio, previsão do tempo, previsão de clima, previsão do clima, previsão de chuva,
+             vai esfriar, vai esquentar]
+
+  visao_geral:
+    descricao: Boletim rápido da corrida
+    frases: [visão geral, geral, como estamos, como está, como tá, resumo, boletim, situação, posição,
+             qual a posição, onde estou, em que posição estou, me atualiza, atualização]
+
+  classe_frente:
+    descricao: De que classe é o carro logo à frente (multiclasse)
+    frases: [classe da frente, qual a classe da frente, que carro é esse da frente, carro da frente,
+             quem está na frente, quem é o da frente, que carro está na frente, que carro é esse na frente,
+             que carro é esse da minha frente, que carro é esse aí na frente, que carro é o da frente,
+             qual carro está na frente, carro na frente, carro na minha frente, carro da minha frente,
+             qual é o carro na minha frente, qual o carro na minha frente, quem está na minha frente,
+             o carro na minha frente, na minha frente, carro à minha frente]
+
+  classe_tras:
+    descricao: De que classe é o carro logo atrás (multiclasse)
+    frases: [classe de trás, qual a classe de trás, que carro é esse de trás, carro de trás,
+             quem está atrás, quem é o de trás, que carro está atrás, que carro é esse atrás,
+             que carro é esse atrás de mim, que carro é o de trás, carro atrás de mim, carro atrás,
+             qual é o carro atrás de mim, qual o carro atrás de mim, quem está atrás de mim, atrás de mim]
+
+  rival_frente:
+    descricao: O rival de posição da sua classe à frente (pula outras classes e retardatários), ritmo e previsão
+    frases: [rival à frente, rival da frente, adversário à frente, adversário da frente, carro à frente,
+             meu rival, próximo rival, quem é meu rival, quem eu estou caçando, rival na frente]
+
+  rival_tras:
+    descricao: O rival de posição da sua classe atrás, ritmo e se ele chega em você
+    frases: [rival atrás, rival de trás, adversário atrás, adversário de trás, rival na cola,
+             quem vem atrás de mim, quem está me caçando]
+
+  parar_agora:
+    descricao: Se parar agora, quanto a parada custa e em que posição você volta
+    frases: [se eu parar agora, se parar agora, onde eu volto, onde eu volto do box, posição na saída,
+             se eu for pro box, se eu for para o box, onde volto, em que posição eu volto]
+
+  opcoes_estrategia:
+    descricao: Opções de estratégia na corrida (parar agora/undercut x seguir o plano) e a posição virtual
+    frases: [opções de estratégia, opção de estratégia, opções estratégia, opção estratégia, e se eu parar antes, parar antes, adiantar a parada,
+             antecipar a parada, parar mais cedo, quais as opções, me dá as opções, outra estratégia,
+             under kate, under cate, under carte, under quete, anda kate, andar kate, anda cate, anda quete,
+             andar cate, ova kate, ova cate, ova quete, ovo kate, ovo cate, ouve kate, ouve cate, ouvir kate,
+             oliver kate,
+             parar mais tarde, parar depois, segurar na pista, ficar mais na pista, esticar a parada]
+
+  posicao_virtual:
+    descricao: A posição descontando as paradas que os outros ainda vão fazer
+    frases: [posição virtual, virtualmente, onde estou virtualmente, qual a posição virtual, posição real]
+
+  rivais_pararam:
+    descricao: Quem da sua classe na sua frente (e logo atrás) já parou no box e quem ainda falta
+    frases: [rivais já pararam, os rivais já pararam, rivais na frente já pararam, os da frente já pararam,
+             quem já parou, quem falta parar, quem ainda não parou, quem já foi pro box, quem já foi para o box,
+             já pararam, eles já pararam]
+
+  lider:
+    descricao: Quem lidera (a sua classe) e a que distância
+    frases: [líder, quem é o líder, quem lidera, quem está liderando, onde está o líder,
+             distância para o líder, diferença para o líder, quanto para o líder]
+
+  repete:
+    descricao: Repete a última mensagem
+    frases: [repete, repetir, repita, de novo, fala de novo, repete aí, não entendi, como é, o quê,
+             fala outra vez, outra vez]
+
+  volume_mais:
+    descricao: Aumenta o volume da voz
+    frases: [volume mais, mais alto, aumenta o volume, aumenta, sobe o volume, fala mais alto, volume alto]
+
+  volume_menos:
+    descricao: Diminui o volume da voz
+    frases: [volume menos, mais baixo, abaixa o volume, abaixa, diminui o volume, diminui, fala mais baixo,
+             volume baixo]
+
+  nivel_silencio:
+    descricao: Só fala emergências. Dito enquanto ele fala, só faz ele calar (não muda o modo).
+    frases: [silêncio, fica quieto, quieto, fica calado, calado, modo silêncio]
+    sempre_ativo: true
+
+  nivel_necessario:
+    descricao: Só o necessário
+    frases: [só o necessário, fala menos, só o importante, menos conversa, só o essencial]
+
+  nivel_normal:
+    descricao: Nível de fala normal
+    frases: [normal, volta ao normal, pode falar, modo normal, nível normal]
+
+  nivel_fala_mais:
+    descricao: Mais detalhes
+    frases: [fala mais, mais detalhes, me conta mais, detalha, quero mais informação, mais informação]
+
+  parar_fala:
+    descricao: Para de falar na hora
+    frases: [para, parar, chega, cala a boca, já entendi, entendi, já sei, beleza, pode parar, para de falar,
+             parar de falar, ok, tá bom, está bom]
+    sempre_ativo: true

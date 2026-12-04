@@ -1,0 +1,82 @@
+track_id: Barcelona:Circuit_de_Catalunya_GP_NC
+circuito: Barcelona
+fonte: auto + nomes pesquisados (curvas pelos patrocinadores, Wikipédia em espanhol; traçado GP sem chicane, a 13 e a 14 oficiais faladas como New Holland); confira na volta guiada
+comprimento_m: 4658
+curvas:
+- n: 1
+  nome: Curva Elf
+  nome_en: Elf
+  inicio_m: 760
+  fim_m: 910
+  sentido: direita
+- n: 2
+  nome: Curva Abolafio
+  nome_en: Abolafio
+  inicio_m: 890
+  fim_m: 1030
+  sentido: esquerda
+- n: 3
+  nome: Curva Renault
+  nome_en: Renault
+  inicio_m: 1015
+  fim_m: 1425
+  sentido: direita
+- n: 4
+  nome: Curva Repsol
+  nome_en: Repsol
+  inicio_m: 1630
+  fim_m: 1980
+  sentido: direita
+- n: 5
+  nome: Curva Seat
+  nome_en: Seat
+  inicio_m: 1990
+  fim_m: 2230
+  sentido: esquerda
+- n: 6
+  nome: Curva 6
+  inicio_m: 2310
+  fim_m: 2490
+  sentido: esquerda
+- n: 7
+  nome: Curva Würth
+  nome_en: Würth
+  inicio_m: 2465
+  fim_m: 2630
+  sentido: esquerda
+- n: 8
+  nome: Curva Placo
+  nome_en: Placo
+  inicio_m: 2615
+  fim_m: 2705
+  sentido: direita
+- n: 9
+  nome: Curva Campsa
+  nome_en: Campsa
+  inicio_m: 2795
+  fim_m: 3045
+  sentido: direita
+- n: 10
+  nome: Curva La Caixa
+  nome_en: La Caixa
+  inicio_m: 3415
+  fim_m: 3690
+  sentido: esquerda
+- n: 11
+  nome: Curva Banc Sabadell
+  nome_en: Banc Sabadell
+  inicio_m: 3675
+  fim_m: 3940
+  sentido: direita
+- n: 12
+  nome: Curva Europcar
+  nome_en: Europcar
+  inicio_m: 3975
+  fim_m: 4190
+  sentido: direita
+- n: 13
+  nome: Curva New Holland
+  nome_en: New Holland
+  inicio_m: 4245
+  fim_m: 4495
+  sentido: direita

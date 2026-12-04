@@ -1,0 +1,60 @@
+pneus_no_ponto:
+  - "Tyres are in the window, you can push."
+  - "{nome_}tyres up to temperature, off you go."
+
+pneus_ainda_frios:
+  - "Tyres still cold, {graus} degrees below normal. Careful under braking."
+  - "{nome_}the tyres haven't warmed up yet, about {graus} degrees to go."
+
+relargada_pneus_frios:
+  - "Cold tyres after the safety car: careful on the first braking zones."
+  - "{nome_}tyres and brakes cooled down behind the safety car, take it easy on the restart."
+
+pneu_quente:
+  - "{pneu} tyre heating up, {graus} degrees above normal. Look after it in the corners."
+  - "{nome_}the {pneu} is {graus} degrees above normal, getting too hot. Ease off a little."
+
+pneus_todos_quentes:
+  - "Tyres overheating, all of them above normal. Ease the pace a little."
+  - "{nome_}all four tyres are too hot. Less sliding."
+
+vida_boa:
+  - "Tyres at {vida} percent life, grip still good."
+  - "{nome_}tyres at {vida} percent life, grip is fine."
+
+vida_caindo:
+  - "Tyres at {vida} percent life: starting to lose a bit of performance."
+  - "{nome_}tyre life at {vida} percent, grip starting to drop."
+
+vida_50:
+  - "Tyres at half life: well worn now, losing grip."
+  - "{nome_}tyres at fifty percent: well worn, careful under braking."
+
+vida_baixa:
+  - "Tyres at {vida} percent life: grip dropping a lot. Time to think about changing them."
+  - "{nome_}only {vida} percent life left in the tyres, they're sliding. Think about pitting."
+
+pneus_nao_chegam_parada:
+  - "Watch the tyres: at this pace they have about {voltas} left, not enough to reach our stop."
+  - "{nome_}wear is a worry: the tyres have about {voltas} left, less than what's left to the stop."
+
+pneus_nao_chegam:
+  - "Tyres won't make the end: at this pace they have about {voltas} left."
+  - "{nome_}wear is a worry: the tyres won't make the end, about {voltas} left."
+
+pneus_vao_ate_o_fim:
+  - "Wear looks fine, {pct} percent: the tyres will go to the end."
+  - "{nome_}tyres are good, they'll make the flag."
+
+freios_quentes:
+  - "{lado} brakes heating up, peak {graus} degrees. Ease off a little under braking."
+  - "{nome_}{lado} brakes are hot. Brake a little earlier, not so hard."
+
+freios_superaquecendo:
+  - "{lado} brakes overheating, {graus} degrees! Ease off under braking."
+
+freios_frios:
+  - "Brakes too cold, careful under braking."
+
+pressoes_no_box:
+  - "Hot pressures on the last lap: {pressoes}."

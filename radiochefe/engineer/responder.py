@@ -1,0 +1,963 @@
+from __future__ import annotations
+
+import math
+import re
+from typing import TYPE_CHECKING
+
+from radiochefe import idioma
+from radiochefe.idioma import L
+from radiochefe.speech_in.commands import Intent
+from radiochefe.speech_out import numeros as N
+from radiochefe.speech_out.message import Message, Priority
+from radiochefe.state import field
+from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
+
+if TYPE_CHECKING:
+    from radiochefe.engine import Engine
+
+LEVELS = {"nivel_silencio": 1, "nivel_necessario": 2, "nivel_normal": 3, "nivel_fala_mais": 4}
+VOLUME_STEP = 0.15
+
+CONFIRMA_DEPOIS_DE = 0.5
+GAP_MINIMO_S = 0.05
+_CONFIRMACOES = {"ok", "okay", "beleza", "ta bom", "esta bom", "entendi", "ja entendi", "ja sei", "got it",
+                 "i know", "copy", "copy that", "understood", "alright"}
+_PARA_DE_VERDADE = {"para", "parar", "chega", "cala", "stop", "enough", "cancel", "radio", "chefe", "chef"}
+
+
+def _so_confirmacao(texto: str) -> bool:
+    from radiochefe.speech_in.commands import normalize
+
+    t = normalize(texto)
+    palavras = set(t.split())
+    return bool(palavras) and not (palavras & _PARA_DE_VERDADE) and any(
+        f" {c} " in f" {t} " for c in _CONFIRMACOES)
+
+
+IMPORTANTE = ("box", "litro", "parar", "parada", "coloca", "chega", "dano", "conserta", "pneu", "volta", "falta",
+              "obrigatória", "punição", "segundos",
+              "litre", "stop", "pit", "put in", "make it", "damage", "repair", "tyre", "lap", "to go", "mandatory",
+              "penalty", "seconds")
+
+
+def resumo(msg: Message) -> str:
+    if msg.short_text:
+        return msg.short_text
+    if len(msg.text) <= 110:
+        return msg.text
+    frases = [f.strip() for f in re.split(r"(?<=[.!?])\s+", msg.text) if f.strip()]
+    chave = [f for f in frases if any(k in f.lower() for k in IMPORTANTE)]
+    return " ".join((chave or frases)[:2])
+
+
+class Responder:
+    def __init__(self, engine: Engine) -> None:
+        self.e = engine
+
+    def _say(self, key: str, phrase: str, **values) -> Message | None:
+        text = self.e.phrases.montar(phrase, **values)
+        if not text:
+            return None
+        now = self.e.ctx.frame.t if self.e.ctx.frame else 0.0
+        return Message(key=f"resposta.{key}", text=text, priority=Priority.ALTA, level=1, created=now, ttl=25,
+                       post_race_ok=True)
+
+    SEMPRE = frozenset({"repete", "volume_mais", "volume_menos", "nivel_silencio", "nivel_necessario", "nivel_normal",
+                        "nivel_fala_mais", "parar_fala", "regras", "clima"})
+    DE_POSICAO = frozenset({"visao_geral", "posicao_virtual", "lider", "rival_frente", "rival_tras", "classe_frente",
+                            "classe_tras"})
+
+    def fora_da_sessao(self) -> bool:
+        ctx = self.e.ctx
+        return bool(getattr(self.e, "fora_da_sessao", False) or ctx.frame is None or ctx.over)
+
+    def _sem_sessao(self) -> bool:
+        return bool(getattr(self.e, "fora_da_sessao", False) or self.e.ctx.frame is None)
+
+    def total_de_carros(self) -> int:
+        ctx, f = self.e.ctx, self.e.ctx.frame
+        agora = len(field.competitors(f))
+        return max(agora, len(ctx.grid_positions)) if f and f.session.kind is SessionKind.RACE else agora
+
+    def _ultimo_resultado(self) -> Message | None:
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or not p.position:
+            return self._say("fora", "fora_sem_resultado")
+        na, a_ = {SessionKind.RACE: (L("na corrida", "race"), L("A corrida", "The race")),
+                  SessionKind.QUALIFY: (L("na classificação", "qualifying"), L("A classificação", "Qualifying")),
+                  SessionKind.PRACTICE: (L("no treino", "practice"), L("O treino", "Practice"))}.get(
+            f.session.kind, (L("na sessão", "session"), L("A sessão", "The session")))
+        largada = ""
+        if f.session.kind is SessionKind.RACE and ctx.start_position:
+            largada = L(f"largamos pê {N.extenso(ctx.start_position)} e ", f"we started P {N.extenso(ctx.start_position)} and ")
+        fim = L(f"terminamos pê {N.extenso(p.position)} de {N.extenso(self.total_de_carros())}",
+                f"finished P {N.extenso(p.position)} of {N.extenso(self.total_de_carros())}")
+        abertura = "fora_ultimo" if self._sem_sessao() else "fora_acabou"
+        return self._say("fora", abertura, na_sessao=na, a_sessao=a_, resultado=largada + fim)
+
+    def respond(self, intent: Intent) -> list[Message]:
+        name = intent.name
+        handler = getattr(self, f"_{name}", None)
+        if handler is None:
+            return []
+        if name not in self.SEMPRE and self.fora_da_sessao():
+            out = (self._ultimo_resultado() if name in self.DE_POSICAO
+                   else self._say("fora", "fora_da_sessao" if self._sem_sessao() else "sessao_acabou"))
+        else:
+            out = handler(intent)
+        if out is None:
+            return []
+        msgs = [m for m in (out if isinstance(out, list) else [out]) if m]
+        for m in msgs:
+            m.key = f"resposta.{name}"
+        return msgs
+
+    def _parar_fala(self, i: Intent) -> None:
+        if _so_confirmacao(i.text):
+            sp = self.e.speaker
+            now = self.e.ctx.frame.t if self.e.ctx.frame else 0.0
+            if sp.playing is None:
+                return None
+            if sp.progress(now) < CONFIRMA_DEPOIS_DE:
+                self.e._interrupt_for_voice(now)
+                return None
+        self.e.hush()
+
+    def _nivel(self, name: str) -> Message | None:
+        self.e.level = LEVELS[name]
+        return self._say("nivel", name)
+
+    def _nivel_silencio(self, i: Intent):
+        now = self.e.ctx.frame.t if self.e.ctx.frame else 0.0
+        if self.e.speaker.busy(now) or now - self.e.last_spoken_at < 3.0:
+            self.e.hush()
+            return None
+        return self._nivel(i.name)
+
+    def _nivel_necessario(self, i: Intent):
+        return self._nivel(i.name)
+
+    def _nivel_normal(self, i: Intent):
+        return self._nivel(i.name)
+
+    def _nivel_fala_mais(self, i: Intent):
+        return self._nivel(i.name)
+
+    def _volume_mais(self, _i: Intent):
+        self.e.speaker.set_volume(self.e.speaker.volume + VOLUME_STEP)
+        return self._say("volume", "volume_mais")
+
+    def _volume_menos(self, _i: Intent):
+        self.e.speaker.set_volume(self.e.speaker.volume - VOLUME_STEP)
+        return self._say("volume", "volume_menos")
+
+    def _repete(self, _i: Intent):
+        last = next((m for _, m in reversed(self.e.speaker.spoken) if m.key != "resposta.repete"
+                     and not m.key.startswith(("resposta.volume", "resposta.nivel"))), None)
+        if last is None:
+            return self._say("repete", "nada_para_repetir")
+        now = self.e.ctx.frame.t if self.e.ctx.frame else 0.0
+        return Message(key="resposta.repete", text=resumo(last), priority=Priority.ALTA, level=1, created=now, ttl=15,
+                       post_race_ok=True)
+
+    def _fuel_state(self):
+        ctx, fuel_mon = self.e.ctx, self.e.fuel
+        f = ctx.frame
+        if f is None or f.car.fuel_l is None:
+            return None
+        use = fuel_mon.per_lap(ctx) or fuel_mon.provisional_per_lap(ctx)
+        is_race = f.session.kind is SessionKind.RACE and ctx.race_start_t is not None
+        return f.car.fuel_l, use, is_race
+
+    def _combustivel(self, _i: Intent):
+        st = self._fuel_state()
+        if st is None:
+            return self._say("combustivel", "sem_dados")
+        fuel, use, is_race = st
+        litros = N.litros(fuel)
+        if not use:
+            return self._say("combustivel", "combustivel_sem_consumo", litros=litros)
+        voltas = N.voltas(fuel / use)
+        consumo = N.consumo(use)
+        if not is_race or self.e.ctx.laps_remaining() is None:
+            return self._say("combustivel", "combustivel_simples", litros=litros, voltas=voltas, consumo=consumo)
+        voltas = N.voltas_aprox(fuel / use)
+        return self._fuel_plan("combustivel", litros=litros, voltas=voltas, consumo=consumo,
+                               mapa=self._map_text())
+
+    def _map_text(self) -> str:
+        nota = self.e.fuel.map_note(self.e.ctx)
+        if nota is None:
+            return ""
+        menos, volta = nota[0] == "menos", N.extenso(nota[1], feminino=True)
+        return L(f"Desde a volta {volta} o motor gasta {'menos' if menos else 'mais'}: mapa mais "
+                 f"{'econômico' if menos else 'forte'}. ", f"Since lap {volta} the engine uses {'less' if menos else 'more'}:"
+                 f" {'leaner' if menos else 'richer'} map. ")
+
+    def _fuel_outlook(self):
+        ctx, mon = self.e.ctx, self.e.fuel
+        use = mon.per_lap(ctx) or mon.provisional_per_lap(ctx)
+        remaining = ctx.laps_remaining()
+        fuel = ctx.frame.car.fuel_l
+        if not use or remaining is None or fuel is None:
+            return None
+        return fuel - use * remaining, mon.real_short(ctx, use), remaining, use
+
+    def _fuel_plan(self, key: str, **base):
+        ctx, mon = self.e.ctx, self.e.fuel
+        out = self._fuel_outlook()
+        if out is None:
+            return self._say(key, "estrategia_sem_dados")
+        sobra, short, remaining, use = out
+        base.setdefault("mapa", "")
+        base["faltam"] = N.faltam_voltas(remaining)
+        base["Faltam"] = base["faltam"][0].upper() + base["faltam"][1:]
+        prefix = "combustivel" if key == "combustivel" else "estrategia"
+        if short is None or short <= 0:
+            return self._say(key, f"{prefix}_chega" if prefix == "combustivel" else "estrategia_sem_parada",
+                             sobra=N.litros(sobra), **base)
+        if sobra >= 0:
+            return self._say(key, f"{prefix}_chega_justo", sobra=N.litros(sobra), **base)
+        per_lap_saving = short / max(remaining - 0.5, 1.0)
+        if 100 * per_lap_saving / use <= mon.rule.economia_maxima_pct:
+            frase = f"{prefix}_nao_chega_economia" if prefix == "combustivel" else "estrategia_economia"
+            return self._say(key, frase, por_volta=N.litros_por_volta(per_lap_saving), falta=N.litros(-sobra),
+                             **base)
+        box_lap = mon.box_lap(ctx, use) or (ctx.laps_completed + 1)
+        refill = mon.litres_short(ctx, use) or short
+        frase = f"{prefix}_nao_chega_parar" if prefix == "combustivel" else "estrategia_parar"
+        return self._say(key, frase, volta=N.extenso(box_lap, feminino=True), abastecer=N.litros(math.ceil(refill)),
+                         **base)
+
+    def _estrategia(self, _i: Intent):
+        st = self._fuel_state()
+        if st is None:
+            return self._say("estrategia", "sem_dados")
+        fuel, use, is_race = st
+        reason = self.e.damage.box_reason(self.e.ctx)
+        if reason:
+            return self._say("estrategia", "estrategia_dano", motivo=reason)
+        if not is_race:
+            plan = self.e.strategy.race_plan(self.e.ctx)
+            if plan:
+                return self._say("estrategia", "estrategia_plano", texto=plan)
+            if use:
+                return self._say("estrategia", "estrategia_treino", voltas=N.voltas(fuel / use))
+            return self._say("estrategia", "estrategia_treino_sem_consumo")
+        if not use or self.e.ctx.laps_remaining() is None:
+            return self._say("estrategia", "estrategia_sem_dados")
+        texto = self._estrategia_daqui(use)
+        if texto:
+            return self._say("estrategia", "estrategia_plano", texto=self._map_text() + texto)
+        return self._fuel_plan("estrategia", mapa=self._map_text())
+
+    def _estrategia_daqui(self, use: float) -> str | None:
+        ctx = self.e.ctx
+        rules, p = ctx.session_rules, ctx.player
+        if not rules.mandatory_pit or p is None:
+            return None
+        out = self._fuel_outlook()
+        if out is None:
+            return None
+        sobra, short, remaining, _ = out
+        if remaining <= 1.0:
+            return None
+        inferida = ctx.stopped_before_join(use)
+        pendente = (p.index not in ctx.cars_stopped or not ctx.mandatory_tyres_done(rules.min_tyres)) and not inferida
+        if not pendente:
+            return None
+        faltam = N.faltam_voltas(remaining)
+        pneus = L(f" com {N.extenso(rules.min_tyres)} pneus",
+                  f" with {N.extenso(rules.min_tyres)} tyres") if rules.min_tyres else ""
+        aviso = (L(" Liguei com a corrida andando: se você já fez, ignora essa parte.",
+                   " I came on with the race already running: if you've already done it, ignore that part.")
+                 if ctx.joined_late else "")
+        if short is None or short <= 0:
+            comb = L(f"combustível não precisa, sobram uns {N.litros(sobra)} no fim",
+                     f"no fuel needed, about {N.litros(sobra)} left at the end")
+            ate = ""
+        else:
+            refill = self.e.fuel.litres_short(ctx, use) or short
+            comb = L(f"coloca {N.litros(math.ceil(refill))} e chega ao fim",
+                     f"put in {N.litros(math.ceil(refill))} and we make the end")
+            last = self.e.fuel.box_lap(ctx, use)
+            ate = L(f", até a volta {N.extenso(last, feminino=True)}", f", by lap {N.extenso(last)}") if last else ""
+        return (f"{faltam[0].upper() + faltam[1:]}. "
+                + L(f"Ainda falta a parada obrigatória{pneus}{ate}: {comb}.{aviso}",
+                    f"The mandatory stop{pneus} is still to do{ate}: {comb}.{aviso}"))
+
+    def _tempo(self, _i: Intent):
+        ctx = self.e.ctx
+        f = ctx.frame
+        if f is None:
+            return self._say("tempo", "sem_dados")
+        s = f.session
+        remaining = ctx.laps_remaining(exato=True)
+        if s.laps_total:
+            left = s.laps_total - ctx.laps_completed
+            if left <= 1:
+                return self._say("tempo", "tempo_ultima")
+            return self._say("tempo", "tempo_voltas", voltas=N.quantidade(left, L("volta", "lap"), L("voltas", "laps"), True))
+        if ctx.leader_target_laps is not None and remaining is not None and not s.time_remaining:
+            if remaining <= 1.0:
+                return self._say("tempo", "tempo_ultima")
+            return self._say("tempo", "tempo_acabou", voltas=N.quantidade(math.ceil(remaining), L("volta", "lap"),
+                                                                          L("voltas", "laps"), True))
+        if s.time_remaining is not None:
+            minutos = N.minutos(s.time_remaining) if s.time_remaining >= 60 else L("menos de um minuto", "less than a minute")
+            extra = (s.extra_laps_after_time or 0) if s.kind is SessionKind.RACE else 0
+            mais = ("" if not extra else L(" mais uma volta", " plus one lap") if extra == 1
+                    else L(f" mais {N.voltas(extra)}", f" plus {N.voltas(extra)}"))
+            if remaining:
+                return self._say("tempo", "tempo_minutos", minutos=minutos, mais=mais,
+                                 voltas=N.voltas(math.ceil(remaining)))
+            return self._say("tempo", "tempo_minutos_sem_voltas", minutos=minutos, mais=mais)
+        return self._say("tempo", "tempo_sem")
+
+    def _track_limits(self, _i: Intent):
+        ctx = self.e.ctx
+        n = ctx.track_limits
+        if n == 0:
+            return self._say("tl", "tl_nenhum")
+        avisos = N.quantidade(n, L("aviso", "warning"), L("avisos", "warnings"))
+        if ctx.track_limit_max:
+            restam = int(ctx.track_limit_max) - n
+            if restam > 0:
+                resto = L(f"Ainda pode tomar {N.extenso(restam)} sem punição.",
+                          f"You can still take {N.extenso(restam)} without a penalty.")
+            elif restam == 0:
+                resto = L("Acabou a margem: o próximo dá punição.", "No margin left: the next one is a penalty.")
+            else:
+                resto = L("Já passou do limite.", "You're already over the limit.")
+            return self._say("tl", "tl_conta_limite", avisos=avisos, limite=N.extenso(int(ctx.track_limit_max)),
+                             resto=resto)
+        return self._say("tl", "tl_conta", avisos=avisos)
+
+    def _regras(self, _i: Intent):
+        r = self.e.ctx.session_rules
+        if not r.known():
+            return self._say("regras", "regras_nao_lidas")
+        ctx = self.e.ctx
+        andando = ctx.race_start_t is not None and ctx.in_race
+        partes = []
+        if r.duration and not andando:
+            partes.append(L(f"Corrida de {r.duration.lower()}.", f"Race length: {r.duration.lower()}."))
+        if andando and r.mandatory_pit and ctx.stops_done > 0:
+            partes.append(L("Parada obrigatória já feita.", "Mandatory stop already done."))
+        elif r.mandatory_pit is not None:
+            if not r.mandatory_pit:
+                txt = L("A parada no box não é obrigatória", "There's no mandatory pit stop")
+            else:
+                txt = L("Tem parada obrigatória no box", "There's a mandatory pit stop")
+                if r.min_tyres:
+                    txt += L(f", trocando no mínimo {N.extenso(r.min_tyres)} pneus",
+                             f", changing at least {N.extenso(r.min_tyres)} tyres")
+                elif r.min_tyres == 0:
+                    txt += L(", sem precisar trocar pneus", ", with no tyre change required")
+            partes.append(txt + ".")
+        if r.refuel_allowed is not None:
+            partes.append(L("Pode reabastecer.", "Refuelling allowed.") if r.refuel_allowed
+                          else L("Não pode reabastecer.", "No refuelling."))
+        if r.track_limits_max and not andando:
+            partes.append(L(f"Limite de {N.extenso(r.track_limits_max)} avisos de pista.",
+                            f"Limit of {N.extenso(r.track_limits_max)} track limits warnings."))
+        if r.pit_speed_kmh and not andando:
+            partes.append(L(f"Pit a {N.extenso(r.pit_speed_kmh)}.", f"Pit speed {N.extenso(r.pit_speed_kmh)}."))
+        if r.scheduled_sc is not None:
+            partes.append(L("Tem safety car programado.", "There's a scheduled safety car.") if r.scheduled_sc else
+                          L("Safety car programado não tem, só se acontecer alguma coisa na pista.",
+                            "No scheduled safety car, only if something happens on track."))
+        if r.fcy_with_sc:
+            partes.append(L("Se tiver bandeira amarela geral, entra o safety car.",
+                            "If there's a full course yellow, the safety car comes out."))
+        clima = self._clima_agora()
+        if r.weather_progression is not None:
+            if r.weather_progression:
+                partes.append(L("O clima muda durante a corrida", "The weather changes during the race")
+                              + (L(f", agora está {clima}.", f", right now it's {clima}.") if clima else "."))
+            else:
+                partes.append(L("O clima não muda", "The weather doesn't change") + (f": {clima}." if clima else "."))
+        elif clima:
+            partes.append(L(f"Tempo {clima}.", f"Weather: {clima}."))
+        if r.rolling_start and not andando:
+            partes.append(L("Largada lançada.", "Rolling start."))
+        return self._say("regras", "regras", texto=" ".join(partes))
+
+    def _clima_agora(self) -> str:
+        f = self.e.ctx.frame
+        w = f.weather if f is not None else None
+        if w is None:
+            return ""
+        rain, wet = w.rain or 0.0, w.track_wetness or 0.0
+        if rain >= 0.5:
+            txt = L("com chuva forte", "heavy rain")
+        elif rain >= 0.1:
+            txt = L("com chuva", "raining")
+        elif wet >= 0.15:
+            txt = L("sem chuva, mas pista molhada", "no rain, but the track is wet")
+        else:
+            txt = L("seco", "dry")
+        if w.track_c is not None:
+            txt += L(f", pista a {N.extenso(round(w.track_c))} graus", f", track at {N.extenso(round(w.track_c))} degrees")
+        return txt
+
+    def _dano(self, _i: Intent):
+        if self.e.ctx.frame is None:
+            return self._say("dano", "sem_dados")
+        return self._say("dano", "dano", texto=self.e.damage.report(self.e.ctx))
+
+    def _tempo_volta(self, _i: Intent):
+        ctx = self.e.ctx
+        p = ctx.player
+        f = ctx.frame
+        if f is None or p is None:
+            return self._say("tempo_volta", "sem_dados")
+        validas = [lap.time for lap in ctx.laps if lap.time and lap.valid and not lap.pit]
+        ultima = p.last_lap
+        if not ultima and not validas:
+            return self._say("tempo_volta", "volta_sem_tempo")
+        melhor = min(validas) if validas else p.best_lap
+        outros = [(c.best_lap, c) for c in f.cars if not c.is_player and c.best_lap
+                  and (not ctx.multiclass() or c.race_class == p.race_class)]
+        if ctx.multiclass():
+            da = L("da classe", "in class")
+        else:
+            da = L("da corrida", "of the race") if f.session.kind is SessionKind.RACE else L("da sessão", "of the session")
+        melhor_txt = ""
+        if melhor:
+            melhor_txt = L(f" Sua melhor, {N.tempo_volta(melhor)}", f" Your best, {N.tempo_volta(melhor)}")
+            if outros:
+                rival, quem = min(outros, key=lambda x: x[0])
+                pos_dono = ctx.class_position(quem) if ctx.multiclass() else quem.position
+                dono = L(f", do pê {N.extenso(pos_dono)}", f", set by P {N.extenso(pos_dono)}") if pos_dono else ""
+                if abs(melhor - rival) < 0.05:
+                    melhor_txt += L(f", empatada com a mais rápida {da}{dono}.", f", level with the fastest {da}{dono}.")
+                elif melhor < rival:
+                    melhor_txt += L(f", a mais rápida {da}: {N.segundos(rival - melhor)} na frente da"
+                                    f" segunda melhor{dono}.", f", the fastest {da}: {N.segundos(rival - melhor)} ahead"
+                                    f" of the second best{dono}.")
+                else:
+                    melhor_txt += L(f". Você está tomando {N.segundos(melhor - rival)} da mais rápida {da}{dono}.",
+                                    f". You're {N.segundos(melhor - rival)} off the fastest {da}{dono}.")
+            else:
+                melhor_txt += "."
+        ultima_txt = L(f"Última volta {N.tempo_volta(ultima)}.", f"Last lap {N.tempo_volta(ultima)}.") if ultima else ""
+        return self._say("tempo_volta", "tempo_volta", ultima=ultima_txt, melhor=melhor_txt)
+
+    def _ritmo(self, _i: Intent):
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        mine = ctx.my_pace() if f and p else None
+        if not mine:
+            return self._say("ritmo", "ritmo_sem_dados")
+        partes = [L(f"Seu ritmo, {N.tempo_volta(mine)}.", f"Your pace, {N.tempo_volta(mine)}.")]
+        classe = field.class_cars(f, p.car_class)
+        idx = next((i for i, c in enumerate(classe) if c.is_player), None)
+
+        if idx is not None and idx > 0:
+            partes.append(self._pace_vs(classe[idx - 1], True, L("O da frente", "The car ahead")))
+        if idx is not None and idx + 1 < len(classe):
+            partes.append(self._pace_vs(classe[idx + 1], False, L("O de trás", "The car behind")))
+        proj = ctx.finish_projection(self._stops_left(), self.e.strategy.rival_loss(ctx))
+        is_race = f.session.kind is SessionKind.RACE and ctx.race_start_t is not None and not ctx.over
+        if is_race and p.index in proj and len(proj) > 1:
+            final = 1 + sum(1 for i, v in proj.items() if i != p.index and v > proj[p.index])
+            na_classe = L(" na classe", " in class") if ctx.multiclass() else ""
+            atual = idx + 1 if idx is not None else p.position
+            if final == atual:
+                partes.append(L(f" Nesse ritmo, mantemos pê {N.extenso(final)}{na_classe}.",
+                                f" At this pace, we hold P {N.extenso(final)}{na_classe}."))
+            else:
+                partes.append(L(f" Nesse ritmo, terminamos em pê {N.extenso(final)}{na_classe}.",
+                                f" At this pace, we finish P {N.extenso(final)}{na_classe}."))
+        melhor = min(((ctx.car_pace(c), c) for c in classe if ctx.car_pace(c)), key=lambda x: x[0], default=None)
+        if melhor and not melhor[1].is_player and melhor[0] < mine - 0.1:
+            partes.append(L(f" O melhor ritmo é do pê {N.extenso(melhor[1].position)}, {N.segundos(mine - melhor[0])}"
+                            " mais rápido que você.", f" The best pace is P {N.extenso(melhor[1].position)}'s,"
+                            f" {N.segundos(mine - melhor[0])} faster than you."))
+        return self._say("ritmo", "ritmo", texto="".join(partes))
+
+    def _melhor_volta_vs(self, car, quem: str) -> str:
+        p = self.e.ctx.player
+        dele, minha = car.best_lap, p.best_lap if p else None
+        if not dele:
+            return L(f"{quem}, ainda sem volta.", f"{quem}, no lap time yet.")
+        if not minha:
+            return L(f"{quem}, melhor volta {N.tempo_volta(dele)}.", f"{quem}, best lap {N.tempo_volta(dele)}.")
+        delta = dele - minha
+        if abs(delta) < 0.0005:
+            return L(f"{quem}, com a mesma melhor volta que a sua.", f"{quem}, with the same best lap as yours.")
+        lado = L("mais rápida", "faster") if delta < 0 else L("mais lenta", "slower")
+        return L(f"{quem}, com a melhor volta {N.segundos(abs(delta))} {lado} que a sua.",
+                 f"{quem}, with a best lap {N.segundos(abs(delta))} {lado} than yours.")
+
+    def _pace_vs(self, car, frente: bool, quem: str) -> str:
+        ctx = self.e.ctx
+        mine, p = ctx.my_pace(), ctx.player
+        pace, prog, my_prog = ctx.car_pace(car), ctx.progress(car), ctx.progress(p) if p else None
+        if not mine or prog is None or my_prog is None:
+            return ""
+        remaining = ctx.laps_remaining()
+        gap = abs(prog - my_prog) * mine
+        voltas_de_diferenca = int(abs(prog - my_prog))
+        st = self.e.strategy
+        stops = self._stops_left()
+        diff = stops.get(car.index, 0) - stops.get(p.index, 0)
+        if diff and voltas_de_diferenca < 1:
+            rloss = st.rival_loss(ctx) if diff > 0 else st.stop_loss(ctx)[0]
+            depois = (gap if frente else -gap) - diff * rloss
+            if diff > 0:
+                if depois <= 0:
+                    return L(f" {quem}, a {N.segundos(gap)}, ainda tem a parada obrigatória: quando ele parar,"
+                             f" você fica na frente, por uns {N.segundos(-depois)}.",
+                             f" {quem}, {N.segundos(gap)} away, still has the mandatory stop: when he stops,"
+                             f" you'll be ahead, by about {N.segundos(-depois)}.")
+                return L(f" {quem}, a {N.segundos(gap)}, ainda tem a parada obrigatória: depois dela, fica uns"
+                         f" {N.segundos(depois)} na sua frente.",
+                         f" {quem}, {N.segundos(gap)} away, still has the mandatory stop: after it, he'll be about"
+                         f" {N.segundos(depois)} ahead of you.")
+        voltas_txt = N.quantidade(voltas_de_diferenca, L("volta", "lap"), L("voltas", "laps"), True)
+        if not pace:
+            if voltas_de_diferenca >= 1:
+                return L(f" {quem}, a {voltas_txt}.", f" {quem}, {voltas_txt} away.")
+            return L(f" {quem}, a {N.segundos(gap)}. Ainda sem o ritmo dele.",
+                     f" {quem}, {N.segundos(gap)} away. No pace for him yet.")
+        if voltas_de_diferenca >= 1:
+            dist = L(f", a {voltas_txt},", f", {voltas_txt} away,")
+            if delta := pace - mine:
+                lado = L("mais lento", "slower") if delta > 0 else L("mais rápido", "faster")
+                return L(f" {quem}{dist} anda {N.segundos(abs(delta))} {lado}.",
+                         f" {quem}{dist} is {N.segundos(abs(delta))} {lado}.")
+            return L(f" {quem}{dist} tem o mesmo ritmo.", f" {quem}{dist} has the same pace.")
+        dist = L(f", a {N.segundos(gap)},", f", {N.segundos(gap)} away,")
+        delta = pace - mine
+        if abs(delta) < 0.1:
+            return L(f" {quem}{dist} tem o mesmo ritmo.", f" {quem}{dist} has the same pace.")
+        if frente and delta > 0:
+            voltas = gap / delta
+            em = (L("já na próxima volta", "as soon as next lap") if voltas <= 1
+                  else L(f"em umas {N.voltas(math.ceil(voltas))}", f"in about {N.voltas(math.ceil(voltas))}"))
+            fim = (L(f": alcança {em}", f": you catch him {em}") if remaining is None or voltas <= remaining
+                   else L(", mas não alcança antes do fim", ", but you won't catch him before the end"))
+            return L(f" {quem}{dist} anda {N.segundos(delta)} mais lento{fim}.",
+                     f" {quem}{dist} is {N.segundos(delta)} slower{fim}.")
+        if frente:
+            return L(f" {quem}{dist} anda {N.segundos(-delta)} mais rápido, vai abrindo.",
+                     f" {quem}{dist} is {N.segundos(-delta)} faster, pulling away.")
+        if delta < 0:
+            voltas = gap / -delta
+            em = (L("já na próxima volta", "as soon as next lap") if voltas <= 1
+                  else L(f"em umas {N.voltas(math.ceil(voltas))}", f"in about {N.voltas(math.ceil(voltas))}"))
+            fim = (L(f": chega em você {em}", f": he'll catch you {em}") if remaining is None or voltas <= remaining
+                   else L(", mas não chega antes do fim", ", but he won't catch you before the end"))
+            return L(f" {quem}{dist} anda {N.segundos(-delta)} mais rápido{fim}.",
+                     f" {quem}{dist} is {N.segundos(-delta)} faster{fim}.")
+        return L(f" {quem}{dist} anda {N.segundos(delta)} mais lento, você vai abrindo.",
+                 f" {quem}{dist} is {N.segundos(delta)} slower, you're pulling away.")
+
+    def _backmarker(self, ahead: bool, max_m: float = 800.0):
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        my_pos = ctx.class_position()
+        if f is None or p is None or p.lap_distance is None or not f.session.track_length or not my_pos:
+            return None
+        if f.session.kind is not SessionKind.RACE:
+            return None
+        length, best = f.session.track_length, None
+        for c in field.class_cars(f, p.car_class):
+            if c.is_player or c.lap_distance is None or c.pit_mode is not PitMode.NONE:
+                continue
+            pos = ctx.class_position(c)
+            if pos is None or (ahead and pos < my_pos) or (not ahead and pos > my_pos):
+                continue
+            mine, his = ctx.progress(p), ctx.progress(c)
+            if mine is None or his is None or abs(mine - his) < 0.5:
+                continue
+            d = (c.lap_distance - p.lap_distance) % length if ahead else (p.lap_distance - c.lap_distance) % length
+            if d <= max_m and (best is None or d < best[0]):
+                best = (d, c)
+        return best
+
+    def _rival(self, ahead: bool):
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or not p.position:
+            return self._say("rival", "sem_dados")
+        partes = []
+        speed = max(f.car.speed, 20.0)
+        lapped = self._backmarker(ahead)
+        if lapped is not None:
+            d, c = lapped
+            pos = ctx.class_position(c)
+            dsc = L(" da sua classe", " from your class") if ctx.multiclass() else ""
+            s = N.segundos(d / speed)
+            if ahead:
+                partes.append(L(f"Tem um retardatário{dsc} a {s} à frente, o pê {N.extenso(pos)}.",
+                                f"There's a backmarker{dsc} {s} ahead, P {N.extenso(pos)}."))
+            else:
+                partes.append(L(f"Atrás de você, a {s}, é um retardatário, o pê {N.extenso(pos)}.",
+                                f"Behind you, {s} back, is a backmarker, P {N.extenso(pos)}."))
+        rival = ctx.class_neighbor(-1 if ahead else +1)
+        classe = L(" da classe", " in class") if ctx.multiclass() else ""
+        if rival is None:
+            partes.append(L(f"Ninguém{classe} na sua frente: você lidera.", f"Nobody{classe} ahead of you: you're leading.")
+                          if ahead else
+                          L(f"Ninguém{classe} atrás de você: você é o último.", f"Nobody{classe} behind you: you're last."))
+        else:
+            nome = field.spoken_name(rival.name)
+            pos = N.extenso(ctx.class_position(rival))
+            if idioma.ingles():
+                lado = "ahead" if ahead else "behind"
+                quem = f"Your rival {lado} is {nome}, P {pos}{classe}" if nome else f"Your rival {lado} is P {pos}{classe}"
+            else:
+                lado = "à frente" if ahead else "atrás"
+                quem = f"Seu rival {lado} é {nome}, pê {pos}{classe}" if nome else f"Seu rival {lado} é o pê {pos}{classe}"
+            corrida = f.session.kind is SessionKind.RACE
+            texto = self._pace_vs(rival, ahead, quem).strip() if corrida else self._melhor_volta_vs(rival, quem)
+            if not texto:
+                gaps = ctx.gaps()
+                g = gaps[0] if ahead else gaps[1]
+                perto = g is not None and g >= GAP_MINIMO_S
+                texto = L(f"{quem}, a {N.segundos(g)}.", f"{quem}, {N.segundos(g)} away.") if perto else f"{quem}."
+            partes.append(texto)
+            onde = self.e.corners.rival_compare_text(ctx, rival)
+            if onde:
+                partes.append(onde)
+        return self._say("rival", "rival_resposta", texto=" ".join(partes))
+
+    def _rival_frente(self, _i: Intent):
+        return self._rival(True)
+
+    def _rival_tras(self, _i: Intent):
+        return self._rival(False)
+
+    def _stops_left(self) -> dict[int, int]:
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        out: dict[int, int] = {}
+        if ctx.session_rules.mandatory_pit and not ctx.joined_late:
+            out = {c.index: 1 for c in f.cars if c.index not in ctx.cars_stopped}
+        use = self.e.fuel.per_lap(ctx)
+        short = self.e.fuel.real_short(ctx, use) if use else None
+        if short is not None and short > 0 and ctx.session_rules.refuel_allowed is not False:
+            out[p.index] = max(out.get(p.index, 0), 1)
+        return out
+
+    def _volta_perfeita(self, _i: Intent):
+        ctx, mon = self.e.ctx, self.e.corners
+        p = ctx.player
+        ideal = mon.ideal_lap(ctx) if p else None
+        if not ideal:
+            return self._say("ideal", "volta_perfeita_sem_dados")
+        best = p.best_lap
+        diff = (L(f", {N.segundos(best - ideal)} abaixo da sua melhor volta", f", {N.segundos(best - ideal)} under your best lap")
+                if best and best - ideal >= 0.05 else "")
+        return self._say("ideal", "volta_perfeita", tempo=N.tempo_volta(ideal), diff=diff)
+
+    def _consistencia(self, _i: Intent):
+        g = self.e.corners.consistency_grade(self.e.ctx)
+        if g is None:
+            return self._say("consistencia", "consistencia_sem_dados")
+        return self._say("consistencia", f"consistencia_{g[1]}", variacao=N.segundos(g[0]))
+
+    def _neighbor(self, offset: int):
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or not p.position:
+            return None
+        return ctx.class_neighbor(offset)
+
+    def _car_on_track(self, ahead: bool, max_m: float = 400.0):
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or p.lap_distance is None or not f.session.track_length:
+            return None
+        if p.position and (f.session.phase is not SessionPhase.GREEN or not p.lap_distance):
+            alvo = p.position - 1 if ahead else p.position + 1
+            return next((c for c in field.competitors(f) if c.position == alvo), None)
+        length, best = f.session.track_length, None
+        for c in field.competitors(f):
+            if c.is_player or c.lap_distance is None or c.pit_mode is not PitMode.NONE:
+                continue
+            d = (c.lap_distance - p.lap_distance) % length if ahead else (p.lap_distance - c.lap_distance) % length
+            if d <= max_m and (best is None or d < best[0]):
+                best = (d, c)
+        return best[1] if best else None
+
+    def _classe_carro(self, ahead: bool):
+        ctx = self.e.ctx
+        car = self._car_on_track(ahead)
+        if car is None:
+            return self._say("classe", "classe_sem_carro", onde=L("na frente", "ahead") if ahead else L("atrás", "behind"))
+        f, p = ctx.frame, ctx.player
+        onde = L("à frente", "ahead") if ahead else L("atrás", "behind")
+        nome = field.spoken_name(car.name) or L("um piloto", "a driver")
+        modelo = (car.car_name or "").split(" - ")[0].strip()
+        gap = ""
+        if p.lap_distance is not None and car.lap_distance is not None and f.session.track_length and f.car.speed > 10:
+            comp = f.session.track_length
+            d = (car.lap_distance - p.lap_distance) % comp if ahead else (p.lap_distance - car.lap_distance) % comp
+            gap = L(f", a {N.segundos(d / f.car.speed)}", f", {N.segundos(d / f.car.speed)}")
+        if car.race_class == p.race_class:
+            pos = ctx.class_position(car)
+            onde_cls = L(f", pê {N.extenso(pos)} da classe", f", P {N.extenso(pos)} in class") if pos and ctx.multiclass() else ""
+            texto = L(f"{onde.capitalize()}{gap}: {nome}, da nossa classe{onde_cls}.",
+                      f"{onde.capitalize()}{gap}: {nome}, from our class{onde_cls}.")
+        else:
+            classe = self.e.multiclass.class_of(ctx, car)
+            if idioma.ingles():
+                texto = f"{onde.capitalize()}{gap}: {classe}" + (f", {modelo}" if modelo else "") + f", driven by {nome}."
+            else:
+                texto = f"{onde.capitalize()}{gap}: um {classe}" + (f", {modelo}" if modelo else "") + f", com {nome}."
+        return self._say("classe", "rival_resposta", texto=texto)
+
+    def _classe_frente(self, _i: Intent):
+        return self._classe_carro(True)
+
+    def _classe_tras(self, _i: Intent):
+        return self._classe_carro(False)
+
+    def _parar_agora(self, _i: Intent):
+        ctx = self.e.ctx
+        if ctx.frame is None or ctx.player is None or not ctx.player.position:
+            return self._say("parar_agora", "sem_dados")
+        return self._say("parar_agora", "parar_agora", texto=self.e.strategy.answer_stop_now(ctx))
+
+    def _opcoes_estrategia(self, _i: Intent):
+        return self._say("opcoes", "rival_resposta", texto=self.e.strategy.options_text(self.e.ctx))
+
+    def _posicao_virtual(self, _i: Intent):
+        ctx = self.e.ctx
+        if ctx.frame is None or ctx.player is None or not ctx.player.position:
+            return self._say("virtual", "sem_dados")
+        if not ctx.session_rules.mandatory_pit:
+            pos = ctx.class_position()
+            classe = L(" na classe", " in class") if ctx.multiclass() else ""
+            return self._say("virtual", "rival_resposta",
+                             texto=L(f"Pê {N.extenso(pos)}{classe}. Sem parada obrigatória, a virtual é a mesma.",
+                                     f"P {N.extenso(pos)}{classe}. No mandatory stop, so the virtual position is the same."))
+        return self._say("virtual", "rival_resposta", texto=self.e.strategy.virtual_text(ctx))
+
+    def _rivais_pararam(self, _i: Intent):
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or not p.position:
+            return self._say("pararam", "sem_dados")
+        cars = field.class_cars(f, p.car_class)
+        idx = next((i for i, c in enumerate(cars) if c.is_player), None)
+        if idx is None:
+            return self._say("pararam", "sem_dados")
+        frente, tras = cars[:idx], cars[idx + 1:idx + 4]
+
+        def nome(c) -> str:
+            return field.spoken_name(c.name) or L(f"o pê {N.extenso(ctx.class_position(c))}",
+                                                  f"P {N.extenso(ctx.class_position(c))}")
+
+        partes = []
+        if not frente:
+            partes.append(L("Ninguém da sua classe na sua frente.", "Nobody from your class ahead of you.") if ctx.multiclass()
+                          else L("Ninguém na sua frente.", "Nobody ahead of you."))
+        else:
+            ja = [c for c in frente if c.index in ctx.cars_stopped]
+            falta = [c for c in frente if c.index not in ctx.cars_stopped]
+            n = N.extenso(len(frente))
+            if not falta:
+                partes.append(L(f"Os {n} da sua frente já pararam.",
+                                f"All {n} cars ahead of you have stopped.") if len(frente) > 1
+                              else L("O da sua frente já parou.", "The car ahead of you has stopped."))
+            elif not ja:
+                partes.append(L(f"Nenhum dos {n} da sua frente parou ainda.",
+                                f"None of the {n} cars ahead of you has stopped yet.")
+                              if len(frente) > 1 else
+                              L(f"O da sua frente, {nome(frente[0])}, ainda não parou.",
+                                f"The car ahead of you, {nome(frente[0])}, hasn't stopped yet."))
+            else:
+                lista = ", ".join(nome(c) for c in falta[:4])
+                if idioma.ingles():
+                    partes.append(f"Of the {n} cars ahead of you, {N.extenso(len(ja))} {'has' if len(ja) == 1 else 'have'}"
+                                  f" stopped. Still to stop: {lista}.")
+                else:
+                    verbo = "já parou" if len(ja) == 1 else "já pararam"
+                    partes.append(f"Dos {n} da sua frente, {N.extenso(len(ja))} {verbo}. Ainda falta parar: {lista}.")
+        if tras:
+            falta_tras = [c for c in tras if c.index not in ctx.cars_stopped]
+            if falta_tras:
+                partes.append(L("Atrás, ainda falta parar: ", "Behind, still to stop: ")
+                              + ", ".join(nome(c) for c in falta_tras) + ".")
+            else:
+                partes.append(L("Os logo atrás de você já pararam.", "The cars just behind you have stopped."))
+        if self.e.strategy.needs_stop(ctx) == "obrigatoria":
+            partes.append(L("Nós ainda temos a parada obrigatória.", "We still have the mandatory stop to make."))
+        if ctx.joined_late:
+            partes.insert(0, L("Liguei com a corrida andando: só vi as paradas daqui para a frente.",
+                               "I came on with the race already running: I've only seen the stops from now on."))
+        return self._say("pararam", "rival_resposta", texto=" ".join(partes))
+
+    def _lider(self, _i: Intent):
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or not p.position:
+            return self._say("lider", "sem_dados")
+        classe = L(" da classe", " in class") if ctx.multiclass() else ""
+        lead = field.class_leader(f, p.car_class)
+        if lead is None or lead.is_player:
+            return self._say("lider", "lider_somos_nos", classe=L(" na classe", " in class") if classe else "")
+        a, b = ctx.progress(lead), ctx.progress(p)
+        lap = ctx.my_pace() or ctx.fastest_lap_time()
+        if a is None or b is None or not lap:
+            gap = L("sem a distância ainda", "gap unknown yet,")
+        elif a - b >= 1:
+            gap = L("a ", "") + N.quantidade(int(a - b), L("volta", "lap"), L("voltas", "laps"), True)
+        else:
+            gap = N.segundos((a - b) * lap)
+        nome = field.spoken_name(lead.name) or L("o pê um", "P one")
+        ritmo = ""
+        meu, dele = ctx.my_pace(), ctx.car_pace(lead)
+        if meu and dele:
+            d = meu - dele
+            if abs(d) < 0.05:
+                ritmo = L(" Vocês estão no mesmo ritmo.", " You're on the same pace.")
+            elif d > 0:
+                ritmo = L(f" Ele anda {N.segundos(d)} por volta mais rápido.", f" He's {N.segundos(d)} a lap faster.")
+            else:
+                ritmo = L(f" Você anda {N.segundos(-d)} por volta mais rápido que ele.",
+                          f" You're {N.segundos(-d)} a lap faster than him.")
+        return self._say("lider", "lider_resposta", quem=nome, classe=classe, gap=gap, ritmo=ritmo)
+
+    def _melhorar(self, _i: Intent):
+        text = self.e.corners.improve_text(self.e.ctx)
+        return self._say("melhorar", "rival_resposta", texto=text) if text else self._say("melhorar", "melhorar_sem_dados")
+
+    def _modo_delta(self, _i: Intent):
+        mon = self.e.corners
+        mon.delta_mode = not mon.delta_mode
+        return self._say("delta", "modo_delta_ligado" if mon.delta_mode else "modo_delta_desligado")
+
+    def _volta_guiada(self, _i: Intent):
+        ctx, guia = self.e.ctx, self.e.guided
+        if ctx.frame is None:
+            return self._say("guia", "sem_dados")
+        track = guia.track(ctx)
+        if track is None or not track.corners:
+            return self._say("guia", "volta_guiada_sem_curvas")
+        self.e.speaker.prefetch(guia.arm(ctx))
+        return self._say("guia", "volta_guiada_armada", circuito=track.circuito)
+
+    def _pneus(self, _i: Intent):
+        ctx, mon = self.e.ctx, self.e.tyres
+        f = ctx.frame
+        if f is None or not f.car.tyres or any(t.temp_c is None for t in f.car.tyres):
+            return self._say("pneus", "sem_dados")
+        temps = [t.temp_c for t in f.car.tyres]
+        estado = mon.temp_state(ctx)
+        estado_txt = {"frios": L(", ainda frios", ", still cold"), "quentes": L(", acima do normal", ", above normal"),
+                      "no ponto": L(", no ponto", ", in the window")}.get(estado, "")
+        wear = ctx.tyre_wear_max() or 0.0
+        vida = ""
+        life, remaining = mon.wear_life(ctx), ctx.laps_remaining()
+        stint = mon.stint_left(ctx) if f.session.kind is SessionKind.RACE else None
+        if life is not None and stint is not None:
+            vida = (L(" Chegam tranquilo até a parada.", " They'll easily make the stop.") if life >= stint
+                    else L(f" Aguentam mais umas {N.voltas(max(life, 1))}, não chegam até a parada.",
+                           f" About {N.voltas(max(life, 1))} left in them, not enough to reach the stop."))
+        elif life is not None and f.session.kind is SessionKind.RACE and remaining is not None:
+            vida = (L(" Vão até o fim.", " They'll go to the end.") if life >= remaining
+                    else L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them."))
+        elif life is not None and life < 200:
+            vida = L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them.")
+        return self._say("pneus", "pneus", frente=N.extenso(round((temps[0] + temps[1]) / 2)),
+                         tras=N.extenso(round((temps[2] + temps[3]) / 2)), estado=estado_txt,
+                         desgaste=N.extenso(max(0, round((1 - wear) * 100))), vida=vida)
+
+    def _freios(self, _i: Intent):
+        ctx, mon = self.e.ctx, self.e.tyres
+        f = ctx.frame
+        if f is None or not f.car.brakes_temp_c:
+            return self._say("freios", "sem_dados")
+        b = f.car.brakes_temp_c
+        pico = ""
+        if mon.last_lap_peaks:
+            lim, pk = mon.brake_limits(ctx), max(mon.last_lap_peaks)
+            estado = (L("superaquecendo", "overheating") if pk > lim.superaquecido else L("quentes", "hot") if pk > lim.quente
+                      else L("frios", "cold") if pk < lim.frio else L("no normal", "normal"))
+            pico = L(f" Pico na última volta, {N.extenso(round(pk))} graus: {estado}.",
+                     f" Peak on the last lap, {N.extenso(round(pk))} degrees: {estado}.")
+        return self._say("freios", "freios", frente=N.extenso(round((b[0] + b[1]) / 2)),
+                         tras=N.extenso(round((b[2] + b[3]) / 2)), pico=pico)
+
+    def _pressao(self, _i: Intent):
+        f, p = self.e.ctx.frame, self.e.ctx.player
+        hot = self.e.tyres.last_lap_pressures()
+        if p is not None and p.pit_mode is not PitMode.NONE and hot:
+            return self._say("pressao", "pressoes_no_box", pressoes=self.e.tyres.pressures_text(hot))
+        if f is None or not f.car.tyres or not all(t.pressure_kpa for t in f.car.tyres):
+            return self._say("pressao", "sem_dados")
+        return self._say("pressao", "pressao", pressoes=self.e.tyres.pressures_text([t.pressure_kpa for t in f.car.tyres]))
+
+    def _clima(self, _i: Intent):
+        ctx = self.e.ctx
+        f = ctx.frame
+        w = f.weather if f else None
+        if w is None or w.track_c is None:
+            return self._say("clima", "sem_dados")
+        tendencia = ""
+        if ctx.track_temp_at_start is not None:
+            delta = w.track_c - ctx.track_temp_at_start
+            if abs(delta) >= 1.5:
+                graus = N.extenso(round(abs(delta)))
+                if idioma.ingles():
+                    tendencia = f" The track is {graus} degrees {'cooler' if delta < 0 else 'hotter'} than at the start."
+                else:
+                    tendencia = f" A pista {'caiu' if delta < 0 else 'subiu'} {graus} graus desde a largada."
+        chuva = ""
+        if w.rain is not None and w.rain > 0.02:
+            if idioma.ingles():
+                chuva = " Light rain." if w.rain < 0.3 else " Moderate rain." if w.rain < 0.6 else " Heavy rain."
+            else:
+                forca = "fraca" if w.rain < 0.3 else "moderada" if w.rain < 0.6 else "forte"
+                chuva = f" Chuva {forca}."
+        elif w.rain is not None:
+            chuva = L(" Sem chuva.", " No rain.")
+        return self._say("clima", "clima", pista=N.extenso(round(w.track_c)), ar=N.extenso(round(w.air_c or 0)),
+                         tendencia=tendencia, chuva=chuva)
+
+    def _visao_geral(self, _i: Intent):
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None:
+            return self._say("visao", "sem_dados")
+        if not p.position:
+            posicao = L("Sem posição", "No position")
+        elif ctx.multiclass():
+            classe = field.class_cars(f, p.car_class)
+            nome = self.e.multiclass.label(p.car_class, f)
+            geral, total = N.extenso(p.position), N.extenso(self.total_de_carros())
+            na_classe, total_classe = N.extenso(ctx.class_position()), N.extenso(len(classe))
+            posicao = L(f"No geral, pê {geral} de {total}. Na classe {nome}, pê {na_classe} de {total_classe}",
+                        f"Overall, P {geral} of {total}. In the {nome} class, P {na_classe} of {total_classe}")
+            v = self.e.strategy.virtual_position(ctx)
+            if v is not None and v != ctx.class_position():
+                posicao += L(f"; virtualmente, pê {N.extenso(v)}", f"; virtually, P {N.extenso(v)}")
+        else:
+            posicao = L(f"Pê {N.extenso(p.position)} de {N.extenso(self.total_de_carros())}",
+                        f"P {N.extenso(p.position)} of {N.extenso(self.total_de_carros())}")
+        s = f.session
+        if s.laps_total:
+            volta, de = N.extenso(min(ctx.laps_completed + 1, s.laps_total), True), N.extenso(s.laps_total, True)
+            andamento = L(f"Volta {volta} de {de}", f"Lap {volta} of {de}")
+        elif s.time_remaining is not None:
+            andamento = L(f"Faltam {N.minutos(s.time_remaining)}", f"{N.minutos(s.time_remaining)} to go")
+        else:
+            andamento = L(f"Volta {N.extenso(ctx.laps_completed + 1, True)}", f"Lap {N.extenso(ctx.laps_completed + 1)}")
+        st = self._fuel_state()
+        combustivel = ""
+        if st and st[1] and st[2] and ctx.laps_remaining() is not None:
+            short = self.e.fuel.real_short(ctx, st[1])
+            if short is not None and short > 0:
+                box = self.e.fuel.box_lap(ctx, st[1]) or (ctx.laps_completed + 1)
+                combustivel = L(f"Combustível não chega: box no fim da volta {N.extenso(box, True)}.",
+                                f"Fuel won't make it: box at the end of lap {N.extenso(box)}.")
+            else:
+                combustivel = L("Combustível dá até o fim.", "Fuel makes it to the end.")
+        return self._say("visao", "visao_geral", posicao=posicao, andamento=andamento, combustivel=combustivel)

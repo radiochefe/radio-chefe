@@ -1,0 +1,71 @@
+nao_chega_ao_fim:
+  - "{nome_}no ritmo atual faltam {litros} para o fim. Se economizar {por_volta} por volta, dá."
+  - "Combustível não fecha: faltam {litros}. Economizando {por_volta} por volta a gente chega."
+  - "{nome_}pelo consumo, ficam faltando {litros}. Sugiro poupar {por_volta} por volta."
+
+nao_chega_precisa_parar:
+  - "{nome_}combustível não fecha e economizar não resolve. Sugiro parar e colocar {abastecer}, já com margem."
+  - "Pelo consumo não chega ao fim. Vale uma parada: {abastecer} dão com folga."
+  - "{nome_}no ritmo atual faltam {litros}. Acho que vamos precisar parar e colocar uns {abastecer}, com margem."
+
+nao_chega_sem_reabastecer:
+  - "Combustível não fecha e a sala não permite reabastecer: faltam {litros}. Precisamos economizar {por_volta} por volta."
+
+nao_chega_nem_tanque_cheio:
+  - "Combustível não fecha nem com o tanque cheio. Vamos precisar de duas paradas."
+
+mapa_combustivel:
+  - "Mapa de combustível no {mapa}: {efeito}. Vou refazer a média com as próximas voltas."
+  - "{nome_}mapa no {mapa}, {efeito}. Recalculo o consumo nas próximas voltas."
+
+no_limite:
+  - "Combustível no limite: chega na bandeirada, mas sem folga. Alivia um pouco no fim das retas."
+  - "{nome_}dá para terminar, mas no limite. Economiza um pouco que a gente chega."
+
+agora_chega:
+  - "Boa, com esse consumo o combustível agora dá até o fim."
+  - "{nome_}combustível fechou, dá até o fim."
+
+reabastecido_chega:
+  - "Com o que colocamos, combustível dá até o fim."
+  - "{nome_}abastecimento certo, agora chega até a bandeirada."
+
+box_na_volta:
+  - "Pelo consumo, o combustível não chega ao fim. Sugiro box no fim da volta {volta}."
+  - "{nome_}combustível curto: box no fim da volta {volta}."
+
+box_na_volta_com_litros:
+  - "Pelo consumo, o combustível não chega ao fim. Sugiro box no fim da volta {volta} e colocar uns {abastecer}, já com margem."
+  - "{nome_}combustível curto: box no fim da volta {volta}. Coloca {abastecer}, com folga."
+
+box_ultima_chance:
+  - "Lembrete: box no fim da próxima volta, a volta {volta}. O combustível não aguenta mais que isso."
+  - "{nome_}confirmando, box no fim da volta {volta}, sem margem para mais."
+
+box_nessa_volta:
+  - "Combustível não dá outra volta. Box nessa volta!"
+  - "{nome_}box nessa volta, o combustível não aguenta mais uma."
+
+metade_da_prova_chega:
+  - "Metade da prova. Combustível dá até o fim."
+  - "{nome_}metade da prova, combustível tranquilo até a bandeirada."
+
+metade_da_prova_nao_chega:
+  - "Metade da prova. No ritmo atual faltam {litros} para terminar."
+  - "{nome_}metade da prova e o combustível ainda não fecha: faltam {litros}."
+
+meio_tanque_chega:
+  - "Meio tanque. Dá até o fim."
+  - "{nome_}estamos com meio tanque, e chega."
+
+meio_tanque_nao_chega:
+  - "Meio tanque. No ritmo atual não chega ao fim, faltam {litros}."
+
+voltas_restantes:
+  - "{nome_}combustível para {voltas}."
+  - "Combustível dá mais {voltas}."
+  - "Tanque para {voltas}, {nome}."
+
+acabando:
+  - "Combustível acabando! Box, box."
+  - "{nome_}combustível no fim, entra no box!"

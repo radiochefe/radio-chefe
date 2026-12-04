@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+import numpy as np
+
+_RNG = np.random.default_rng(7)
+
+
+def _fade(x: np.ndarray, sr: int, ms: float = 4.0) -> np.ndarray:
+    n = min(int(sr * ms / 1000), len(x) // 2)
+    if n > 0:
+        ramp = np.linspace(0.0, 1.0, n, dtype=np.float32)
+        x[:n] *= ramp
+        x[-n:] *= ramp[::-1]
+    return x
+
+
+def bandpass(audio: np.ndarray, sr: int, low: float = 320.0, high: float = 3300.0) -> np.ndarray:
+    if audio.size == 0:
+        return audio
+    spec = np.fft.rfft(audio)
+    freqs = np.fft.rfftfreq(audio.size, 1.0 / sr)
+    gain = np.clip((freqs - low * 0.7) / (low * 0.3), 0, 1) * np.clip((high * 1.25 - freqs) / (high * 0.25), 0, 1)
+    return np.fft.irfft(spec * gain, n=audio.size).astype(np.float32)
+
+
+def radio_voice(audio: np.ndarray, sr: int, drive: float = 2.2, noise: float = 0.012) -> np.ndarray:
+    if audio.size == 0:
+        return audio
+    x = bandpass(audio, sr)
+    x = np.tanh(drive * x) / np.tanh(drive)
+    x = x + noise * bandpass(_RNG.standard_normal(x.size).astype(np.float32), sr, 800, 3000)
+    peak = float(np.max(np.abs(x))) or 1.0
+    return (0.9 * x / peak).astype(np.float32)
+
+
+def beep_open(sr: int) -> np.ndarray:
+    t = np.arange(int(sr * 0.07)) / sr
+    tone = 0.35 * np.sin(2 * np.pi * 1450 * t)
+    return _fade(tone.astype(np.float32), sr)
+
+
+def squelch_close(sr: int) -> np.ndarray:
+    n = int(sr * 0.09)
+    hiss = bandpass(_RNG.standard_normal(n).astype(np.float32), sr, 1500, 3300) * 0.18
+    hiss *= np.linspace(1.0, 0.0, n, dtype=np.float32)
+    t = np.arange(int(sr * 0.05)) / sr
+    tone = _fade((0.25 * np.sin(2 * np.pi * 950 * t)).astype(np.float32), sr)
+    return np.concatenate([_fade(hiss, sr), tone])
+
+
+def silence(sr: int, ms: float) -> np.ndarray:
+    return np.zeros(int(sr * ms / 1000), np.float32)
+
+
+def wrap_transmission(voice: np.ndarray, sr: int, radio: bool = True) -> np.ndarray:
+    body = radio_voice(voice, sr) if radio else voice
+    return np.concatenate([beep_open(sr), silence(sr, 60), body, silence(sr, 40), squelch_close(sr)])
