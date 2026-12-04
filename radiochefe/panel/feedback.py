@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from radiochefe import __version__, idioma
+from radiochefe.core import rede
 
 PASTA = Path("data/feedback")
 AO_VIVO = Path("data/logs/ao_vivo.jsonl")
@@ -77,7 +78,7 @@ def _postar(url: str, dados: dict, timeout: float = 15.0) -> dict:
     req = urllib.request.Request(url, data=corpo, method="POST",
                                  headers={"User-Agent": "RadioChefe-feedback", "Content-Type": "application/json"})
     try:
-        with urllib.request.build_opener(_SemRedirecionar()).open(req, timeout=timeout) as r:
+        with urllib.request.build_opener(rede.https(), _SemRedirecionar()).open(req, timeout=timeout) as r:
             return json.loads(r.read(4096) or b"{}")
     except urllib.error.HTTPError as e:
         raise FalhaEnvio("limite" if e.code == 429 else "recusado" if 400 <= e.code < 500 else "rede") from e

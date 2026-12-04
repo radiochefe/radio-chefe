@@ -18,6 +18,7 @@ import yaml
 
 from radiochefe import __version__
 from radiochefe.atualizacao import ed25519
+from radiochefe.core import rede
 
 log = logging.getLogger(__name__)
 
@@ -74,7 +75,7 @@ def abrir_url(url: str, timeout: float = 20.0):
     if not _url_ok(url):
         raise ValueError(f"endereço fora do GitHub: {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "RadioChefe-updater", "Accept": "*/*"})
-    return urllib.request.build_opener(_SoGitHub()).open(req, timeout=timeout)
+    return urllib.request.build_opener(rede.https(), _SoGitHub()).open(req, timeout=timeout)
 
 
 def rodar_instalador(arquivo: Path) -> None:
