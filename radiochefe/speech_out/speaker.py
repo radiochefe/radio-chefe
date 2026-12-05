@@ -25,6 +25,7 @@ class Speaker:
         self._play_len = 0.0
         self._q: queue.Queue[Message | None] = queue.Queue()
         self._synthesizing = threading.Event()
+        self._cancelar = threading.Event()
         self.erro: str | None = None
         if not mute:
             try:
@@ -136,6 +137,19 @@ class Speaker:
         self._synthesizing.set()
         self._q.put(msg)
 
+    def interromper(self) -> None:
+        if self.mute:
+            self._fake_end = -1e9
+            return
+        while True:
+            try:
+                self._q.get_nowait()
+            except queue.Empty:
+                break
+        if self._synthesizing.is_set():
+            self._cancelar.set()
+        self.player.stop()
+
     def stop(self) -> None:
         if self.mute:
             self._fake_end = -1e9
@@ -157,6 +171,9 @@ class Speaker:
                 return
             try:
                 audio = self.tts.synth(self.pronunciation.apply(msg.text))
+                if self._cancelar.is_set():
+                    self._cancelar.clear()
+                    continue
                 self.playing = msg
                 out = wrap_transmission(audio, self.tts.sample_rate, radio=self.radio) if msg.radio_fx else audio
                 import time

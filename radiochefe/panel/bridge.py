@@ -5,6 +5,7 @@ import logging
 import re
 import sqlite3
 import sys
+import threading
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -168,10 +169,30 @@ class Bridge:
     def comando_testar(self, texto: str) -> dict:
         return self._cmds().testar(texto)
 
-    def configuracoes(self) -> dict:
+    def configuracoes(self, com_microfones: bool = True) -> dict:
         d = self._cfg().listar()
-        d["microfones"] = self._cfg().microfones()
+        d["microfones"] = self._cfg().microfones() if com_microfones else []
         return d
+
+    def microfones(self) -> list[dict]:
+        return self._cfg().microfones()
+
+    def aquecer_voz(self) -> dict:
+        if not getattr(self, "_aquecida", False):
+            self._aquecida = True
+            cfg = self._cfg()
+            s = cfg.atuais()
+            vozes = [s.voz_atual] + [v for v in cfg.listar()["vozes"] if v != s.voz_atual]
+
+            def aquecer() -> None:
+                try:
+                    import sounddevice  # noqa: F401
+                except Exception:  # noqa: BLE001
+                    pass
+                cfg.aquecer_vozes(vozes, s.velocidade_voz)
+
+            threading.Thread(target=aquecer, name="aquecer-voz", daemon=True).start()
+        return {"ok": True}
 
     def configuracao_salvar(self, chave: str, valor) -> dict:
         return self._cfg().salvar(chave, valor)

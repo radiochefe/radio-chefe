@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -313,20 +314,82 @@ class Configuracoes:
     @staticmethod
     def ouvir_voz(voz: str, velocidade: float = 1.0, volume: float = 0.8, efeito: bool = True,
                   texto: str | None = None) -> dict:
-        from radiochefe.speech_out.message import Message, Priority
-        from radiochefe.speech_out.speaker import Speaker
-
         texto = texto or idioma.L("Rádio Chefe na escuta. Box nesta volta: troca os quatro pneus.",
                                   "Radio check. Box this lap: four new tyres.")
         try:
-            sp = Speaker(voz, float(velocidade), float(volume), bool(efeito))
-            msg = Message(key="teste.voz", text=texto, priority=Priority.ALTA, level=1, created=0.0, ttl=30)
-            sp.speak(msg, time.perf_counter())
-            fim = time.perf_counter() + 15
-            time.sleep(0.5)
-            while time.perf_counter() < fim and sp.busy(time.perf_counter()):
-                time.sleep(0.1)
-            sp.close()
-            return {"ok": True}
+            return LOCUTOR.falar(voz, float(velocidade), float(volume), bool(efeito), texto)
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "erro": str(e)}
+
+    @staticmethod
+    def aquecer_vozes(vozes: list[str], velocidade: float = 1.0) -> None:
+        for v in vozes:
+            try:
+                LOCUTOR.preparar(v, float(velocidade))
+            except Exception:  # noqa: BLE001 - só adianta o trabalho; o clique mostra o erro
+                pass
+
+
+class _LocutorDoPainel:
+
+    SOLTAR_EM = 180.0
+
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self._vozes: dict[tuple[str, float], object] = {}
+        self._timer: threading.Timer | None = None
+
+    def preparar(self, voz: str, velocidade: float):
+        from radiochefe.speech_out.speaker import Speaker
+
+        chave = (voz, velocidade)
+        with self._lock:
+            sp = self._vozes.get(chave)
+            if sp is not None:
+                self._adiar_soltura()
+                return sp
+        sp = Speaker(voz, velocidade)
+        if sp.erro:
+            return sp
+        sp.tts.synth("Rádio pronto.")
+        with self._lock:
+            if chave in self._vozes:
+                sp.close()
+            else:
+                self._vozes[chave] = sp
+            self._adiar_soltura()
+            return self._vozes[chave]
+
+    def falar(self, voz: str, velocidade: float, volume: float, efeito: bool, texto: str) -> dict:
+        from radiochefe.speech_out.message import Message, Priority
+
+        with self._lock:
+            for outro in self._vozes.values():
+                outro.interromper()  # type: ignore[attr-defined]
+        sp = self.preparar(voz, velocidade)
+        if sp.erro:
+            return {"ok": False, "erro": sp.erro}
+        with self._lock:
+            for outro in self._vozes.values():
+                outro.interromper()  # type: ignore[attr-defined]
+            sp.set_volume(volume)
+            sp.radio = efeito
+            sp.speak(Message(key="teste.voz", text=texto, priority=Priority.ALTA, level=1, created=0.0, ttl=30),
+                     time.perf_counter())
+            return {"ok": True}
+
+    def _adiar_soltura(self) -> None:
+        if self._timer:
+            self._timer.cancel()
+        self._timer = threading.Timer(self.SOLTAR_EM, self.soltar)
+        self._timer.daemon = True
+        self._timer.start()
+
+    def soltar(self) -> None:
+        with self._lock:
+            for sp in self._vozes.values():
+                sp.close()  # type: ignore[attr-defined]
+            self._vozes.clear()
+
+
+LOCUTOR = _LocutorDoPainel()

@@ -1,3 +1,10 @@
+- versao: 0.2.10
+  data: 2026-12-04
+  pt-BR:
+    - "Testar vozes: clicou, ele fala na hora; clicar em outra voz corta a anterior."
+  en:
+    - "Voice test: click and it speaks right away; clicking another voice cuts the previous one."
+
 - versao: 0.2.9
   data: 2026-12-04
   pt-BR:

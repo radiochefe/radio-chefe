@@ -21,13 +21,13 @@
   let abrirJogo = $state(false);
   let fecharComJogo = $state(false);
   let memoriaOk = $state(false);
-  let falando = $state(false);
   let comVoz = $state(true);
   let salvando = $state(false);
 
-  api("configuracoes").then((d) => {
+  api("aquecer_voz");
+  api("microfones").then((m) => (microfones = m));
+  api("configuracoes", false).then((d) => {
     vozes = d.vozes;
-    microfones = d.microfones;
     const v = (k) => d.campos.find((c) => c.chave === k)?.valor;
     nome = v("nome") || "";
     voz = v("voz") || voz;
@@ -43,9 +43,8 @@
   const nomeFala = $derived(nome.trim() || t("bv.piloto"));
 
   async function falar(texto, v = voz) {
-    if (!comVoz || falando) return;
-    falando = true;
-    try { await api("falar", texto, v); } finally { falando = false; }
+    if (!comVoz) return;
+    await api("falar", texto, v);
   }
 
   function avancar() {
@@ -101,7 +100,7 @@
           <div class="linha">
             <input type="text" class="campo" placeholder={t("bv.nome.placeholder")} bind:value={nome} maxlength="30"
               onkeydown={(e) => e.key === "Enter" && nome.trim() && avancar()} />
-            <button class="btn" disabled={!nome.trim() || falando || !comVoz} onclick={() => falar(t("bv.fala.ouvir_nome", { nome: nomeFala }))}>
+            <button class="btn" disabled={!nome.trim() || !comVoz} onclick={() => falar(t("bv.fala.ouvir_nome", { nome: nomeFala }))}>
               <Icon nome="volume" tamanho={15} />{t("bv.ouvir")}</button>
           </div>
         {:else if passo === 2}
@@ -142,7 +141,7 @@
             </button>
           </div>
           <div class="aviso"><Icon nome="info" tamanho={14} />{t("bv.chamar.aviso")}</div>
-          <button class="btn fantasma ouvir" disabled={falando || !comVoz} onclick={() => falar(t("bv.fala.resposta"))}>
+          <button class="btn fantasma ouvir" disabled={!comVoz} onclick={() => falar(t("bv.fala.resposta"))}>
             <Icon nome="volume" tamanho={15} />{t("bv.chamar.ouvir")}</button>
         {:else if passo === 4}
           <h2><Icon nome="microfone" />{t("bv.mic.titulo")}</h2>
