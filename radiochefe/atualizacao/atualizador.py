@@ -29,7 +29,8 @@ CHAVE_PUBLICA = bytes.fromhex("f8cc34505ca322883f404c0e9596428b935e6cf3723876b5a
 MANIFESTO = "radiochefe-manifesto.json"
 HOSTS = {"api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
 TAMANHO_MAX = 1024 * 1024 * 1024
-UM_DIA = 24 * 3600
+INTERVALO = 3 * 3600
+AO_ABRIR = 10 * 60
 TENTATIVAS_ATE_VOLTAR = 3
 
 
@@ -286,9 +287,9 @@ class Atualizador:
         return h.hexdigest() == pendente.get("sha256")
 
     def ciclo(self, automatico: bool = True, beta: bool = False, em_sessao: Callable[[], bool] = lambda: False,
-              forcar: bool = False) -> None:
+              forcar: bool = False, ao_abrir: bool = False) -> None:
         dados = self._ler()
-        if not forcar and self._agora() - dados.get("ultima_busca", 0) < UM_DIA:
+        if not forcar and self._agora() - dados.get("ultima_busca", 0) < (AO_ABRIR if ao_abrir else INTERVALO):
             return
         if em_sessao():
             return
@@ -414,13 +415,15 @@ class Atualizador:
     def iniciar(self, config: Callable[[], tuple[bool, bool]], em_sessao: Callable[[], bool]) -> threading.Thread:
         def laco():
             time.sleep(20)
+            primeira = True
             while True:
                 try:
                     automatico, beta = config()
-                    self.ciclo(automatico and bool(getattr(sys, "frozen", False)), beta, em_sessao)
+                    self.ciclo(automatico and bool(getattr(sys, "frozen", False)), beta, em_sessao, ao_abrir=primeira)
+                    primeira = False
                 except Exception:  # noqa: BLE001
                     log.exception("Erro no ciclo de atualização")
-                time.sleep(3600)
+                time.sleep(1800)
         t = threading.Thread(target=laco, name="atualizacao", daemon=True)
         t.start()
         return t
