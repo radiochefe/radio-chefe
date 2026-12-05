@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import shutil
 import sys
+import time
 from pathlib import Path
 
 NOME_PASTA = "Radio Chefe"
@@ -43,9 +44,27 @@ def preparar() -> Path | None:
         return None
     dados, prog = pasta_dados(), pasta_programa()
     dados.mkdir(parents=True, exist_ok=True)
+    notas = [f"{time.strftime('%Y-%m-%d %H:%M:%S')} exe={sys.executable} prog={prog} cwd={os.getcwd()}"]
     for rel in DO_PROGRAMA:
         alvo = prog / rel
-        if alvo.exists():
+        try:
+            if not alvo.exists():
+                notas.append(f"  {rel}: falta {alvo}")
+                continue
             _junção(dados / rel, alvo)
+            notas.append(f"  {rel}: ok ({(dados / rel).exists()})")
+        except Exception as e:  # noqa: BLE001 - uma pasta com problema não impede as outras nem o programa
+            notas.append(f"  {rel}: erro {e!r}")
     os.chdir(dados)
+    _anotar(dados, notas)
     return dados
+
+
+def _anotar(dados: Path, notas: list[str]) -> None:
+    try:
+        arq = dados / "data" / "logs" / "instalado.log"
+        arq.parent.mkdir(parents=True, exist_ok=True)
+        antes = arq.read_text(encoding="utf-8").splitlines()[-60:] if arq.exists() else []
+        arq.write_text("\n".join(antes + notas) + "\n", encoding="utf-8")
+    except OSError:
+        pass

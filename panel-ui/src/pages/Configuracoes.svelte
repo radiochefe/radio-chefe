@@ -14,7 +14,10 @@
   let reiniciando = $state(false);
   let ouvindo = $state(false);
 
-  api("configuracoes").then((d) => (dados = d));
+  api("configuracoes", false).then((d) => {
+    dados = d;
+    api("microfones").then((m) => { if (dados) dados.microfones = m; }).catch(() => {});
+  });
 
   let arm = $state(null);
   let marcados = $state([]);

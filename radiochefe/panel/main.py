@@ -22,7 +22,26 @@ def _idioma_do_navegador(lingua: str) -> None:
         pass
 
 
+def _registro() -> None:
+    try:
+        import faulthandler
+        import logging
+        from logging.handlers import RotatingFileHandler
+
+        pasta = Path("data/logs")
+        pasta.mkdir(parents=True, exist_ok=True)
+        fh = RotatingFileHandler(pasta / "painel.log", maxBytes=500_000, backupCount=2, encoding="utf-8")
+        fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+        raiz = logging.getLogger()
+        raiz.addHandler(fh)
+        raiz.setLevel(logging.INFO)
+        faulthandler.enable(open(pasta / "painel_falhas.log", "a", encoding="utf-8"))  # noqa: SIM115 - fica aberto
+    except Exception:  # noqa: BLE001 - sem registro o painel abre igual
+        pass
+
+
 def main() -> int:
+    _registro()
     if not PAGINA.exists():
         print(f"O painel não foi gerado ainda ({PAGINA}). Na pasta panel-ui: npm install e npm run build.")
         return 1

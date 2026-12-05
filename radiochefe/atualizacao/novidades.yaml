@@ -1,3 +1,10 @@
+- versao: 0.2.11
+  data: 2026-12-04
+  pt-BR:
+    - "Primeira abertura depois de instalar: voz, configurações e comandos já funcionam de cara."
+  en:
+    - "First launch after installing: voice, settings and commands work right away."
+
 - versao: 0.2.10
   data: 2026-12-04
   pt-BR:
