@@ -3,6 +3,7 @@
   import { api } from "../lib/api.svelte.js";
   import Icon from "../lib/Icon.svelte";
   import { t } from "../lib/i18n.svelte.js";
+  import { data, tipo as nomeTipo, pista, pos } from "../lib/fmt.js";
 
   let info = $state(null);
   let tipo = $state("erro");
@@ -13,13 +14,31 @@
   let resultado = $state(null);
   let enviando = $state(false);
 
-  api("feedback_info").then((i) => (info = i));
+  let escolhidas = $state([]);
+  let textoDiag = $state("");
+  let verTodas = $state(false);
+
+  api("feedback_info").then((i) => {
+    info = i;
+    textoDiag = i.diagnostico;
+    if (i.corridas?.length) escolher(i.corridas[0].id);
+  });
+
+  async function atualizarDiag() {
+    textoDiag = await api("feedback_diagnostico", escolhidas);
+  }
+
+  function escolher(id) {
+    if (escolhidas.includes(id)) escolhidas = escolhidas.filter((x) => x !== id);
+    else if (escolhidas.length < (info?.max_corridas ?? 3)) escolhidas = [...escolhidas, id];
+    atualizarDiag();
+  }
 
   const TIPOS = [["erro", "alerta"], ["sugestao", "raio"], ["elogio", "estrela"], ["outro", "feedback"]];
 
   async function enviar() {
     enviando = true;
-    resultado = await api("feedback_enviar", tipo, mensagem, contato, diag);
+    resultado = await api("feedback_enviar", tipo, mensagem, contato, diag, escolhidas);
     enviando = false;
     if (resultado.ok && !resultado.falhou) mensagem = "";
     if (info && resultado.pendentes !== undefined) info.pendentes = resultado.pendentes;
@@ -54,7 +73,27 @@
       <input type="text" placeholder={t("fb.contato")} bind:value={contato} />
       <label class="check"><input type="checkbox" bind:checked={diag} /> {t("fb.diag")}
         <button class="link" onclick={() => (verDiag = !verDiag)}>{verDiag ? t("fb.esconder") : t("fb.ver")}</button></label>
-      {#if verDiag && info}<pre class="diag">{info.diagnostico}</pre>{/if}
+      {#if diag && info?.corridas?.length}
+        <div class="corridas">
+          <div class="rotulo">{t("fb.qual_corrida", { n: info.max_corridas })}</div>
+          {#each (verTodas ? info.corridas : info.corridas.slice(0, 6)) as c (c.id)}
+            {@const marcada = escolhidas.includes(c.id)}
+            <button class="corrida" class:marcada disabled={!marcada && escolhidas.length >= info.max_corridas}
+                    onclick={() => escolher(c.id)}>
+              <input type="checkbox" checked={marcada} tabindex="-1" />
+              <span class="quando">{data(c.inicio)}</span>
+              <span class="onde">{pista(c.pista)}</span>
+              <span class="tipo-c">{nomeTipo(c.tipo)}</span>
+              <span class="pos">{c.chegada ? pos(c.chegada) : ""}</span>
+            </button>
+          {/each}
+          {#if info.corridas.length > 6}
+            <button class="link" onclick={() => (verTodas = !verTodas)}>{verTodas ? t("fb.menos_corridas") : t("fb.mais_corridas")}</button>
+          {/if}
+          {#if !escolhidas.length}<div class="muted pequeno">{t("fb.sem_corrida")}</div>{/if}
+        </div>
+      {/if}
+      {#if verDiag && info}<pre class="diag">{textoDiag}</pre>{/if}
       <div class="acoes">
         <button class="btn primario" disabled={enviando || mensagem.trim().length < 5} onclick={enviar}>
           <Icon nome="enviar" tamanho={15} />{enviando ? t("fb.abrindo") : t("fb.enviar")}</button>
@@ -105,6 +144,17 @@
   .link { background: none; border: 0; color: var(--series-1); cursor: pointer; padding: 0; font-size: 13px; }
   .diag { background: var(--page); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; font-size: 11.5px;
           color: var(--text-secondary); max-height: 200px; overflow: auto; white-space: pre-wrap; margin: 10px 0 0; }
+  .corridas { display: grid; gap: 5px; margin: 10px 0 0 26px; }
+  .rotulo { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 2px; }
+  .corrida { display: grid; grid-template-columns: 18px 118px minmax(0, 1fr) 110px 44px; gap: 10px; align-items: center;
+             text-align: left; padding: 7px 10px; border-radius: 9px; cursor: pointer; font-size: 13px;
+             background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary); }
+  .corrida.marcada { border-color: var(--brand); color: var(--text-primary); }
+  .corrida:disabled { opacity: .45; cursor: default; }
+  .corrida input { pointer-events: none; margin: 0; }
+  .onde { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pos { text-align: right; font-variant-numeric: tabular-nums; }
+  .pequeno { font-size: 12px; }
   .acoes { display: flex; gap: 14px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
   .ok { display: inline-flex; gap: 6px; align-items: center; color: var(--good-text); }
   .erro { color: var(--critical); }

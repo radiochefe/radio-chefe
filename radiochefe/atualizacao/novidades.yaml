@@ -1,3 +1,10 @@
+- versao: 0.2.12
+  data: 2026-12-04
+  pt-BR:
+    - "Feedback: escolha de qual corrida vai o diagnóstico (até 3): vai o que o rádio falou nela, os eventos e os comandos de voz."
+  en:
+    - "Feedback: choose which sessions the diagnostics come from (up to 3): what the radio said, the events and your voice commands."
+
 - versao: 0.2.11
   data: 2026-12-04
   pt-BR:

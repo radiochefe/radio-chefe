@@ -259,13 +259,21 @@ class Bridge:
     def feedback_info(self) -> dict:
         from radiochefe.panel import feedback
 
-        return {"configurado": feedback.configurado(), "diagnostico": feedback.diagnostico(), "tipos": feedback.TIPOS,
-                "pendentes": len(feedback.pendentes())}
+        corridas = feedback.corridas_recentes(self.db_path)
+        return {"configurado": feedback.configurado(), "tipos": feedback.TIPOS,
+                "diagnostico": feedback.diagnostico(self.ao_vivo_path, db=self.db_path),
+                "pendentes": len(feedback.pendentes()), "corridas": corridas, "max_corridas": feedback.MAX_CORRIDAS}
 
-    def feedback_enviar(self, tipo: str, mensagem: str, contato: str = "", com_diagnostico: bool = True) -> dict:
+    def feedback_diagnostico(self, sessoes: list | None = None) -> str:
         from radiochefe.panel import feedback
 
-        return feedback.enviar(tipo, mensagem, contato, com_diagnostico)
+        return feedback.diagnostico(self.ao_vivo_path, sessoes=sessoes, db=self.db_path)[:feedback.DIAG_MAX]
+
+    def feedback_enviar(self, tipo: str, mensagem: str, contato: str = "", com_diagnostico: bool = True,
+                        sessoes: list | None = None) -> dict:
+        from radiochefe.panel import feedback
+
+        return feedback.enviar(tipo, mensagem, contato, com_diagnostico, sessoes, self.ao_vivo_path, self.db_path)
 
     def feedback_reenviar(self) -> dict:
         from radiochefe.panel import feedback
