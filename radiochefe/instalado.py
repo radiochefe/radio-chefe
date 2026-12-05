@@ -8,6 +8,7 @@ from pathlib import Path
 
 NOME_PASTA = "Radio Chefe"
 DO_PROGRAMA = ("rules", "voice", "data/models")
+IMPRESSAO = ".impressao"
 
 
 def instalado() -> bool:
@@ -16,6 +17,20 @@ def instalado() -> bool:
 
 def pasta_programa() -> Path:
     return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+
+
+def pasta_modelos() -> Path:
+    fora = Path(sys.executable).parent / "modelos"
+    return fora if fora.is_dir() else pasta_programa() / "data" / "models"
+
+
+def impressao_modelos() -> str | None:
+    if not instalado():
+        return None
+    try:
+        return (Path(sys.executable).parent / "modelos" / IMPRESSAO).read_text(encoding="ascii").strip() or None
+    except OSError:
+        return None
 
 
 def pasta_dados() -> Path:
@@ -46,7 +61,7 @@ def preparar() -> Path | None:
     dados.mkdir(parents=True, exist_ok=True)
     notas = [f"{time.strftime('%Y-%m-%d %H:%M:%S')} exe={sys.executable} prog={prog} cwd={os.getcwd()}"]
     for rel in DO_PROGRAMA:
-        alvo = prog / rel
+        alvo = pasta_modelos() if rel == "data/models" else prog / rel
         try:
             if not alvo.exists():
                 notas.append(f"  {rel}: falta {alvo}")

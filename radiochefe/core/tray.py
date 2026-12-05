@@ -59,7 +59,9 @@ def abrir_painel() -> None:
 
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
-        subprocess.Popen([sys.executable, "-m", "radiochefe.panel"], creationflags=flags)
+        nada = subprocess.DEVNULL
+        subprocess.Popen([sys.executable, "-m", "radiochefe.panel"], creationflags=flags, stdin=nada, stdout=nada,
+                         stderr=nada)
     except OSError:
         log.exception("Não consegui abrir o painel")
 

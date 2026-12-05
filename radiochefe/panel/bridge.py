@@ -371,8 +371,8 @@ class Bridge:
         saida = open(RAIZ / SAIDA_RADIO, "w", encoding="utf-8")
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         env = {**__import__("os").environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
-        self._proc = subprocess.Popen([str(exe), "-m", "radiochefe"], cwd=RAIZ, stdout=saida,
-                                      stderr=subprocess.STDOUT, creationflags=flags, env=env)
+        self._proc = subprocess.Popen([str(exe), "-m", "radiochefe"], cwd=RAIZ, stdin=subprocess.DEVNULL,
+                                      stdout=saida, stderr=subprocess.STDOUT, creationflags=flags, env=env)
         for _ in range(40):
             if control.running_pid(self.run) is not None:
                 break

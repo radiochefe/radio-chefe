@@ -1,3 +1,12 @@
+- versao: 0.2.14
+  data: 2026-12-04
+  pt-BR:
+    - "Corrigido: com a ponte da call ligada, o rádio fechava ao ligar na versão instalada."
+    - "Atualizações bem menores: a partir da próxima, baixa só o programa, sem as vozes de novo."
+  en:
+    - "Fixed: with the call bridge on, the radio closed right after turning on in the installed version."
+    - "Much smaller updates: from the next one on, only the program is downloaded, not the voices again."
+
 - versao: 0.2.13
   data: 2026-12-04
   pt-BR:

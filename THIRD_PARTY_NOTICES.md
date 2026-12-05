@@ -14,12 +14,43 @@ mapeamento de curvas (`trackLandmarksData.json`), detecção de trechos difícei
 priorização de mensagens, formato de comandos de voz e macros de teclas.
 O texto completo da licença está no arquivo `LICENSE`.
 
-## Bibliotecas e modelos (usados como dependências, não incluídos no repositório)
+## Componentes que vão junto no instalador
 
-Lista atualizada conforme cada dependência entra no projeto.
+O instalador e o zip portátil levam estes componentes, cada um com a sua licença. Os textos completos das
+licenças das bibliotecas vão junto, na pasta `_internal\<biblioteca>.dist-info` da instalação.
+
+### Voz e reconhecimento de voz
+
+| Componente | Uso | Licença | Onde está o código |
+|---|---|---|---|
+| Piper (`piper-tts` 1.8) | Síntese de voz offline | **GPL-3.0 ou posterior** | https://github.com/OHF-voice/piper1-gpl |
+| Vozes Piper: cadu, faber, jeff (pt-BR); joe, norman (en-US); northern_english_male (en-GB) | As vozes do rádio | a de cada voz, no `MODEL_CARD` dela | https://huggingface.co/rhasspy/piper-voices |
+| Vosk (`vosk` 0.3.45) | Reconhecimento de voz offline | Apache-2.0 | https://github.com/alphacep/vosk-api |
+| Modelos Vosk `vosk-model-small-pt-0.3` e `vosk-model-small-en-us-0.15` | Entender os comandos de voz | Apache-2.0 | https://alphacephei.com/vosk/models |
+| Silero VAD (`silero_vad.onnx`) | Saber quando alguém está falando | MIT | https://github.com/snakers4/silero-vad |
+| ONNX Runtime | Roda os modelos de voz | MIT | https://github.com/microsoft/onnxruntime |
+
+Sobre o Piper (GPL-3.0): o Rádio Chefe usa o Piper como biblioteca e vai distribuído junto com ele. O código do
+Rádio Chefe é aberto (MIT, compatível com a GPL) em https://github.com/radiochefe/radio-chefe, e o do Piper está
+no endereço acima. O texto da GPL-3.0 vai na instalação (`_internal\piper_tts-1.8.0.dist-info\licenses\COPYING`).
+
+### Janela, áudio e sistema
 
 | Componente | Uso | Licença |
 |---|---|---|
-| Vosk + modelo `vosk-model-small-pt` | Reconhecimento de voz offline | Apache 2.0 |
-| Piper + voz pt_BR | Síntese de voz offline | ver o model card de cada voz |
-| Silero VAD | Detecção de voz humana | MIT |
+| Python 3.12 | Linguagem do programa | PSF-2.0 |
+| pywebview + bottle + proxy_tools | A janela do painel | BSD-3-Clause / MIT / MIT |
+| Microsoft Edge WebView2 (instalador) | Mostra a janela (só instala se faltar) | licença da Microsoft para redistribuição |
+| pythonnet, clr_loader, comtypes | Ponte com o Windows | MIT |
+| pystray | Ícone na bandeja | LGPL-3.0 |
+| Pillow | Ícone e imagens | MIT-CMU |
+| sounddevice + PortAudio | Áudio (fala, microfone, ponte da call) | MIT |
+| NumPy | Contas de áudio e telemetria | BSD-3-Clause |
+| mss | Captura da tela para o OCR (nunca salva imagem) | MIT |
+| winrt (Windows.Media.Ocr e afins) | OCR do Windows | MIT |
+| PyYAML, pydantic, typing_extensions | Configurações e regras | MIT / MIT / PSF-2.0 |
+| websockets, tqdm | Peças internas das bibliotecas acima | BSD-3-Clause / MPL-2.0 e MIT |
+| Apache ECharts (com zrender), Svelte | Gráficos e telas do painel | Apache-2.0 (zrender: BSD-3-Clause) / MIT |
+
+pystray (LGPL-3.0) vai sem nenhuma alteração. Para usar outra versão dele, rode o Rádio Chefe pelo código-fonte
+(repositório acima) com a versão que quiser instalada.

@@ -87,7 +87,8 @@ class Atualizador:
     def __init__(self, pasta: Path = PASTA, repositorio: str = REPOSITORIO, chave: bytes | None = None,
                  versao: str = __version__, novidades: Path = NOVIDADES,
                  abrir: Callable = abrir_url, instalar_com: Callable[[Path], None] = rodar_instalador,
-                 agora: Callable[[], float] = time.time) -> None:
+                 agora: Callable[[], float] = time.time,
+                 modelos: Callable[[], str | None] | None = None) -> None:
         self.pasta = pasta
         self.repositorio = repositorio
         self.chave = chave if chave is not None else CHAVE_PUBLICA
@@ -96,6 +97,9 @@ class Atualizador:
         self._abrir = abrir
         self._instalar_com = instalar_com
         self._agora = agora
+        if modelos is None:
+            from radiochefe.instalado import impressao_modelos as modelos
+        self._modelos = modelos
         self._trava = threading.Lock()
         self.situacao = "parado"
 
@@ -177,6 +181,7 @@ class Atualizador:
         man = self._manifesto(self._bytes(base + MANIFESTO), self._bytes(base + MANIFESTO + ".sig", 1000), None, None)
         if man is None or not mais_nova(str(man["versao"]), self.versao):
             return None
+        man = self._escolher(man, None)
         man["url"] = f"https://github.com/{self.repositorio}/releases/download/v{man['versao']}/{man['arquivo']}"
         return man
 
@@ -198,6 +203,7 @@ class Atualizador:
         man = self._manifesto(self._bytes(anexos[MANIFESTO]), self._bytes(anexos[MANIFESTO + ".sig"], 1000),
                               melhor["tag_name"], anexos)
         if man is not None:
+            man = self._escolher(man, anexos)
             man["url"] = anexos[man["arquivo"]]
         return man
 
@@ -223,6 +229,19 @@ class Atualizador:
             log.warning("Manifesto %s não bate com o lançamento: ignorado.", tag or "do último lançamento")
             return None
         return man
+
+    def _escolher(self, man: dict, anexos: dict | None) -> dict:
+        at = man.get("atualizacao")
+        if not isinstance(at, dict):
+            return man
+        arquivo = str(at.get("arquivo", ""))
+        ok = (re.fullmatch(r"[\w.\-]+\.exe", arquivo) and (anexos is None or arquivo in anexos)
+              and re.fullmatch(r"[0-9a-f]{64}", str(at.get("sha256", "")))
+              and re.fullmatch(r"[0-9a-f]{64}", str(at.get("modelos", "")))
+              and isinstance(at.get("tamanho"), int) and 0 < at["tamanho"] <= TAMANHO_MAX)
+        if not ok or self._modelos() != at["modelos"]:
+            return man
+        return {**man, "arquivo": arquivo, "sha256": at["sha256"], "tamanho": at["tamanho"], "completo": man["arquivo"]}
 
     def baixar(self, man: dict, em_sessao: Callable[[], bool] = lambda: False) -> Path | None:
         destino = self.pasta / "baixando" / man["arquivo"]

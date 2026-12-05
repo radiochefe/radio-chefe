@@ -70,7 +70,11 @@ def ligar_ponte(settings):
             print("Botão de mute da call: instale o VB-CABLE (gratuito) para ele funcionar. "
                   "Passo a passo no site do Rádio Chefe.")
         return None
-    if not bridge.start():
+    try:
+        aberta = bridge.start()
+    except Exception as e:  # noqa: BLE001 - a ponte nunca derruba o rádio
+        aberta, bridge.error = False, str(e)
+    if not aberta:
         print(f"Ponte da call não abriu: {bridge.error}")
         return None
     print("Ponte da call ligada: na call (liga/Discord) o microfone deve ser \"CABLE Output\".")

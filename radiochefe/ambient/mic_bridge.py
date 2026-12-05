@@ -164,9 +164,15 @@ class MicBridge:
         import subprocess
         import sys
 
-        self._proc = subprocess.Popen(
-            [sys.executable, "-m", "radiochefe.ambient.mic_bridge", str(self.inp), str(self.out), self.api_name],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        try:
+            self._proc = subprocess.Popen(
+                [sys.executable, "-m", "radiochefe.ambient.mic_bridge", str(self.inp), str(self.out), self.api_name],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except OSError as e:
+            self.error = str(e)
+            self._proc = None
+            return False
         first = self._proc.stdout.readline().strip()
         if first != "OK":
             self.error = first or "a ponte fechou ao abrir"
