@@ -1,3 +1,10 @@
+- versao: 0.2.13
+  data: 2026-12-04
+  pt-BR:
+    - "Atualização automática mais confiável: a versão nova chega mesmo com muita gente na mesma internet."
+  en:
+    - "More reliable automatic updates: new versions arrive even when many people share the same internet connection."
+
 - versao: 0.2.12
   data: 2026-12-04
   pt-BR:

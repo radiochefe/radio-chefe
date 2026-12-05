@@ -171,10 +171,20 @@ class Atualizador:
     def buscar(self, beta: bool = False) -> dict | None:
         if not self.repositorio:
             return None
+        if beta:
+            return self._buscar_na_lista()
+        base = f"https://github.com/{self.repositorio}/releases/latest/download/"
+        man = self._manifesto(self._bytes(base + MANIFESTO), self._bytes(base + MANIFESTO + ".sig", 1000), None, None)
+        if man is None or not mais_nova(str(man["versao"]), self.versao):
+            return None
+        man["url"] = f"https://github.com/{self.repositorio}/releases/download/v{man['versao']}/{man['arquivo']}"
+        return man
+
+    def _buscar_na_lista(self) -> dict | None:
         lancamentos = self._json(f"https://api.github.com/repos/{self.repositorio}/releases?per_page=10")
         melhor = None
         for rel in lancamentos if isinstance(lancamentos, list) else []:
-            if rel.get("draft") or (rel.get("prerelease") and not beta):
+            if rel.get("draft"):
                 continue
             tag = str(rel.get("tag_name", ""))
             if mais_nova(tag, self.versao) and (melhor is None or mais_nova(tag, melhor["tag_name"])):
@@ -185,25 +195,33 @@ class Atualizador:
         if MANIFESTO not in anexos or MANIFESTO + ".sig" not in anexos:
             log.warning("Versão %s sem manifesto assinado: ignorada.", melhor["tag_name"])
             return None
-        corpo = self._bytes(anexos[MANIFESTO])
-        assinatura = self._bytes(anexos[MANIFESTO + ".sig"], 1000).strip()
+        man = self._manifesto(self._bytes(anexos[MANIFESTO]), self._bytes(anexos[MANIFESTO + ".sig"], 1000),
+                              melhor["tag_name"], anexos)
+        if man is not None:
+            man["url"] = anexos[man["arquivo"]]
+        return man
+
+    def _manifesto(self, corpo: bytes, assinatura_hex: bytes, tag: str | None, anexos: dict | None) -> dict | None:
         try:
-            assinatura = bytes.fromhex(assinatura.decode("ascii"))
+            assinatura = bytes.fromhex(assinatura_hex.strip().decode("ascii"))
         except (ValueError, UnicodeDecodeError):
             assinatura = b""
         if not ed25519.conferir(self.chave, corpo, assinatura):
-            log.warning("Manifesto da versão %s com assinatura inválida: ignorado.", melhor["tag_name"])
+            log.warning("Manifesto %s com assinatura inválida: ignorado.", tag or "do último lançamento")
             return None
-        man = json.loads(corpo.decode("utf-8"))
+        try:
+            man = json.loads(corpo.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
         arquivo = str(man.get("arquivo", ""))
-        ok = (versao_tupla(str(man.get("versao"))) == versao_tupla(melhor["tag_name"])
-              and re.fullmatch(r"[\w.\-]+\.exe", arquivo) and arquivo in anexos
+        ok = (isinstance(man, dict) and re.fullmatch(r"\d+(\.\d+){1,3}", str(man.get("versao", "")))
+              and (tag is None or versao_tupla(str(man.get("versao"))) == versao_tupla(tag))
+              and re.fullmatch(r"[\w.\-]+\.exe", arquivo) and (anexos is None or arquivo in anexos)
               and re.fullmatch(r"[0-9a-f]{64}", str(man.get("sha256", "")))
               and isinstance(man.get("tamanho"), int) and 0 < man["tamanho"] <= TAMANHO_MAX)
         if not ok:
-            log.warning("Manifesto da versão %s não bate com o lançamento: ignorado.", melhor["tag_name"])
+            log.warning("Manifesto %s não bate com o lançamento: ignorado.", tag or "do último lançamento")
             return None
-        man["url"] = anexos[arquivo]
         return man
 
     def baixar(self, man: dict, em_sessao: Callable[[], bool] = lambda: False) -> Path | None:
