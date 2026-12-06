@@ -31,6 +31,11 @@ _NUM_EN = {w: i for i, w in enumerate(_NUMEROS_EN, 1)} | {"to": 2, "too": 2, "fo
 
 WAKE_MAX_ANTES = 1
 
+_ENCHIMENTO = {"o", "a", "os", "as", "e", "ai", "ae", "me", "da", "de", "do", "na", "no", "pra", "por", "favor",
+               "ta", "hey", "the", "uh", "please", "oh"}
+_MUDA_O_SENTIDO = {"devo", "deve", "vou", "vai", "quando", "tenho", "tem", "preciso", "precisa", "posso", "pode",
+                   "hora", "que", "se", "onde", "como", "box", "should", "when", "do", "pit"}
+
 
 def numeros_falados() -> list[str]:
     return _NUMEROS_EN if idioma.ingles() else _NUMEROS_FALADOS
@@ -235,7 +240,23 @@ class CommandSet:
 
     def _curta_o_bastante(self, t: str) -> bool:
         vocab = {w for c in self.commands.values() if c.always_on for f in c.phrases for w in normalize(f).split()}
-        return sum(1 for w in t.split() if w not in vocab) <= 1
+        extras = [w for w in t.split() if w not in vocab]
+        return len(extras) <= 1 and not any(w in _MUDA_O_SENTIDO for w in extras)
+
+    def _chamada_parcial(self, t: str) -> bool:
+        words = t.split()
+        for w in self._wake_norm:
+            n = len(w.split())
+            if any(" ".join(words[i:i + n]) == w for i in range(min(WAKE_MAX_ANTES, len(words) - n) + 1)):
+                return False
+        return self._after_wake(t) is not None
+
+    def chamada_parcial(self, text: str) -> bool:
+        return self._chamada_parcial(normalize(text))
+
+    @staticmethod
+    def _sem_enchimento(texto: str) -> str:
+        return " ".join(w for w in texto.split() if w not in _ENCHIMENTO)
 
     def match(self, text: str, only_always_on: bool = False) -> Intent | None:
         t = f" {self.strip_wake(text)} "
@@ -243,6 +264,8 @@ class CommandSet:
             return None
         if only_always_on and not self._curta_o_bastante(t):
             return None
+        parcial = self._chamada_parcial(normalize(text))
+        resto = self._sem_enchimento(t)
         for key, name, has_n in self._entries:
             if only_always_on and not self.commands[name].always_on:
                 continue
@@ -257,7 +280,12 @@ class CommandSet:
                     before = " ".join(words[:i])
                     after = " ".join(words[j:])
                     if (not pre or f" {before} ".endswith(f" {pre} ")) and (not post or f" {after} ".startswith(f" {post} ")):
+                        if parcial and (self._sem_enchimento(before) != self._sem_enchimento(pre)
+                                        or self._sem_enchimento(after) != self._sem_enchimento(post)):
+                            continue
                         return Intent(name, text, num)
             elif f" {key} " in t:
+                if parcial and resto != self._sem_enchimento(key):
+                    continue
                 return Intent(name, text)
         return None

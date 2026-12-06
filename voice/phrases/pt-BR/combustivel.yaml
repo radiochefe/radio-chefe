@@ -18,6 +18,22 @@ mapa_combustivel:
   - "Mapa de combustível no {mapa}: {efeito}. Vou refazer a média com as próximas voltas."
   - "{nome_}mapa no {mapa}, {efeito}. Recalculo o consumo nas próximas voltas."
 
+no_limite_mapa:
+  - "Combustível no limite: chega na bandeirada, mas sem folga. Põe o mapa de combustível no baixo e a gente chega tranquilo."
+  - "{nome_}combustível bem no limite. Coloca o mapa no baixo, que dá para chegar sem parar."
+
+nao_chega_mapa:
+  - "{nome_}no ritmo atual faltam {litros} para o fim: precisa economizar {por_volta} por volta. Põe o mapa de combustível no baixo, que dá para chegar sem parar."
+  - "Combustível não fecha por {litros}, {por_volta} por volta. Coloca o mapa no baixo: assim chega, sem precisar de parada."
+
+nao_chega_mapa_e_aliviar:
+  - "{nome_}faltam {litros} para o fim: precisa economizar {por_volta} por volta. Põe o mapa de combustível no baixo e alivia no fim das retas, que dá para chegar sem parar."
+  - "Combustível não fecha por {litros}, {por_volta} por volta. Mapa no baixo e tira o pé um pouco antes das freadas: assim chega sem parar."
+
+economia_nao_deu:
+  - "{nome_}a economia não está dando: ainda faltam {litros} para o fim. Melhor parar e colocar {abastecer}, e volta a andar no ritmo."
+  - "Não vai dar economizando: faltam {litros}. Vale parar e colocar {abastecer}, pé embaixo depois."
+
 no_limite:
   - "Combustível no limite: chega na bandeirada, mas sem folga. Alivia um pouco no fim das retas."
   - "{nome_}dá para terminar, mas no limite. Economiza um pouco que a gente chega."

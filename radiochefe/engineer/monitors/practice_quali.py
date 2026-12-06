@@ -120,8 +120,8 @@ class PracticeQualiMonitor(Monitor):
                     out.append(self._lap(ctx, e, quali))
 
         out.append(self._invalid(ctx))
-        if quali and not self.start_said and f.session.phase is SessionPhase.GREEN and f.in_car \
-                and p.pit_mode is PitMode.NONE and self.chequered_t is None:
+        if quali and not self.start_said and f.session.phase in (SessionPhase.GREEN, SessionPhase.COUNTDOWN) \
+                and f.in_car and p.pit_mode is PitMode.NONE and self.chequered_t is None:
             self.start_said = True
             out.append(self.msg(ctx, "inicio", "classificacao_comecou", Priority.NORMAL, level=3, ttl=30))
 

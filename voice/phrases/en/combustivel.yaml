@@ -18,6 +18,22 @@ mapa_combustivel:
   - "Fuel map {mapa}: {efeito}. I'll redo the average over the next laps."
   - "{nome_}map {mapa}, {efeito}. Recalculating consumption over the next laps."
 
+no_limite_mapa:
+  - "Fuel is on the limit: we make the flag, but no margin. Put the fuel map on low and we get there comfortably."
+  - "{nome_}fuel is right on the limit. Switch the map to low and we make it without stopping."
+
+nao_chega_mapa:
+  - "{nome_}at this pace we're {litros} short of the finish: we need to save {por_volta} a lap. Put the fuel map on low and we make it without stopping."
+  - "Fuel is {litros} short, {por_volta} a lap. Switch the map to low: that gets us there, no stop needed."
+
+nao_chega_mapa_e_aliviar:
+  - "{nome_}we're {litros} short of the finish: we need to save {por_volta} a lap. Fuel map on low and lift at the end of the straights, and we make it without stopping."
+  - "Fuel is {litros} short, {por_volta} a lap. Map on low and lift a bit before the braking zones: that gets us there without stopping."
+
+economia_nao_deu:
+  - "{nome_}the saving isn't working: still {litros} short of the finish. Better to stop for {abastecer} and get back to full pace."
+  - "Saving won't do it: {litros} short. Worth stopping for {abastecer}, then push."
+
 no_limite:
   - "Fuel is on the limit: we make the flag, but no margin. Lift a little at the end of the straights."
   - "{nome_}we can finish, but it's tight. Save a bit and we get there."

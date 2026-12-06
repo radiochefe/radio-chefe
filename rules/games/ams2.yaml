@@ -25,6 +25,7 @@ combustivel:
   reserva_voltas_volta_longa: 0.75
   reserva_extra_prova_longa: 0.5
   economia_maxima_pct: 8.0
+  economia_maxima_voltas: 2.0
 
 pneus:
   temp_normal_padrao: 60

@@ -12,8 +12,8 @@ vai_comecar:
   - "Here we go, focus. Have a good race."
 
 largada_lancada:
-  - "End of the formation lap. Get ready for the start."
-  - "{nome_}rolling start coming. Watch the pack on the restart."
+  - "Here we go. End of the formation lap: hold your place in the queue and get ready for the start."
+  - "{nome_}here we go. Rolling start coming: stay in line, eyes on the car ahead."
 
 fim_vitoria:
   - "We won! {pos}. Congratulations on the race."

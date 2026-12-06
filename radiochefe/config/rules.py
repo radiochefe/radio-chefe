@@ -24,6 +24,7 @@ class FuelRule(BaseModel):
     reserva_voltas_volta_longa: float = 0.75
     reserva_extra_prova_longa: float = 0.5
     economia_maxima_pct: float = 8.0
+    economia_maxima_voltas: float = 2.0
 
 
 class TyreRule(BaseModel):

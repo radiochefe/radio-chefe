@@ -342,9 +342,27 @@ class Responder:
         andando = ctx.race_start_t is not None and ctx.in_race
         partes = []
         if r.duration and not andando:
-            partes.append(L(f"Corrida de {r.duration.lower()}.", f"Race length: {r.duration.lower()}."))
-        if andando and r.mandatory_pit and ctx.stops_done > 0:
-            partes.append(L("Parada obrigatória já feita.", "Mandatory stop already done."))
+            from radiochefe.vision.session_rules import duration_spoken
+            d = duration_spoken(r.duration) or r.duration.lower()
+            partes.append(L(f"Corrida de {d}.", f"Race length: {d}."))
+        if andando and r.mandatory_pit and ctx.stops_done > 0 and not ctx.joined_late:
+            trocados = max(ctx.tyre_stops, default=0)
+            if r.min_tyres and trocados < r.min_tyres:
+                partes.append(L(f"Parada feita, mas só com {N.extenso(trocados)} pneus trocados: a regra pede "
+                                f"{N.extenso(r.min_tyres)}.",
+                                f"Stop done, but only {N.extenso(trocados)} tyres changed: the rule asks for "
+                                f"{N.extenso(r.min_tyres)}."))
+            elif r.min_tyres:
+                partes.append(L(f"Parada obrigatória já feita, com os {N.extenso(trocados)} pneus trocados.",
+                                f"Mandatory stop done, with all {N.extenso(trocados)} tyres changed."))
+            else:
+                partes.append(L("Parada obrigatória já feita.", "Mandatory stop already done."))
+        elif andando and r.mandatory_pit and not ctx.joined_late:
+            txt = L("Ainda falta a parada obrigatória", "The mandatory stop is still to do")
+            if r.min_tyres:
+                txt += L(f", trocando no mínimo {N.extenso(r.min_tyres)} pneus",
+                         f", changing at least {N.extenso(r.min_tyres)} tyres")
+            partes.append(txt + ".")
         elif r.mandatory_pit is not None:
             if not r.mandatory_pit:
                 txt = L("A parada no box não é obrigatória", "There's no mandatory pit stop")
@@ -380,8 +398,12 @@ class Responder:
                 partes.append(L("O clima não muda", "The weather doesn't change") + (f": {clima}." if clima else "."))
         elif clima:
             partes.append(L(f"Tempo {clima}.", f"Weather: {clima}."))
-        if r.rolling_start and not andando:
-            partes.append(L("Largada lançada.", "Rolling start."))
+        if r.rolling_start is not None and not andando:
+            partes.append(L("Largada em movimento.", "Rolling start.") if r.rolling_start
+                          else L("Largada parada.", "Standing start."))
+        if r.formation_lap is not None and not andando:
+            partes.append(L("Tem volta de apresentação.", "There's a formation lap.") if r.formation_lap
+                          else L("Sem volta de apresentação.", "No formation lap."))
         return self._say("regras", "regras", texto=" ".join(partes))
 
     def _clima_agora(self) -> str:
@@ -673,7 +695,8 @@ class Responder:
         f, p = ctx.frame, ctx.player
         if f is None or p is None or p.lap_distance is None or not f.session.track_length:
             return None
-        if p.position and (f.session.phase is not SessionPhase.GREEN or not p.lap_distance):
+        if p.position and f.session.kind is SessionKind.RACE and (
+                f.session.phase is not SessionPhase.GREEN or not p.lap_distance):
             alvo = p.position - 1 if ahead else p.position + 1
             return next((c for c in field.competitors(f) if c.position == alvo), None)
         length, best = f.session.track_length, None
@@ -695,10 +718,14 @@ class Responder:
         nome = field.spoken_name(car.name) or L("um piloto", "a driver")
         modelo = (car.car_name or "").split(" - ")[0].strip()
         gap = ""
-        if p.lap_distance is not None and car.lap_distance is not None and f.session.track_length and f.car.speed > 10:
-            comp = f.session.track_length
+        comp = f.session.track_length
+        if p.lap_distance is not None and car.lap_distance is not None and comp:
             d = (car.lap_distance - p.lap_distance) % comp if ahead else (p.lap_distance - car.lap_distance) % comp
-            gap = L(f", a {N.segundos(d / f.car.speed)}", f", {N.segundos(d / f.car.speed)}")
+            volta = (ctx.my_pace() or ctx.fastest_lap_time() or p.best_lap
+                     or field.class_best_laps(field.competitors(f)).get(p.race_class) or car.best_lap)
+            seg = d / comp * volta if volta else (d / f.car.speed if f.car.speed > 25 else None)
+            if seg is not None:
+                gap = L(f", a {N.segundos(seg)}", f", {N.segundos(seg)}")
         if car.race_class == p.race_class:
             pos = ctx.class_position(car)
             onde_cls = L(f", pê {N.extenso(pos)} da classe", f", P {N.extenso(pos)} in class") if pos and ctx.multiclass() else ""
@@ -709,7 +736,7 @@ class Responder:
             if idioma.ingles():
                 texto = f"{onde.capitalize()}{gap}: {classe}" + (f", {modelo}" if modelo else "") + f", driven by {nome}."
             else:
-                texto = f"{onde.capitalize()}{gap}: um {classe}" + (f", {modelo}" if modelo else "") + f", com {nome}."
+                texto = f"{onde.capitalize()}{gap}: {classe}" + (f", {modelo}" if modelo else "") + f", com {nome}."
         return self._say("classe", "rival_resposta", texto=texto)
 
     def _classe_frente(self, _i: Intent):

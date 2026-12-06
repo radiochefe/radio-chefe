@@ -303,17 +303,25 @@ class PitAssistMonitor(Monitor):
                 self.lane_guess = True
             elif p.pit_mode is PitMode.EXITING or not f.car.pit_limiter:
                 self.lane_guess = False
-        if f is None or p is None or ctx.over or f.session.phase is not SessionPhase.GREEN or not f.in_car:
+        em_jogo = f is not None and (f.session.phase is SessionPhase.GREEN or (
+            f.session.phase is SessionPhase.COUNTDOWN and f.session.kind is not SessionKind.RACE))
+        if f is None or p is None or ctx.over or not em_jogo or not f.in_car:
             if p is not None:
                 self.prev_pit = p.pit_mode
             return out
         t, car = f.t, f.car
 
+        entry, known = ctx.pit_entry_distance()
+        perto = (known and entry and p.lap_distance is not None and 0 < entry - p.lap_distance < APPROACH_WARN_M)
         if (car.pit_requested and not self.was_requested and p.pit_mode is PitMode.NONE
                 and t - self.request_said_t > REQUEST_REPEAT_S):
             self.request_said_t = t
-            out.append(self.msg(ctx, "pedido", "box_confirmado_completo", Priority.ALTA, level=2, ttl=15,
-                                texto=self.box_request_text(ctx)))
+            if perto and car.pit_limiter is False:
+                self.approach_warned = True
+                out.append(self.msg(ctx, "entrada", "entrada_box_limitador", Priority.ALTA, level=2, ttl=6))
+            else:
+                out.append(self.msg(ctx, "pedido", "box_confirmado_completo", Priority.ALTA, level=2, ttl=15,
+                                    texto=self.box_request_text(ctx)))
 
         rules = ctx.session_rules
         if rules.mandatory_pit and ctx.stops_done == 0 and f.session.kind is SessionKind.RACE \
@@ -331,7 +339,6 @@ class PitAssistMonitor(Monitor):
             self.approach_warned = False
         self.was_requested = car.pit_requested
 
-        entry, known = ctx.pit_entry_distance()
         if car.pit_requested and known and entry and p.lap_distance is not None and not self.approach_warned \
                 and p.pit_mode is PitMode.NONE and car.pit_limiter is False and car.speed > MIN_SPEED_FOR_APPROACH:
             ahead = entry - p.lap_distance

@@ -13,8 +13,8 @@ from radiochefe.state import events as ev
 from radiochefe.state.race_context import RaceContext
 
 REPORT_DELAY_S = 2.5
-MIN_PART = 0.02
-NOTABLE_TOTAL = 0.03
+MIN_PART = 0.01
+NOTABLE_TOTAL = 0.01
 COST_TO_TALK = 0.25
 TOP_DROP_TO_TALK = 4.0
 PUSH_THROTTLE_RATIO = 0.85
@@ -69,6 +69,7 @@ class DamageMonitor(Monitor):
         self.severe_said = False
         self.pull_said = False
         self.susp_said = False
+        self.leve_dito: str | None = None
         self.flat_said: set[int] = set()
         self._steer_before: list[float] = []
         self._steer_after: list[float] = []
@@ -298,6 +299,7 @@ class DamageMonitor(Monitor):
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         out: list[Message | None] = []
+        leve: Message | None = None
         f = ctx.frame
         for e in events:
             if isinstance(e, ev.SessionReset):
@@ -307,6 +309,7 @@ class DamageMonitor(Monitor):
                 self.pending_hard = self.pending_hard or e.hard
             elif isinstance(e, ev.DamageRepaired):
                 self.evaluated_damage_lap = None
+                self.leve_dito = None
                 self.last_impact = None
                 self.severe_said = self.pull_said = self.susp_said = False
                 self._steer_after.clear()
@@ -365,9 +368,12 @@ class DamageMonitor(Monitor):
                                     relatorio=", ".join(partes), sessao=self.treino(ctx)))
             elif partes and (hard or self.total(ctx) >= NOTABLE_TOTAL):
                 relatorio = ", ".join(partes)
-                if self.is_light(ctx) and not hard:
-                    out.append(self.msg(ctx, "batida", "dano_leve", Priority.NORMAL, level=3, ttl=30,
-                                        relatorio=relatorio))
+                if self.is_light(ctx) and not hard and relatorio == self.leve_dito:
+                    pass
+                elif self.is_light(ctx) and not hard:
+                    self.leve_dito = relatorio
+                    leve = self.msg(ctx, "batida", "dano_leve", Priority.ALTA, level=2, ttl=90, relatorio=relatorio)
+                    out.append(leve)
                 elif hard:
                     out.append(self.msg(ctx, "batida", "batida_forte", Priority.ALTA, level=2, ttl=20,
                                         relatorio=relatorio))
@@ -375,7 +381,8 @@ class DamageMonitor(Monitor):
                     out.append(self.msg(ctx, "batida", "dano_tomado", Priority.NORMAL, level=3, ttl=30,
                                         relatorio=relatorio))
         for m in out:
-            if m is not None and m.key.split(".")[-1] in ("batida", "grave", "furo") and m.priority <= Priority.ALTA:
+            if (m is not None and m.key.split(".")[-1] in ("batida", "grave", "furo") and m.priority <= Priority.ALTA
+                    and m is not leve):
                 m.fura_fila = True
         return out
 

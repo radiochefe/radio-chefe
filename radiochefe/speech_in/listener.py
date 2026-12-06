@@ -99,7 +99,7 @@ class VoiceListener:
         intent: Intent | None = None
         if cs.has_wake(text):
             intent = cs.match(text)
-            if intent is None:
+            if intent is None and (not cs.chamada_parcial(text) or not cs.strip_wake(text)):
                 self.wake(now)
         elif now < self.awake_until:
             intent = cs.match(text)

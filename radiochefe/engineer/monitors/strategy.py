@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 
 from radiochefe import idioma
@@ -16,6 +17,7 @@ from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 LANE_LOSS_RANGE = (3.0, 60.0)
 RACE_PACE_FACTOR = 1.02
 FORMATION_FUEL_LAPS = 0.6
+REFUEL_MARGIN_S = 0.0
 BIN_M = 20.0
 DEFAULT_LANE_LOSS_S = 22.0
 SC_LOSS_FACTOR = 0.5
@@ -246,6 +248,15 @@ class StrategyMonitor(Monitor):
         if tyres[0] == "trocar":
             motivos.append(tyres[1])
             parar = True
+        paradas = self._paradas_sc(ctx, left)
+        if parar and tyres[0] != "trocar" and paradas is not None and paradas[1] > paradas[0]:
+            volta = self._latest_box_lap(ctx)
+            quando = L(f", lá pela volta {N.extenso(volta)}", f", around lap {N.extenso(volta)}") if volta else ""
+            texto = L(f"Safety car. Melhor não parar agora: parando aqui o combustível ainda não chega e você teria"
+                      f" que parar de novo. Segura a posição e faz uma parada só, na hora certa{quando}.",
+                      f"Safety car. Better not to stop now: stopping here the fuel still won't make it and you'd"
+                      f" have to stop again. Hold your position and make just one stop, at the right time{quando}.")
+            return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=30, texto=texto)
         azar = self._sc_bad_luck(ctx, sc_loss)
         if azar:
             return self.msg(ctx, "sc", "sc_azar", Priority.ALTA, level=2, ttl=30, texto=azar)
@@ -270,6 +281,18 @@ class StrategyMonitor(Monitor):
                   f"Safety car. No need to stop{porque}. Stay out, stopping now would cost about "
                   f"{N.extenso(round(sc_loss))} seconds.")
         return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=30, texto=texto)
+
+    def _paradas_sc(self, ctx: RaceContext, left: float) -> tuple[int, int] | None:
+        if self.fuel is None or ctx.session_rules.refuel_allowed is False:
+            return None
+        use = self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx)
+        short = self.fuel.real_short(ctx, use) if use else None
+        cap = ctx.frame.car.fuel_capacity_l
+        if short is None or not cap or not use:
+            return None
+        plano = max(math.ceil(short / cap) if short > 0 else 0, 1 if self.needs_stop(ctx) == "obrigatoria" else 0)
+        agora = 1 + math.ceil(max(use * (left + 0.3) - cap, 0.0) / cap)
+        return plano, agora
 
     def _fuel_view(self, ctx: RaceContext, left: float) -> str | None:
         if self.fuel is None:
@@ -715,6 +738,9 @@ class StrategyMonitor(Monitor):
         reserve = self.fuel.reserve_laps(ctx)
         need = use * (laps + formation + reserve)
         dur = L(f"{N.extenso(mins)} minutos", f"{N.extenso(mins)} minute") if mins else N.voltas(laps)
+        if mins and f.session.kind is not SessionKind.RACE and rules.duration:
+            from radiochefe.vision.session_rules import duration_spoken
+            dur = duration_spoken(rules.duration) or dur
         est = ctx.fuel_from_other_tracks()
         estimado = est is not None and abs(use - est) < 1e-6 and ctx.fuel_estimated
         gasto = (L(f"Gastando uns {N.consumo(use)} por volta, pela estimativa do consumo deste carro nas outras"
@@ -727,7 +753,7 @@ class StrategyMonitor(Monitor):
                     + (", plus the formation lap" if formation else "")
                     + f". {gasto}, we need about {cheio} litres and the tank holds {litros}.")
         else:
-            head = (f"Plano para a corrida de {dur}: no seu ritmo da classificação, umas {N.extenso(laps)} voltas"
+            head = (f"Plano para a corrida de {dur}: no seu ritmo da classificação, umas {N.extenso(laps, True)} voltas"
                     + (", mais a de apresentação" if formation else "")
                     + f". {gasto}, precisamos de uns {cheio} litros e o tanque leva {litros}.")
         larga = N.extenso(math.ceil(need))
@@ -747,7 +773,7 @@ class StrategyMonitor(Monitor):
                             f" We can do it without stopping: start with {larga} litres.")
         rate = ctx.refuel_rate(self.pit_assist.pit.refuel(p.car_class)) if self.pit_assist else 2.5
         tyre_s = self.pit_assist.tyre_change_s(ctx) if self.pit_assist else 15.0
-        free = tyre_s * rate
+        free = max(tyre_s - REFUEL_MARGIN_S, 0.0) * rate
         if stops == 1:
             start = int(min(math.floor(cap), max(math.ceil(need - free), math.ceil(use * (laps / 2 + formation + 1)))))
             add = max(math.ceil(need - start), 0)
@@ -764,10 +790,11 @@ class StrategyMonitor(Monitor):
                             f" put in about {N.extenso(add)}{pneus} and make it to the end.")
             if mandatory and rules.min_tyres:
                 if add <= free + 1:
-                    texto += L(f" Os pneus trocam junto, de graça: a troca leva {N.extenso(round(tyre_s))} segundos,"
-                               f" o tempo de entrar os {N.extenso(add)} litros.", f" The tyres get changed at the same"
-                               f" time, for free: the change takes {N.extenso(round(tyre_s))} seconds, the time it"
-                               f" takes for the {N.extenso(add)} litres to go in.")
+                    texto += L(f" O combustível entra durante a troca dos pneus: a troca leva uns"
+                               f" {N.extenso(round(tyre_s))} segundos e os {N.extenso(add)} litros, uns"
+                               f" {N.extenso(round(add / rate))}.", f" The fuel goes in during the tyre change: the"
+                               f" change takes about {N.extenso(round(tyre_s))} seconds and the {N.extenso(add)}"
+                               f" litres about {N.extenso(round(add / rate))}.")
                 else:
                     texto += L(" Os pneus trocam junto, enquanto abastece.", " The tyres get changed while refuelling.")
             return head + texto
@@ -791,7 +818,8 @@ class StrategyMonitor(Monitor):
         if laps:
             return laps, None
         if mins:
-            return math.ceil(mins * 60 / pace) + 1, mins
+            extra = re.search(r"\+\s*(\d+)\s*(?:volta|lap)", (ctx.session_rules.duration or "").lower())
+            return math.ceil(mins * 60 / pace) + 1 + (int(extra.group(1)) if extra else 0), mins
         return None, None
 
     def answer_stop_now(self, ctx: RaceContext) -> str:

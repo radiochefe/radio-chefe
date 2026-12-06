@@ -136,9 +136,32 @@ def parse_duration(text: str | None) -> tuple[int | None, int | None, bool]:
     return None, None, "tempo" in t
 
 
+def duration_spoken(text: str | None) -> str | None:
+    from radiochefe.idioma import L
+    from radiochefe.speech_out import numeros as N
+    if not text:
+        return None
+    mins, laps, _ = parse_duration(text)
+    extra = re.search(r"\+\s*(\d+)\s*(?:volta|lap)", text.lower())
+    if mins:
+        h, m = divmod(mins, 60)
+        partes = [N.quantidade(h, L("hora", "hour"), L("horas", "hours"), feminino=True)] if h else []
+        if m:
+            partes.append(N.quantidade(m, L("minuto", "minute"), L("minutos", "minutes")))
+        base = L(" e ", " and ").join(partes)
+    elif laps:
+        base = N.quantidade(laps, L("volta", "lap"), L("voltas", "laps"), feminino=True)
+    else:
+        return None
+    if extra:
+        n = int(extra.group(1))
+        base += L(" mais ", " plus ") + N.quantidade(n, L("volta", "lap"), L("voltas", "laps"), feminino=True)
+    return base
+
+
 def missing_values(lines: list[OcrLine], rules: SessionRules) -> list[tuple[str, str, OcrLine]]:
     out = []
-    for ln in lines:
+    for ln in race_column(lines):
         m = _match_label(ln.text)
         if m and getattr(rules, m[0]) is None and m[1] in ("int", "bool"):
             out.append((m[0], m[1], ln))
@@ -149,8 +172,26 @@ def parse_value(name: str, kind: str, value: str):
     return _parse_value(name, kind, value)
 
 
+_SESSAO = re.compile(r"^(?:[pqrw]\s+)?(treino|qualificacao|aquecimento|corrida(?:\s*\d)?)$")
+COLUMN_MARGIN = 60
+
+
+def race_column(lines: list[OcrLine]) -> list[OcrLine]:
+    titulos = sorted(((m.group(1), ln) for ln in lines if (m := _SESSAO.match(_norm(ln.text)))),
+                     key=lambda t: t[1].x)
+    corridas = [i for i, (nome, _) in enumerate(titulos) if nome.startswith("corrida")]
+    if not corridas:
+        return lines
+    i = corridas[0]
+    ini = titulos[i][1].x - COLUMN_MARGIN
+    fim = titulos[i + 1][1].x - COLUMN_MARGIN if i + 1 < len(titulos) else float("inf")
+    topo = min(ln.y for _, ln in titulos) - 10
+    return [ln for ln in lines if ini <= ln.x < fim and ln.y >= topo]
+
+
 def parse(lines: list[OcrLine]) -> SessionRules:
     rules = SessionRules()
+    lines = race_column(lines)
     for ln in lines:
         m = _match_label(ln.text)
         if not m:

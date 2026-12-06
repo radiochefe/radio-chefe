@@ -16,6 +16,7 @@ parada_obrigatoria_ultima:
 entrada_box_limitador:
   - "Pit entry coming up. Limiter."
   - "Get the limiter ready, pit entry."
+  - "{nome_}pit limiter, careful."
 
 limitador_ligar:
   - "Limiter!"

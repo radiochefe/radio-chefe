@@ -18,6 +18,7 @@ QUIET_AFTER_BOX_CALL_S = 90.0
 MAP_CHANGE = 0.02
 MAP_HOLD_S = 8.0
 MAP_EFFECT = 0.7
+MAP_LOW_LEVEL = 0.925
 WOT_SHARE = 0.8
 
 
@@ -64,6 +65,7 @@ class FuelMonitor(Monitor):
         self.pending_refuel_review = False
         self.said_full_tank_short = False
         self.said_tight = False
+        self.economizando = False
         self.map_change_lap: int | None = None
         self.map_ratio: float | None = None
         self._map_step = 1.0
@@ -75,30 +77,30 @@ class FuelMonitor(Monitor):
         self._map_change_t: float | None = None
         self._map_msg: Message | None = None
 
-    def per_lap(self, ctx: RaceContext) -> float | None:
+    def per_lap(self, ctx: RaceContext, media: bool = False) -> float | None:
         good = self._good_laps(ctx)
         if not good:
             return ctx.known_fuel_per_lap()
         if self.map_change_lap is not None:
             after = [lap for lap in good if lap.number > self.map_change_lap]
             if after:
-                return self._p75(ctx, after)
-            base = self._p75(ctx, good)
+                return self._p75(ctx, after, media)
+            base = self._p75(ctx, good, media)
             est = base * (1 - WOT_SHARE * (1 - self._map_step))
             return base - 0.5 * (base - est) if est < base else est
-        return self._p75(ctx, good)
+        return self._p75(ctx, good, media)
 
     @staticmethod
     def _good_laps(ctx: RaceContext) -> list:
         return [lap for lap in ctx.laps if lap.fuel_used and lap.fuel_used > 0 and not lap.pit and lap.green
                 and not lap.first and not lap.stopped]
 
-    def _p75(self, ctx: RaceContext, laps: list) -> float:
+    def _p75(self, ctx: RaceContext, laps: list, media: bool = False) -> float:
         n = window_size(ctx.frame.session.track_length)
         from radiochefe.state.race_context import sem_extremos
 
         vals = sem_extremos([lap.fuel_used for lap in laps[-n:]]) or [lap.fuel_used for lap in laps[-n:]]
-        return percentile(vals, self.rule.percentil)
+        return sum(vals) / len(vals) if media else percentile(vals, self.rule.percentil)
 
     def watch_map(self, ctx: RaceContext) -> None:
         f = ctx.frame
@@ -138,6 +140,9 @@ class FuelMonitor(Monitor):
                   else L("o consumo quase não muda", "consumption barely changes"))
         self._map_msg = self.msg(ctx, "mapa", "mapa_combustivel", Priority.ALTA, level=2, ttl=20, mapa=nome,
                                  efeito=efeito)
+
+    def mapa_baixo(self) -> bool:
+        return self._cap_level is not None and self._cap_level < MAP_LOW_LEVEL
 
     def _refine_map(self, ctx: RaceContext) -> None:
         if self._map_change_t is None or self._map_pr_ref is None or ctx.frame.t - self._map_change_t < 40:
@@ -318,19 +323,26 @@ class FuelMonitor(Monitor):
             return [m for m in out if m]
         lap = ctx.laps_completed
 
-        if short > 0.0 and self.reaches_line(ctx, use):
+        mapa = not self.mapa_baixo()
+        use_m = self.per_lap(ctx, media=True) or use
+        if short > 0.0 and self.reaches_line(ctx, use_m):
             if not self.said_tight and not recent_box_call:
                 self.said_tight = True
-                out.append(self.msg(ctx, "fim", "no_limite", Priority.ALTA, level=2, ttl=60))
+                out.append(self.msg(ctx, "fim", "no_limite_mapa" if mapa else "no_limite", Priority.ALTA, level=2,
+                                    ttl=60))
         elif short > 0.0:
             changed = self.last_short_litres is None or abs(short - self.last_short_litres) > max(3.0, use)
             due = self.warned_short_at_lap is None or lap - self.warned_short_at_lap >= REPEAT_SHORT_EVERY_LAPS
-            if (changed or due) and not recent_box_call:
-                per_lap_saving = short / max(remaining - 0.5, 1.0)
+            falta = max(use_m * remaining - (f.car.fuel_l or 0.0), 0.1)
+            per_lap_saving = falta / max(remaining - 0.5, 1.0)
+            parar = refuel_allowed and (100 * per_lap_saving / use_m > self.rule.economia_maxima_pct
+                                        or falta > self.rule.economia_maxima_voltas * use_m)
+            nao_deu = self.economizando and parar
+            if (changed or due or nao_deu) and not recent_box_call:
                 if not refuel_allowed:
                     out.append(self.msg(ctx, "fim", "nao_chega_sem_reabastecer", Priority.ALTA, level=2, ttl=60,
                                         litros=N.litros(short), por_volta=N.litros_por_volta(per_lap_saving)))
-                elif 100 * per_lap_saving / use > self.rule.economia_maxima_pct:
+                elif parar:
                     add = math.ceil(refill)
                     cap = f.car.fuel_capacity_l
                     room = (cap - use * (SAFETY_MARGIN_LAPS + 0.5)) if cap else None
@@ -340,11 +352,18 @@ class FuelMonitor(Monitor):
                             out.append(self.msg(ctx, "fim", "nao_chega_nem_tanque_cheio", Priority.ALTA, level=2,
                                                 ttl=60))
                     else:
-                        out.append(self.msg(ctx, "fim", "nao_chega_precisa_parar", Priority.ALTA, level=2, ttl=60,
-                                            litros=N.litros(max(short, 0.5)), abastecer=N.litros(add)))
+                        out.append(self.msg(ctx, "fim", "economia_nao_deu" if nao_deu else "nao_chega_precisa_parar",
+                                            Priority.ALTA, level=2, ttl=60, litros=N.litros(max(short, 0.5)),
+                                            abastecer=N.litros(add)))
+                elif mapa:
+                    so_mapa = 100 * per_lap_saving / use_m <= 100 * WOT_SHARE * MAP_EFFECT * (1 - 0.9)
+                    out.append(self.msg(ctx, "fim", "nao_chega_mapa" if so_mapa else "nao_chega_mapa_e_aliviar",
+                                        Priority.ALTA, level=2, ttl=60, litros=N.litros(falta),
+                                        por_volta=N.litros_por_volta(per_lap_saving)))
                 else:
                     out.append(self.msg(ctx, "fim", "nao_chega_ao_fim", Priority.NORMAL, level=2, ttl=60,
-                                        litros=N.litros(short), por_volta=N.litros_por_volta(per_lap_saving)))
+                                        litros=N.litros(falta), por_volta=N.litros_por_volta(per_lap_saving)))
+                self.economizando = refuel_allowed and not parar
                 self.warned_short_at_lap = lap
                 self.last_short_litres = short
         elif self.warned_short_at_lap is not None and short < -0.3 * use:
@@ -354,6 +373,7 @@ class FuelMonitor(Monitor):
                 out.append(self.msg(ctx, "fim", "agora_chega", Priority.NORMAL, level=3, ttl=60))
             self.warned_short_at_lap = None
             self.last_short_litres = None
+            self.economizando = False
 
         if recent_box_call:
             return [m for m in out if m]

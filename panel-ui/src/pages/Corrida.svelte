@@ -224,7 +224,7 @@
         {#if d.classificacao?.length > 1}
           <label class="filtro-piloto">{t("cor.piloto")}
             <select bind:value={piloto} aria-label={t("cor.piloto")}>
-              {#each d.classificacao as l (l.nome)}
+              {#each d.classificacao as l, i (l.nome + i)}
                 <option value={l.voce ? "" : l.nome}>{l.voce ? `${l.nome} (${t("cor.voce")})` : l.nome}</option>
               {/each}
             </select>

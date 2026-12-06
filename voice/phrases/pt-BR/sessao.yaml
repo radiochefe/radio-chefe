@@ -3,8 +3,8 @@ briefing_treino:
   - "Bom treino. A ideia é voltas limpas e consistentes: achar o ritmo agora para tirar mais na classificação. Primeira volta só para esquentar os pneus."
 
 briefing_apresentacao:
-  - "{nome_}volta de apresentação: esquenta os pneus e os freios para a primeira curva. {longa}Largada limpa, sem toques, sem forçar demais na primeira curva.{atras}"
-  - "Apresentação. Pneus e freios na temperatura, zigue-zague e freadas firmes. {longa}Larga limpo e sobrevive à primeira curva.{atras}"
+  - "Volta de apresentação: esquenta os pneus e os freios para a primeira curva. {longa}Largada limpa, sem toques, sem forçar demais na primeira curva.{atras}"
+  - "Volta de apresentação. Pneus e freios na temperatura, zigue-zague e freadas firmes. {longa}Larga limpo e sobrevive à primeira curva.{atras}"
 
 vai_comecar:
   - "Vai começar. Boa corrida."
@@ -12,8 +12,8 @@ vai_comecar:
   - "Vamos lá, concentração. Boa corrida."
 
 largada_lancada:
-  - "Fim da volta de apresentação. Prepara a largada."
-  - "{nome_}largada lançada chegando. Atenção na relargada do pelotão."
+  - "Vai começar. Fim da volta de apresentação: atenção na fila e prepara a largada."
+  - "{nome_}vai começar. Largada lançada chegando: fica no seu lugar na fila, olho no carro da frente."
 
 fim_vitoria:
   - "Vencemos! {pos}. Parabéns pela corrida."

@@ -16,6 +16,7 @@ parada_obrigatoria_ultima:
 entrada_box_limitador:
   - "Entrada do box chegando. Limitador."
   - "Prepara o limitador, entrada do box."
+  - "{nome_}limitador do box, cuidado."
 
 limitador_ligar:
   - "Limitador!"

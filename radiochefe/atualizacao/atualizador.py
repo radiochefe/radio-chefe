@@ -29,7 +29,7 @@ CHAVE_PUBLICA = bytes.fromhex("f8cc34505ca322883f404c0e9596428b935e6cf3723876b5a
 MANIFESTO = "radiochefe-manifesto.json"
 HOSTS = {"api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
 TAMANHO_MAX = 1024 * 1024 * 1024
-INTERVALO = 3 * 3600
+INTERVALO = 3600
 AO_ABRIR = 10 * 60
 TENTATIVAS_ATE_VOLTAR = 3
 
@@ -423,7 +423,7 @@ class Atualizador:
                     primeira = False
                 except Exception:  # noqa: BLE001
                     log.exception("Erro no ciclo de atualização")
-                time.sleep(1800)
+                time.sleep(600)
         t = threading.Thread(target=laco, name="atualizacao", daemon=True)
         t.start()
         return t

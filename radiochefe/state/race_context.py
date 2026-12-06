@@ -66,6 +66,7 @@ CAP_WINDOW_S = 5.0
 DEFAULT_PIT_ENTRY_FRACTION = 0.85
 TYRE_CHANGED_DROP = 0.004
 DEFAULT_PIT_LOSS_S = 25.0
+FORMATION_END_WARN_M = 700.0
 GRID_STILL_S = 1.0
 DEFAULT_BOX_BRAKE_LEAD_M = 30.0
 PACE_LAPS = 5
@@ -153,6 +154,7 @@ class RaceContext:
         self.retired = False
         self.grid_announced = False
         self._formation_seen = False
+        self._formation_m = 0.0
         self._grid_still_t: float | None = None
         self.track_limits = 0
         self.stops_done = 0
@@ -693,9 +695,16 @@ class RaceContext:
             self._grid_still_t = None
         elif self._grid_still_t is None and f.in_car and not f.menu_open:
             self._grid_still_t = t
+        if (is_race_session and self.race_start_t is None and f.in_car and p.pit_mode is PitMode.NONE
+                and f.session.phase in (SessionPhase.COUNTDOWN, SessionPhase.FORMATION)):
+            self._formation_m += f.car.speed * min(max(t - prev.t, 0.0), 0.5)
         if is_race_session and not self.grid_announced and self.race_start_t is None:
-            ending_formation = prev.session.phase is SessionPhase.FORMATION and \
-                f.session.phase is not SessionPhase.FORMATION and f.in_car and not f.menu_open
+            comp = f.session.track_length
+            ending_formation = (prev.session.phase is SessionPhase.FORMATION and
+                                f.session.phase is not SessionPhase.FORMATION and f.in_car and not f.menu_open) or (
+                self._formation_seen and self.session_rules.rolling_start is not False and bool(comp)
+                and self._formation_m >= comp - FORMATION_END_WARN_M and f.in_car and not f.menu_open
+                and f.session.phase in (SessionPhase.COUNTDOWN, SessionPhase.FORMATION))
             on_grid = (f.session.phase is SessionPhase.COUNTDOWN and not self._formation_seen
                        and p.pit_mode is PitMode.NONE and not self.session_rules.formation_lap
                        and not self.session_rules.rolling_start
@@ -1015,17 +1024,21 @@ class RaceContext:
             return None
         if all(x[2] is not None for x in h[-5:]):
             best = None
-            for (t0, _v0, a), (t1, _v1, b) in zip(h[-5:], h[-4:], strict=False):
-                if t1 - t0 <= 0:
+            ult = [x for x in h[-6:] if x[2] is not None]
+            passos = [(t1 - t0, b[0] - a[0], b[1] - a[1]) for (t0, _v0, a), (t1, _v1, b) in zip(ult, ult[1:], strict=False)]
+            for i, (dt, dx, df) in enumerate(passos):
+                if dt <= 0 or i < len(passos) - 4:
                     continue
-                dx, df = b[0] - a[0], b[1] - a[1]
-                mag = (dx * dx + df * df) ** 0.5 / (t1 - t0)
+                mag = (dx * dx + df * df) ** 0.5 / dt
+                if i > 0 and passos[i - 1][0] > 0:
+                    pdt, pdx, pdf = passos[i - 1]
+                    dx, df = dx - pdx * dt / pdt, df - pdf * dt / pdt
                 if best is None or mag > best[0]:
                     best = (mag, dx, df)
             if best is None or best[0] < IMPACT_ACCEL * 3:
                 return None
             _mag, dx, df = best
-            if abs(df) >= abs(dx):
+            if abs(dx) <= 1.3 * abs(df):
                 return "frente" if df < 0 else "traseira"
             return "lateral"
         if len(h) < 5:

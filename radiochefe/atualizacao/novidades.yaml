@@ -1,3 +1,12 @@
+- versao: 0.2.17
+  data: 2026-12-06
+  pt-BR:
+    - "Estratégia de combustível no limite: o rádio diz quanto economizar por volta, acompanha e só manda parar se não der; no safety car, só sugere parar se a parada levar até o fim."
+    - "Atualizações procuradas a cada hora; e a corrida que ficava em \"Carregando...\" no histórico volta a abrir."
+  en:
+    - "Fuel strategy on the limit: the radio says how much to save per lap, keeps track, and only calls you in if it isn't working; under safety car it only suggests pitting if that stop gets you to the end."
+    - "Updates are checked every hour; and races stuck on \"Loading...\" in the history open again."
+
 - versao: 0.2.16
   data: 2026-12-05
   pt-BR:
