@@ -46,6 +46,10 @@ reabastecido_chega:
   - "Com o que colocamos, combustível dá até o fim."
   - "{nome_}abastecimento certo, agora chega até a bandeirada."
 
+reabastecido_sobra:
+  - "Combustível dá até o fim, e sobra: entraram uns {litros} a mais do que precisava. Não precisa economizar."
+  - "{nome_}chega até a bandeirada com uns {litros} a mais que o necessário. Pode gastar."
+
 box_na_volta:
   - "Pelo consumo, o combustível não chega ao fim. Sugiro box no fim da volta {volta}."
   - "{nome_}combustível curto: box no fim da volta {volta}."

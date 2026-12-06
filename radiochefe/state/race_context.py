@@ -35,6 +35,7 @@ IMPACT_ACCEL = 6.0
 
 
 TL_DEBOUNCE_S = 5.0
+GAP_LONGE_M = 500.0
 NEARBY_M = 40.0
 PAUSE_GAP_S = 1.0
 TYRE_BOUND_MARGIN_S = 3.0
@@ -273,13 +274,20 @@ class RaceContext:
             return None, None
         length = f.session.track_length
         my = p.laps_completed * length + p.lap_distance
-        speed = max(f.car.speed, 20.0)
+        agora = max(f.car.speed, 20.0)
+        voltas = sorted(lap.time for lap in self.laps[-5:] if lap.time and not lap.pit and lap.green)
+        media = length / voltas[len(voltas) // 2] if voltas else None
+
+        def segundos(metros: float) -> float:
+            metros = max(metros, 0.0)
+            return metros / (media if media and metros > GAP_LONGE_M else agora)
+
         ahead = behind = None
         front, back = field.class_neighbor(f, p, -1), field.class_neighbor(f, p, +1)
         if front is not None and front.lap_distance is not None:
-            ahead = max(front.laps_completed * length + front.lap_distance - my, 0.0) / speed
+            ahead = segundos(front.laps_completed * length + front.lap_distance - my)
         if back is not None and back.lap_distance is not None:
-            behind = max(my - back.laps_completed * length - back.lap_distance, 0.0) / speed
+            behind = segundos(my - back.laps_completed * length - back.lap_distance)
         return ahead, behind
 
     def class_position(self, car: CarState | None = None) -> int | None:

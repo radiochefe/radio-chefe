@@ -34,7 +34,8 @@ WAKE_MAX_ANTES = 1
 _ENCHIMENTO = {"o", "a", "os", "as", "e", "ai", "ae", "me", "da", "de", "do", "na", "no", "pra", "por", "favor",
                "ta", "hey", "the", "uh", "please", "oh"}
 _MUDA_O_SENTIDO = {"devo", "deve", "vou", "vai", "quando", "tenho", "tem", "preciso", "precisa", "posso", "pode",
-                   "hora", "que", "se", "onde", "como", "box", "should", "when", "do", "pit"}
+                   "hora", "que", "se", "onde", "como", "box", "should", "when", "do", "pit",
+                   "antes", "depois", "cedo", "tarde", "volta", "before", "after", "later", "lap"}
 
 
 def numeros_falados() -> list[str]:

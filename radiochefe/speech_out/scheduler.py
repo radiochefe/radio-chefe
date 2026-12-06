@@ -7,6 +7,7 @@ from radiochefe.speech_out.message import Message, Priority
 
 MIN_GAP_S = 2.0
 MAX_WAIT_ALTA_S = 6.0
+FALTANDO_PARA_EXPIRAR_S = 5.0
 QUIET_FOR_BAIXA_S = 25.0
 RETRY_QUIET_S = 2.0
 NAO_CORTA_PELO_DANO = ("resposta.", "perigo.", "retorno.", "bandeiras.", "multiclasse.", "pit.", "azul.")
@@ -71,7 +72,8 @@ class Scheduler:
         if m.retried:
             return not ctx.someone_talking and ctx.quiet_for >= RETRY_QUIET_S and (
                 m.priority is Priority.ALTA or (not ctx.in_battle and ctx.on_straight))
-        waited_max = ctx.now - m.created > MAX_WAIT_ALTA_S
+        waited_max = ctx.now - m.created > MAX_WAIT_ALTA_S and (
+            m.level <= 1 or m.key.startswith("resposta.") or m.expires_at - ctx.now < FALTANDO_PARA_EXPIRAR_S)
         if m.priority is Priority.ALTA:
             return not ctx.someone_talking or waited_max
         if ctx.someone_talking or ctx.in_battle or not ctx.on_straight:

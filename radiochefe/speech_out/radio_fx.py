@@ -48,6 +48,14 @@ def squelch_close(sr: int) -> np.ndarray:
     return np.concatenate([_fade(hiss, sr), tone])
 
 
+def aparar_silencio(audio: np.ndarray, sr: int, limiar: float = 0.02, folga_ms: float = 20.0) -> np.ndarray:
+    som = np.flatnonzero(np.abs(audio) > limiar)
+    if not som.size:
+        return audio
+    folga = int(sr * folga_ms / 1000)
+    return audio[max(int(som[0]) - folga, 0):int(som[-1]) + folga + 1]
+
+
 def silence(sr: int, ms: float) -> np.ndarray:
     return np.zeros(int(sr * ms / 1000), np.float32)
 

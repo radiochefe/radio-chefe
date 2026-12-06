@@ -16,6 +16,8 @@ log = logging.getLogger(__name__)
 
 DB_PATH = Path("data/radiochefe.db")
 TRACE_STEP_M = 20.0
+TIME_TRIAL = "time_attack"
+JUNTAR_HORAS = 3.0
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessoes (
@@ -97,6 +99,31 @@ class _Sessao:
     voltas_carros: dict = field(default_factory=dict)
     _voltas_antes: dict = field(default_factory=dict)
     _invalida: dict = field(default_factory=dict)
+    base: int = 0
+    _contador: int | None = None
+    numeros: list[tuple[int, int]] = field(default_factory=list)
+
+    def contar(self, voltas: int, time_trial: bool) -> None:
+        antes, self._contador = self._contador, voltas
+        if antes is None or voltas == antes:
+            return
+        if voltas > antes:
+            self.numeros.append((voltas, voltas + self.base))
+        elif time_trial:
+            self.base = max((n for _, n in self.numeros), default=0)
+
+    def numeradas(self) -> list[tuple[int, LapRecord]]:
+        if not self.base:
+            return [(r.number, r) for r in self.laps]
+        out, i = [], 0
+        for r in self.laps:
+            k = next((j for j in range(i, len(self.numeros)) if self.numeros[j][0] == r.number), None)
+            if k is None:
+                out.append((max((n for n, _ in out), default=0) + 1, r))
+            else:
+                out.append((self.numeros[k][1], r))
+                i = k + 1
+        return out
 
 
 def _event_row(e: ev.Event, lap: int) -> tuple[str, str] | None:
@@ -229,13 +256,20 @@ class ReportWriter:
         if self._db is None:
             try:
                 self._db = open_db(self.path)
+                juntar_time_trials(self._db)
             except sqlite3.Error:
                 log.exception("Não consegui abrir o banco de relatórios em %s", self.path)
                 self._db = None
         return self._db
 
+    def _fechar_sessao(self, spoken: list) -> None:
+        if self.save(spoken) and self._db is not None:
+            juntar_time_trials(self._db)
+        self.cur = None
+
     def close(self) -> None:
         if self._db is not None:
+            juntar_time_trials(self._db)
             self._db.close()
             self._db = None
 
@@ -244,11 +278,10 @@ class ReportWriter:
         if f is None or p is None:
             return
         if any(isinstance(e, ev.SessionReset) for e in events) and self.cur is not None:
-            self.save(spoken)
-            self.cur = None
+            self._fechar_sessao(spoken)
         if self.cur is None or self.cur.laps is not ctx.laps:
             if self.cur is not None:
-                self.save(spoken)
+                self._fechar_sessao(spoken)
             inicio = datetime.now().isoformat(timespec="seconds")
             if self.inicio:
                 if self._t_base is None:
@@ -260,10 +293,11 @@ class ReportWriter:
                     pass
             self.cur = _Sessao(uuid.uuid4().hex, inicio, f.t, ctx.laps, len(spoken))
         s = self.cur
-        lap_now = p.laps_completed + 1
+        s.contar(p.laps_completed, f.session.kind.value == TIME_TRIAL)
+        lap_now = p.laps_completed + 1 + s.base
         for e in events:
             if isinstance(e, ev.LapCompleted) and p.position:
-                s.posicoes[e.number] = (p.position, fld.class_position(f, p))
+                s.posicoes[e.number + s.base] = (p.position, fld.class_position(f, p))
             row = _event_row(e, lap_now)
             if row is not None:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
@@ -348,7 +382,8 @@ class ReportWriter:
         m = s.meta
         fim = s.fim or (datetime.now().isoformat(timespec="seconds") if self.origem == "ao_vivo" else s.inicio)
         falas = [(t, msg.key, msg.priority.name, msg.text) for t, msg in spoken[s.spoken_from:]]
-        done = {r.number for r in s.laps}
+        numeradas = s.numeradas()
+        done = {n for n, _ in numeradas}
         values = [s.id, m["jogo"], m["pista_id"], m["pista"], m["carro"], m["classe"], m["tipo"], s.inicio, fim,
                   len(s.laps), m["largada"], m["chegada"], m["carros"], m["melhor_volta"], int(m["abandono"]),
                   m["punicao_s"], int(m["multiclasse"]), json.dumps(m["regras"], ensure_ascii=False, default=str),
@@ -363,9 +398,9 @@ class ReportWriter:
                 db.executemany(
                     "INSERT OR REPLACE INTO voltas (sessao, n, tempo, combustivel, valida, pit, verde, primeira, posicao,"
                     " setores, desgaste, vel_max, dano, posicao_classe, desgaste_medio) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    [(s.id, r.number, r.time, r.fuel_used, int(r.valid), int(r.pit), int(r.green), int(r.first),
-                      s.posicoes.get(r.number, (None, None))[0], json.dumps(list(r.sectors)), r.wear, r.top_speed,
-                      int(r.damaged), s.posicoes.get(r.number, (None, None))[1], r.wear_avg) for r in s.laps])
+                    [(s.id, n, r.time, r.fuel_used, int(r.valid), int(r.pit), int(r.green), int(r.first),
+                      s.posicoes.get(n, (None, None))[0], json.dumps(list(r.sectors)), r.wear, r.top_speed,
+                      int(r.damaged), s.posicoes.get(n, (None, None))[1], r.wear_avg) for n, r in numeradas])
                 db.executemany("INSERT OR REPLACE INTO tracados VALUES (?,?,?)",
                                [(s.id, n, json.dumps(tr, separators=(",", ":"))) for n, tr in s.tracados.items()
                                 if n in done and len(tr["d"]) >= 10])
@@ -384,6 +419,57 @@ class ReportWriter:
             self.saved.append(s.id)
         s.salva_em = len(s.laps)
         return True
+
+
+def juntar_time_trials(db: sqlite3.Connection) -> int:
+    juntados = 0
+    try:
+        linhas = db.execute("SELECT id, pista_id, carro, tipo, inicio, fim, origem, compactada FROM sessoes "
+                            "ORDER BY inicio").fetchall()
+        with db:
+            ant = None
+            for x in linhas:
+                sid, pista, carro, tipo, inicio, fim, origem, compactada = tuple(x)
+                atual = {"id": sid, "chave": (pista, carro, origem), "inicio": inicio, "fim": fim or inicio}
+                if tipo != TIME_TRIAL or compactada or not carro:
+                    ant = None
+                    continue
+                if ant is None or ant["chave"] != atual["chave"] or not _perto(ant["fim"], inicio):
+                    ant = atual
+                    continue
+                _mover_para(db, ant, atual)
+                ant["fim"] = max(ant["fim"], atual["fim"])
+                juntados += 1
+    except sqlite3.Error:
+        log.exception("Não consegui juntar os time trials")
+        return 0
+    return juntados
+
+
+def _perto(fim: str, inicio: str) -> bool:
+    try:
+        return (datetime.fromisoformat(inicio) - datetime.fromisoformat(fim)).total_seconds() <= JUNTAR_HORAS * 3600
+    except (TypeError, ValueError):
+        return False
+
+
+def _mover_para(db: sqlite3.Connection, ant: dict, atual: dict) -> None:
+    de, para = atual["id"], ant["id"]
+    n = db.execute("SELECT COALESCE(MAX(n), 0) FROM voltas WHERE sessao = ?", (para,)).fetchone()[0]
+    dt = (datetime.fromisoformat(atual["inicio"]) - datetime.fromisoformat(ant["inicio"])).total_seconds()
+    db.execute("UPDATE voltas SET sessao = ?, n = n + ? WHERE sessao = ?", (para, n, de))
+    db.execute("UPDATE tracados SET sessao = ?, n = n + ? WHERE sessao = ?", (para, n, de))
+    db.execute("UPDATE eventos SET sessao = ?, volta = volta + ?, t = t + ? WHERE sessao = ?", (para, n, dt, de))
+    db.execute("UPDATE falas SET sessao = ?, t = t + ? WHERE sessao = ?", (para, dt, de))
+    db.execute("DELETE FROM classificacao WHERE sessao = ?", (de,))
+    a, b = (db.execute("SELECT melhor_volta, melhor_sessao, fim, chegada, chegada_classe, carros, carros_classe "
+                       "FROM sessoes WHERE id = ?", (i,)).fetchone() for i in (para, de))
+    menor = [min((v for v in (a[i], b[i]) if v), default=None) for i in (0, 1)]
+    db.execute("UPDATE sessoes SET melhor_volta = ?, melhor_sessao = ?, fim = ?, chegada = ?, chegada_classe = ?, "
+               "carros = ?, carros_classe = ?, voltas = (SELECT COUNT(*) FROM voltas WHERE sessao = ?) WHERE id = ?",
+               (*menor, max(a[2] or "", b[2] or "") or None, b[3] or a[3], b[4] or a[4], b[5] or a[5], b[6] or a[6],
+                para, para))
+    db.execute("DELETE FROM sessoes WHERE id = ?", (de,))
 
 
 def quali_pelo_grid(db: sqlite3.Connection, pista_id: str, inicio: str, corrida: list[dict]) -> bool:

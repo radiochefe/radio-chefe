@@ -30,7 +30,7 @@ LIGHT_SUSP = 0.05
 LIGHT_ENGINE = 0.03
 LIGHT_BRAKE = 0.05
 SUSP_BOX = 0.10
-LATE_NO_STOP_LAPS = 3.0
+LATE_NO_STOP_LAPS = 5.0
 
 
 @dataclass(slots=True)
@@ -71,6 +71,7 @@ class DamageMonitor(Monitor):
         self.susp_said = False
         self.leve_dito: str | None = None
         self.flat_said: set[int] = set()
+        self.segue_dito = False
         self._steer_before: list[float] = []
         self._steer_after: list[float] = []
 
@@ -151,7 +152,7 @@ class DamageMonitor(Monitor):
         if self.severe_reason(ctx):
             return None
         left = ctx.laps_remaining()
-        if left is None or left > LATE_NO_STOP_LAPS:
+        if left is None or left > LATE_NO_STOP_LAPS + (1.0 if self.segue_dito else 0.0):
             return None
         p = ctx.player
         if ctx.session_rules.mandatory_pit and p is not None and p.index not in ctx.cars_stopped:
@@ -311,7 +312,7 @@ class DamageMonitor(Monitor):
                 self.evaluated_damage_lap = None
                 self.leve_dito = None
                 self.last_impact = None
-                self.severe_said = self.pull_said = self.susp_said = False
+                self.severe_said = self.pull_said = self.susp_said = self.segue_dito = False
                 self._steer_after.clear()
             elif isinstance(e, ev.LapCompleted) and ctx.damaged_since_lap is not None and not ctx.over:
                 out.append(self._evaluate(ctx))
@@ -340,6 +341,7 @@ class DamageMonitor(Monitor):
             lado = L("direita", "right") if off > 0 else L("esquerda", "left")
             fim = self.late_no_stop(ctx)
             if fim:
+                self.segue_dito = True
                 out.append(self.msg(ctx, "grave", "carro_torto_fim", Priority.ALTA, level=1, ttl=30, lado=lado,
                                     conselho=fim))
             else:
@@ -357,6 +359,7 @@ class DamageMonitor(Monitor):
                 self.susp_said = True
                 fim = self.late_no_stop(ctx)
                 if fim:
+                    self.segue_dito = True
                     out.append(self.msg(ctx, "batida", "dano_suspensao_fim", Priority.ALTA, level=1, ttl=25,
                                         relatorio=", ".join(partes), conselho=fim))
                 else:

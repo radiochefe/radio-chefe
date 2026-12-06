@@ -46,6 +46,10 @@ reabastecido_chega:
   - "With what we put in, fuel makes it to the end."
   - "{nome_}refuel was spot on, we make the flag now."
 
+reabastecido_sobra:
+  - "Fuel makes it to the end with plenty spare: about {litros} more than we needed. No need to save."
+  - "{nome_}we make the flag with about {litros} more than needed. You can use it."
+
 box_na_volta:
   - "On this consumption the fuel won't make the end. Suggest box at the end of lap {volta}."
   - "{nome_}fuel is short: box at the end of lap {volta}."

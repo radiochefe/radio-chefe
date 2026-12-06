@@ -23,9 +23,11 @@ class Speaker:
         self._fake_start = -1e9
         self._play_started = 0.0
         self._play_len = 0.0
-        self._q: queue.Queue[Message | None] = queue.Queue()
+        self._q: queue.Queue[tuple[int, Message] | None] = queue.Queue()
         self._synthesizing = threading.Event()
-        self._cancelar = threading.Event()
+        self._vez = 0
+        self._trava = threading.Lock()
+        self.preparando: Message | None = None
         self.erro: str | None = None
         if not mute:
             try:
@@ -134,8 +136,10 @@ class Speaker:
             self._fake_start = now
             self._fake_end = now + 0.6 + SECONDS_PER_CHAR * len(msg.text)
             return
-        self._synthesizing.set()
-        self._q.put(msg)
+        with self._trava:
+            self._synthesizing.set()
+            self.playing, self.preparando = None, msg
+            self._q.put((self._vez, msg))
 
     def interromper(self) -> None:
         if self.mute:
@@ -146,16 +150,17 @@ class Speaker:
                 self._q.get_nowait()
             except queue.Empty:
                 break
-        if self._synthesizing.is_set():
-            self._cancelar.set()
-        self.player.stop()
+        self.stop()
 
     def stop(self) -> None:
         if self.mute:
             self._fake_end = -1e9
-        else:
+            self.playing = None
+            return
+        with self._trava:
+            self._vez += 1
             self.player.stop()
-        self.playing = None
+            self.playing = self.preparando = None
 
     def close(self) -> None:
         if not self.mute:
@@ -163,24 +168,31 @@ class Speaker:
             self.player.stop()
 
     def _worker(self) -> None:
-        from radiochefe.speech_out.radio_fx import wrap_transmission
+        from radiochefe.speech_out.radio_fx import aparar_silencio, wrap_transmission
 
         while True:
-            msg = self._q.get()
-            if msg is None:
+            item = self._q.get()
+            if item is None:
                 return
+            vez, msg = item
+            self._synthesizing.set()
             try:
-                audio = self.tts.synth(self.pronunciation.apply(msg.text))
-                if self._cancelar.is_set():
-                    self._cancelar.clear()
+                if vez != self._vez:
                     continue
-                self.playing = msg
-                out = wrap_transmission(audio, self.tts.sample_rate, radio=self.radio) if msg.radio_fx else audio
+                audio = self.tts.synth(self.pronunciation.apply(msg.text))
+                sr = self.tts.sample_rate
+                out = wrap_transmission(audio, sr, radio=self.radio) if msg.radio_fx else aparar_silencio(audio, sr)
                 import time
 
-                self._play_started, self._play_len = time.perf_counter(), out.size / self.tts.sample_rate
-                self.player.play(out, self.tts.sample_rate)
+                with self._trava:
+                    if vez != self._vez:
+                        continue
+                    self._play_started, self._play_len = time.perf_counter(), out.size / sr
+                    self.player.play(out, sr)
+                    self.playing, self.preparando = msg, None
             except Exception:  # noqa: BLE001 - erro de áudio não pode derrubar o programa no meio da corrida
                 log.exception("Falha ao falar: %s", msg.text)
             finally:
+                if self.preparando is msg:
+                    self.preparando = None
                 self._synthesizing.clear()

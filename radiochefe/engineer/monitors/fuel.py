@@ -18,6 +18,7 @@ QUIET_AFTER_BOX_CALL_S = 90.0
 MAP_CHANGE = 0.02
 MAP_HOLD_S = 8.0
 MAP_EFFECT = 0.7
+REFUEL_EXTRA_LAPS = 2.0
 MAP_LOW_LEVEL = 0.925
 WOT_SHARE = 0.8
 
@@ -368,7 +369,11 @@ class FuelMonitor(Monitor):
                 self.last_short_litres = short
         elif self.warned_short_at_lap is not None and short < -0.3 * use:
             if refueled:
-                out.append(self.msg(ctx, "fim", "reabastecido_chega", Priority.ALTA, level=2, ttl=60))
+                if -refill > REFUEL_EXTRA_LAPS * use:
+                    out.append(self.msg(ctx, "fim", "reabastecido_sobra", Priority.ALTA, level=2, ttl=60,
+                                        litros=N.litros(math.floor(-refill))))
+                else:
+                    out.append(self.msg(ctx, "fim", "reabastecido_chega", Priority.ALTA, level=2, ttl=60))
             else:
                 out.append(self.msg(ctx, "fim", "agora_chega", Priority.NORMAL, level=3, ttl=60))
             self.warned_short_at_lap = None

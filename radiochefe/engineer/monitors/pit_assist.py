@@ -146,6 +146,16 @@ class PitAssistMonitor(Monitor):
             gain += (measured - self._loss_per_lap(wear)) * n * 0.6
         return gain
 
+    def vale_trocar_pneus(self, ctx: RaceContext) -> bool:
+        wear, after = ctx.tyre_wear_max(), self._next_stint_laps(ctx)
+        if wear is None or after is None:
+            return True
+        if after < 3:
+            return False
+        extra = self.tyre_change_s(ctx)
+        fim = wear + (ctx.tyre_wear_per_lap() or 0.0) * after
+        return fim > self.tyre_limit or extra <= 0.5 or self._new_tyre_gain(ctx, wear, after) > extra
+
     def _tyre_advice(self, ctx: RaceContext) -> str:
         wear = ctx.tyre_wear_max()
         if wear is None:
@@ -223,6 +233,12 @@ class PitAssistMonitor(Monitor):
             return ""
         texto = st.exit_text(ctx, st.stop_loss(ctx)[0])
         return L(f" Na saída, {texto}.", f" On exit, {texto}.") if texto else ""
+
+    def _lembrete_limitador(self, ctx: RaceContext) -> Message | None:
+        m = self.msg(ctx, "entrada", "entrada_box_limitador", Priority.ALTA, level=2, ttl=6)
+        if m is not None:
+            m.fura_fila = True
+        return m
 
     def _countdown(self, ctx: RaceContext, t: float) -> Message | None:
         f, p = ctx.frame, ctx.player
@@ -318,7 +334,7 @@ class PitAssistMonitor(Monitor):
             self.request_said_t = t
             if perto and car.pit_limiter is False:
                 self.approach_warned = True
-                out.append(self.msg(ctx, "entrada", "entrada_box_limitador", Priority.ALTA, level=2, ttl=6))
+                out.append(self._lembrete_limitador(ctx))
             else:
                 out.append(self.msg(ctx, "pedido", "box_confirmado_completo", Priority.ALTA, level=2, ttl=15,
                                     texto=self.box_request_text(ctx)))
@@ -344,7 +360,7 @@ class PitAssistMonitor(Monitor):
             ahead = entry - p.lap_distance
             if 0 < ahead < APPROACH_WARN_M:
                 self.approach_warned = True
-                out.append(self.msg(ctx, "entrada", "entrada_box_limitador", Priority.ALTA, level=2, ttl=6))
+                out.append(self._lembrete_limitador(ctx))
 
         if p.pit_mode is PitMode.ENTERING and self.prev_pit is PitMode.NONE:
             self.entry_t, self.entry_warned = t, False

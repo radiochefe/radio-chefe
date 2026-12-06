@@ -279,6 +279,12 @@ class Engine:
             return self.voice_activity.talking()
         return self.someone_talking
 
+    def _quem_fala(self) -> str:
+        va = self.voice_activity
+        quem = [nome for nome, fn in (("voce", "user_talking"), ("call", "friends_talking"))
+                if va is not None and hasattr(va, fn) and getattr(va, fn)()]
+        return " e ".join(quem)
+
     def _quiet_for(self) -> float:
         va = self.voice_activity
         fn = getattr(va, "quiet_for", None)
@@ -324,12 +330,13 @@ class Engine:
             post_race_ok=playing.post_race_ok, retries=playing.retries + 1, radio_fx=playing.radio_fx))
 
     def _interrupt_for_voice(self, now: float) -> None:
-        playing = self.speaker.playing
+        preparando = self.speaker.playing is None
+        playing = self.speaker.playing or self.speaker.preparando
         if playing is None or playing.priority is Priority.EMERGENCIA:
             return
-        played = self.speaker.progress(now)
+        played = 0.0 if preparando else self.speaker.progress(now)
         self.speaker.stop()
-        self.live.write("interrompido", playing.text, chave=playing.key, tocou=round(played, 2))
+        self.live.write("interrompido", playing.text, chave=playing.key, tocou=round(played, 2), quem=self._quem_fala())
         self._requeue(playing, now, played)
 
     def _maybe_speak(self, now: float) -> Message | None:
@@ -363,8 +370,9 @@ class Engine:
                 self.live.write("interrompido", playing.text, chave=playing.key, motivo=motivo)
                 self._requeue(playing, now, played)
                 self._was_busy = False
-            elif (talking and not self._spoke_over_voice and self.speaker.playing is not None
-                  and now - self.last_spoken_at > SPEAK_GRACE_S):
+            elif (talking and not self._spoke_over_voice and (
+                    self.speaker.preparando is not None
+                    or (self.speaker.playing is not None and now - self.last_spoken_at > SPEAK_GRACE_S))):
                 self._interrupt_for_voice(now)
                 return None
             else:
@@ -377,7 +385,8 @@ class Engine:
         for m, why in self.scheduler.dropped[n_dropped:]:
             self.live.write("descartou", m.text, motivo=why, chave=m.key)
         if msg is not None:
-            self.live.write("falou", msg.text, chave=msg.key, prioridade=msg.priority.name)
+            por_cima = {"por_cima_de": self._quem_fala()} if talking else {}
+            self.live.write("falou", msg.text, chave=msg.key, prioridade=msg.priority.name, **por_cima)
             self.speaker.speak(msg, now)
             self.last_spoken_at = now
             self._spoke_over_voice = talking

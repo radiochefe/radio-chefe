@@ -572,11 +572,12 @@ class StrategyMonitor(Monitor):
         if not pendentes:
             return None
         recent = [lap.time for lap in ctx.laps if lap.time and not lap.pit and lap.green and lap.valid][-2:]
-        best = min((lap.time for lap in ctx.laps if lap.time and not lap.pit and lap.valid and not lap.first),
-                   default=None)
+        desde = ctx.damaged_since_lap
+        best = min((lap.time for lap in ctx.laps if lap.time and not lap.pit and lap.valid and not lap.first
+                    and (desde is None or lap.number >= desde)), default=None)
         if len(recent) < 2 or not best:
             return None
-        perda = sum(recent) / 2 - best
+        perda = min(recent) - best
         if perda < UNDERCUT_LOSS_PCT * best:
             return None
         ahead, _ = ctx.gaps()
@@ -638,11 +639,13 @@ class StrategyMonitor(Monitor):
         dmg = self.damage
         if dmg is None or ctx.over:
             return None
+        if dmg.pending_report_t is not None:
+            return None
         if ctx.frame.session.phase is not SessionPhase.GREEN:
             return None
         if not (dmg.severe_reason(ctx) or dmg.box_reason(ctx)):
             return None
-        if dmg.late_no_stop(ctx):
+        if dmg.late_no_stop(ctx) or (dmg.segue_dito and not dmg.severe_reason(ctx)):
             return None
         left = ctx.laps_remaining()
         if left is not None and left <= 1.0:
@@ -667,8 +670,12 @@ class StrategyMonitor(Monitor):
                       f" parada, lá pela volta {volta}.", f"Box this lap: repair, change tyres and fill the tank. We'll"
                       f" still need one more stop, around lap {volta}.")
         if not self.needs_stop(ctx) and (w is None or w[1] < 1):
-            texto = L("Box nesta volta para consertar e troca os pneus. Combustível não precisa.",
-                      "Box this lap to repair and change tyres. No fuel needed.")
+            if self.pit_assist is not None and not self.pit_assist.vale_trocar_pneus(ctx):
+                texto = L("Box nesta volta só para consertar. Pneus e combustível não precisa.",
+                          "Box this lap just to repair. No tyres or fuel needed.")
+            else:
+                texto = L("Box nesta volta para consertar e troca os pneus. Combustível não precisa.",
+                          "Box this lap to repair and change tyres. No fuel needed.")
         if rules.refuel_allowed is False:
             texto = simples
         return self.msg(ctx, "dano_box", "sc_estrategia", Priority.ALTA, level=1, ttl=40, texto=texto)

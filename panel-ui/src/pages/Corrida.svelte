@@ -248,7 +248,7 @@
         <div class="rolagem">
           <table>
       <thead><tr><th>{t("av.volta")}</th><th>{t("cor.tempo")}</th><th>S1</th><th>S2</th><th>S3</th>{#if corrida}<th>{t("av.posicao")}</th>{/if}
-        <th>{t("av.combustivel")}</th><th>{t("cor.vida_pneu")}</th><th></th><th></th></tr></thead>
+        {#if !outro}<th>{t("av.combustivel")}</th><th>{t("cor.vida_pneu")}</th>{/if}<th></th><th></th></tr></thead>
       <tbody>
         {#each voltasMostradas as v, i (v.n)}
           <tr class:melhor={v.n === melhorN}>
@@ -256,8 +256,11 @@
             <td class:invalida={!v.valida}>{F.tempo(v.tempo)}</td>
             {#each [0, 1, 2] as i}<td class="muted">{F.tempo(v.setores[i])}</td>{/each}
             {#if corrida}<td>{F.pos(s.multiclasse && v.posicao_classe ? v.posicao_classe : v.posicao)}</td>{/if}
+
+            {#if !outro}
             <td class="muted">{v.combustivel ? F.litros(v.combustivel) : "—"}</td>
             <td class="muted">{v.desgaste_medio != null ? `${Math.round((1 - v.desgaste_medio) * 100)}%` : "—"}</td>
+            {/if}
             <td>
 
               {#if v.pit && !(i && voltasVis[i - 1].pit)}<span class="badge">{t("cor.box")}</span>{/if}
