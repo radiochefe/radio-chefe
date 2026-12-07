@@ -4,10 +4,14 @@
   import Icon from "../lib/Icon.svelte";
   import Tracado from "../lib/Tracado.svelte";
   import { t } from "../lib/i18n.svelte.js";
+  import { ordenarPistas } from "../lib/calculos.js";
 
   let { ir } = $props();
   let pistas = $state(null);
   api("pistas").then((p) => (pistas = p));
+
+  let ordem = $state("recentes");
+  const lista = $derived(ordenarPistas(pistas || [], ordem));
 </script>
 
 <div class="tela">
@@ -18,13 +22,19 @@
   {:else if !pistas.length}
     <div class="card vazio">{t("pis.vazio")}</div>
   {:else}
+    <div class="filtros">
+      <select bind:value={ordem} aria-label={t("pis.ordem")}>
+        {#each ["recentes", "mais", "menos"] as o}<option value={o}>{t(`pis.ordem.${o}`)}</option>{/each}
+      </select>
+    </div>
     <div class="cartoes">
-      {#each pistas as p (p.pista_id)}
+      {#each lista as p (p.pista_id)}
         <div class="card pista">
           <div class="desenho"><Tracado pontos={p.contorno} tamanho={112} /></div>
           <div class="info">
             <h3>{F.pista(p.pista)}</h3>
             <div class="km digitos">{p.comprimento ? `${(p.comprimento / 1000).toFixed(2)} km` : "—"}</div>
+            <div class="rodados">{t("pis.rodados", { km: F.numero(p.km, { maximumFractionDigits: 0 }) })}</div>
             <div class="muted ultima">{t("pis.ultima", { dia: F.dia(p.ultima) })}</div>
             <button class="btn" onclick={() => ir("pista", { id: p.pista_id })}>{t("pis.detalhes")} <Icon nome="voltar" tamanho={14} /></button>
           </div>
@@ -40,6 +50,7 @@
   .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; align-items: flex-start; }
   h3 { margin: 0; font-size: 16px; }
   .km { font-size: 22px; font-weight: 600; margin-top: 2px; }
+  .rodados { font-size: 13px; color: var(--text-secondary); }
   .ultima { font-size: 12px; margin-bottom: 10px; }
   .btn :global(.icone) { transform: rotate(180deg); }
 </style>

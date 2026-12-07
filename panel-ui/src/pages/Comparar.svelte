@@ -2,9 +2,10 @@
   import { api, comparacao, comparar } from "../lib/api.svelte.js";
   import * as F from "../lib/fmt.js";
   import Chart from "../lib/Chart.svelte";
-  import { C, eixoX, eixoY, tooltip, grade, legenda } from "../lib/theme.js";
-  import { t } from "../lib/i18n.svelte.js";
+  import { C, eixoX, eixoY, tooltip, grade, legenda, fonte } from "../lib/theme.js";
+  import { t, lingua } from "../lib/i18n.svelte.js";
   import { tempoAcumulado, limitesSetores, deltaAcumulado } from "../lib/calculos.js";
+  import { gruposDeCurvas, numeros, nomeCurva, lugar, pontosDaVolta, deVoltaAntiga, pontoEm, naCurva } from "../lib/curvas.js";
 
   let { ir } = $props();
   let dados = $state([]);
@@ -32,7 +33,8 @@
   }
 
   const nome = (x) => `${t("cor.volta_n", { n: x.n })} · ${F.tempo(x.tempo)} · ${F.carroCurto(x.carro)} · ${F.dia(x.inicio)}`;
-  const cor = (i) => C.series[i];
+  const cor = (i) => C.series[[0, 1, 4, 3][i]];
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
   const series = $derived(dados.map((x) => ({ x, mapa: tempoAcumulado(x.tracado) })));
 
@@ -41,53 +43,135 @@
   const textoSetores = $derived(limitesSetor
     ? limitesSetor.map((l, i) => `${t("mp.setor", { n: i + 1 })}: ${Math.round(l[0])}–${Math.round(l[1])} m`).join(" · ") : "");
 
-  const dadosMarcasSetor = $derived(limitesSetor
-    ? [limitesSetor[0][1], limitesSetor[1][1]].map((xAxis, i) => ({ xAxis, label: { formatter: t("mp.setor", { n: i + 2 }) } }))
-    : []);
-  const estiloMarcaSetor = { lineStyle: { type: "dashed", color: C.axis, opacity: 0.5 },
-    label: { color: C.axis, fontSize: 10, position: "insideEndTop" } };
+  const ingles = $derived(lingua.atual !== "pt-BR");
+  const grupos = $derived(gruposDeCurvas(dados[0]?.curvas));
+  const voltas = $derived(dados.map((x) => pontosDaVolta(x.tracado)));
+  const fimDaVolta = $derived(Math.max(0, ...voltas.map((v) => v[v.length - 1]?.m || 0)));
+  let janela = $state(null);
+  let escolhida = $state(null);
+  let largura = $state(1000);
+  const pistaAtual = $derived(dados[0]?.pista_id);
+  $effect(() => {
+    pistaAtual;
+    janela = null;
+    escolhida = null;
+  });
+  const trecho = $derived(janela || [0, fimDaVolta]);
 
-  function linha(campo, mult = 1) {
-    return series.map((s, i) => ({
-      name: nome(s.x), type: "line", showSymbol: false, lineStyle: { width: 2, color: cor(i) }, itemStyle: { color: cor(i) },
-      data: [...s.mapa.entries()].map(([d, p]) => [d * 20, p[campo] * mult]),
-    }));
+  function verCurva(i) {
+    escolhida = i;
+    janela = i == null ? null : [Math.max(0, grupos[i].inicio - 250), Math.min(fimDaVolta, grupos[i].fim + 150)];
+  }
+  function zoomDoMouse([de, ate]) {
+    janela = ate - de >= fimDaVolta - 1 ? null : [de, ate];
+
+    if (escolhida != null && (grupos[escolhida].fim < de || grupos[escolhida].inicio > ate)) escolhida = null;
+  }
+
+  const faixas = $derived.by(() => {
+    const px = Math.max(largura - 110, 200) / Math.max(trecho[1] - trecho[0], 1);
+    return grupos.map((g, i) => {
+      const nome = nomeCurva(g, ingles);
+      const de = Math.max(g.inicio, trecho[0]), ate = Math.min(g.fim, trecho[1]);
+      const cabe = (ate - de) * px > nome.length * 6.4;
+      return [{ xAxis: g.inicio, name: cabe ? nome : numeros(g), label: { show: ate > de },
+        itemStyle: { color: C.text, opacity: i === escolhida ? 0.11 : 0.05 } },
+      { xAxis: i + 1 < grupos.length ? Math.max(g.inicio, Math.min(g.fim, grupos[i + 1].inicio)) : g.fim }];
+    });
+  });
+  const marcaCurvas = (position = "insideTop") => ({ silent: true, data: faixas,
+    label: { show: true, position, color: C.text2, fontSize: 11, formatter: "{b}" } });
+
+  const dadosMarcasSetor = $derived(limitesSetor
+    ? [limitesSetor[0][1], limitesSetor[1][1]].map((xAxis, i) => ({ xAxis, label: { formatter: `S${i + 2}` } }))
+    : []);
+  const marcaSetores = $derived({ symbol: "none", silent: true, data: dadosMarcasSetor,
+    lineStyle: { type: "dashed", color: C.muted, opacity: 0.6 },
+    label: { color: C.muted, fontSize: 10, position: "insideStartTop", rotate: 0, distance: [4, 6] } });
+
+  const zoom = (extra = {}) => [{ type: "inside", startValue: trecho[0], endValue: trecho[1], minValueSpan: 60,
+    filterMode: "none", ...extra }];
+  const eixoMetros = (extra = {}) => eixoX({ type: "value", min: 0, max: fimDaVolta, name: t("cmp.metros"),
+    nameLocation: "middle", nameGap: 26, axisLabel: { color: C.muted, showMinLabel: false, showMaxLabel: false,
+      formatter: (v) => `${Math.round(v)}` }, ...extra });
+
+  function onde(m) {
+    const l = lugar(grupos, m);
+    const nome = l && `${numeros(l.curva)} · ${nomeCurva(l.curva, ingles)}`;
+    return `<b>${l ? esc(l.dentro ? nome : t("cmp.rumo", { nome })) : ""}</b> <span style="color:${C.muted}">${Math.round(m)} m</span>`;
+  }
+  const bolinha = (c) => `<span style="display:inline-block;width:10px;height:4px;border-radius:2px;background:${c};margin-right:6px;vertical-align:middle"></span>`;
+  const pct = (x) => `${Math.round(x * 100)}%`;
+
+  function noPonto(ps) {
+    const m = ps[0].axisValue;
+    const linhas = dados.map((x, i) => {
+      const p = pontoEm(voltas[i], m);
+      return p ? `<tr><td style="padding-right:12px">${bolinha(cor(i))}${esc(F.tempo(x.tempo))}</td>`
+        + `<td style="text-align:right;padding-right:12px">${Math.round(p.v)} km/h</td>`
+        + `<td style="padding-right:12px">${esc(t("mp.marcha", { n: p.g }))}</td>`
+        + `<td style="text-align:right;color:${C.good};padding-right:12px">${esc(t("cmp.acelerador"))} <b>${pct(p.a)}</b></td>`
+        + `<td style="text-align:right;color:${C.freio}">${esc(t("cmp.freio"))} <b>${pct(p.f)}</b></td></tr>` : "";
+    }).join("");
+    return `${onde(m)}<table style="width:auto;margin-top:4px;font-size:12.5px;border-spacing:0">${linhas}</table>`;
   }
 
   const opVel = $derived(series.length ? {
-    grid: grade({ top: 40 }), legend: legenda(), tooltip: tooltip({ trigger: "axis",
-      valueFormatter: (v) => `${Math.round(v)} km/h` }),
-    xAxis: eixoX({ type: "value", name: t("cmp.metros"), nameLocation: "middle", nameGap: 26 }),
-    yAxis: eixoY({ type: "value", name: "km/h" }), dataZoom: [{ type: "inside" }],
-    series: linha("v").map((s, i) => i === 0 && dadosMarcasSetor.length
-      ? { ...s, markLine: { symbol: "none", silent: true, ...estiloMarcaSetor, data: dadosMarcasSetor } } : s),
+    animation: false, grid: grade({ top: 40 }), legend: legenda(), tooltip: tooltip({ trigger: "axis", formatter: noPonto }),
+    xAxis: eixoMetros(), yAxis: eixoY({ type: "value", name: "km/h" }), dataZoom: zoom(),
+    series: dados.map((x, i) => ({
+      name: nome(x), type: "line", showSymbol: false, lineStyle: { width: 2, color: cor(i) }, itemStyle: { color: cor(i) },
+      data: voltas[i].map((p) => [p.m, p.v]), ...(i ? {} : { markArea: marcaCurvas(), markLine: marcaSetores }),
+    })),
   } : null);
+
+  const FAIXA = $derived(dados.length > 1 ? 130 : 230);
+  const VAO = 52;
+  const alturaPedais = $derived(dados.length * (FAIXA + VAO) + 46);
+  const opPedais = $derived.by(() => {
+    if (!dados.length) return null;
+    const todos = dados.map((_, i) => i);
+    const ultimo = dados.length - 1;
+    const pedal = (i, campo, nomeP, c, extra = {}) => ({
+      name: nomeP, type: "line", showSymbol: false, xAxisIndex: i, yAxisIndex: i, lineStyle: { width: 2.2, color: c },
+      itemStyle: { color: c }, areaStyle: { color: c, opacity: 0.1 }, data: voltas[i].map((p) => [p.m, p[campo] * 100]), ...extra });
+    return {
+      animation: false, tooltip: tooltip({ trigger: "axis", formatter: noPonto }),
+      legend: legenda({ data: [t("cmp.acelerador"), t("cmp.freio")], selectedMode: false, right: 18 }),
+      axisPointer: { link: [{ xAxisIndex: "all" }] },
+      title: dados.map((x, i) => ({ text: nome(x), left: 46, top: 2 + i * (FAIXA + VAO),
+        textStyle: { color: dados.length > 1 ? cor(i) : C.text2, fontSize: 12, fontWeight: 600, ...fonte } })),
+      grid: todos.map((i) => grade({ top: VAO - 4 + i * (FAIXA + VAO), height: FAIXA, bottom: undefined })),
+      xAxis: todos.map((i) => eixoMetros({ gridIndex: i, ...(i === ultimo ? {} : { name: "", axisLabel: { show: false } }) })),
+      yAxis: todos.map((i) => eixoY({ type: "value", gridIndex: i, min: 0, max: 100, interval: 50,
+        axisLabel: { color: C.muted, formatter: "{value}%" } })),
+      dataZoom: zoom({ xAxisIndex: todos }),
+      series: todos.flatMap((i) => [pedal(i, "a", t("cmp.acelerador"), C.good, { markArea: marcaCurvas("top") }),
+        pedal(i, "f", t("cmp.freio"), C.freio)]),
+    };
+  });
 
   const opDelta = $derived.by(() => {
     if (series.length < 2) return null;
     const ref = series[0].mapa;
-    const out = series.slice(1).map((s, k) => ({
-      name: nome(s.x), type: "line", showSymbol: false, lineStyle: { width: 2, color: cor(k + 1) },
-      itemStyle: { color: cor(k + 1) },
-      data: deltaAcumulado(ref, s.mapa),
-    }));
     return {
-      grid: grade({ top: 40 }), legend: legenda(),
-      tooltip: tooltip({ trigger: "axis", valueFormatter: (v) => `${F.delta(v)} s` }),
-      xAxis: eixoX({ type: "value", name: t("cmp.metros"), nameLocation: "middle", nameGap: 26 }),
-      yAxis: eixoY({ type: "value", name: t("cmp.eixo_delta", { n: series[0].x.n }) }),
-      dataZoom: [{ type: "inside" }],
-      series: out.map((s, i) => i === 0 ? { ...s, markLine: { symbol: "none", silent: true,
-        data: [{ yAxis: 0, label: { show: false }, lineStyle: { color: C.axis, width: 1 } }, ...dadosMarcasSetor],
-        lineStyle: estiloMarcaSetor.lineStyle, label: estiloMarcaSetor.label } } : s),
+      animation: false, grid: grade({ top: 40 }), legend: legenda(),
+      tooltip: tooltip({ trigger: "axis", formatter: (ps) => onde(ps[0].axisValue)
+        + ps.map((p) => `<br>${bolinha(p.color)}${esc(p.seriesName)}: <b>${F.delta(p.value[1])} s</b>`).join("") }),
+      xAxis: eixoMetros(), yAxis: eixoY({ type: "value", name: t("cmp.eixo_delta", { n: series[0].x.n }), nameTextStyle: { color: C.muted, align: "left", ...fonte } }),
+      dataZoom: zoom(),
+      series: series.slice(1).map((s, k) => ({
+        name: nome(s.x), type: "line", showSymbol: false, lineStyle: { width: 2, color: cor(k + 1) },
+        itemStyle: { color: cor(k + 1) }, data: deltaAcumulado(ref, s.mapa),
+        ...(k ? {} : { markArea: marcaCurvas(), markLine: { ...marcaSetores,
+          data: [{ yAxis: 0, label: { show: false }, lineStyle: { color: C.axis, width: 1, type: "solid" } }, ...dadosMarcasSetor] } }),
+      })),
     };
   });
 
-  const opPedal = (campo, titulo) => series.length ? {
-    grid: grade({ top: 12, bottom: 30 }), tooltip: tooltip({ trigger: "axis", valueFormatter: (v) => `${Math.round(v)}%` }),
-    xAxis: eixoX({ type: "value" }), yAxis: eixoY({ type: "value", min: 0, max: 100, name: titulo }),
-    dataZoom: [{ type: "inside" }], series: linha(campo, 100),
-  } : null;
+  const analise = $derived(escolhida == null ? [] : dados.map((x, i) => ({ x, r: naCurva(voltas[i], grupos, escolhida) })));
+  const temAntiga = $derived(dados.some((x) => deVoltaAntiga(x.tracado)));
+  const freada = (m) => (m == null ? t("cmp.nao_freou") : m >= 0 ? t("cmp.antes", { m: Math.round(m) }) : t("cmp.dentro", { m: Math.round(-m) }));
 
   function tirar(i) {
     comparacao.voltas = comparacao.voltas.filter((_, k) => k !== i);
@@ -133,20 +217,39 @@
 </div>
 
 {#if opVel}
-  <div class="card" style="margin-top: 14px"><h2>{t("cmp.velocidade")}</h2>
+  {#if grupos.length}
+    <div class="card" style="margin-top: 14px"><h2>{t("cmp.curvas")}</h2>
+      <div class="curvas" role="group" aria-label={t("cmp.curvas")}>
+        <button class:ativa={!janela} aria-pressed={!janela} onclick={() => verCurva(null)}>{t("cmp.volta_inteira")}</button>
+        {#each grupos as g, i (g.inicio)}
+          <button class:ativa={escolhida === i} aria-pressed={escolhida === i} onclick={() => verCurva(i)}><b>{numeros(g)}</b>{nomeCurva(g, ingles)}</button>
+        {/each}
+      </div>
+      {#if analise.length}
+        <table class="analise">
+          <thead><tr><th>{nomeCurva(grupos[escolhida], ingles)}</th><th>{t("cmp.freou")}</th><th>{t("cmp.freio_max")}</th><th>{t("cmp.vmin")}</th><th>{t("cmp.fundo")}</th></tr></thead>
+          <tbody>
+            {#each analise as { x, r }, i (x.sessao + x.n)}
+              <tr><td><span class="bolinha" style="background:{cor(i)}"></span> {nome(x)}</td>
+                {#if r}<td>{freada(r.freada)}</td><td>{r.freada == null ? "—" : pct(r.freio)}</td><td>{Math.round(r.vmin)} km/h</td>
+                  <td>{r.fundo == null ? t("cmp.sem_fundo") : t("cmp.depois", { m: Math.round(r.fundo) })}</td>
+                {:else}<td colspan="4">—</td>{/if}</tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+      <div class="muted setores" style="margin: 10px 0 0">{t("cmp.dica_zoom")}{temAntiga ? ` ${t("cmp.antiga")}` : ""}</div>
+    </div>
+  {/if}
+  <div class="card" style="margin-top: 14px" bind:clientWidth={largura}><h2>{t("cmp.velocidade")}</h2>
     {#if textoSetores}<div class="muted setores">{textoSetores}</div>{/if}
-    <Chart option={opVel} height={300} /></div>
+    <Chart option={opVel} height={300} onzoom={zoomDoMouse} /></div>
+  <div class="card" style="margin-top: 14px"><h2>{t("cmp.pedais")}</h2>
+    <Chart option={opPedais} height={alturaPedais} onzoom={zoomDoMouse} /></div>
 {/if}
 {#if opDelta}
   <div class="card" style="margin-top: 14px"><h2>{t("cmp.delta")}</h2>
-    {#if textoSetores}<div class="muted setores">{textoSetores}</div>{/if}
-    <Chart option={opDelta} height={260} /></div>
-{/if}
-{#if series.length}
-  <div class="duas">
-    <div class="card"><h2>{t("cmp.acelerador")}</h2><Chart option={opPedal("a", "%")} height={200} /></div>
-    <div class="card"><h2>{t("cmp.freio")}</h2><Chart option={opPedal("f", "%")} height={200} /></div>
-  </div>
+    <Chart option={opDelta} height={260} onzoom={zoomDoMouse} /></div>
 {/if}
 </div>
 
@@ -157,6 +260,13 @@
   .chip button { background: none; border: 0; color: var(--text-muted); cursor: pointer; }
   .bolinha { width: 10px; height: 4px; border-radius: 2px; }
   .setores { font-size: 12px; margin-bottom: 6px; }
-  .duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; margin-top: 14px; }
+  .curvas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .curvas button { display: inline-flex; gap: 7px; align-items: center; padding: 5px 11px; border-radius: 8px; cursor: pointer; font: inherit;
+                   font-size: 13px; color: var(--text-secondary); background: var(--surface-2); border: 1px solid var(--border); }
+  .curvas button:hover { color: var(--text-primary); border-color: var(--border-strong); }
+  .curvas button.ativa { color: #fff; background: var(--brand); border-color: var(--brand); }
+  .curvas b { font-family: var(--num); font-size: 12px; opacity: 0.75; }
+  .analise { margin-top: 12px; }
+  .analise .bolinha { display: inline-block; vertical-align: middle; margin-right: 4px; }
   .btn.mini { padding: 2px 8px; font-size: 12px; }
 </style>

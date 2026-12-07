@@ -4,34 +4,61 @@
   import Chart from "../lib/Chart.svelte";
   import Icon from "../lib/Icon.svelte";
   import { C, eixoX, eixoY, tooltip, grade, legenda } from "../lib/theme.js";
+  import * as P from "../lib/periodo.js";
   import { t, lingua } from "../lib/i18n.svelte.js";
 
   let { ir } = $props();
   let opcoes = $state({ pistas: [], carros: [] });
 
-  let filtro = $state({ pista_id: "", carro: "", periodo: "" });
+  let filtro = $state({ pista_id: "", carro: "", periodo: "", ref: "" });
   let e = $state(null);
 
   api("filtros").then((o) => (opcoes = o));
+  let pedido = 0;
   $effect(() => {
-    api("estatisticas", { ...filtro }).then((r) => (e = r));
+    const n = ++pedido;
+    api("estatisticas", { ...filtro }).then((r) => { if (n === pedido) e = r; });
   });
 
   const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "—");
   const sinal = (v) => (v == null ? "—" : (Math.round(v) > 0 ? "+" : "") + Math.round(v));
   const media = (v) => (v == null ? "—" : "P" + Math.round(v));
 
-  const rotSemana = (d) => (lingua.atual === "en" ? `${d.slice(5, 7)}/${d.slice(8, 10)}` : `${d.slice(8, 10)}/${d.slice(5, 7)}`);
+  const PERIODOS = [["", "est.p.total"], ["ano", "est.p.ano"], ["mes", "est.p.mes"], ["semana", "est.p.semana"]];
 
-  const PERIODOS = [["", "est.p.total"], ["semana", "est.p.semana"], ["mes", "est.p.mes"], ["ano", "est.p.ano"]];
-  const passo = $derived(filtro.periodo === "semana" ? "dia" : filtro.periodo === "mes" ? "semana" : "mês");
-  const serie = $derived(e ? (passo === "dia" ? e.dias : passo === "semana" ? e.semanas : e.evolucao) : []);
-  const rotulos = $derived(serie.map((m) => (passo === "dia" ? rotSemana(m.periodo) : passo === "semana" ? t("est.sem", { dia: rotSemana(m.periodo) })
-    : F.mes(m.periodo))));
+  const PASSO = { semana: "dia", mes: "semana" };
+  const passo = $derived(PASSO[e?.periodo] || "mês");
+  const serie = $derived(e?.serie || []);
+  const lista = (k) => t(k).split(",");
+  const diaMes = (iso) => (lingua.atual === "en" ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8))}` : `${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`);
+
+  const viraAno = (s) => s.de.slice(0, 4) !== s.ate.slice(0, 4);
+  const comAno = (iso) => `${diaMes(iso)}/${iso.slice(2, 4)}`;
+  const faixa = (s) => viraAno(s) ? t("est.faixa", { de: comAno(s.de), ate: comAno(s.ate) }) : (s.de === s.ate ? diaMes(s.de) : t("est.faixa", { de: diaMes(s.de), ate: diaMes(s.ate) }));
+  const rotulos = $derived(serie.map((m, i) => (passo === "dia" ? `${(viraAno({ de: serie[0].de, ate: serie[6].de }) ? comAno : diaMes)(m.de)}\n${lista("est.dias_semana")[i]}`
+    : passo === "semana" ? `${t("est.semana_n", { n: i + 1 })}\n${faixa(m)}` : F.mes(m.de.slice(0, 7)))));
+
+  const ref = $derived(filtro.ref || e?.hoje || "");
+  const anos = $derived(e ? P.anos(e.primeira, e.hoje) : []);
+  const pode = (n) => P.pode(filtro.periodo, P.andar(filtro.periodo, ref, n), e.primeira, e.hoje);
+  const andar = (n) => (filtro.ref = P.prender(P.andar(filtro.periodo, ref, n), e.primeira, e.hoje));
+  const trocarPeriodo = (v) => { filtro.ref = P.aoTrocar(filtro.periodo, v, ref, e?.primeira || "", e?.hoje || ""); filtro.periodo = v; };
+  const irMes = (ano, mes) => (filtro.ref = P.noMes(ano, mes, e.primeira, e.hoje));
+
+  const inteira = (s) => { const [de, ate] = P.limites("semana", s.de); return { de, ate }; };
+
+  const nota = $derived.by(() => {
+    if (!e || !serie.length) return "";
+    const mesDe = (iso) => lista("est.meses")[Number(iso.slice(5, 7)) - 1];
+    if (e.periodo === "mes") return t("est.nota_mes", { mes: mesDe(serie[0].de) });
+    const [a, b] = [serie[0].de, serie.at(-1).ate];
+    return e.periodo === "semana" && a.slice(0, 7) !== b.slice(0, 7) ? t("est.nota_vira", { a: mesDe(a), b: mesDe(b) }) : "";
+  });
+  const verSemana = (s) => { filtro.ref = s.de; filtro.periodo = "semana"; };
 
   const opCorridas = $derived(serie.length ? {
     grid: grade({ top: 34 }), tooltip: tooltip({ trigger: "axis" }), legend: legenda(),
-    xAxis: eixoX({ type: "category", data: rotulos }),
+    xAxis: eixoX({ type: "category", data: rotulos, axisLabel: { color: C.text2, interval: e.periodo ? 0 : "auto", lineHeight: 17 } }),
     yAxis: eixoY({ type: "value", minInterval: 1 }),
     series: [
       { type: "bar", name: t("est.corridas"), data: serie.map((m) => m.corridas), barMaxWidth: 28, itemStyle: { color: C.series[0], borderRadius: [4, 4, 0, 0] } },
@@ -40,18 +67,18 @@
   } : null);
 
   const opMedia = $derived.by(() => {
-    if (!serie.some((m) => m.media != null || m.quali != null)) return null;
+    if (!serie.length) return null;
     const todas = serie.flatMap((m) => [m.media, m.quali]).filter((v) => v != null).map((v) => Math.round(v));
 
-    const pior = Math.min(Math.max(...todas), 15) + 1;
+    const pior = Math.min(Math.max(1, ...todas), 15) + 1;
     const barra = (v, cor) => (v == null ? { value: null }
       : { value: Math.max(pior - Math.round(v), 0.5), pos: Math.round(v), itemStyle: { color: cor, borderRadius: [4, 4, 0, 0] } });
     const rotulo = { show: true, position: "top", color: C.text, fontWeight: 700, formatter: (p) => (p.data?.pos ? `P${p.data.pos}` : "") };
     return {
       grid: grade({ top: 40, left: 16 }), legend: legenda(),
-      tooltip: tooltip({ trigger: "axis", formatter: (ps) => `${ps[0].axisValue}<br>` + ps.map((p) =>
+      tooltip: tooltip({ trigger: "axis", formatter: (ps) => `${ps[0].axisValue.replace("\n", " · ")}<br>` + ps.map((p) =>
         `${p.marker}${p.seriesName}: <b>${p.data?.pos ? "P" + p.data.pos : "—"}</b>`).join("<br>") }),
-      xAxis: eixoX({ type: "category", data: rotulos }),
+      xAxis: eixoX({ type: "category", data: rotulos, axisLabel: { color: C.text2, interval: e.periodo ? 0 : "auto", lineHeight: 17 } }),
       yAxis: eixoY({ type: "value", show: false, max: pior }),
       series: [
         { type: "bar", name: t("sl.quali"), data: serie.map((m) => barra(m.quali, C.series[3])), barMaxWidth: 26, barGap: "20%", label: rotulo,
@@ -101,10 +128,32 @@
     {#each opcoes.carros as c}<option value={c.carro}>{c.carro}</option>{/each}
   </select>
   <div class="seletor periodo" role="tablist" aria-label={t("est.periodo")}>
-    {#each PERIODOS as [v, k]}<button class:ativa={filtro.periodo === v} onclick={() => (filtro.periodo = v)}>{t(k)}</button>{/each}
+    {#each PERIODOS as [v, k]}<button class:ativa={filtro.periodo === v} onclick={() => trocarPeriodo(v)}>{t(k)}</button>{/each}
   </div>
-  {#if filtro.periodo}<span class="muted dica">{filtro.periodo === "semana" ? t("est.7dias") : filtro.periodo === "mes" ? t("est.30dias") : t("est.12meses")}</span>{/if}
 </div>
+
+{#if e && filtro.periodo}
+  <div class="quando">
+    <button class="seta" onclick={() => andar(-1)} disabled={!pode(-1)} aria-label={t("est.anterior")}>‹</button>
+    {#if filtro.periodo !== "ano"}
+      <select class="mes" value={Number(ref.slice(5, 7))} onchange={(ev) => irMes(Number(ref.slice(0, 4)), Number(ev.target.value))} aria-label={t("est.p.mes")}>
+        {#each lista("est.meses") as m, i}<option value={i + 1} disabled={!P.pode("mes", `${ref.slice(0, 4)}-${String(i + 1).padStart(2, "0")}-01`, e.primeira, e.hoje)}>{m}</option>{/each}
+      </select>
+    {/if}
+    <select class="ano" value={Number(ref.slice(0, 4))} onchange={(ev) => irMes(Number(ev.target.value), Number(ref.slice(5, 7)))} aria-label={t("est.p.ano")}>
+      {#each anos as a}<option value={a}>{a}</option>{/each}
+    </select>
+    <button class="seta" onclick={() => andar(1)} disabled={!pode(1)} aria-label={t("est.proximo")}>›</button>
+    {#if filtro.periodo !== "ano"}
+      <div class="semanas">
+        {#each P.semanasDoMes(ref) as s, i}
+          <button class:ativa={filtro.periodo === "semana" && s.de <= ref && ref <= s.ate} disabled={s.de > e.hoje} onclick={() => verSemana(s)}>
+            {t("est.semana_n", { n: i + 1 })}<small>{faixa(inteira(s))}</small></button>
+        {/each}
+      </div>
+    {/if}
+  </div>
+{/if}
 
 {#if e}
   <div class="tiles cinco">
@@ -130,14 +179,15 @@
       <div class="sub">{t(e.por_carro.length === 1 ? "est.n_carro" : "est.n_carros", { n: e.por_carro.length })}</div></div>
   </div>
 
+  {#if e.periodo && !e.corridas}<p class="muted vazio">{t("est.vazio")}</p>{/if}
   <div class="duas">
     {#if opCorridas}
-      <div class="card">
-        <h2>{t(`est.corridas_por.${passo}`)}</h2>
-        <Chart option={opCorridas} height={240} />
+      <div class="card larga">
+        <h2>{t(`est.corridas_por.${passo}`)} {#if nota}<span class="nota">{nota}</span>{/if}</h2>
+        <Chart option={opCorridas} height={270} />
       </div>
     {/if}
-    {#if opMedia}<div class="card"><h2>{t(`est.media_por.${passo}`)} <span class="nota">{t("est.nota_barra")}</span></h2><Chart option={opMedia} height={240} /></div>{/if}
+    {#if opMedia}<div class="card larga"><h2>{t(`est.media_por.${passo}`)} <span class="nota">{t("est.nota_barra")}</span></h2><Chart option={opMedia} height={270} /></div>{/if}
     {#if opChegadas}<div class="card"><h2>{t("est.onde_chega")}</h2><Chart option={opChegadas} height={240} /></div>{/if}
     {#if opClasse}<div class="card"><h2>{t("est.por_classe")}</h2><Chart option={opClasse} height={altura(e.por_classe)} /></div>{/if}
     {#if opPista}<div class="card"><h2>{t("est.por_pista")}</h2><Chart option={opPista} height={altura(e.por_pista)} /></div>{/if}
@@ -154,7 +204,17 @@
   .titulo h2 { margin-bottom: 0; }
   .filtros { align-items: center; }
   .seletor.periodo { padding: 3px; } .seletor.periodo button { padding: 7px 14px; font-size: 13px; }
-  .dica { font-size: 12px; }
+  .larga { grid-column: 1 / -1; }
+  .vazio { margin: 14px 0 0; }
+  .quando { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+  .quando .seta { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text-primary); font-size: 20px; line-height: 1; cursor: pointer; }
+  .quando button:disabled { opacity: .35; cursor: default; }
+  .semanas { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; }
+  .semanas button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 12px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-size: 12.5px; cursor: pointer; }
+  .semanas small { font-size: 11px; color: var(--text-muted); }
+  .semanas button.ativa { background: var(--surface-3); box-shadow: inset 0 -2px 0 var(--brand); }
   .nota { font-size: 11px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-muted); margin-left: 8px; }
   .seletor { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 2px; }
   .seletor button { background: none; border: 0; padding: 4px 12px; border-radius: 7px; cursor: pointer; color: var(--text-secondary); font-size: 12.5px; }

@@ -133,11 +133,11 @@
 
   {#if naPista}
     <div class="faixa">
-      <div class="bloco pos">
+      {#if !F.soTempo(st.sessao)}<div class="bloco pos">
         <div class="rot"><Icon nome="trofeu" tamanho={13} />{multi ? t("av.na_classe") : t("av.posicao")}</div>
         <div class="numero digitos">P{multi ? st.posicao_classe : st.posicao ?? "—"}<small>/{multi ? st.carros_classe : st.carros}</small></div>
         {#if multi}<div class="pe">{t("av.no_geral", { pos: st.posicao, n: st.carros })}</div>{/if}
-      </div>
+      </div>{/if}
       <div class="bloco">
         <div class="rot"><Icon nome="volta" tamanho={13} />{t("av.volta")}</div>
         <div class="numero digitos">{st.volta}</div>

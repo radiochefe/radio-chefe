@@ -32,7 +32,7 @@ def build(engine) -> dict:
         "estado": "pista" if f.in_car else "menu",
         "assistindo": getattr(engine, "watching", None),
         "pista": f.session.track_name, "pista_id": f.session.track_id,
-        "carro": p.car_name, "classe": p.car_class, "sessao": f.session.kind.value, "fase": f.session.phase.value,
+        "carro": p.car_name, "classe": p.car_class, "sessao": f.session.modo, "fase": f.session.phase.value,
         "posicao": p.position, "carros": len(competidores),
         "posicao_classe": ctx.class_position() if multi else None,
         "carros_classe": len([c for c in competidores if c.race_class == p.race_class]) if multi else None,

@@ -66,6 +66,12 @@ export function voltaIdeal(melhores) {
   return melhores.every((s) => s) ? melhores.reduce((a, s) => a + s.tempo, 0) : null;
 }
 
+export function ordenarPistas(pistas, ordem) {
+  if (ordem !== "mais" && ordem !== "menos") return pistas;
+  const sinal = ordem === "mais" ? -1 : 1;
+  return [...pistas].sort((a, b) => sinal * ((a.km || 0) - (b.km || 0)));
+}
+
 export function ganho(l) {
   return l.largada && l.pos && !l.fora ? l.largada - l.pos : null;
 }

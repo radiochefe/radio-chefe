@@ -4,16 +4,12 @@
   import * as F from "../lib/fmt.js";
   import Icon from "../lib/Icon.svelte";
   import Tracado from "../lib/Tracado.svelte";
-  import MapaPista from "../lib/MapaPista.svelte";
+  import MapaCurvas from "../lib/MapaCurvas.svelte";
   import { t } from "../lib/i18n.svelte.js";
 
   let { id, ir, voltar } = $props();
   let p = $state(null);
-  let tracado = $state(null);
-  api("pista", id).then((r) => {
-    p = r;
-    if (r?.melhor_tracado) api("tracado", r.melhor_tracado.sessao, r.melhor_tracado.n).then((x) => (tracado = x));
-  });
+  api("pista", id).then((r) => (p = r));
 </script>
 
 <div class="tela">
@@ -55,11 +51,10 @@
       </table>
     </div>
 
-    {#if p.melhor_tracado}
+    {#if p.mapa}
       <div class="card" style="margin-top: 14px">
-        <h2><Icon nome="raio" tamanho={14} />{t("pis.melhor_volta")}</h2>
-        <div class="muted" style="margin-bottom: 8px">{F.tempo(p.melhor_tracado.tempo)} — {t("pis.setores")}</div>
-        <MapaPista {tracado} setores={p.melhor_tracado.setores} />
+        <h2><Icon nome="volta" tamanho={14} />{t("mc.titulo")}</h2>
+        <MapaCurvas mapa={p.mapa} />
       </div>
     {/if}
   {/if}

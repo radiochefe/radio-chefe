@@ -12,6 +12,7 @@ const CLARO = {
   warning: "#f59e0b",
   serious: "#ea7a45",
   critical: "#ef4444",
+  freio: "#dc2626",
 
   seq: ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95"],
   tipFundo: "#ffffff",
@@ -30,6 +31,7 @@ const ESCURO = {
   warning: "#fab219",
   serious: "#ec835a",
   critical: "#d03b3b",
+  freio: "#f04a4a",
 
   seq: ["#184f95", "#256abf", "#3987e5", "#6da7ec", "#9ec5f4", "#cde2fb"],
   tipFundo: "#232321",

@@ -11,12 +11,13 @@ from pathlib import Path
 from radiochefe.state import events as ev
 from radiochefe.state import field as fld
 from radiochefe.state.race_context import LapRecord, RaceContext
+from radiochefe.telemetry.model import DIA_TESTE, MODOS_DE_TEMPO, SessionKind
 
 log = logging.getLogger(__name__)
 
 DB_PATH = Path("data/radiochefe.db")
 TRACE_STEP_M = 20.0
-TIME_TRIAL = "time_attack"
+FINO_M = 4.0
 JUNTAR_HORAS = 3.0
 
 SCHEMA = """
@@ -76,6 +77,10 @@ def open_db(path: Path, readonly: bool = False) -> sqlite3.Connection:
         con.execute("ALTER TABLE voltas ADD COLUMN posicao_classe INTEGER")
     if "desgaste_medio" not in colunas:
         con.execute("ALTER TABLE voltas ADD COLUMN desgaste_medio REAL")
+    if con.execute("PRAGMA user_version").fetchone()[0] < 1:
+        con.execute("UPDATE sessoes SET tipo = ? WHERE tipo = 'treino' AND carros = 1 "
+                    "AND COALESCE(regras, '') NOT LIKE '%\"duration\"%'", (DIA_TESTE,))
+        con.execute("PRAGMA user_version = 1")
     con.commit()
     return con
 
@@ -100,8 +105,15 @@ class _Sessao:
     _voltas_antes: dict = field(default_factory=dict)
     _invalida: dict = field(default_factory=dict)
     base: int = 0
+    testes: int = 0
     _contador: int | None = None
     numeros: list[tuple[int, int]] = field(default_factory=list)
+
+    def modo(self, session) -> str:
+        if session.kind is not SessionKind.PRACTICE:
+            return session.kind.value
+        self.testes += 1 if session.test_day else -1
+        return DIA_TESTE if self.testes > 0 else session.kind.value
 
     def contar(self, voltas: int, time_trial: bool) -> None:
         antes, self._contador = self._contador, voltas
@@ -163,7 +175,7 @@ def _voltas_det(ctx: RaceContext, c, voltas_carros: dict | None) -> list[list]:
 
 
 def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: dict | None = None) -> list[dict]:
-    from radiochefe.telemetry.model import CarStatus, SessionKind
+    from radiochefe.telemetry.model import CarStatus
 
     f = ctx.frame
 
@@ -294,7 +306,8 @@ class ReportWriter:
                     pass
             self.cur = _Sessao(uuid.uuid4().hex, inicio, f.t, ctx.laps, len(spoken))
         s = self.cur
-        s.contar(p.laps_completed, f.session.kind.value == TIME_TRIAL)
+        modo = s.modo(f.session)
+        s.contar(p.laps_completed, modo in MODOS_DE_TEMPO)
         lap_now = p.laps_completed + 1 + s.base
         for e in events:
             if isinstance(e, ev.LapCompleted) and p.position:
@@ -314,7 +327,7 @@ class ReportWriter:
         antes = s.meta or {}
         s.meta = {
             "jogo": f.game, "pista_id": f.session.track_id, "pista": f.session.track_name,
-            "carro": p.car_name, "classe": p.car_class, "tipo": f.session.kind.value,
+            "carro": p.car_name, "classe": p.car_class, "tipo": modo,
             "largada": ctx.start_position, "chegada": p.position,
             "carros": max(len([c for c in f.cars if c.name and fld.is_competitor(c)]), antes.get("carros") or 0),
             "melhor_volta": p.best_lap or antes.get("melhor_volta"),
@@ -326,7 +339,9 @@ class ReportWriter:
             "chegada_classe": (cls_pos.index(p.position) + 1) if p.position in cls_pos else None,
             "carros_classe": len(mine), "comprimento": f.session.track_length,
         }
-        if f.session.kind.value in ("corrida", "classificacao", "treino"):
+        if modo in MODOS_DE_TEMPO:
+            s.classificacao = []
+        elif modo in ("corrida", "classificacao", "treino"):
             s.classificacao = classificacao(ctx, s.carros, s.voltas_carros)
             da_classe = [r for r in s.classificacao if r.get("classe") == p.race_class]
             eu = next((i for i, r in enumerate(da_classe) if r.get("voce")), None)
@@ -342,12 +357,18 @@ class ReportWriter:
         f, p = ctx.frame, ctx.player
         if p.lap_distance is None or not f.in_car:
             return
-        tr = s.tracados.setdefault(lap, {"d": [], "v": [], "a": [], "f": [], "m": [], "x": [], "z": []})
+        tr = s.tracados.setdefault(lap, {k: [] for k in ("d", "v", "a", "f", "m", "x", "z", "fd", "fv", "fa", "ff", "fm")})
         b = int(p.lap_distance // TRACE_STEP_M)
         if tr["d"] and b < tr["d"][-1] - 20:
             for k in tr:
                 tr[k].clear()
-        elif tr["d"] and b <= tr["d"][-1]:
+        if not tr["fd"] or p.lap_distance - tr["fd"][-1] >= FINO_M:
+            tr["fd"].append(round(p.lap_distance, 1))
+            tr["fv"].append(round(f.car.speed * 3.6, 1))
+            tr["fa"].append(round(f.car.throttle or 0.0, 2))
+            tr["ff"].append(round(f.car.brake or 0.0, 2))
+            tr["fm"].append(f.car.gear)
+        if tr["d"] and b <= tr["d"][-1]:
             return
         wp = p.world_pos or (None, None, None)
         tr["d"].append(b)
@@ -431,8 +452,8 @@ def juntar_time_trials(db: sqlite3.Connection) -> int:
             ant = None
             for x in linhas:
                 sid, pista, carro, tipo, inicio, fim, origem, compactada = tuple(x)
-                atual = {"id": sid, "chave": (pista, carro, origem), "inicio": inicio, "fim": fim or inicio}
-                if tipo != TIME_TRIAL or compactada or not carro:
+                atual = {"id": sid, "chave": (pista, carro, origem, tipo), "inicio": inicio, "fim": fim or inicio}
+                if tipo not in MODOS_DE_TEMPO or compactada or not carro:
                     ant = None
                     continue
                 if ant is None or ant["chave"] != atual["chave"] or not _perto(ant["fim"], inicio):

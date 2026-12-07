@@ -42,7 +42,7 @@
 
   const s = $derived(d?.sessao);
   const corrida = $derived(s?.tipo === "corrida");
-  const chegada = $derived(s ? s.chegada_classe || s.chegada : null);
+  const chegada = $derived(s && !F.soTempo(s.tipo) ? s.chegada_classe || s.chegada : null);
   const largada = $derived(s ? s.largada_classe || s.largada : null);
   const validas = $derived(voltasVis.filter((v) => v.tempo > 0));
   const melhorN = $derived(melhorVolta(validas));
@@ -197,14 +197,16 @@
       <div class="sub">{t("cor.recorde_sub")}</div></div>
     <div class="tile"><div class="label">{t("cor.aba.voltas")}</div><div class="value">{s.voltas}</div>
       <div class="sub">{s.comprimento ? `${(s.comprimento * s.voltas / 1000).toFixed(1)} km` : ""}</div></div>
-    <div class="tile"><div class="label">{t("cor.carros")}</div><div class="value">{s.carros}</div>
-      <div class="sub">{s.multiclasse ? t("cor.na_sua_classe", { n: s.carros_classe }) : ""}</div></div>
+    {#if !F.soTempo(s.tipo)}
+      <div class="tile"><div class="label">{t("cor.carros")}</div><div class="value">{s.carros}</div>
+        <div class="sub">{s.multiclasse ? t("cor.na_sua_classe", { n: s.carros_classe }) : ""}</div></div>
+    {/if}
     {#if s.punicao_s}
       <div class="tile"><div class="label">{t("cor.ev.punicao")}</div><div class="value">+{s.punicao_s} s</div></div>
     {/if}
   </div>
 
-  {#if d.classificacao?.length}
+  {#if d.classificacao?.length && !F.soTempo(s.tipo)}
     <div class="card" style="margin: 14px 0"><h2>{corrida ? t("cor.classificacao") : t("cor.resultado")}</h2>
       <Classificacao linhas={d.classificacao} punicao={s.punicao_s || 0} multiclasse={!!s.multiclasse} modo={corrida ? "corrida" : "tempo"}
         selecionado={piloto || null} onescolher={(n) => (piloto = n || "")} /></div>

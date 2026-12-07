@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import sqlite3
 import sys
 import threading
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from radiochefe.core import control
-from radiochefe.storage.reports import DB_PATH, open_db
+from radiochefe.storage.reports import DB_PATH, TRACE_STEP_M, open_db
+from radiochefe.telemetry.model import MODOS_DE_TEMPO
 
 _TIPOS_DE_CARRO: dict | None = None
 
@@ -22,6 +24,40 @@ AO_VIVO = Path("data/logs/ao_vivo.jsonl")
 SAIDA_RADIO = Path("data/logs/radio_saida.log")
 RAIZ = Path.cwd() if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]
 VOLTAR_BYTES = 400_000
+
+
+def sem_ponto_solto(tr: dict) -> dict:
+    pts = [(i, d, x, z) for i, (d, x, z) in enumerate(zip(tr.get("d", []), tr.get("x", []), tr.get("z", []), strict=False))
+           if x is not None and z is not None]
+    for (i, d, x, z), (_, d2, x2, z2) in reversed(list(zip(pts[:5], pts[1:6], strict=False))):
+        if math.dist((x, z), (x2, z2)) > (d2 - d) * TRACE_STEP_M * 2 + 40:
+            vazio = [None] * (i + 1)
+            return {**tr, "x": vazio + tr["x"][i + 1:], "z": vazio + tr["z"][i + 1:]}
+    return tr
+
+
+def domingo(d: date) -> date:
+    return d - timedelta(days=(d.weekday() + 1) % 7)
+
+
+def meses_entre(a: date, b: date) -> list[tuple[date, date]]:
+    saida = []
+    ini = a.replace(day=1)
+    while ini <= b:
+        prox = (ini + timedelta(days=32)).replace(day=1)
+        saida.append((ini, prox - timedelta(days=1)))
+        ini = prox
+    return saida
+
+
+def semanas_do_mes(d: date) -> list[tuple[date, date]]:
+    (ini, fim), = meses_entre(d, d)
+    saida = []
+    while ini <= fim:
+        sab = min(domingo(ini) + timedelta(days=6), fim)
+        saida.append((ini, sab))
+        ini = sab + timedelta(days=1)
+    return saida
 
 
 def agora() -> datetime:
@@ -56,7 +92,7 @@ def _row(r: sqlite3.Row) -> dict:
     return d
 
 
-ORDEM_SESSAO = {"treino": 0, "time_attack": 0, "desconhecida": 0, "warmup": 1, "classificacao": 2, "corrida": 3}
+ORDEM_SESSAO = {"treino": 0, "time_attack": 0, "dia_teste": 0, "desconhecida": 0, "warmup": 1, "classificacao": 2, "corrida": 3}
 GRUPO_HORAS = 3.0
 
 
@@ -77,7 +113,8 @@ def agrupar(sessoes: list[dict]) -> list[dict]:
             t0, t1 = quando(ult), quando(s)
             perto = t0 is not None and t1 is not None and (t1 - t0).total_seconds() <= GRUPO_HORAS * 3600
             ordem = ORDEM_SESSAO.get(s["tipo"], 0) > ORDEM_SESSAO.get(ult["tipo"], 0)
-            if s["pista_id"] == ult["pista_id"] and perto and ordem:
+            sozinho = s["tipo"] in MODOS_DE_TEMPO or ult["tipo"] in MODOS_DE_TEMPO
+            if s["pista_id"] == ult["pista_id"] and perto and ordem and not sozinho:
                 g.append(s)
                 continue
         grupos.append([s])
@@ -110,7 +147,6 @@ def _giro(pista_id: str) -> float:
 
 
 def mapa_xy(pista_id: str, xs: list, zs: list) -> tuple[list, list]:
-    import math
     g = math.radians(_giro(pista_id))
     c, s = math.cos(g), math.sin(g)
     mx, my = [], []
@@ -131,6 +167,7 @@ class Bridge:
         self.ao_vivo_path = ao_vivo
         self.run = run
         self._box_cache: dict[str, list] = {}
+        self._curvas_cache: dict[str, list] = {}
         self._con: sqlite3.Connection | None = None
         self._proc = None
 
@@ -530,7 +567,7 @@ class Bridge:
                     "WHERE t.sessao = ? AND t.n = ?", (sid, int(n)))
         if not r:
             return None
-        tr = json.loads(r[0]["dados"])
+        tr = sem_ponto_solto(json.loads(r[0]["dados"]))
         tr["mx"], tr["my"] = mapa_xy(r[0]["pista_id"], tr.get("x", []), tr.get("z", []))
         tr["caixa"] = self._caixa_da_sessao(sid, r[0]["pista_id"])
         return tr
@@ -541,7 +578,7 @@ class Bridge:
             return cache[sid]
         limites = []
         for row in self._q("SELECT dados FROM tracados WHERE sessao = ?", (sid,)):
-            t = json.loads(row["dados"])
+            t = sem_ponto_solto(json.loads(row["dados"]))
             mx, my = mapa_xy(pista_id, t.get("x", []), t.get("z", []))
             xs, ys = [v for v in mx if v is not None], [v for v in my if v is not None]
             if len(xs) > 50:
@@ -556,12 +593,12 @@ class Bridge:
         out = []
         for sid, n in voltas[:4]:
             tr = self.tracado(sid, n)
-            meta = self._q("SELECT s.pista, s.carro, s.tipo, s.inicio, v.tempo, v.setores FROM sessoes s "
+            meta = self._q("SELECT s.pista, s.pista_id, s.carro, s.tipo, s.inicio, v.tempo, v.setores FROM sessoes s "
                            "LEFT JOIN voltas v ON v.sessao = s.id AND v.n = ? WHERE s.id = ?", (int(n), sid))
             if tr and meta:
                 m = dict(meta[0])
                 m["setores"] = json.loads(m["setores"] or "[]")
-                out.append({"sessao": sid, "n": n, **m, "tracado": tr})
+                out.append({"sessao": sid, "n": n, **m, "tracado": tr, "curvas": self._curvas(m["pista_id"])})
         return out
 
     def melhores_voltas(self, pista_id: str, carro: str | None = None, limite: int = 12) -> list[dict]:
@@ -590,9 +627,43 @@ class Bridge:
                     "AND v.n = t.n WHERE s.pista_id = ? AND v.valida = 1 AND v.pit = 0 AND v.tempo > 0 "
                     "ORDER BY v.tempo LIMIT 1", (pista_id,))
         if not r:
-            r = self._q("SELECT t.dados FROM tracados t JOIN sessoes s ON s.id = t.sessao WHERE s.pista_id = ? LIMIT 1",
-                        (pista_id,))
-        return json.loads(r[0]["dados"]) if r else None
+            r = self._q("SELECT t.dados FROM tracados t JOIN sessoes s ON s.id = t.sessao LEFT JOIN voltas v "
+                        "ON v.sessao = t.sessao AND v.n = t.n WHERE s.pista_id = ? "
+                        "ORDER BY COALESCE(v.pit, 1), COALESCE(v.tempo, 1e9) LIMIT 1", (pista_id,))
+        return sem_ponto_solto(json.loads(r[0]["dados"])) if r else None
+
+    def _curvas(self, pista_id: str) -> list[dict]:
+        if pista_id not in self._curvas_cache:
+            from radiochefe.engineer.monitors.track_mapper import RASCUNHOS
+            from radiochefe.tracks.model import load_track
+
+            pista = load_track(pista_id) or load_track(pista_id, pasta=RASCUNHOS)
+            if pista and pista.corners:
+                curvas = [{"n": c.n, "nome": c.nome, "nome_en": c.nome_en, "inicio": c.inicio_m, "fim": c.fim_m}
+                          for c in sorted(pista.corners, key=lambda c: c.inicio_m)]
+            else:
+                curvas = self._curvas_da_volta(pista_id)
+            self._curvas_cache[pista_id] = curvas
+        return self._curvas_cache[pista_id]
+
+    def _curvas_da_volta(self, pista_id: str) -> list[dict]:
+        from radiochefe.tracks.detect import detect_corners
+
+        tr = self._melhor_tracado(pista_id) or {}
+        pts = [(d * TRACE_STEP_M, x, z, v / 3.6) for d, x, z, v in
+               zip(tr.get("d", []), tr.get("x", []), tr.get("z", []), tr.get("v", []), strict=False)
+               if x is not None and z is not None]
+        achadas = detect_corners(pts, pts[-1][0] + TRACE_STEP_M) if pts else []
+        return [{"n": i, "nome": f"Curva {i}", "nome_en": None, "inicio": float(c.inicio_m), "fim": float(c.fim_m)}
+                for i, c in enumerate(achadas, 1)]
+
+    def _mapa(self, pista_id: str) -> dict | None:
+        tr = self._melhor_tracado(pista_id)
+        if not tr:
+            return None
+        mx, my = mapa_xy(pista_id, tr.get("x", []), tr.get("z", []))
+        pts = [[x, y, d * TRACE_STEP_M] for x, y, d in zip(mx, my, tr.get("d", []), strict=False) if x is not None]
+        return {"pontos": pts, "curvas": self._curvas(pista_id)} if len(pts) >= 10 else None
 
     def _box(self, pista_id: str) -> list[tuple[float, float]]:
         if pista_id not in self._box_cache:
@@ -606,7 +677,6 @@ class Bridge:
         return self._box_cache[pista_id]
 
     def _box_de_outra_variante(self, pista_id: str, todos: dict) -> list:
-        import math
         local = pista_id.split(":")[0]
         tr = self._melhor_tracado(pista_id)
         if not tr:
@@ -674,16 +744,17 @@ class Bridge:
                 "carros": sorted(carros.values(), key=lambda c: c["melhor"] or 1e9),
                 "salas": len(salas), "voltas": voltas, "ultima": sessoes[0]["inicio"],
                 "km": round(voltas * comprimento / 1000, 1) if comprimento else None,
-                "melhor_tracado": melhor_tracado}
+                "melhor_tracado": melhor_tracado, "mapa": self._mapa(pista_id)}
 
     def pistas(self) -> list[dict]:
-        sessoes = self._q("SELECT pista_id, pista, carro, tipo, melhor_volta, comprimento, inicio FROM sessoes")
+        sessoes = self._q("SELECT pista_id, pista, carro, tipo, melhor_volta, comprimento, inicio, voltas FROM sessoes")
         recordes = self._aprendido().get("recordes") or {}
         por: dict[str, dict] = {}
         for s in sessoes:
             p = por.setdefault(s["pista_id"], {"pista_id": s["pista_id"], "pista": s["pista"], "sessoes": 0,
-                                               "comprimento": s["comprimento"], "ultima": s["inicio"], "carros": {}})
+                                               "comprimento": s["comprimento"], "ultima": s["inicio"], "carros": {}, "km": 0.0})
             p["sessoes"] += 1
+            p["km"] += (s["voltas"] or 0) * (s["comprimento"] or p["comprimento"] or 0) / 1000
             p["ultima"] = max(p["ultima"] or "", s["inicio"] or "")
             c = p["carros"].setdefault(s["carro"], {"carro": s["carro"], "sessoes": 0, "melhor": None})
             c["sessoes"] += 1
@@ -693,8 +764,13 @@ class Bridge:
             for c in p["carros"].values():
                 c["recorde"] = recordes.get(f"{p['pista_id']}|{c['carro']}")
             p["carros"] = sorted(p["carros"].values(), key=lambda c: -c["sessoes"])
+            p["km"] = round(p["km"], 1)
             p["contorno"] = self.contorno(p["pista_id"])
         return sorted(por.values(), key=lambda p: p["ultima"] or "", reverse=True)
+
+    def _primeira_corrida(self) -> str:
+        r = self._q("SELECT MIN(inicio) AS i FROM sessoes WHERE tipo IN ('corrida', 'classificacao')")
+        return ((r[0]["i"] if r else "") or "")[:10]
 
     def estatisticas(self, filtro: dict | None = None) -> dict:
         f = dict(filtro or {})
@@ -702,11 +778,30 @@ class Bridge:
         f["tipo"] = "corrida"
         corridas = self.corridas(f)
         qualis = self.corridas({**f, "tipo": "classificacao"})
-        dias = {"semana": 7, "mes": 30, "ano": 365}.get(periodo)
-        if dias:
-            corte = (agora() - timedelta(days=dias)).isoformat(timespec="seconds")
-            corridas = [c for c in corridas if (c["inicio"] or "") >= corte]
-            qualis = [q for q in qualis if (q["inicio"] or "") >= corte]
+        hoje = agora().date()
+        try:
+            ref = date.fromisoformat(f.pop("ref", "") or "")
+        except (TypeError, ValueError):
+            ref = hoje
+
+        def quando(c):
+            return (c["inicio"] or "")[:10]
+
+        if periodo == "semana":
+            dom = domingo(ref)
+            partes = [(d, d) for d in (dom + timedelta(days=i) for i in range(7))]
+        elif periodo == "mes":
+            partes = semanas_do_mes(ref)
+        elif periodo == "ano":
+            partes = meses_entre(date(ref.year, 1, 1), date(ref.year, 12, 31))
+        else:
+            dias = sorted(d for d in map(quando, corridas + qualis) if d)
+            partes = meses_entre(date.fromisoformat(dias[0]), date.fromisoformat(dias[-1])) if dias else []
+        partes_iso = [(a.isoformat(), b.isoformat()) for a, b in partes]
+        if periodo:
+            de, ate = partes_iso[0][0], partes_iso[-1][1]
+            corridas = [c for c in corridas if de <= quando(c) <= ate]
+            qualis = [q for q in qualis if de <= quando(q) <= ate]
 
         def pos(c):
             return c["chegada_classe"] or c["chegada"]
@@ -717,33 +812,13 @@ class Bridge:
             if c["comprimento"] and c["voltas"]:
                 km += c["comprimento"] * c["voltas"] / 1000
 
-        def serie(chave):
-            grupos: dict[str, dict] = defaultdict(lambda: {"corridas": 0, "vitorias": 0, "podios": 0, "soma": 0, "n": 0,
-                                                           "q_soma": 0, "q_n": 0})
-            for c in corridas:
-                g = grupos[chave(c)]
-                g["corridas"] += 1
-                if pos(c) and not c["abandono"]:
-                    g["vitorias"] += pos(c) == 1
-                    g["podios"] += pos(c) <= 3
-                    g["soma"] += pos(c)
-                    g["n"] += 1
-            for q in qualis:
-                if pos(q):
-                    g = grupos[chave(q)]
-                    g["q_soma"] += pos(q)
-                    g["q_n"] += 1
-            return [{"periodo": k, "corridas": v["corridas"], "vitorias": v["vitorias"], "podios": v["podios"],
-                     "media": round(v["soma"] / v["n"], 1) if v["n"] else None,
-                     "quali": round(v["q_soma"] / v["q_n"], 1) if v["q_n"] else None}
-                    for k, v in sorted(grupos.items()) if k]
-
-        def semana(c):
-            try:
-                d = datetime.fromisoformat(c["inicio"]).date()
-            except (TypeError, ValueError):
-                return ""
-            return (d - timedelta(days=d.weekday())).isoformat()
+        def parte(a, b):
+            chegou = [pos(c) for c in corridas if a <= quando(c) <= b and pos(c) and not c["abandono"]]
+            largou = [pos(q) for q in qualis if a <= quando(q) <= b and pos(q)]
+            return {"de": a, "ate": b, "corridas": sum(1 for c in corridas if a <= quando(c) <= b),
+                    "vitorias": sum(1 for p in chegou if p == 1), "podios": sum(1 for p in chegou if p <= 3),
+                    "media": round(sum(chegou) / len(chegou), 1) if chegou else None,
+                    "quali": round(sum(largou) / len(largou), 1) if largou else None}
 
         ganhos = [(c["largada_classe"] or c["largada"]) - pos(c) for c in terminadas if (c["largada_classe"] or c["largada"])]
         q_pos = [pos(q) for q in qualis if pos(q)]
@@ -772,10 +847,8 @@ class Bridge:
             "media_quali": round(sum(q_pos) / len(q_pos), 1) if q_pos else None, "qualis": len(q_pos),
             "poles": sum(1 for p in q_pos if p == 1),
             "voltas_rapidas": rapidas,
-            "evolucao": [{**m, "mes": m["periodo"]} for m in serie(lambda c: (c["inicio"] or "")[:7])],
-            "semanas": serie(semana),
-            "dias": serie(lambda c: (c["inicio"] or "")[:10]),
-            "periodo": periodo,
+            "serie": [parte(a, b) for a, b in partes_iso],
+            "periodo": periodo, "ref": ref.isoformat(), "hoje": hoje.isoformat(), "primeira": self._primeira_corrida(),
             "por_classe": [{"classe": x["nome"], "n": x["n"]} for x in contar(lambda c: c["classe"])],
             "por_pista": contar(lambda c: nome_pista(c["pista"])),
             "por_carro": contar(lambda c: c["carro"])[:10],

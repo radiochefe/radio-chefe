@@ -43,8 +43,10 @@ export function dia(iso) {
   return data(iso).split(" ")[0];
 }
 
-const TIPOS = ["corrida", "classificacao", "treino", "time_attack", "warmup", "desconhecida"];
+const TIPOS = ["corrida", "classificacao", "treino", "dia_teste", "time_attack", "warmup", "desconhecida"];
 export const tipo = (x) => (TIPOS.includes(x) ? t(`fmt.tipo.${x}`) : x || "—");
+
+export const soTempo = (x) => x === "dia_teste" || x === "time_attack";
 
 export const pos = (p) => (p ? `P${p}` : "—");
 

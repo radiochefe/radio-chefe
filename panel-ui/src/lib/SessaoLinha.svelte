@@ -21,7 +21,8 @@
       {#each sessoes as x}
         <span class="sessao">
           <span class="chip" class:principal={x.tipo === "corrida"}>{curto(x.tipo)}</span>
-          {#if x.tipo === "corrida" && s.abandono && x.id === s.id}<span class="pos aband">{t("sl.aband")}</span>
+          {#if F.soTempo(x.tipo)}
+          {:else if x.tipo === "corrida" && s.abandono && x.id === s.id}<span class="pos aband">{t("sl.aband")}</span>
           {:else if x.chegada}<span class="pos digitos" class:forte={x.tipo === "corrida"}>{F.pos(x.chegada)}</span>
             {#if x.tipo === "corrida" && x.id === s.id && !temQuali && largou}<span class="largou">{t("sl.largou", { pos: F.pos(largou) })}</span>{/if}
           {:else}<span class="pos muted">—</span>{/if}

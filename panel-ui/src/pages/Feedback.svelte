@@ -3,7 +3,7 @@
   import { api } from "../lib/api.svelte.js";
   import Icon from "../lib/Icon.svelte";
   import { t } from "../lib/i18n.svelte.js";
-  import { data, tipo as nomeTipo, pista, pos } from "../lib/fmt.js";
+  import { data, tipo as nomeTipo, pista, pos, soTempo } from "../lib/fmt.js";
 
   let info = $state(null);
   let tipo = $state("erro");
@@ -84,7 +84,7 @@
               <span class="quando">{data(c.inicio)}</span>
               <span class="onde">{pista(c.pista)}</span>
               <span class="tipo-c">{nomeTipo(c.tipo)}</span>
-              <span class="pos">{c.chegada ? pos(c.chegada) : ""}</span>
+              <span class="pos">{c.chegada && !soTempo(c.tipo) ? pos(c.chegada) : ""}</span>
             </button>
           {/each}
           {#if info.corridas.length > 6}

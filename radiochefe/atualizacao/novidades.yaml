@@ -1,3 +1,14 @@
+- versao: 0.2.25
+  data: 2026-12-07
+  pt-BR:
+    - "Comparar voltas: acelerador e freio num gráfico só, com o nome das curvas. Escolha uma curva para ver de perto a sua frenagem."
+    - "Estatísticas: escolha a semana, o mês ou o ano e todos os gráficos mudam juntos."
+    - "Pistas: mapa com as curvas numeradas e os nomes ao lado, e ordem pelas que você mais ou menos jogou."
+  en:
+    - "Compare laps: throttle and brake in a single chart, with the corner names. Pick a corner to take a close look at your braking."
+    - "Statistics: pick a week, month or year and every chart follows."
+    - "Tracks: a map with numbered corners and their names, and sorting by the ones you have driven most or least."
+
 - versao: 0.2.24
   data: 2026-12-07
   pt-BR:

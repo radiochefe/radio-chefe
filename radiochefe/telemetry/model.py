@@ -4,6 +4,9 @@ import re
 from dataclasses import dataclass, field
 from enum import Enum
 
+DIA_TESTE = "dia_teste"
+MODOS_DE_TEMPO = ("time_attack", DIA_TESTE)
+
 
 class SessionKind(Enum):
     UNKNOWN = "desconhecida"
@@ -93,6 +96,10 @@ class SessionInfo:
     @property
     def test_day(self) -> bool:
         return self.kind is SessionKind.PRACTICE and not self.time_total and not self.laps_total
+
+    @property
+    def modo(self) -> str:
+        return DIA_TESTE if self.test_day else self.kind.value
 
 
 @dataclass(slots=True)
