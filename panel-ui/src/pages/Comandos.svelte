@@ -49,7 +49,8 @@
 
   async function adicionar(c) {
 
-    const frase = (novas[c.nome] || "").trim().replace(/(^|\s)n[uú]mero(?=\s|$)/i, "$1{n}");
+    const frase = (novas[c.nome] || "").trim().replace(/(^|\s)n[uú]mero(?=\s|$)/i, "$1{n}")
+      .replace(/(^|\s)(piloto|driver)$/i, c.nome === "piloto_info" ? "$1{piloto}" : "$&");
     if (!frase) return;
     const v = await api("comando_verificar", c.nome, frase, []);
     msgs = { ...msgs, [c.nome]: { erros: v.erros, avisos: v.avisos } };
@@ -162,7 +163,7 @@
         <div class="muted desc">{c.descricao}</div>
         <div class="frases">
           {#each c.frases as f}
-            <span class="frase">{#each mostrar(f).split("{n}") as parte, i}{#if i}<span class="num-ph">{t("cmd.numero")}</span>{/if}{parte}{/each}
+            <span class="frase">{#each mostrar(f).split(/\{n\}|\{piloto\}/) as parte, i}{#if i}<span class="num-ph">{t(f.includes("{piloto}") ? "cmd.piloto" : "cmd.numero")}</span>{/if}{parte}{/each}
               <button aria-label={t("cmd.tirar", { frase: f })} onclick={() => tirar(c, f)}>✕</button></span>
           {/each}
         </div>

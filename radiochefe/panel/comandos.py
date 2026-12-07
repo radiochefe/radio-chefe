@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 
 from radiochefe import idioma
-from radiochefe.speech_in.commands import CommandSet, normalize
+from radiochefe.speech_in.commands import CommandSet, _sem_lugares, normalize
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +38,7 @@ TITULOS: dict[str, tuple[str, str]] = {
     "rival_tras": ("Rival atrás", "Rivais"),
     "rivais_pararam": ("Rivais já pararam", "Rivais"),
     "lider": ("Líder", "Rivais"),
+    "piloto_info": ("Informações de um piloto", "Rivais"),
     "repete": ("Repetir a última fala", "Controle do rádio"),
     "parar_fala": ("Parar de falar", "Controle do rádio"),
     "volume_mais": ("Volume mais alto", "Controle do rádio"),
@@ -55,6 +56,7 @@ TITULOS_EN: dict[str, str] = {
     "melhorar": "Where can I improve", "modo_delta": "Delta mode", "dano": "Damage", "pneus": "Tyres", "freios": "Brakes",
     "pressao": "Tyre pressures", "classe_frente": "Car ahead", "classe_tras": "Car behind", "rival_frente": "Rival ahead",
     "rival_tras": "Rival behind", "rivais_pararam": "Have the rivals pitted", "lider": "Leader",
+    "piloto_info": "Info on a driver",
     "repete": "Repeat the last message", "parar_fala": "Stop talking", "volume_mais": "Volume up",
     "volume_menos": "Volume down", "nivel_silencio": "Silence (urgent only)", "nivel_necessario": "Essential",
     "nivel_normal": "Normal", "nivel_fala_mais": "Detailed",
@@ -94,6 +96,9 @@ def grupo(nome: str) -> str:
 
 def _chave(frase: str) -> str:
     f = frase.replace("{litros}", "{n}")
+    if "{piloto}" in f:
+        pre, _, post = f.partition("{piloto}")
+        return f"{normalize(pre)}|{{piloto}}|{normalize(post)}"
     if "{n}" in f:
         pre, _, post = f.partition("{n}")
         return f"{normalize(pre)}|{{n}}|{normalize(post)}"
@@ -170,7 +175,7 @@ class Comandos:
             erros.append(idioma.L("Essa frase já está neste comando.", "This phrase is already in this command."))
         knows = self._knows if self._knows is not None else _knows_word()
         if knows is not None:
-            palavras = [w for w in frase.replace("{n}", " ").replace("{litros}", " ").lower().split() if w]
+            palavras = [w for w in _sem_lugares(frase).lower().split() if w]
             desconhecidas = [w for w in palavras if not knows(w)]
             if desconhecidas:
                 lista = ", ".join(f"“{w}”" for w in desconhecidas)
@@ -186,7 +191,7 @@ class Comandos:
                 k = _chave(f)
                 if k == chave:
                     conflito = {"comando": outro, "titulo": titulo(outro), "frase": f}
-                elif "{n}" not in k and "{n}" not in chave:
+                elif "{" not in k and "{" not in chave:
                     if f" {chave} " in f" {k} ":
                         avisos.append(idioma.L(
                             f"“{frase}” também aparece dentro de “{f}” ({titulo(outro)}). "

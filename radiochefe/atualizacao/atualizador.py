@@ -39,8 +39,8 @@ class Pausado(Exception):
 ARGS_INSTALADOR = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]
 
 AVISOS = {
-    "baixada": ("Atualização {versao} baixada: instala quando o rádio estiver desligado.",
-                "Update {versao} downloaded: it installs when the radio is off."),
+    "baixada": ("Nova versão disponível: {versao}. Atualiza com o rádio desligado.",
+                "New version available: {versao}. It updates while the radio is off."),
     "disponivel": ("Versão {versao} disponível. A atualização automática está desligada nas Configurações.",
                    "Version {versao} is available. Automatic updates are off in Settings."),
     "instalada": ("Atualização instalada: versão {versao}.", "Update installed: version {versao}."),
@@ -145,6 +145,8 @@ class Atualizador:
         itens = []
         for a in dados.get("avisos", []):
             modelo = AVISOS.get(a.get("chave"))
+            if a.get("chave") in ("baixada", "disponivel") and not mais_nova(a.get("vars", {}).get("versao", ""), self.versao):
+                continue
             if modelo:
                 itens.append({"id": a["id"], "tipo": "aviso", "chave": a["chave"], "quando": a.get("quando"),
                               "textos": [modelo[1 if en else 0].format(**a.get("vars", {}))],

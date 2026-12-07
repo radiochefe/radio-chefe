@@ -158,6 +158,19 @@ comandos:
     frases: [líder, quem é o líder, quem lidera, quem está liderando, onde está o líder,
              distância para o líder, diferença para o líder, quanto para o líder]
 
+  piloto_info:
+    descricao: 'Um piloto pelo nome (ou pela posição): onde está, ritmo comparado com o seu e se já parou'
+    frases: ["informações sobre {piloto}", "informações sobre o {piloto}", "informações do {piloto}",
+             "informações da {piloto}", "informações de {piloto}", "informação sobre {piloto}", "informação do {piloto}",
+             "informações {piloto}", "info do {piloto}", "dados do {piloto}", "fala do {piloto}", "fala sobre {piloto}",
+             "me fala do {piloto}", "como está o {piloto}", "como tá o {piloto}", "e o {piloto}", "cadê o {piloto}",
+             "onde está o {piloto}", "onde tá o {piloto}", "ritmo do {piloto}", "ritmo de {piloto}",
+             "diferença para o {piloto}", "diferença pro {piloto}", "o {piloto} já parou", "{piloto} já parou",
+             "situação do {piloto}", "piloto {piloto}", "{piloto}",
+             "informações do pê {n}", "informações sobre o pê {n}", "informações da posição {n}", "como está o pê {n}",
+             "como tá o pê {n}", "ritmo do pê {n}", "o pê {n} já parou", "piloto da posição {n}",
+             informações, informações sobre, informações sobre o, informações do, informações do piloto]
+
   repete:
     descricao: Repete a última mensagem
     frases: [repete, repetir, repita, de novo, fala de novo, repete aí, não entendi, como é, o quê,

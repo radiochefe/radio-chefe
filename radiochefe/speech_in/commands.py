@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -109,6 +110,13 @@ class Intent:
     name: str
     text: str
     number: int | None = None
+    pilotos: list[str] | None = None
+
+
+def _sem_lugares(frase: str) -> str:
+    for lugar in ("{n}", "{litros}", "{piloto}"):
+        frase = frase.replace(lugar, " ")
+    return frase
 
 
 class CommandSet:
@@ -118,6 +126,8 @@ class CommandSet:
         self.wake: list[str] = [idioma.L("rádio chefe", "radio chef")]
         self.commands: dict[str, Command] = {}
         self.problems: list[str] = []
+        self.pilotos: dict[str, list[str]] = {}
+        self.pilotos_certos: set[str] = set()
         self._load(padrao, usuario)
         self._index()
 
@@ -156,9 +166,14 @@ class CommandSet:
     def _index(self) -> None:
         seen: dict[str, str] = {}
         entries = []
+        self._com_piloto: list[tuple[str, str, str]] = []
         for cmd in self.commands.values():
             for fr in cmd.phrases:
                 fr = fr.replace("{litros}", "{n}")
+                if "{piloto}" in fr:
+                    pre, _, post = fr.partition("{piloto}")
+                    self._com_piloto.append((normalize(pre), normalize(post), cmd.name))
+                    continue
                 has_n = "{n}" in fr
                 if has_n:
                     pre, _, post = fr.partition("{n}")
@@ -171,14 +186,58 @@ class CommandSet:
                 seen[key] = cmd.name
                 entries.append((key, cmd.name, has_n))
         self._entries = sorted(entries, key=lambda e: (not e[2], -len(e[0])))
+        self._com_piloto.sort(key=lambda e: -len(e[0] + e[1]))
         self._wake_norm = [normalize(w) for w in self.wake]
+
+    def palavras(self) -> set[str]:
+        frases = [*self.wake, *(f for c in self.commands.values() for f in c.phrases)]
+        return {w for f in frases for w in normalize(_sem_lugares(f)).split()}
+
+    def _frases_de_piloto(self, falados: Iterable[str]) -> list[str]:
+        falados = list(falados)
+        return [fr.replace("{piloto}", a) for c in self.commands.values() for fr in c.phrases if "{piloto}" in fr
+                for a in falados]
+
+    def grammar_pilotos(self) -> list[str]:
+        frases = self._frases_de_piloto(self.pilotos)
+        chamadas = [*self.wake, *(w.split()[-1] for w in self.wake)]
+        return sorted({*frases, *chamadas, *(f"{w} {f}" for w in chamadas for f in frases)})
+
+    def pede_piloto(self, text: str) -> bool:
+        t = f" {self.strip_wake(text)} "
+        for pre, post, _ in self._com_piloto:
+            if self._sem_enchimento(pre) and f" {pre} " in t:
+                achou = self.match(resto) if (resto := t.split(f" {pre} ", 1)[1].strip()) else None
+                return achou is None or bool(achou.pilotos)
+            if post and t.endswith(f" {post} "):
+                achou = self.match(t)
+                return achou is None or bool(achou.pilotos)
+        return False
+
+    def _match_piloto(self, text: str, t: str, parcial: bool) -> Intent | None:
+        for falado in sorted(self.pilotos, key=len, reverse=True):
+            alvo = f" {normalize(falado)} "
+            i = t.find(alvo)
+            if i < 0:
+                continue
+            antes, depois = t[:i].strip(), t[i + len(alvo):].strip()
+            for pre, post, name in self._com_piloto:
+                if parcial or not (pre or post):
+                    ok = (self._sem_enchimento(antes) == self._sem_enchimento(pre)
+                          and self._sem_enchimento(depois) == self._sem_enchimento(post))
+                else:
+                    ok = f" {antes} ".endswith(f" {pre} " if pre else " ") and f" {depois} ".startswith(
+                        f" {post} " if post else " ")
+                if ok:
+                    return Intent(name, text, pilotos=list(self.pilotos[falado]))
+        return None
 
     def check_vocabulary(self, knows_word) -> list[str]:
         removed = []
         for cmd in self.commands.values():
             keep = []
             for fr in cmd.phrases:
-                words = [w for w in fr.replace("{n}", " ").replace("{litros}", " ").lower().split() if w]
+                words = [w for w in _sem_lugares(fr).lower().split() if w]
                 unknown = [w for w in words if not knows_word(w)]
                 if unknown:
                     removed.append(f"'{fr}' ({cmd.name}): o reconhecedor não conhece {', '.join(unknown)}")
@@ -196,12 +255,15 @@ class CommandSet:
         frases: set[str] = set(self.wake)
         for cmd in self.commands.values():
             for fr in cmd.phrases:
+                if "{piloto}" in fr:
+                    continue
                 if "{litros}" in fr:
                     frases.update(fr.replace("{litros}", N.extenso(n)) for n in range(1, LITROS_MAX + 1))
                 elif "{n}" in fr:
                     frases.update(fr.replace("{n}", n) for n in numeros_falados())
                 else:
                     frases.add(fr)
+        frases.update(self._frases_de_piloto(self.pilotos_certos))
         frases.update(f"{w} {f}" for w in self.wake for f in list(frases) if f not in self.wake)
         return sorted(frases) + ["[unk]"]
 
@@ -267,6 +329,8 @@ class CommandSet:
             return None
         parcial = self._chamada_parcial(normalize(text))
         resto = self._sem_enchimento(t)
+        if self.pilotos and not only_always_on and (achou := self._match_piloto(text, t, parcial)):
+            return achou
         for key, name, has_n in self._entries:
             if only_always_on and not self.commands[name].always_on:
                 continue

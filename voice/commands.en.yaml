@@ -143,6 +143,16 @@ comandos:
     frases: [leader, who is the leader, who's the leader, who is leading, who's leading, where is the leader,
              gap to the leader, gap to leader, how far is the leader]
 
+  piloto_info:
+    descricao: 'A driver by name (or position): where he is, his pace against yours and whether he has stopped'
+    frases: ["information about {piloto}", "information on {piloto}", "info on {piloto}", "info about {piloto}",
+             "tell me about {piloto}", "how is {piloto}", "how's {piloto}", "what about {piloto}", "where is {piloto}",
+             "where's {piloto}", "pace of {piloto}", "gap to {piloto}", "has {piloto} stopped", "has {piloto} pitted",
+             "driver {piloto}", "{piloto}",
+             "information on p {n}", "info on p {n}", "info on position {n}", "tell me about p {n}", "how is p {n}",
+             "has p {n} stopped",
+             information, information about, information on, info on, info about, tell me about]
+
   repete:
     descricao: Repeats the last message
     frases: [repeat, repeat that, say again, say that again, again, come again, what was that, pardon,

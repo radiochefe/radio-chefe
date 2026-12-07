@@ -4,7 +4,7 @@ import logging
 import queue
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 from radiochefe.speech_in.commands import CommandSet, Intent
 from radiochefe.speech_in.recognizer import SAMPLE_RATE, Recognizer
@@ -55,9 +55,55 @@ class VoiceListener:
         self._stop.set()
 
     def reload_commands(self, commands: CommandSet) -> None:
-        self.commands = commands
         commands.check_vocabulary(self._rec.knows_word)
+        commands.pilotos, commands.pilotos_certos = self._apelidos(commands)
+        self.commands = commands
         self._rec.set_grammar(commands.grammar())
+
+    _nomes: tuple[str, ...] = ()
+    _nomes_novos: tuple[str, ...] | None = None
+    _vocab = None
+
+    def set_pilotos(self, nomes: Iterable[str]) -> None:
+        self._nomes_novos = tuple(nomes)
+
+    def _apelidos(self, commands: CommandSet) -> tuple[dict[str, list[str]], set[str]]:
+        if not self._nomes:
+            return {}, set()
+        from radiochefe import idioma
+        from radiochefe.speech_in import pilotos
+
+        try:
+            if self._vocab is None:
+                self._vocab = pilotos.Vocabulario(pilotos.ler_palavras(idioma.modelo_vosk()))
+            return pilotos.apelidos(self._nomes, self._vocab, commands.palavras())
+        except Exception:  # noqa: BLE001 - sem os nomes, os outros comandos seguem valendo
+            log.exception("Não consegui preparar os nomes dos pilotos")
+            return {}, set()
+
+    def check_pilotos(self, now: float) -> bool:
+        novos = self._nomes_novos
+        if novos is None or now < self.awake_until or self._rec.no_meio_da_frase():
+            return False
+        self._nomes_novos = None
+        if set(novos) == set(self._nomes):
+            return False
+        self._nomes = novos
+        self.commands.pilotos, self.commands.pilotos_certos = self._apelidos(self.commands)
+        self._rec.set_grammar(self.commands.grammar())
+        log.info("Nomes na escuta: %d pilotos, %d jeitos de falar.", len(novos), len(self.commands.pilotos))
+        return True
+
+    def _procurar_piloto(self, text: str, intent: Intent | None) -> Intent | None:
+        cs = self.commands
+        if not cs.pilotos or (intent is not None and intent.number):
+            return intent
+        conversa = cs.chamada_parcial(text) or len(cs.strip_wake(text).split()) > 1
+        if not cs.pede_piloto(text) and (intent is not None or conversa):
+            return intent
+        de_novo = self._rec.ouvir_de_novo(cs.grammar_pilotos())
+        achou = cs.match(de_novo) if de_novo else None
+        return achou if achou is not None and achou.pilotos else intent
 
     RELOAD_CHECK_S = 2.0
 
@@ -98,11 +144,11 @@ class VoiceListener:
         cs = self.commands
         intent: Intent | None = None
         if cs.has_wake(text):
-            intent = cs.match(text)
+            intent = self._procurar_piloto(text, cs.match(text))
             if intent is None and (not cs.chamada_parcial(text) or not cs.strip_wake(text)):
                 self.wake(now)
         elif now < self.awake_until:
-            intent = cs.match(text)
+            intent = self._procurar_piloto(text, cs.match(text))
         elif self.is_speaking():
             intent = cs.match(text, only_always_on=True)
         self.on_heard(text, intent)
@@ -172,6 +218,7 @@ class VoiceListener:
                     self.press_mute(time.monotonic())
                 self.check_mute(time.monotonic())
                 self.check_reload(time.monotonic())
+                self.check_pilotos(time.monotonic())
                 try:
                     block = self._q.get(timeout=0.1)
                 except queue.Empty:

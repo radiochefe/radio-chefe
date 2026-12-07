@@ -71,8 +71,8 @@
 
       {#if dados.pode_instalar && dados.pendente}
         <div class="instalar">
-          <span>{t("sino.instalar_dica", { v: dados.pendente })}</span>
-          <button class="btn primario" disabled={instalando} onclick={instalar}>{t("sino.instalar")}</button>
+          <b>{t("sino.nova", { v: dados.pendente })}</b>
+          <button class="btn primario" disabled={instalando} onclick={instalar} title={t("sino.instalar_dica", { v: dados.pendente })}>{t("sino.instalar")}</button>
         </div>
       {/if}
 

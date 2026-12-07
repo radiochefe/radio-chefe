@@ -185,3 +185,15 @@ fora_sem_resultado:
   - "You're not in a session right now and I have no result to tell you."
 sessao_acabou:
   - "The session is already over, so there's nothing left to answer there. Ask for the overview and I'll give you the result."
+
+piloto_qual:
+  - "I didn't catch the name. Say it again, or ask by position: info on P four."
+
+piloto_saiu:
+  - "{piloto} is no longer in the session."
+
+piloto_sem_posicao:
+  - "There's nobody in P {pos}."
+
+piloto_e_voce:
+  - "P {pos} is you."

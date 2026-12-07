@@ -36,6 +36,7 @@ from radiochefe.speech_out.phrases import Phrases
 from radiochefe.speech_out.scheduler import Scheduler, SpeakContext
 from radiochefe.speech_out.speaker import Speaker
 from radiochefe.state import events as ev
+from radiochefe.state import field
 from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import SessionPhase, TelemetryFrame
 
@@ -124,6 +125,9 @@ class Engine:
         self.rules_watcher = None
         self._session_began = time.monotonic()
         self._session_seen: tuple | None = None
+        self.on_pilotos = None
+        self._pilotos: frozenset[str] = frozenset()
+        self._pilotos_t = -1e9
 
     def apply_rules(self, rules) -> None:
         from copy import deepcopy
@@ -196,9 +200,22 @@ class Engine:
 
     SPECTATING_OK = frozenset({"sessao", "treino", "rivais", "tempos"})
 
+    PILOTOS_A_CADA_S = 5.0
+
+    def _avisar_pilotos(self, frame: TelemetryFrame) -> None:
+        if self.on_pilotos is None or 0 <= frame.t - self._pilotos_t < self.PILOTOS_A_CADA_S:
+            return
+        self._pilotos_t = frame.t
+        eu = self.ctx.my_name or (frame.player.name if frame.player else None)
+        nomes = frozenset(c.name for c in field.competitors(frame) if c.name and c.name != eu)
+        if nomes and nomes != self._pilotos:
+            self._pilotos = nomes
+            self.on_pilotos(sorted(nomes))
+
     def tick(self, frame: TelemetryFrame) -> Message | None:
         self.fora_da_sessao = frame.session.phase is SessionPhase.MENU
         events = self.ctx.update(frame)
+        self._avisar_pilotos(frame)
         key = (frame.session.track_id, frame.session.kind)
         if key != self._session_seen or any(isinstance(e, ev.SessionReset) for e in events):
             self._session_seen, self._session_began = key, time.monotonic()

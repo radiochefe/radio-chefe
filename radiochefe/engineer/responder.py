@@ -10,7 +10,7 @@ from radiochefe.speech_in.commands import Intent
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import field
-from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
+from radiochefe.telemetry.model import CarStatus, PitMode, SessionKind, SessionPhase
 
 if TYPE_CHECKING:
     from radiochefe.engine import Engine
@@ -851,6 +851,101 @@ class Responder:
                 ritmo = L(f" Você anda {N.segundos(-d)} por volta mais rápido que ele.",
                           f" You're {N.segundos(-d)} a lap faster than him.")
         return self._say("lider", "lider_resposta", quem=nome, classe=classe, gap=gap, ritmo=ritmo)
+
+    def _piloto_info(self, i: Intent):
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None:
+            return self._say("piloto", "sem_dados")
+        outros = [c for c in field.competitors(f) if not c.is_player]
+        mesma = field.class_cars(f, p.car_class)
+        if i.pilotos:
+            achados = [c for c in outros if c.name in i.pilotos]
+            if not achados:
+                return self._say("piloto", "piloto_saiu", piloto=field.spoken_name(i.pilotos[0]) or i.pilotos[0])
+        elif i.number:
+            achados = [c for c in mesma if ctx.class_position(c) == i.number]
+            if not achados:
+                return self._say("piloto", "piloto_sem_posicao", pos=N.extenso(i.number))
+            if achados[0].is_player:
+                return self._say("piloto", "piloto_e_voce", pos=N.extenso(i.number))
+        else:
+            return self._say("piloto", "piloto_qual")
+        achados.sort(key=lambda c: (c.race_class != p.race_class, abs((c.position or 99) - (p.position or 99))))
+        car = achados[0]
+        partes = [self._piloto_onde(car)]
+        if f.session.kind is SessionKind.RACE:
+            if field.running(car):
+                partes += [self._piloto_ritmo(car), self._piloto_parada(car)]
+        else:
+            partes = [self._melhor_volta_vs(car, partes[0].rstrip("."))]
+        if len(achados) > 1:
+            o = achados[1]
+            nome = field.spoken_name(o.name)
+            pos = N.extenso(ctx.class_position(o)) if o.position else ""
+            if nome and pos:
+                partes.append(L(f"Tem também {nome}, pê {pos}.", f"There's also {nome}, P {pos}."))
+        return self._say("piloto", "rival_resposta", texto=" ".join(x for x in partes if x))
+
+    def _piloto_onde(self, car) -> str:
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        nome = field.spoken_name(car.name) or L("Esse piloto", "That driver")
+        pos = ctx.class_position(car)
+        quem = nome + (L(f", pê {N.extenso(pos)}", f", P {N.extenso(pos)}") if pos else "")
+        if ctx.multiclass() and car.race_class != p.race_class:
+            classe = field.class_label(car.car_class, self.e.rules.nomes_de_classe)
+            quem += L(f" na {classe}", f" in {classe}")
+        if f.session.kind is not SessionKind.RACE:
+            return quem + "."
+        if car.status in (CarStatus.DNF, CarStatus.DQ):
+            return quem + (L(", está fora da corrida.", ", is out of the race."))
+        if car.status is CarStatus.FINISHED:
+            return quem + L(", já terminou.", ", has finished.")
+        dele, meu, volta = ctx.progress(car), ctx.progress(p), ctx.my_pace() or ctx.fastest_lap_time()
+        if dele is None or meu is None or not volta:
+            return quem + "."
+        d = dele - meu
+        lado = L("na sua frente", "ahead of you") if d > 0 else L("atrás de você", "behind you")
+        if abs(d) >= 1:
+            dist = N.quantidade(int(abs(d)), L("volta", "lap"), L("voltas", "laps"), True)
+        elif abs(d) * volta < GAP_MINIMO_S:
+            return quem + L(", do seu lado.", ", right next to you.")
+        else:
+            dist = N.segundos(abs(d) * volta)
+        return L(f"{quem}, a {dist} {lado}.", f"{quem}, {dist} {lado}.")
+
+    def _piloto_ritmo(self, car) -> str:
+        ctx = self.e.ctx
+        meu, dele = ctx.my_pace(), ctx.car_pace(car)
+        if not dele or not meu:
+            return L("Ainda sem voltas para comparar o ritmo.", "Not enough laps to compare the pace yet.")
+        d = meu - dele
+        if abs(d) < 0.05:
+            return L("O ritmo médio é igual ao seu.", "His average pace is the same as yours.")
+        if d > 0:
+            return L(f"O ritmo médio é melhor que o seu, cerca de {N.segundos(d)} mais rápido por volta.",
+                     f"His average pace is better than yours, about {N.segundos(d)} a lap faster.")
+        return L(f"O ritmo médio é pior que o seu, cerca de {N.segundos(-d)} mais lento por volta.",
+                 f"His average pace is worse than yours, about {N.segundos(-d)} a lap slower.")
+
+    def _piloto_parada(self, car) -> str:
+        ctx = self.e.ctx
+        if car.pit_mode is not PitMode.NONE:
+            return L("Está no box agora.", "He's in the pits right now.")
+        voltas = ctx.rival_stops.get(car.index, [])
+        if len(voltas) > 1:
+            return L(f"Já parou {N.quantidade(len(voltas), 'vez', 'vezes', True)}, a última na volta {N.extenso(voltas[-1])}.",
+                     f"He has stopped {N.extenso(len(voltas))} times, the last one on lap {N.extenso(voltas[-1])}.")
+        if voltas:
+            return L(f"Já parou, na volta {N.extenso(voltas[0])}.", f"He has stopped, on lap {N.extenso(voltas[0])}.")
+        if car.index in ctx.cars_stopped:
+            return L("Já parou no box.", "He has already stopped.")
+        if ctx.joined_late:
+            return L("Desde que eu liguei, não parou.", "He hasn't stopped since I came on.")
+        if ctx.session_rules.mandatory_pit:
+            return L("Ainda não parou, e falta a parada obrigatória.", "He hasn't stopped yet and still owes the mandatory stop.")
+        return L("Ainda não parou.", "He hasn't stopped yet.")
 
     def _melhorar(self, _i: Intent):
         text = self.e.corners.improve_text(self.e.ctx)

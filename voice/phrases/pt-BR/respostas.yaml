@@ -185,3 +185,15 @@ fora_sem_resultado:
   - "Você não está numa sessão agora e não tenho resultado para contar."
 sessao_acabou:
   - "A sessão já acabou, essa não tem mais o que responder. Pergunta da visão geral que eu conto o resultado."
+
+piloto_qual:
+  - "Não peguei o nome. Fala de novo, ou pede pela posição: informações do pê quatro."
+
+piloto_saiu:
+  - "{piloto} não está mais na sessão."
+
+piloto_sem_posicao:
+  - "Não tem ninguém em pê {pos}."
+
+piloto_e_voce:
+  - "Pê {pos} é você."

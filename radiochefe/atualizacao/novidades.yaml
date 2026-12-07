@@ -1,3 +1,10 @@
+- versao: 0.2.19
+  data: 2026-12-06
+  pt-BR:
+    - "Comando novo: \"Rádio Chefe, informações sobre Carlos\". Ele diz onde o piloto está, o ritmo comparado com o seu e se já parou. Parte do nome basta, ou peça pela posição: \"informações do pê quatro\"."
+  en:
+    - "New command: \"Radio Chef, information about Carlos\". It tells you where that driver is, his pace against yours and whether he has stopped. Part of the name is enough, or ask by position: \"information on P four\"."
+
 - versao: 0.2.18
   data: 2026-12-06
   pt-BR:

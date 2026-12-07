@@ -116,6 +116,7 @@ def ligar_escuta(settings, engine: Engine, speaker: Speaker, live: LiveLog, acti
                                  on_mute_change=mudou_mute)
         listener.on_reload = lambda: live.write("sistema", L("Comandos de voz atualizados: já valem os novos",
                                                              "Voice commands updated: the new ones work now"))
+        engine.on_pilotos = listener.set_pilotos
         listener.start()
         botao = f" ou o botão {settings.botao_volante} do volante" if wheel else ""
         print(f"Escuta ligada: diga \"Rádio Chefe\"{botao} e o assunto (ex.: \"Rádio Chefe, combustível\").")

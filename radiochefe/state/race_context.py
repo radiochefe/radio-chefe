@@ -205,6 +205,7 @@ class RaceContext:
         self.grid_positions: dict[int, int] = {}
         self._stop_fuel: list[tuple[float, float, float]] = []
         self.cars_stopped: set[int] = set()
+        self.rival_stops: dict[int, list[int]] = {}
         self.pit_losses: list[float] = []
         self.my_box_seen: float | None = None
         self.joined_late = False
@@ -846,6 +847,9 @@ class RaceContext:
                         c.speed is not None and c.speed < 0.5:
                     self._learn_box(c, c.lap_distance)
                     self.cars_stopped.add(c.index)
+                    paradas = self.rival_stops.setdefault(c.index, [])
+                    if not paradas or paradas[-1] != c.laps_completed + 1:
+                        paradas.append(c.laps_completed + 1)
 
     def _voltas(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
         t, p = f.t, f.player
