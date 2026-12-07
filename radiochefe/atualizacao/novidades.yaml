@@ -1,3 +1,10 @@
+- versao: 0.2.23
+  data: 2026-12-07
+  pt-BR:
+    - "Armazenamento: o botão de apagar mostra o tamanho do que você marcou e muda na hora."
+  en:
+    - "Storage: the delete button shows the size of what you ticked and updates as you go."
+
 - versao: 0.2.22
   data: 2026-12-07
   pt-BR:

@@ -4,6 +4,7 @@
   import { radio } from "../lib/radio.svelte.js";
   import { t, lingua, definirIdioma } from "../lib/i18n.svelte.js";
   import * as F from "../lib/fmt.js";
+  import { bytesParaApagar } from "../lib/armazenamento.js";
 
   let { rever = () => {} } = $props();
 
@@ -29,7 +30,8 @@
   const carregarArm = () => api("armazenamento").then((r) => (arm = r)).catch(() => {});
   carregarArm();
   const mb = (b) => {
-    const txt = b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(b / 1e6, b ? 0.1 : 0).toFixed(1)} MB`;
+    if (!b) return "0 MB";
+    const txt = b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(b / 1e6, 0.1).toFixed(1)} MB`;
     return lingua.atual === "pt-BR" ? txt.replace(".", ",") : txt;
   };
   const anos = $derived.by(() => {
@@ -46,6 +48,8 @@
     const meses = lista.map((m) => m.mes);
     marcados = todos ? marcados.filter((x) => !meses.includes(x)) : [...new Set([...marcados, ...meses])];
   };
+
+  const aApagar = $derived(bytesParaApagar(arm?.meses, marcados, limpaGrav, limpaDet));
   const oQue = () => [limpaGrav && "gravacoes", limpaDet && "detalhes"].filter(Boolean);
   async function prever() {
     limpeza = "";
@@ -224,9 +228,8 @@
     <div class="arm-limpar">
       <label class="check"><input type="checkbox" bind:checked={limpaGrav} /> {t("arm.o_gravacoes")}</label>
       <label class="check"><input type="checkbox" bind:checked={limpaDet} /> {t("arm.o_detalhes")}</label>
-      <button class="btn" class:perigo={marcados.length && (limpaGrav || limpaDet)}
-        disabled={!marcados.length || (!limpaGrav && !limpaDet)} onclick={prever}>
-        {t("arm.limpar_n", { n: marcados.length })}</button>
+      <button class="btn" class:perigo={aApagar > 0} disabled={!aApagar} onclick={prever}>
+        {t("arm.apagar_tam", { tam: mb(aApagar) })}</button>
     </div>
     <p class="muted sub-mini">{t("arm.fica")}</p>
     {#if limpeza}<div class="sub-mini feito">{limpeza}</div>{/if}
