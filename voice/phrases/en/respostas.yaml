@@ -40,6 +40,9 @@ estrategia_dano:
 estrategia_treino:
   - "We're not in the race yet: the fuel is good for {voltas}. For the race plan I need the race length; leave the rules screen open for a few seconds."
 
+estrategia_teste:
+  - "Test day, no race to plan for. The fuel is good for {voltas}."
+
 estrategia_treino_sem_consumo:
   - "I don't have this car's consumption here yet: do a couple of clean laps and I'll put the race plan together."
 
@@ -136,7 +139,7 @@ volta_guiada_armada:
   - "Alright, next lap I'll call out the name of every corner at {circuito}."
 
 volta_guiada_sem_curvas:
-  - "I don't have the corners for this track yet. Do a clean lap so I can map it, then we check the names."
+  - "I don't have the corners for this track yet. Do three clean laps so I can map it, then we check the names."
 
 volta_guiada_fim:
   - "That was a full guided lap of {circuito}."

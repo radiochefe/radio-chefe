@@ -243,6 +243,8 @@ class Responder:
             if plan:
                 return self._say("estrategia", "estrategia_plano", texto=plan)
             if use:
+                if self.e.ctx.frame.session.test_day:
+                    return self._say("estrategia", "estrategia_teste", voltas=N.voltas(fuel / use))
                 return self._say("estrategia", "estrategia_treino", voltas=N.voltas(fuel / use))
             return self._say("estrategia", "estrategia_treino_sem_consumo")
         if not use or self.e.ctx.laps_remaining() is None:

@@ -2,6 +2,10 @@ briefing_treino:
   - "{nome_}treino começando. Vamos fazer voltas consistentes, achar o ritmo e chegar na classificação com um tempo bom. Pneu frio na volta de saída: vai com calma no começo."
   - "Bom treino. A ideia é voltas limpas e consistentes: achar o ritmo agora para tirar mais na classificação. Primeira volta só para esquentar os pneus."
 
+briefing_teste:
+  - "{nome_}dia de teste, a pista é nossa. Anda sem pressa, conhece bem o traçado e vai baixando o tempo. Pneu frio na volta de saída: vai com calma no começo."
+  - "Dia de teste. Sem pressão: acha as freadas, faz voltas limpas e depois a gente busca tempo. Primeira volta só para esquentar os pneus."
+
 briefing_apresentacao:
   - "Volta de apresentação: esquenta os pneus e os freios para a primeira curva. {longa}Largada limpa, sem toques, sem forçar demais na primeira curva.{atras}"
   - "Volta de apresentação. Pneus e freios na temperatura, zigue-zague e freadas firmes. {longa}Larga limpo e sobrevive à primeira curva.{atras}"

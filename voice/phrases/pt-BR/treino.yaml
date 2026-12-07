@@ -41,8 +41,19 @@ tt_melhorou:
 tt_melhor:
   - "Melhor volta, {tempo}: mais rápido que o fantasma!{setores}"
 
-tt_melhor_sozinho:
-  - "Melhor volta, {tempo}.{setores}"
+sozinho_primeira:
+  - "Primeira volta válida, {tempo}. Agora temos uma referência."
+
+sozinho_melhorou:
+  - "Melhor volta, {tempo}: {gap} mais rápida que a sua anterior.{setores}"
+  - "{nome_}melhorou! {tempo}, baixou {gap}.{setores}"
+
+sozinho_piorou:
+  - "{tempo}, {gap} acima da sua melhor.{setores}"
+  - "Essa foi {tempo}, {gap} mais lenta que a sua melhor.{setores}"
+
+sozinho_igual:
+  - "{tempo}, praticamente igual à sua melhor.{setores}"
 
 treino_mais_rapido:
   - "Melhor volta, {tempo}, e a mais rápida do treino.{setores}"

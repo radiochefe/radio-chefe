@@ -41,8 +41,19 @@ tt_melhorou:
 tt_melhor:
   - "Best lap, {tempo}: faster than the ghost!{setores}"
 
-tt_melhor_sozinho:
-  - "Best lap, {tempo}.{setores}"
+sozinho_primeira:
+  - "First valid lap, {tempo}. Now we have a reference."
+
+sozinho_melhorou:
+  - "Best lap, {tempo}: {gap} faster than your previous best.{setores}"
+  - "{nome_}you improved! {tempo}, {gap} quicker.{setores}"
+
+sozinho_piorou:
+  - "{tempo}, {gap} off your best.{setores}"
+  - "That was {tempo}, {gap} slower than your best.{setores}"
+
+sozinho_igual:
+  - "{tempo}, practically the same as your best.{setores}"
 
 treino_mais_rapido:
   - "Best lap, {tempo}, and the fastest of the session.{setores}"

@@ -1,0 +1,65 @@
+track_id: SantaCruz:SantaCruzDoSul
+circuito: Santa Cruz do Sul
+fonte: auto (a Wikipédia cita o Esse, a Ferradura e os esses de alta, sem dizer onde ficam; por isso as curvas estão numeradas)
+comprimento_m: 3325
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 435
+  fim_m: 595
+  sentido: esquerda
+- n: 2
+  nome: Curva 2
+  inicio_m: 620
+  fim_m: 710
+  sentido: esquerda
+- n: 3
+  nome: Curva 3
+  inicio_m: 700
+  fim_m: 835
+  sentido: direita
+- n: 4
+  nome: Curva 4
+  inicio_m: 965
+  fim_m: 1075
+  sentido: direita
+- n: 5
+  nome: Curva 5
+  inicio_m: 1065
+  fim_m: 1310
+  sentido: esquerda
+- n: 6
+  nome: Curva 6
+  inicio_m: 1295
+  fim_m: 1420
+  sentido: direita
+- n: 7
+  nome: Curva 7
+  inicio_m: 1635
+  fim_m: 1740
+  sentido: esquerda
+- n: 8
+  nome: Curva 8
+  inicio_m: 1720
+  fim_m: 2025
+  sentido: direita
+- n: 9
+  nome: Curva 9
+  inicio_m: 2020
+  fim_m: 2400
+  sentido: esquerda
+- n: 10
+  nome: Curva 10
+  inicio_m: 2390
+  fim_m: 2605
+  sentido: direita
+- n: 11
+  nome: Curva 11
+  inicio_m: 2590
+  fim_m: 2845
+  sentido: esquerda
+- n: 12
+  nome: Curva 12
+  inicio_m: 2940
+  fim_m: 3155
+  sentido: esquerda

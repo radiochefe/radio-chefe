@@ -70,7 +70,8 @@ class SessionFlowMonitor(Monitor):
         if (f.session.kind is SessionKind.PRACTICE and not self.practice_briefed
                 and (saiu_do_box or any(isinstance(e, ev.PitExited) for e in events))):
             self.practice_briefed = True
-            return self.msg(ctx, "briefing", "briefing_treino", Priority.ALTA, level=2, ttl=60)
+            frase = "briefing_teste" if f.session.test_day else "briefing_treino"
+            return self.msg(ctx, "briefing", frase, Priority.ALTA, level=2, ttl=60)
         if (f.session.kind is SessionKind.RACE and not self.formation_briefed and self._parado_no_grid
                 and f.session.phase in (SessionPhase.FORMATION, SessionPhase.COUNTDOWN)
                 and f.car.speed > 8.0 and p.laps_completed == 0 and p.pit_mode is PitMode.NONE):

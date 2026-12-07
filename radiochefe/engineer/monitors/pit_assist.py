@@ -304,6 +304,8 @@ class PitAssistMonitor(Monitor):
             ctx.time_penalty_s += self.penalty_s
         frase = {SessionKind.RACE: "pit_acima_limite_corrida",
                  SessionKind.QUALIFY: "pit_acima_limite_classificacao"}.get(kind, "pit_acima_limite_treino")
+        if ctx.frame.session.test_day or kind is SessionKind.TIME_ATTACK:
+            frase = "pit_acima_limite_teste"
         return self.msg(ctx, "acima_limite", frase, Priority.ALTA, level=1, ttl=10,
                         vel=N.extenso(round(self.speeding_max)), limite=N.extenso(limit),
                         pen=N.extenso(round(self.penalty_s)))

@@ -26,6 +26,9 @@ pit_acima_limite_treino:
   - "Over the pit lane limit: {vel}, the limit is {limite}. Nothing happens in practice, but in a lobby with a race it can cost a grid place."
   - "Came into the pits too fast, {vel} with a {limite} limit. Fine here in practice, but if the lobby has a race it can cost a grid place."
 
+pit_acima_limite_teste:
+  - "Over the pit lane limit: {vel}, the limit is {limite}. Nothing happens here, but in a race it's a penalty."
+
 pit_acima_limite_classificacao:
   - "Over the pit lane limit: {vel}, the limit is {limite}. That can cost a grid place."
 

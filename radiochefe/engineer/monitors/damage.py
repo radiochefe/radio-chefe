@@ -132,6 +132,10 @@ class DamageMonitor(Monitor):
             return L("classificação", "qualifying")
         return None
 
+    def _na_sessao(self, ctx: RaceContext) -> str:
+        quali = self.treino(ctx) == L("classificação", "qualifying")
+        return L("na classificação", "in qualifying") if quali else L("no treino", "in practice")
+
     def box_reason(self, ctx: RaceContext) -> str | None:
         severe = self.severe_reason(ctx)
         if severe:
@@ -144,8 +148,7 @@ class DamageMonitor(Monitor):
             return L(f"{part} danificada, o carro tende a andar torto", f"{part} damaged, the car tends to pull")
         sessao = self.treino(ctx)
         if sessao and self.parts(ctx) and not self.is_light(ctx):
-            return L(f"no {sessao} o tempo parado não conta, e com dano toda volta sai mais lenta",
-                     f"in {sessao} the time in the pits doesn't count, and with damage every lap is slower")
+            return L("com esse dano não dá para fazer volta rápida", "with this damage we can't do a fast lap")
         return None
 
     def late_no_stop(self, ctx: RaceContext) -> str | None:
@@ -368,7 +371,7 @@ class DamageMonitor(Monitor):
             elif partes and self.treino(ctx) and not self.is_light(ctx) and not self.susp_said and on_track:
                 self.susp_said = True
                 out.append(self.msg(ctx, "batida", "dano_treino", Priority.ALTA, level=1, ttl=30,
-                                    relatorio=", ".join(partes), sessao=self.treino(ctx)))
+                                    relatorio=", ".join(partes), na_sessao=self._na_sessao(ctx)))
             elif partes and (hard or self.total(ctx) >= NOTABLE_TOTAL):
                 relatorio = ", ".join(partes)
                 if self.is_light(ctx) and not hard and relatorio == self.leve_dito:

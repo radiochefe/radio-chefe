@@ -2,6 +2,10 @@ briefing_treino:
   - "{nome_}practice is starting. Let's do consistent laps, find the pace and get to qualifying with a good time. Cold tyres on the out lap: take it easy at first."
   - "Good practice. The idea is clean, consistent laps: find the pace now to get more out of qualifying. First lap just to warm the tyres."
 
+briefing_teste:
+  - "{nome_}test day, the track is ours. No rush, learn the line and bring the time down. Cold tyres on the out lap: take it easy at first."
+  - "Test day. No pressure: find your braking points, do clean laps and then we go for time. First lap just to warm the tyres."
+
 briefing_apresentacao:
   - "{nome_}formation lap: get heat into the tyres and brakes for turn one. {longa}Clean start, no contact, don't overdo it into the first corner.{atras}"
   - "Formation lap. Tyres and brakes up to temperature, weave and brake hard. {longa}Get a clean start and survive turn one.{atras}"

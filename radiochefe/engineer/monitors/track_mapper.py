@@ -64,8 +64,8 @@ class TrackMapperMonitor(Monitor):
         crossed = self.last_laps is not None and p.laps_completed > self.last_laps
         self.last_laps = p.laps_completed
         if crossed:
-            clean = not self.dirty and not ctx.lap_invalid and len(self.path) > 200
-            path, self.path, self.dirty = self.path, [], False
+            clean = not self.dirty and len(self.path) > 200
+            path, self.path, self.dirty = self.path, [], bool(p.lap_invalid)
             took = f.t - self.lap_start_t if self.lap_start_t is not None else None
             self.lap_start_t = f.t
             if clean and took:
@@ -75,6 +75,8 @@ class TrackMapperMonitor(Monitor):
                     self.clean_laps = []
                     self._map(tid, laps, f.session.track_length)
             return []
+        if p.lap_invalid:
+            self.dirty = True
         if p.world_pos:
             self.path.append((p.lap_distance, p.world_pos[0], p.world_pos[2], f.car.speed))
         return []

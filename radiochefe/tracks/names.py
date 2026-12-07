@@ -14,7 +14,7 @@ CIRCUITOS = {
     "Snetterton_300": "Snetterton", "SpaFrancorchamps": "Spa-Francorchamps", "Spielberg": "Spielberg",
     "Monza": "Monza", "Goiania": "Goiânia", "Curitiba": "Curitiba", "Taruma": "Tarumã", "Kyalami": "Kyalami",
     "Silverstone": "Silverstone", "Cascavel": "Cascavel", "VeloCitta": "Velocitta", "Londrina": "Londrina",
-    "Santa_Cruz_do_Sul": "Santa Cruz do Sul", "Brasilia": "Brasília", "Guapore": "Guaporé",
+    "SantaCruz": "Santa Cruz do Sul", "Brasilia": "Brasília", "Guapore": "Guaporé",
 }
 
 

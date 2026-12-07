@@ -26,6 +26,9 @@ pit_acima_limite_treino:
   - "Passou do limite no pit lane: {vel}, o limite é {limite}. No treino livre não dá nada, mas num lobby com corrida pode custar uma posição no grid."
   - "Entrou rápido demais no box, {vel} com limite de {limite}. Aqui no treino passa, mas se o lobby tiver corrida pode custar uma posição no grid."
 
+pit_acima_limite_teste:
+  - "Passou do limite no pit lane: {vel}, o limite é {limite}. Aqui não dá nada, mas numa corrida é punição."
+
 pit_acima_limite_classificacao:
   - "Passou do limite no pit lane: {vel}, o limite é {limite}. Isso pode custar uma posição no grid."
 

@@ -11,8 +11,8 @@ dano_tomado:
   - "{nome_}dano registrado, {relatorio}. Já te falo se está custando."
 
 dano_treino:
-  - "Tomamos dano: {relatorio}. No {sessao} o que vale é a volta: box para reparar, o tempo parado não conta."
-  - "{nome_}pegou o carro: {relatorio}. Vem para o box consertar, no {sessao} a parada não custa nada."
+  - "Estamos com dano que vai atrapalhar o desempenho: {relatorio}. Não compensa ficar na pista, {na_sessao} precisamos de volta rápida. Volta pro box e conserta o carro."
+  - "{nome_}esse dano vai custar tempo: {relatorio}. Assim não sai volta rápida {na_sessao}. Volta pro box e ajeita o carro."
 
 dano_grave:
   - "Dano grave: {motivo}. Vamos precisar parar urgente para reparar."

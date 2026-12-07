@@ -40,6 +40,9 @@ estrategia_dano:
 estrategia_treino:
   - "Ainda não estamos na corrida: o combustível dá para {voltas}. Para o plano da corrida eu preciso da duração da prova; deixa a tela das regras aberta uns segundos."
 
+estrategia_teste:
+  - "Dia de teste, sem corrida para planejar. O combustível dá para {voltas}."
+
 estrategia_treino_sem_consumo:
   - "Ainda não tenho o consumo deste carro aqui: dá umas duas voltas limpas que eu monto o plano da corrida."
 
@@ -136,7 +139,7 @@ volta_guiada_armada:
   - "Beleza, na próxima volta eu te falo o nome de cada curva de {circuito}."
 
 volta_guiada_sem_curvas:
-  - "Ainda não tenho as curvas dessa pista. Dá uma volta limpa que eu mapeio, e depois a gente confere os nomes."
+  - "Ainda não tenho as curvas dessa pista. Dá três voltas limpas que eu mapeio, e depois a gente confere os nomes."
 
 volta_guiada_fim:
   - "Essa foi uma volta guiada completa no circuito de {circuito}."

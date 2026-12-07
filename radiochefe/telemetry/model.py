@@ -90,6 +90,10 @@ class SessionInfo:
     pit_speed_limit: float | None = None
     is_private: bool | None = None
 
+    @property
+    def test_day(self) -> bool:
+        return self.kind is SessionKind.PRACTICE and not self.time_total and not self.laps_total
+
 
 @dataclass(slots=True)
 class CarState:

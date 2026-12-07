@@ -11,6 +11,7 @@ from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
 SECTOR_OK_S = 0.10
+IGUAL_S = 0.05
 PRACTICE_EVERY_LAPS = 3
 END_WAIT_S = 150.0
 INVALID_HOLD_S = 0.8
@@ -75,6 +76,8 @@ class PracticeQualiMonitor(Monitor):
         p = ctx.player
         mine = list(p.best_sectors or ())
         if len(mine) < 3 or any(x is None for x in mine[:3]):
+            return ""
+        if not any(any(c.best_sectors or ()) for c in _rivals(ctx)):
             return ""
         best = []
         for i in range(3):
@@ -189,6 +192,8 @@ class PracticeQualiMonitor(Monitor):
             self.laps_since_talk = 0
             return self.msg(ctx, "volta", frase, Priority.ALTA, level=2, ttl=20, tempo=tempo, gap=gap,
                             pos=pos, setores=self.sector_text(ctx))
+        if rival is None and (ctx.frame.session.kind is SessionKind.TIME_ATTACK or not _rivals(ctx)):
+            return self._contra_mim(ctx, e, tempo)
         if ctx.frame.session.kind is SessionKind.TIME_ATTACK:
             return self._time_trial(ctx, e.time, pb, rival, tempo)
         if pb:
@@ -206,6 +211,37 @@ class PracticeQualiMonitor(Monitor):
                                 setores=setores.strip())
         return None
 
+    def _contra_mim(self, ctx: RaceContext, e: ev.LapCompleted, tempo: str) -> Message | None:
+        esta = next((lap for lap in reversed(ctx.laps) if lap.number == e.number), None)
+        antes = [lap for lap in ctx.laps if lap.time and lap.valid and not lap.pit and lap is not esta]
+        self.laps_since_talk = 0
+        if not antes:
+            return self.msg(ctx, "volta", "sozinho_primeira", Priority.ALTA, level=3, ttl=25, tempo=tempo)
+        ref = min(antes, key=lambda lap: lap.time)
+        ganho = ref.time - e.time
+        setores = self._setores_contra(esta.sectors if esta else (), ref.sectors, ganho > 0)
+        if abs(ganho) < IGUAL_S:
+            return self.msg(ctx, "volta", "sozinho_igual", Priority.ALTA, level=3, ttl=25, tempo=tempo, setores=setores)
+        return self.msg(ctx, "volta", "sozinho_melhorou" if ganho > 0 else "sozinho_piorou", Priority.ALTA, level=3, ttl=25,
+                        tempo=tempo, gap=N.segundos(abs(ganho)), setores=setores)
+
+    @staticmethod
+    def _setores_contra(esta: tuple, ref: tuple, melhorou: bool) -> str:
+        if len(esta) < 3 or len(ref) < 3 or not all(esta[:3]) or not all(ref[:3]):
+            return ""
+        ganhos = [r - x for x, r in zip(esta[:3], ref[:3], strict=True)]
+        mais, menos = max(range(3), key=lambda i: ganhos[i]), min(range(3), key=lambda i: ganhos[i])
+        ganhou = perdeu = ""
+        if ganhos[mais] >= SECTOR_OK_S:
+            s, g = N.extenso(mais + 1), N.segundos(ganhos[mais])
+            ganhou = (L(f" Ganhou mais no setor {s}, {g}.", f" You gained most in sector {s}, {g}.") if melhorou
+                      else L(f" No setor {s}, ganhou {g}.", f" In sector {s} you gained {g}."))
+        if ganhos[menos] <= -SECTOR_OK_S:
+            s, g = N.extenso(menos + 1), N.segundos(-ganhos[menos])
+            perdeu = (L(f" No setor {s}, perdeu {g}.", f" In sector {s} you lost {g}.") if melhorou
+                      else L(f" Perdeu mais no setor {s}, {g}.", f" You lost most in sector {s}, {g}."))
+        return ganhou + perdeu if melhorou else perdeu + ganhou
+
     def _setores_fantasma(self, ctx: RaceContext) -> str:
         txt = self.sector_text(ctx)
         for a, b in ((" para o melhor setor ", " para o fantasma no setor "), (" para o melhor da sessão", " para o fantasma"),
@@ -215,12 +251,12 @@ class PracticeQualiMonitor(Monitor):
             txt = txt.replace(a, b)
         return txt.replace(" da sessão.", ".").replace(" of the session.", ".")
 
-    def _time_trial(self, ctx: RaceContext, t: float, pb: bool, fantasma: float | None, tempo: str) -> Message | None:
-        setores = self._setores_fantasma(ctx) if fantasma else self.sector_text(ctx)
+    def _time_trial(self, ctx: RaceContext, t: float, pb: bool, fantasma: float, tempo: str) -> Message | None:
+        setores = self._setores_fantasma(ctx)
         if pb:
             self.laps_since_talk = 0
-            if fantasma is None or t < fantasma:
-                return self.msg(ctx, "volta", "tt_melhor" if fantasma else "tt_melhor_sozinho", Priority.ALTA, level=3,
+            if t < fantasma:
+                return self.msg(ctx, "volta", "tt_melhor", Priority.ALTA, level=3,
                                 ttl=25, tempo=tempo, setores=setores)
             return self.msg(ctx, "volta", "tt_melhorou", Priority.ALTA, level=3, ttl=25, tempo=tempo,
                             gap=N.segundos(t - fantasma), setores=setores)
@@ -234,7 +270,7 @@ class PracticeQualiMonitor(Monitor):
             return None
         self.end_said = True
         f = ctx.frame
-        if f.session.kind is SessionKind.TIME_ATTACK:
+        if f.session.kind is SessionKind.TIME_ATTACK or f.session.test_day:
             return None
         quali = f.session.kind is SessionKind.QUALIFY
         best = self._best_valid(ctx)

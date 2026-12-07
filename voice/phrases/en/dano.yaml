@@ -11,8 +11,8 @@ dano_tomado:
   - "{nome_}damage logged, {relatorio}. I'll let you know if it's costing us."
 
 dano_treino:
-  - "We've got damage: {relatorio}. In {sessao} it's all about the lap: box for repairs, the stop doesn't count."
-  - "{nome_}the car took a hit: {relatorio}. Come in and fix it, in {sessao} the stop costs nothing."
+  - "We've got damage that will hurt our pace: {relatorio}. Not worth staying out, {na_sessao} we need fast laps. Come back to the box and fix the car."
+  - "{nome_}that damage will cost time: {relatorio}. We won't get a fast lap {na_sessao} like this. Come back to the box and fix the car."
 
 dano_grave:
   - "Serious damage: {motivo}. We need to pit urgently for repairs."
