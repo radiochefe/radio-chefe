@@ -73,7 +73,16 @@ export function naCurva(pontos, grupos, i) {
   return { freada, freio: freada == null ? 0 : zona[pico].f, vmin: lento.v, fundo: fundo ? fundo.m - lento.m : null };
 }
 
-export function desenharMapa(mapa, { lado = 1000, margem = 80, raio = 19, setores = [] } = {}) {
+export const MUITAS = 30;
+const CABEM = 45;
+
+export function comNumero(curvas) {
+  if (curvas.length <= MUITAS) return curvas;
+  const primeiras = gruposDeCurvas(curvas).map((g) => curvas.find((c) => c.inicio === g.inicio));
+  return primeiras.length <= CABEM ? primeiras : primeiras.filter((_, i) => i === 0 || (i + 1) % 5 === 0);
+}
+
+export function desenharMapa(mapa, { lado = 1000, margem = 80, raio = 19, setores = [], extra = null } = {}) {
   const xs = mapa.pontos.map((p) => p[0]), ys = mapa.pontos.map((p) => p[1]);
   const x0 = Math.min(...xs), y1 = Math.max(...ys);
   const maior = Math.max(Math.max(...xs) - x0, y1 - Math.min(...ys)) || 1;
@@ -109,10 +118,12 @@ export function desenharMapa(mapa, { lado = 1000, margem = 80, raio = 19, setore
     return posto;
   };
   const curvas = [];
-  for (const c of mapa.curvas) {
+  const numerar = (c) => {
     const idx = pts.map((_, i) => i).filter((i) => pts[i].m >= c.inicio && pts[i].m <= c.fim);
     if (idx.length) curvas.push({ c, n: c.n, ...encaixar(idx.reduce((x, j) => (giro(j) > giro(x) ? j : x))) });
-  }
+  };
+  const numeradas = comNumero(mapa.curvas);
+  numeradas.forEach(numerar);
 
   if (setores.length) {
     const p = pts[0], q = pts[Math.min(3, n - 1)], g = Math.atan2(q.y - p.y, q.x - p.x);
@@ -124,6 +135,7 @@ export function desenharMapa(mapa, { lado = 1000, margem = 80, raio = 19, setore
     const a = em(i - 1), b = em(i + 1);
     return { n: k + 1, graus: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, ...encaixar(i) };
   });
+  if (extra && !numeradas.includes(extra)) numerar(extra);
   return { pts, curvas, setores: marcas, largura: (Math.max(...xs) - x0) * k + 2 * margem,
     altura: (y1 - Math.min(...ys)) * k + 2 * margem };
 }

@@ -17,6 +17,9 @@ log = logging.getLogger(__name__)
 LAPS_NEEDED = 3
 MAX_LAPS = 6
 SIMILAR = 1.06
+LONGA_M = 10_000
+SALTO_M = 300
+PAROU = 8.0
 RASCUNHOS = Path("data/pistas_detectadas")
 
 
@@ -37,6 +40,7 @@ class TrackMapperMonitor(Monitor):
         self.lap_start_t: float | None = None
         self.dirty = True
         self.last_laps: int | None = None
+        self.last_d: float | None = None
 
     def needs_map(self, track_id: str) -> bool:
         if not track_id or track_id in self.done:
@@ -59,23 +63,34 @@ class TrackMapperMonitor(Monitor):
         tid = f.session.track_id
         if not self.needs_map(tid):
             return []
+        longa = f.session.track_length >= LONGA_M
+        if longa and not f.in_car:
+            return []
         if p.pit_mode is not PitMode.NONE or f.flags.full_course_yellow or not f.in_car:
             self.dirty = True
         crossed = self.last_laps is not None and p.laps_completed > self.last_laps
         self.last_laps = p.laps_completed
+        if longa:
+            antes, self.last_d, total = self.last_d, p.lap_distance, f.session.track_length
+            crossed = antes is not None and antes > 0.9 * total and p.lap_distance < 0.1 * total
+            pulou = antes is not None and not crossed and not -50 <= p.lap_distance - antes <= SALTO_M
+            if antes == 0 and p.lap_distance > 0:
+                self.path, self.dirty, self.lap_start_t = [], False, f.t
+            if pulou or f.car.speed < PAROU:
+                self.dirty = True
         if crossed:
             clean = not self.dirty and len(self.path) > 200
-            path, self.path, self.dirty = self.path, [], bool(p.lap_invalid)
+            path, self.path, self.dirty = self.path, [], bool(p.lap_invalid) and not longa
             took = f.t - self.lap_start_t if self.lap_start_t is not None else None
             self.lap_start_t = f.t
             if clean and took:
                 self.clean_laps.append((took, path))
-                laps = self.similar_laps()
+                laps = [path] if longa else self.similar_laps()
                 if laps is not None:
                     self.clean_laps = []
                     self._map(tid, laps, f.session.track_length)
             return []
-        if p.lap_invalid:
+        if p.lap_invalid and not longa:
             self.dirty = True
         if p.world_pos:
             self.path.append((p.lap_distance, p.world_pos[0], p.world_pos[2], f.car.speed))

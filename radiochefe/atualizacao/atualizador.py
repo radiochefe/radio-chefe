@@ -161,6 +161,10 @@ class Atualizador:
                 "pendente": pendente.get("versao") if pendente else None, "situacao": self.situacao,
                 "repositorio": bool(self.repositorio)}
 
+    def lidas(self) -> set[str]:
+        with self._trava:
+            return set(self._ler().get("lidas", []))
+
     def marcar_lidas(self, ids: list[str]) -> None:
         with self._trava:
             dados = self._ler()

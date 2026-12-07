@@ -5,6 +5,7 @@ import re
 from typing import TYPE_CHECKING
 
 from radiochefe import idioma
+from radiochefe.engineer.monitors.track_mapper import LONGA_M
 from radiochefe.engineer.monitors.weather import nome_da_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_in.commands import Intent
@@ -1009,7 +1010,8 @@ class Responder:
             return self._say("guia", "sem_dados")
         track = guia.track(ctx)
         if track is None or not track.corners:
-            return self._say("guia", "volta_guiada_sem_curvas")
+            longa = (ctx.frame.session.track_length or 0) >= LONGA_M
+            return self._say("guia", "volta_guiada_sem_curvas_longa" if longa else "volta_guiada_sem_curvas")
         self.e.speaker.prefetch(guia.arm(ctx))
         return self._say("guia", "volta_guiada_armada", circuito=track.circuito)
 

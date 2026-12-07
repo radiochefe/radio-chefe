@@ -2,15 +2,25 @@
 
   import { t, lingua } from "./i18n.svelte.js";
   import * as F from "./fmt.js";
-  import { desenharMapa, gruposDeCurvas, nomeCurva, noSetor, numeros } from "./curvas.js";
+  import { MUITAS, desenharMapa, gruposDeCurvas, nomeCurva, noSetor, numeros } from "./curvas.js";
 
   let { mapa, setores = null, tempos = null } = $props();
   let mouse = $state(null), fixa = $state(null);
-  const d = $derived(desenharMapa(mapa, { setores: setores || [] }));
   const grupos = $derived(gruposDeCurvas(mapa.curvas));
   const ingles = $derived(lingua.atual !== "pt-BR");
   const linha = (pts) => pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
   const acesa = $derived(mouse || fixa);
+
+  const muitas = $derived(mapa.curvas.length > MUITAS);
+  const extra = $derived(muitas ? mapa.curvas.find((c) => `c${c.inicio}` === acesa) : null);
+  const d = $derived(desenharMapa(mapa, { setores: setores || [], extra }));
+  let lista = $state(null);
+  $effect(() => {
+    const li = fixa && muitas && lista?.querySelector('[aria-pressed="true"]');
+    if (!li) return;
+    const a = li.getBoundingClientRect(), b = lista.getBoundingClientRect();
+    if (a.top < b.top || a.bottom > b.bottom) lista.scrollTop += a.top - b.top - b.height / 2;
+  });
   const partes = $derived([...grupos.map((g) => ({ id: `c${g.inicio}`, de: g.inicio, ate: g.fim })),
     ...(setores || []).map(([de, ate], i) => ({ id: `s${i + 1}`, de, ate }))]);
   const trecho = $derived.by(() => {
@@ -21,7 +31,20 @@
   const setorAceso = $derived(setores && /^s\d/.test(acesa || "") ? setores[Number(acesa[1]) - 1] : null);
   const curvaAcesa = (g) => acesa === `c${g.inicio}` || (setorAceso != null && noSetor(g, setorAceso));
   const doGrupo = (c) => grupos.find((g) => g.nome === c.nome && c.inicio >= g.inicio && c.fim <= g.fim);
-  const clicar = (id) => (fixa = fixa === id ? null : id);
+
+  let filtro = $state(null);
+  const visiveis = $derived(muitas && setores && filtro != null ? grupos.filter((g) => noSetor(g, setores[filtro])) : grupos);
+  function filtrar(i) {
+    filtro = i;
+    fixa = i == null ? null : `s${i + 1}`;
+    if (lista) lista.scrollTop = 0;
+  }
+  function clicar(id) {
+    const igual = fixa === id;
+    if (muitas && /^s\d$/.test(id)) return filtrar(igual ? null : Number(id[1]) - 1);
+    fixa = igual ? null : id;
+    if (fixa && !visiveis.some((g) => `c${g.inicio}` === fixa)) filtro = null;
+  }
   const teclar = (ev, id) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); clicar(id); } };
 
   const chegada = $derived.by(() => {
@@ -65,8 +88,15 @@
   <div class="legenda">
   {#if grupos.length}
     <div class="rot">{t("mc.curvas")}</div>
-    <ol class:duas={grupos.length > 18} style="--linhas: {Math.ceil(grupos.length / 2)}">
-      {#each grupos as g (g.inicio)}
+    {#if muitas && setores}
+      <div class="filtro" role="group" aria-label={t("mc.setores")}>
+        {#each [null, 0, 1, 2] as i}
+          <button class:ativo={filtro === i} aria-pressed={filtro === i} onclick={() => filtrar(i)}>{i == null ? t("mc.todas") : `S${i + 1}`}</button>
+        {/each}
+      </div>
+    {/if}
+    <ol bind:this={lista} class:duas={!muitas && grupos.length > 18} class:rola={muitas} style="--linhas: {Math.ceil(grupos.length / 2)}">
+      {#each visiveis as g (g.inicio)}
         {@const id = `c${g.inicio}`}
         <li><button class:acesa={curvaAcesa(g)} aria-pressed={id === fixa} onclick={() => clicar(id)}
           onmouseenter={() => (mouse = id)} onmouseleave={() => (mouse = null)}>
@@ -125,5 +155,12 @@
   li .digitos { padding-top: 3px; }
   li small { margin-left: auto; color: var(--text-muted); font-size: 12px; }
   ol.duas b { min-width: 34px; }
+  .filtro { display: flex; gap: 4px; padding: 0 8px 10px; }
+  .filtro button { flex: 1; padding: 5px 0 4px; border: 1px solid var(--border-strong); border-radius: 8px; background: none; cursor: pointer;
+                   color: var(--text-secondary); font: inherit; font-size: 12.5px; font-weight: 600; }
+  .filtro button:hover { color: var(--text-primary); }
+  .filtro button.ativo { background: var(--brand); border-color: var(--brand); color: #fff; }
+  ol.rola { height: 330px; align-content: start; overflow-y: auto; scrollbar-gutter: stable; }
+  ol.rola b { flex: none; min-width: 58px; }
   @media (max-width: 900px) { .mapa-curvas { grid-template-columns: 1fr; } }
 </style>

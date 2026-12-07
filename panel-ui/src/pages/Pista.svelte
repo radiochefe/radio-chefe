@@ -4,12 +4,14 @@
   import * as F from "../lib/fmt.js";
   import Icon from "../lib/Icon.svelte";
   import Tracado from "../lib/Tracado.svelte";
+  import EnviarPista from "../lib/EnviarPista.svelte";
   import MapaCurvas from "../lib/MapaCurvas.svelte";
   import { limitesSetores, tempoAcumulado } from "../lib/calculos.js";
   import { t } from "../lib/i18n.svelte.js";
 
   let { id, ir, voltar } = $props();
   let p = $state(null);
+  let enviar = $state(false);
   let setores = $state(null);
   api("pista", id).then((r) => {
     p = r;
@@ -59,14 +61,29 @@
 
     {#if p.mapa}
       <div class="card" style="margin-top: 14px">
-        <h2><Icon nome="volta" tamanho={14} />{t("mc.titulo")}</h2>
+        <div class="cab-mapa">
+          <h2><Icon nome="volta" tamanho={14} />{t("mc.titulo")}</h2>
+          {#if p.envio === "enviada"}
+            <span class="muted enviada"><Icon nome="check" tamanho={12} />{t("env.enviada")}</span>
+          {:else if p.envio}
+            <button class="btn mini primario" title={t("env.dica")} onclick={() => (enviar = true)}>
+              <Icon nome="enviar" tamanho={12} />{t(p.envio === "guardada" ? "env.guardada" : "env.botao")}</button>
+          {/if}
+        </div>
         <MapaCurvas mapa={p.mapa} {setores} tempos={p.melhor_tracado?.valida ? p.melhor_tracado.setores : null} />
       </div>
     {/if}
   {/if}
 </div>
 
+{#if enviar}
+  <EnviarPista pistas={[{ pista_id: p.pista_id, pista: p.pista, comprimento: p.comprimento, curvas: p.mapa.curvas.length, contorno: p.contorno }]}
+    enviou={(_, situacao) => (p.envio = situacao)} fechar={() => (enviar = false)} />
+{/if}
+
 <style>
+  .cab-mapa { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .enviada { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; }
   .topo { display: flex; gap: 30px; align-items: center; margin: 14px 0 14px; padding: 22px 28px; border-radius: var(--radius);
           border: 1px solid var(--border);
           background: var(--surface-1); }

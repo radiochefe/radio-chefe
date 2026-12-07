@@ -1,5 +1,6 @@
 <script>
 
+  import EnviarPista from "./EnviarPista.svelte";
   import Icon from "./Icon.svelte";
   import { api } from "./api.svelte.js";
   import { t, lingua } from "./i18n.svelte.js";
@@ -8,6 +9,7 @@
   let aberto = $state(false);
   let naoLidasAoAbrir = $state(new Set());
   let instalando = $state(false);
+  let enviar = $state(null);
   let caixa;
   let listaEl = $state(null);
 
@@ -37,6 +39,10 @@
   async function instalar() {
     instalando = true;
     try { const r = await api("atualizacao_instalar"); if (!r?.ok) instalando = false; } catch { instalando = false; }
+  }
+
+  async function semPistas() {
+    try { dados = await api("notificacoes_lidas", ["pistas:nao"]); } catch {  }
   }
 
   function fora(e) {
@@ -82,12 +88,20 @@
             <div class="cab">
               {#if i.tipo === "versao"}
                 <span class="tag">{t("sino.versao", { v: i.versao })}</span><span class="muted">{dataCurta(i.data)}</span>
+              {:else if i.tipo === "pistas"}
+                <span class="tag"><Icon nome="pistas" tamanho={12} />{t("sino.pistas_tag")}</span>
               {:else}
                 <span class="tag aviso"><Icon nome="info" tamanho={12} />{t("sino.aviso")}</span><span class="muted">{quando(i.quando)}</span>
               {/if}
               {#if naoLidasAoAbrir.has(i.id)}<span class="ponto"></span>{/if}
             </div>
-            {#if i.textos.length > 1}
+            {#if i.tipo === "pistas"}
+              <p>{t(i.pistas.length === 1 ? "sino.pistas1" : "sino.pistas", { n: i.pistas.length })}</p>
+              <div class="escolha">
+                <button class="btn mini" onclick={() => { enviar = i.pistas; aberto = false; }}>{t("sino.pistas_ver")}</button>
+                <button class="btn mini fantasma" onclick={(e) => { e.stopPropagation(); semPistas(); }}>{t("sino.pistas_nao")}</button>
+              </div>
+            {:else if i.textos.length > 1}
               <ul>{#each i.textos as tx}<li>{tx}</li>{/each}</ul>
             {:else}
               <p>{i.textos[0] ?? ""}</p>
@@ -105,7 +119,10 @@
   {/if}
 </div>
 
+{#if enviar}<EnviarPista pistas={enviar} fechar={() => { enviar = null; carregar(); }} />{/if}
+
 <style>
+  .escolha { display: flex; gap: 6px; margin-top: 8px; }
   .sino { position: relative; flex: none; }
   .botao { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px;
            cursor: pointer; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary); }

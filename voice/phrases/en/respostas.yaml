@@ -141,6 +141,9 @@ volta_guiada_armada:
 volta_guiada_sem_curvas:
   - "I don't have the corners for this track yet. Do three clean laps so I can map it, then we check the names."
 
+volta_guiada_sem_curvas_longa:
+  - "I don't have the corners for this track yet. Do one full lap, no rush and no spins, and I'll map it."
+
 volta_guiada_fim:
   - "That was a full guided lap of {circuito}."
 

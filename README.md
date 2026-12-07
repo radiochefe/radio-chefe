@@ -85,7 +85,7 @@ Cada corrida fica guardada no seu PC, com classificação, gráficos, setores e 
 
 ### Privacidade
 
-Nada sai do seu PC: sem conta, sem nuvem, sem rastreamento. A internet só é usada para buscar atualizações (dá para desligar) e para mandar um feedback, se você quiser.
+Nada sai do seu PC: sem conta, sem nuvem, sem rastreamento. A internet só é usada para buscar atualizações (dá para desligar) e para mandar um feedback ou o mapa de uma pista nova, se você quiser.
 
 ### Feito com
 
@@ -120,7 +120,7 @@ Say **"Radio Chef"** or press a wheel button and ask: *"Fuel"*, *"How many laps 
 
 **Requirements:** Windows 11 or 10, 64-bit · Automobilista 2 · a headset with a microphone is recommended.
 
-**Privacy:** nothing leaves your PC. No account, no cloud, no tracking. Internet is only used to check for updates (optional) and to send feedback if you choose to.
+**Privacy:** nothing leaves your PC. No account, no cloud, no tracking. Internet is only used to check for updates (optional) and to send feedback or a new track map if you choose to.
 
 **Built with** Python, Piper, Vosk, Silero VAD, ONNX Runtime, pywebview, Svelte, Apache ECharts and Windows OCR. Inspired by [Crew Chief](https://thecrewchief.org) (MIT). Made in Brazil, by sim racers.
 

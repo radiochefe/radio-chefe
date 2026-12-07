@@ -141,6 +141,9 @@ volta_guiada_armada:
 volta_guiada_sem_curvas:
   - "Ainda não tenho as curvas dessa pista. Dá três voltas limpas que eu mapeio, e depois a gente confere os nomes."
 
+volta_guiada_sem_curvas_longa:
+  - "Ainda não tenho as curvas dessa pista. Dá uma volta inteira, sem pressa e sem rodar, que eu mapeio."
+
 volta_guiada_fim:
   - "Essa foi uma volta guiada completa no circuito de {circuito}."
 

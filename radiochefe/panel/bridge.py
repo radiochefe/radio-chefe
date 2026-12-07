@@ -23,6 +23,7 @@ APRENDIDO = Path("data/aprendido")
 AO_VIVO = Path("data/logs/ao_vivo.jsonl")
 SAIDA_RADIO = Path("data/logs/radio_saida.log")
 RAIZ = Path.cwd() if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]
+AVISO_PISTAS, AVISO_PISTAS_NAO = "pistas:novas", "pistas:nao"
 VOLTAR_BYTES = 400_000
 
 
@@ -317,6 +318,43 @@ class Bridge:
 
         return feedback.enviar_pendentes()
 
+    @staticmethod
+    def _rascunhos() -> Path:
+        from radiochefe.engineer.monitors import track_mapper
+
+        return track_mapper.RASCUNHOS
+
+    def pistas_para_enviar(self) -> list[dict]:
+        from radiochefe.panel import enviar_pista as E
+
+        feitas = E.situacoes()
+        out = []
+        for s in self._q("SELECT pista_id, pista, comprimento, MAX(inicio) ultima FROM sessoes GROUP BY pista_id "
+                         "ORDER BY ultima DESC"):
+            pid = s["pista_id"]
+            if not pid or pid in feitas or not E.falta_no_programa(pid, self._rascunhos()):
+                continue
+            desenho = self.contorno(pid, 90)
+            if desenho:
+                out.append({"pista_id": pid, "pista": nome_pista(s["pista"]), "comprimento": s["comprimento"],
+                            "curvas": len(self._curvas(pid)), "contorno": desenho})
+        return out
+
+    def pista_enviar(self, pista_id: str, nomes: str = "") -> dict:
+        from radiochefe.panel import enviar_pista as E
+
+        tr = self._melhor_tracado(pista_id) or {}
+        pontos = [(d * TRACE_STEP_M, x, z) for d, x, z in
+                  zip(tr.get("d", []), tr.get("x", []), tr.get("z", []), strict=False) if x is not None and z is not None]
+        return E.enviar(pista_id, self._rascunhos(), pontos, nomes)
+
+    def _envio(self, pista_id: str) -> str | None:
+        from radiochefe.panel import enviar_pista as E
+
+        if not E.falta_no_programa(pista_id, self._rascunhos()):
+            return None
+        return E.situacoes().get(pista_id, "nova")
+
     def armazenamento(self) -> dict:
         from radiochefe.panel import armazenamento as A
         from radiochefe.telemetry.session_recorder import PASTA
@@ -359,13 +397,29 @@ class Bridge:
         try:
             r = self._atualizador().notificacoes(self._cfg().atuais().idioma)
             r["pode_instalar"] = self._atualizador().pode_instalar(control.running_pid(self.run) is not None)
+            self._avisar_pistas(r)
             return r
         except Exception:  # noqa: BLE001 - o sininho nunca derruba o painel
             log.exception("Erro no sininho")
             return {"itens": [], "nao_lidas": 0}
 
+    def _avisar_pistas(self, r: dict) -> None:
+        if self._em_sessao():
+            return
+        lidas = self._atualizador().lidas()
+        pistas = [p for p in self.pistas_para_enviar() if f"pista_nao:{p['pista_id']}" not in lidas]
+        if not pistas:
+            return
+        lida = all(f"pista:{p['pista_id']}" in lidas for p in pistas)
+        r["itens"].insert(0, {"id": AVISO_PISTAS, "tipo": "pistas", "pistas": pistas, "textos": [], "lida": lida})
+        r["nao_lidas"] += not lida
+
     def notificacoes_lidas(self, ids: list) -> dict:
-        self._atualizador().marcar_lidas(list(ids or []))
+        ids = [str(i) for i in ids or []]
+        for aviso, marca in ((AVISO_PISTAS, "pista"), (AVISO_PISTAS_NAO, "pista_nao")):
+            if aviso in ids:
+                ids = [i for i in ids if i != aviso] + [f"{marca}:{p['pista_id']}" for p in self.pistas_para_enviar()]
+        self._atualizador().marcar_lidas(ids)
         return self.notificacoes()
 
     def atualizacao_confirmar(self) -> dict:
@@ -744,7 +798,8 @@ class Bridge:
                 "carros": sorted(carros.values(), key=lambda c: c["melhor"] or 1e9),
                 "salas": len(salas), "voltas": voltas, "ultima": sessoes[0]["inicio"],
                 "km": round(voltas * comprimento / 1000, 1) if comprimento else None,
-                "melhor_tracado": melhor_tracado, "mapa": self._mapa(pista_id)}
+                "melhor_tracado": melhor_tracado, "mapa": self._mapa(pista_id),
+                "envio": self._envio(pista_id)}
 
     def pistas(self) -> list[dict]:
         sessoes = self._q("SELECT pista_id, pista, carro, tipo, melhor_volta, comprimento, inicio, voltas FROM sessoes")
