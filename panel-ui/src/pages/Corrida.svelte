@@ -206,7 +206,7 @@
 
   {#if d.classificacao?.length}
     <div class="card" style="margin: 14px 0"><h2>{corrida ? t("cor.classificacao") : t("cor.resultado")}</h2>
-      <Classificacao linhas={d.classificacao} multiclasse={!!s.multiclasse} modo={corrida ? "corrida" : "tempo"}
+      <Classificacao linhas={d.classificacao} punicao={s.punicao_s || 0} multiclasse={!!s.multiclasse} modo={corrida ? "corrida" : "tempo"}
         selecionado={piloto || null} onescolher={(n) => (piloto = n || "")} /></div>
   {/if}
 

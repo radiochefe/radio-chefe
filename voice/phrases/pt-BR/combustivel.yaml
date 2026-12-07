@@ -4,9 +4,9 @@ nao_chega_ao_fim:
   - "{nome_}pelo consumo, ficam faltando {litros}. Sugiro poupar {por_volta} por volta."
 
 nao_chega_precisa_parar:
-  - "{nome_}combustível não fecha e economizar não resolve. Sugiro parar e colocar {abastecer}, já com margem."
-  - "Pelo consumo não chega ao fim. Vale uma parada: {abastecer} dão com folga."
-  - "{nome_}no ritmo atual faltam {litros}. Acho que vamos precisar parar e colocar uns {abastecer}, com margem."
+  - "{nome_}combustível não fecha e economizar não resolve. O plano é parar na volta {volta} e colocar {abastecer}, já com margem."
+  - "Pelo consumo não chega ao fim. Para na volta {volta}: {abastecer} dão com folga."
+  - "{nome_}vamos precisar de uma parada: volta {volta}, colocando uns {abastecer}, com margem."
 
 nao_chega_sem_reabastecer:
   - "Combustível não fecha e a sala não permite reabastecer: faltam {litros}. Precisamos economizar {por_volta} por volta."
@@ -70,6 +70,10 @@ metade_da_prova_chega:
   - "Metade da prova. Combustível dá até o fim."
   - "{nome_}metade da prova, combustível tranquilo até a bandeirada."
 
+metade_da_prova_parar:
+  - "Metade da prova. Ainda falta parar e colocar {abastecer}."
+  - "{nome_}metade da prova. Na parada, coloca {abastecer}."
+
 metade_da_prova_nao_chega:
   - "Metade da prova. No ritmo atual faltam {litros} para terminar."
   - "{nome_}metade da prova e o combustível ainda não fecha: faltam {litros}."
@@ -77,6 +81,9 @@ metade_da_prova_nao_chega:
 meio_tanque_chega:
   - "Meio tanque. Dá até o fim."
   - "{nome_}estamos com meio tanque, e chega."
+
+meio_tanque_parar:
+  - "Meio tanque. Na parada, coloca {abastecer}."
 
 meio_tanque_nao_chega:
   - "Meio tanque. No ritmo atual não chega ao fim, faltam {litros}."

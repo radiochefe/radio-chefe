@@ -335,6 +335,7 @@ export default {
   "cl.mais_volta": "+{n} volta",
   "cl.mais_voltas": "+{n} voltas",
   "cl.ideal": "VOLTA IDEAL:",
+  "cl.punicao": "Punição de {n} segundos somada ao resultado",
   "cl.pos": "Pos",
   "cl.piloto": "Piloto",
   "cl.classe": "Classe",

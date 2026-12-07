@@ -1,3 +1,14 @@
+- versao: 0.2.21
+  data: 2026-12-07
+  pt-BR:
+    - "Chuva: o rádio compara o ritmo de quem já parou na sua classe com o de quem ficou na pista e diz se vale trocar de pneu ou segurar."
+    - "Estratégia: com uma parada só, o rádio diz em que volta parar, perto da metade da corrida."
+    - "A sua punição de tempo aparece em vermelho na classificação da corrida."
+  en:
+    - "Rain: the radio compares the pace of those in your class who have stopped with those who stayed out, and tells you whether to change tyres or hold on."
+    - "Strategy: with a single stop, the radio tells you which lap to pit on, around half distance."
+    - "Your time penalty now shows in red in the race classification."
+
 - versao: 0.2.20
   data: 2026-12-06
   pt-BR:

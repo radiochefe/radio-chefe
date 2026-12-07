@@ -78,7 +78,7 @@ tl_conta_limite:
   - "{avisos} de limite de pista, de {limite}. {resto}"
 
 pneus:
-  - "Pneus: dianteiros {frente} graus, traseiros {tras}{estado}. Vida em {desgaste} por cento.{vida}"
+  - "Pneus{estado} com {desgaste} por cento de vida.{vida}"
 
 freios:
   - "Freios: dianteiros {frente} graus, traseiros {tras}.{pico}"

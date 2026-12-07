@@ -334,6 +334,7 @@ export default {
   "cl.mais_volta": "+{n} lap",
   "cl.mais_voltas": "+{n} laps",
   "cl.ideal": "IDEAL LAP:",
+  "cl.punicao": "{n} second penalty added to the result",
   "cl.pos": "Pos",
   "cl.piloto": "Driver",
   "cl.classe": "Class",

@@ -70,6 +70,7 @@ DEFAULT_PIT_LOSS_S = 25.0
 FORMATION_END_WARN_M = 700.0
 GRID_STILL_S = 1.0
 DEFAULT_BOX_BRAKE_LEAD_M = 30.0
+RACE_PACE_FACTOR = 1.02
 PACE_LAPS = 5
 PACE_OUTLIER = 1.04
 
@@ -334,7 +335,12 @@ class RaceContext:
 
     def fastest_lap_time(self) -> float | None:
         tempos = [lap.time for lap in self.laps if lap.time and not lap.pit]
-        return min(tempos) if tempos else None
+        if not tempos:
+            return None
+        best = (self.reference() or {}).get("best_lap")
+        if best and all(lap.first for lap in self.laps if lap.time and not lap.pit):
+            tempos.append(best * RACE_PACE_FACTOR)
+        return min(tempos)
 
     def my_pace(self) -> float | None:
         return pace_of([lap.time for lap in self.laps if lap.time and not lap.pit and lap.green and not lap.first])
@@ -653,7 +659,8 @@ class RaceContext:
                 self._straight_since = t
         else:
             self._straight_since = None
-        if racing and f.in_car and p.pit_mode is PitMode.NONE:
+        saida = f.session.phase is SessionPhase.COUNTDOWN and f.session.kind is not SessionKind.RACE
+        if (racing or saida) and f.in_car and p.pit_mode is PitMode.NONE:
             spinning = f.car.yaw_rate is not None and abs(f.car.yaw_rate) > SPIN_YAW_RATE
             off_slow = f.car.damage.crash is not None and f.car.speed < OFFTRACK_SLOW_SPEED
             if f.car.speed < PLAYER_STOPPED_SPEED or spinning or off_slow:

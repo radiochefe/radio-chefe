@@ -7,6 +7,7 @@ import numpy as np
 from radiochefe.config.rules import GameRules
 from radiochefe.engineer.car_parts import CORNERS_M, car_type
 from radiochefe.engineer.monitor_base import Monitor
+from radiochefe.engineer.monitors.weather import pneu_de_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -24,6 +25,8 @@ STILL_COLD_S = 90.0
 WEAR_MIN_LAPS = 3
 WEAR_REPEAT_DROP = 3
 HOT_REPEAT_LAPS = 5
+MOLHADA_S = 900.0
+CHUVA_MIN = 0.02
 KPA_PER_PSI = 6.89476
 
 
@@ -64,6 +67,7 @@ class TyresBrakesMonitor(Monitor):
         self.wear_ok_said = False
         self.life_said: set[int] = set()
         self.prev_pit: PitMode | None = None
+        self.chuva_t = -1e9
         self.laps_on_track = 0
 
     def baseline(self, ctx: RaceContext) -> list[float] | None:
@@ -118,9 +122,16 @@ class TyresBrakesMonitor(Monitor):
             return None
         return max(n - x for n, x in zip(self.normal(ctx), temps, strict=True))
 
+    def sem_referencia(self, ctx: RaceContext) -> bool:
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None:
+            return True
+        return (bool(pneu_de_chuva(p.tyre_compound)) or (f.weather.rain or 0.0) > CHUVA_MIN
+                or (f.weather.track_wetness or 0.0) >= 0.15 or f.t - self.chuva_t < MOLHADA_S)
+
     def temp_state(self, ctx: RaceContext) -> str:
         cur = self.current_mean(ctx)
-        if cur is None:
+        if cur is None or self.sem_referencia(ctx):
             return ""
         r, normal = self.rules.pneus, self.normal_mean(ctx)
         if (self.coldest_gap(ctx) or 0.0) > self.cold_limit(ctx):
@@ -186,6 +197,8 @@ class TyresBrakesMonitor(Monitor):
         if f is None or p is None or not f.car.tyres or not f.in_car:
             return out
         t, car = f.t, f.car
+        if (f.weather.rain or 0.0) > CHUVA_MIN:
+            self.chuva_t = t
         on_track = p.pit_mode is PitMode.NONE
         green = f.session.phase is SessionPhase.GREEN and not f.flags.full_course_yellow
         temps = [ty.temp_c for ty in car.tyres]
@@ -204,6 +217,8 @@ class TyresBrakesMonitor(Monitor):
             self._pressures = [ty.pressure_kpa for ty in car.tyres] if all(ty.pressure_kpa for ty in car.tyres) \
                 else self._pressures
 
+        if self.warm_watch_t is not None and self.sem_referencia(ctx):
+            self.warm_watch_t = None
         if self.warm_watch_t is not None and on_track and car.speed > 15 and green:
             gap = self.coldest_gap(ctx)
             if gap is not None:
@@ -214,8 +229,7 @@ class TyresBrakesMonitor(Monitor):
             elif (gap is not None and not self.still_cold_said and t - self.warm_watch_t > STILL_COLD_S
                   and gap > self.cold_limit(ctx) and not self._warming_soon(gap, ctx) and self.normal_is_own(ctx)):
                 self.still_cold_said = True
-                out.append(self.msg(ctx, "temp", "pneus_ainda_frios", Priority.ALTA, level=3, ttl=15,
-                                    graus=N.extenso(round(gap))))
+                out.append(self.msg(ctx, "temp", "pneus_ainda_frios", Priority.ALTA, level=3, ttl=15))
             elif gap is not None and gap <= self.warm_limit(ctx):
                 self.warm_watch_t = None
                 quali = f.session.kind is SessionKind.QUALIFY
@@ -262,7 +276,8 @@ class TyresBrakesMonitor(Monitor):
 
         best = min((lap.time for lap in ctx.laps if lap.time and not lap.pit and lap.green and lap.valid),
                    default=None)
-        if e.valid and e.time and best and e.time <= best * GOOD_LAP_PCT and not e.first:
+        seca = not self.sem_referencia(ctx)
+        if seca and e.valid and e.time and best and e.time <= best * GOOD_LAP_PCT and not e.first:
             base_before = self.baseline(ctx)
             key = (f.session.track_id, p.car_name)
             self.lap_temps_by_car_track.setdefault(key, []).append(temps)
@@ -274,19 +289,18 @@ class TyresBrakesMonitor(Monitor):
         else:
             base_before = self.baseline(ctx)
 
-        if base_before:
+        if base_before and seca:
             over = [tmp - b for tmp, b in zip(temps, base_before, strict=False)]
             self.hot_laps = [n + 1 if o > r.quente_acima_do_normal else 0 for n, o in zip(self.hot_laps, over, strict=False)]
             hot = [i for i, n in enumerate(self.hot_laps) if n >= 2]
             if hot and e.number - self.hot_said_lap >= HOT_REPEAT_LAPS:
                 self.hot_said_lap = e.number
                 if len(hot) == 4:
-                    out.append(self.msg(ctx, "temp", "pneus_todos_quentes", Priority.NORMAL, level=3, ttl=30,
-                                        graus=N.extenso(round(min(over)))))
+                    out.append(self.msg(ctx, "temp", "pneus_todos_quentes", Priority.NORMAL, level=3, ttl=30))
                 else:
                     i = max(hot, key=lambda k: over[k])
                     out.append(self.msg(ctx, "temp", "pneu_quente", Priority.NORMAL, level=3, ttl=30,
-                                        pneu=CORNERS_M[i], graus=N.extenso(round(over[i]))))
+                                        pneu=CORNERS_M[i]))
 
         if peaks:
             lim = self.brake_limits(ctx)

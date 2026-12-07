@@ -5,6 +5,7 @@ import re
 from typing import TYPE_CHECKING
 
 from radiochefe import idioma
+from radiochefe.engineer.monitors.weather import nome_da_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_in.commands import Intent
 from radiochefe.speech_out import numeros as N
@@ -40,10 +41,13 @@ IMPORTANTE = ("box", "litro", "parar", "parada", "coloca", "chega", "dano", "con
               "penalty", "seconds")
 
 
+REPETE_INTEIRA = {"resposta.regras", "resposta.piloto_info"}
+
+
 def resumo(msg: Message) -> str:
     if msg.short_text:
         return msg.short_text
-    if len(msg.text) <= 110:
+    if len(msg.text) <= 110 or msg.key in REPETE_INTEIRA:
         return msg.text
     frases = [f.strip() for f in re.split(r"(?<=[.!?])\s+", msg.text) if f.strip()]
     chave = [f for f in frases if any(k in f.lower() for k in IMPORTANTE)]
@@ -224,7 +228,7 @@ class Responder:
             frase = f"{prefix}_nao_chega_economia" if prefix == "combustivel" else "estrategia_economia"
             return self._say(key, frase, por_volta=N.litros_por_volta(per_lap_saving), falta=N.litros(-sobra),
                              **base)
-        box_lap = mon.box_lap(ctx, use) or (ctx.laps_completed + 1)
+        box_lap = mon.planned_box_lap(ctx, use) or (ctx.laps_completed + 1)
         refill = mon.litres_short(ctx, use) or short
         frase = f"{prefix}_nao_chega_parar" if prefix == "combustivel" else "estrategia_parar"
         return self._say(key, frase, volta=N.extenso(box_lap, feminino=True), abastecer=N.litros(math.ceil(refill)),
@@ -275,19 +279,26 @@ class Responder:
         aviso = (L(" Liguei com a corrida andando: se você já fez, ignora essa parte.",
                    " I came on with the race already running: if you've already done it, ignore that part.")
                  if ctx.joined_late else "")
+        plano, last = self.e.fuel.planned_box_lap(ctx, use), None
+        ja = self.e.weather.level == "forte" and self.e.weather.troca_de_tipo(ctx) == "chuva"
+        if ja:
+            plano = self.e.fuel.next_entry_lap(ctx) or ctx.laps_completed + 1
         if short is None or short <= 0:
             comb = L(f"combustível não precisa, sobram uns {N.litros(sobra)} no fim",
                      f"no fuel needed, about {N.litros(sobra)} left at the end")
-            ate = ""
         else:
             refill = self.e.fuel.litres_short(ctx, use) or short
             comb = L(f"coloca {N.litros(math.ceil(refill))} e chega ao fim",
                      f"put in {N.litros(math.ceil(refill))} and we make the end")
             last = self.e.fuel.box_lap(ctx, use)
-            ate = L(f", até a volta {N.extenso(last, feminino=True)}", f", by lap {N.extenso(last)}") if last else ""
+        quando = L(f"para na volta {N.extenso(plano, feminino=True)}, ", f"stop on lap {N.extenso(plano)}, ") if plano else ""
+        limite = (L(f" O limite do combustível é a volta {N.extenso(last, feminino=True)}.",
+                    f" The fuel limit is lap {N.extenso(last)}.") if plano and last and last > plano and not ja else "")
+        if ja:
+            limite = L(" Põe pneu de chuva.", " Fit wet tyres.")
         return (f"{faltam[0].upper() + faltam[1:]}. "
-                + L(f"Ainda falta a parada obrigatória{pneus}{ate}: {comb}.{aviso}",
-                    f"The mandatory stop{pneus} is still to do{ate}: {comb}.{aviso}"))
+                + L(f"Ainda falta a parada obrigatória{pneus}: {quando}{comb}.{limite}{aviso}",
+                    f"The mandatory stop{pneus} is still to do: {quando}{comb}.{limite}{aviso}"))
 
     def _tempo(self, _i: Intent):
         ctx = self.e.ctx
@@ -343,10 +354,13 @@ class Responder:
         ctx = self.e.ctx
         andando = ctx.race_start_t is not None and ctx.in_race
         partes = []
-        if r.duration and not andando:
+        f = ctx.frame
+        na_corrida = f is not None and f.session.kind is SessionKind.RACE
+        if not andando and (r.duration or na_corrida):
             from radiochefe.vision.session_rules import duration_spoken
-            d = duration_spoken(r.duration) or r.duration.lower()
-            partes.append(L(f"Corrida de {d}.", f"Race length: {d}."))
+            d = (duration_spoken(r.duration) or r.duration.lower()) if r.duration else self._duracao_do_jogo()
+            if d:
+                partes.append(L(f"Corrida de {d}.", f"Race length: {d}."))
         if andando and r.mandatory_pit and ctx.stops_done > 0 and not ctx.joined_late:
             trocados = max(ctx.tyre_stops, default=0)
             if r.min_tyres and trocados < r.min_tyres:
@@ -392,21 +406,46 @@ class Responder:
             partes.append(L("Se tiver bandeira amarela geral, entra o safety car.",
                             "If there's a full course yellow, the safety car comes out."))
         clima = self._clima_agora()
-        if r.weather_progression is not None:
+        if not na_corrida:
+            if r.weather_progression is not None:
+                partes.append(L("O clima muda durante a corrida.", "The weather changes during the race.")
+                              if r.weather_progression else
+                              L("O clima não muda durante a corrida.", "The weather doesn't change during the race."))
+        elif r.weather_progression is not None:
             if r.weather_progression:
                 partes.append(L("O clima muda durante a corrida", "The weather changes during the race")
                               + (L(f", agora está {clima}.", f", right now it's {clima}.") if clima else "."))
             else:
                 partes.append(L("O clima não muda", "The weather doesn't change") + (f": {clima}." if clima else "."))
         elif clima:
-            partes.append(L(f"Tempo {clima}.", f"Weather: {clima}."))
-        if r.rolling_start is not None and not andando:
-            partes.append(L("Largada em movimento.", "Rolling start.") if r.rolling_start
-                          else L("Largada parada.", "Standing start."))
-        if r.formation_lap is not None and not andando:
-            partes.append(L("Tem volta de apresentação.", "There's a formation lap.") if r.formation_lap
-                          else L("Sem volta de apresentação.", "No formation lap."))
+            partes.append(L(f"Agora está {clima}.", f"Right now it's {clima}."))
+        if not andando:
+            volta = {True: L("com volta de apresentação", "with a formation lap"),
+                     False: L("sem volta de apresentação", "without a formation lap")}.get(r.formation_lap)
+            if r.rolling_start is not None:
+                largada = L("Largada em movimento", "Rolling start") if r.rolling_start else L("Largada parada",
+                                                                                                "Standing start")
+                partes.append(f"{largada}, {volta}." if volta else f"{largada}.")
+            elif volta:
+                partes.append(L(f"Largada {volta}.", f"Start {volta}."))
+        if clima and not na_corrida:
+            sessao = {SessionKind.QUALIFY: L(" na classificação", " in qualifying"),
+                      SessionKind.PRACTICE: L(" no treino", " in practice")}.get(f.session.kind, "") if f else ""
+            partes.append(L(f"Agora{sessao} está {clima}.", f"Right now{sessao}, it's {clima}.") if sessao
+                          else L(f"Agora está {clima}.", f"Right now it's {clima}."))
         return self._say("regras", "regras", texto=" ".join(partes))
+
+    def _duracao_do_jogo(self) -> str:
+        s = self.e.ctx.frame.session
+        if s.laps_total:
+            return N.quantidade(s.laps_total, L("volta", "lap"), L("voltas", "laps"), feminino=True)
+        if not s.time_total:
+            return ""
+        h, m = divmod(round(s.time_total / 60), 60)
+        partes = [N.quantidade(h, L("hora", "hour"), L("horas", "hours"), feminino=True)] if h else []
+        if m:
+            partes.append(N.quantidade(m, L("minuto", "minute"), L("minutos", "minutes")))
+        return L(" e ", " and ").join(partes)
 
     def _clima_agora(self) -> str:
         f = self.e.ctx.frame
@@ -886,8 +925,16 @@ class Responder:
             nome = field.spoken_name(o.name)
             pos = N.extenso(ctx.class_position(o)) if o.position else ""
             if nome and pos:
+                pos += self._na_classe(o)
                 partes.append(L(f"Tem também {nome}, pê {pos}.", f"There's also {nome}, P {pos}."))
         return self._say("piloto", "rival_resposta", texto=" ".join(x for x in partes if x))
+
+    def _na_classe(self, car) -> str:
+        ctx = self.e.ctx
+        if not ctx.multiclass() or car.race_class == ctx.player.race_class:
+            return ""
+        classe = self.e.multiclass.label(car.race_class, ctx.frame)
+        return L(f" na {classe}", f" in {classe}")
 
     def _piloto_onde(self, car) -> str:
         ctx = self.e.ctx
@@ -895,9 +942,7 @@ class Responder:
         nome = field.spoken_name(car.name) or L("Esse piloto", "That driver")
         pos = ctx.class_position(car)
         quem = nome + (L(f", pê {N.extenso(pos)}", f", P {N.extenso(pos)}") if pos else "")
-        if ctx.multiclass() and car.race_class != p.race_class:
-            classe = field.class_label(car.car_class, self.e.rules.nomes_de_classe)
-            quem += L(f" na {classe}", f" in {classe}")
+        quem += self._na_classe(car)
         if f.session.kind is not SessionKind.RACE:
             return quem + "."
         if car.status in (CarStatus.DNF, CarStatus.DQ):
@@ -973,10 +1018,8 @@ class Responder:
         f = ctx.frame
         if f is None or not f.car.tyres or any(t.temp_c is None for t in f.car.tyres):
             return self._say("pneus", "sem_dados")
-        temps = [t.temp_c for t in f.car.tyres]
-        estado = mon.temp_state(ctx)
-        estado_txt = {"frios": L(", ainda frios", ", still cold"), "quentes": L(", acima do normal", ", above normal"),
-                      "no ponto": L(", no ponto", ", in the window")}.get(estado, "")
+        estado_txt = {"frios": L(" ainda frios,", " still cold,"), "quentes": L(" quentes demais,", " too hot,"),
+                      "no ponto": L(" no ponto,", " in the window,")}.get(mon.temp_state(ctx), "")
         wear = ctx.tyre_wear_max() or 0.0
         vida = ""
         life, remaining = mon.wear_life(ctx), ctx.laps_remaining()
@@ -990,8 +1033,7 @@ class Responder:
                     else L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them."))
         elif life is not None and life < 200:
             vida = L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them.")
-        return self._say("pneus", "pneus", frente=N.extenso(round((temps[0] + temps[1]) / 2)),
-                         tras=N.extenso(round((temps[2] + temps[3]) / 2)), estado=estado_txt,
+        return self._say("pneus", "pneus", estado=estado_txt,
                          desgaste=N.extenso(max(0, round((1 - wear) * 100))), vida=vida)
 
     def _freios(self, _i: Intent):
@@ -1035,14 +1077,8 @@ class Responder:
                 else:
                     tendencia = f" A pista {'caiu' if delta < 0 else 'subiu'} {graus} graus desde a largada."
         chuva = ""
-        if w.rain is not None and w.rain > 0.02:
-            if idioma.ingles():
-                chuva = " Light rain." if w.rain < 0.3 else " Moderate rain." if w.rain < 0.6 else " Heavy rain."
-            else:
-                forca = "fraca" if w.rain < 0.3 else "moderada" if w.rain < 0.6 else "forte"
-                chuva = f" Chuva {forca}."
-        elif w.rain is not None:
-            chuva = L(" Sem chuva.", " No rain.")
+        if w.rain is not None:
+            chuva = f" {nome_da_chuva(w.rain)}."
         return self._say("clima", "clima", pista=N.extenso(round(w.track_c)), ar=N.extenso(round(w.air_c or 0)),
                          tendencia=tendencia, chuva=chuva)
 

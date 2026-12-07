@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 _UNIDADES_M = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove",
                "dez", "onze", "doze", "treze", "catorze", "quinze", "dezesseis", "dezessete",
                "dezoito", "dezenove"]
@@ -71,14 +73,16 @@ def voltas_aprox(n: float) -> str:
     k, frac = int(n), n - int(n)
     if frac >= 0.75:
         return "quase " + quantidade(k + 1, "volta", "voltas", feminino=True)
-    base = quantidade(k, "volta", "voltas", feminino=True)
-    return base + (" e meia" if frac >= 0.3 else "")
+    return quantidade(k, "volta", "voltas", feminino=True)
+
+
+def voltas_que_faltam(n: float) -> str:
+    return voltas_aprox(n) if n < 0.75 else quantidade(max(math.ceil(n - 0.05), 1), "volta", "voltas", feminino=True)
 
 
 def faltam_voltas(n: float) -> str:
-    txt = voltas_aprox(n)
-    plural = txt.startswith("quase") or not (txt.startswith("uma ") or txt.startswith("meia") or
-                                              txt.startswith("menos"))
+    txt = voltas_que_faltam(n)
+    plural = not txt.startswith(("uma ", "meia", "menos"))
     return ("faltam " if plural else "falta ") + txt
 
 

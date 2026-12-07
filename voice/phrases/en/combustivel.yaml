@@ -4,9 +4,9 @@ nao_chega_ao_fim:
   - "{nome_}on current consumption we end up {litros} short. Suggest saving {por_volta} a lap."
 
 nao_chega_precisa_parar:
-  - "{nome_}fuel doesn't add up and saving won't fix it. Suggest pitting for {abastecer}, with margin."
-  - "On this consumption we won't make the finish. Worth a stop: {abastecer} gives us plenty."
-  - "{nome_}at this pace we're {litros} short. I think we'll need to stop for about {abastecer}, with margin."
+  - "{nome_}fuel doesn't add up and saving won't fix it. The plan is to stop on lap {volta} for {abastecer}, with margin."
+  - "On this consumption we won't make the finish. Stop on lap {volta}: {abastecer} gives us plenty."
+  - "{nome_}we'll need a stop: lap {volta}, for about {abastecer}, with margin."
 
 nao_chega_sem_reabastecer:
   - "Fuel doesn't add up and refuelling isn't allowed in this lobby: {litros} short. We need to save {por_volta} a lap."
@@ -70,6 +70,10 @@ metade_da_prova_chega:
   - "Half distance. Fuel makes it to the end."
   - "{nome_}half distance, fuel is fine to the flag."
 
+metade_da_prova_parar:
+  - "Half distance. Still need to stop for {abastecer}."
+  - "{nome_}half distance. At the stop, put in {abastecer}."
+
 metade_da_prova_nao_chega:
   - "Half distance. At this pace we're {litros} short of the finish."
   - "{nome_}half distance and the fuel still doesn't add up: {litros} short."
@@ -77,6 +81,9 @@ metade_da_prova_nao_chega:
 meio_tanque_chega:
   - "Half a tank. We make it to the end."
   - "{nome_}we're on half a tank, and it's enough."
+
+meio_tanque_parar:
+  - "Half a tank. At the stop, put in {abastecer}."
 
 meio_tanque_nao_chega:
   - "Half a tank. At this pace we won't make the end, {litros} short."

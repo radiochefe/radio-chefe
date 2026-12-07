@@ -142,7 +142,13 @@ def ligar_leitura_do_limite(engine: Engine, live: LiveLog) -> None:
             print(f"[regras] {msg}", flush=True)
             live.write("regras", msg)
 
-    leitor = TrackLimitReader(("AMS2AVX.exe", "AMS2.exe"), leu)
+    def punido(segundos: float) -> None:
+        engine.ctx.time_penalty_s += segundos
+        msg = L(f"Punição lida na tela: {segundos:.0f} segundos", f"Penalty read on screen: {segundos:.0f} seconds")
+        print(f"[regras] {msg}", flush=True)
+        live.write("regras", msg)
+
+    leitor = TrackLimitReader(("AMS2AVX.exe", "AMS2.exe"), leu, on_penalty=punido)
     engine.on_track_limit = leitor.start
     engine.flags.wait_limit_s = 1.8
 

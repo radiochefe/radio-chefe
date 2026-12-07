@@ -81,6 +81,7 @@ class Engine:
         self.on_track_limit = None
         self.on_pit_entered = None
         self.weather = WeatherMonitor(self.phrases)
+        self.pit_assist.weather = self.weather
         self.monitors: list[Monitor] = [
             self.fuel,
             self.damage,

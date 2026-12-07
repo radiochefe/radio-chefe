@@ -3,20 +3,20 @@ pneus_no_ponto:
   - "{nome_}pneus na temperatura, pode ir."
 
 pneus_ainda_frios:
-  - "Pneus ainda frios, {graus} graus abaixo do normal. Cuidado nas freadas."
-  - "{nome_}os pneus ainda não esquentaram, faltam uns {graus} graus."
+  - "Pneus ainda frios, precisam esquentar. Força um pouquinho mais."
+  - "{nome_}os pneus ainda não esquentaram. Força um pouco mais para pôr temperatura neles."
 
 relargada_pneus_frios:
   - "Pneus frios depois do safety car: cuidado nas primeiras freadas."
   - "{nome_}pneus e freios esfriaram atrás do safety car, vai com cuidado na relargada."
 
 pneu_quente:
-  - "Pneu {pneu} esquentando, {graus} graus acima do normal. Cuida nas curvas."
-  - "{nome_}o {pneu} está {graus} graus acima do normal, esquentando demais. Alivia um pouco."
+  - "Pneu {pneu} esquentando demais. Cuidado nas curvas e na aceleração."
+  - "{nome_}o pneu {pneu} está quente demais. Vai com calma nas saídas de curva."
 
 pneus_todos_quentes:
-  - "Pneus superaquecendo, todos acima do normal. Alivia um pouco o ritmo."
-  - "{nome_}os quatro pneus estão quentes demais. Menos derrapagem."
+  - "Pneus superaquecendo. Cuidado nas curvas e na aceleração das saídas."
+  - "{nome_}os quatro pneus estão quentes demais. Acelera com calma nas saídas de curva."
 
 vida_boa:
   - "Pneus com {vida} por cento de vida, aderência ainda boa."

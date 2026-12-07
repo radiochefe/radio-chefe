@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+import statistics
+
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
+from radiochefe.state import field
 from radiochefe.state.race_context import RaceContext
-from radiochefe.telemetry.model import SessionPhase
+from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
-NIVEIS = [(0.0, "seco"), (0.04, "garoa"), (0.25, "chuva"), (0.6, "forte")]
+NIVEIS = [(0.0, "seco"), (0.1, "garoa"), (0.25, "chuva"), (0.35, "forte")]
+SECO_ABAIXO = 0.02
 HYST = 0.02
 STABLE_S = 10.0
 NOMES = {"seco": "seco", "garoa": "garoa", "chuva": "chuva", "forte": "chuva forte"}
@@ -16,6 +20,15 @@ NOMES_EN = {"seco": "dry", "garoa": "drizzle", "chuva": "rain", "forte": "heavy 
 WET_TYRE_WORDS = ("chuva", "wet", "rain", "intermedi", "molhad")
 SLICK_IN_RAIN_S = 60.0
 WETS_ON_DRY_S = 180.0
+RIVAIS_NO_BOX = 3
+RIVAIS_NO_BOX_S = 120.0
+GANHO_TROCA_S = 1.5
+PERDA_TROCA_S = 2.0
+CUSTO_PARADA_S = 40.0
+VOLTA_FORA_PCT = 1.12
+BOX_MAX = 2
+BOX_REPETE_VOLTAS = 2
+SLICK_MIN_VOLTAS = 4
 COOL_DROP_C = 8.0
 HEAT_RISE_C = 10.0
 TEMP_GAP_S = 600.0
@@ -30,7 +43,7 @@ def nivel(rain: float, atual: str | None = None) -> str:
             out = nome
     if atual is not None and out != atual:
         idx = [n for _, n in NIVEIS]
-        lim_atual = NIVEIS[idx.index(atual)][0]
+        lim_atual = NIVEIS[idx.index(atual)][0] if atual != "garoa" else SECO_ABAIXO + HYST
         lim_prox = NIVEIS[idx.index(atual) + 1][0] if idx.index(atual) + 1 < len(NIVEIS) else 9
         if lim_atual - HYST < rain < lim_prox + HYST:
             return atual
@@ -44,6 +57,16 @@ def pneu_de_chuva(compound: str | None) -> bool | None:
     return any(w in c for w in WET_TYRE_WORDS)
 
 
+def nome_da_chuva(rain: float) -> str:
+    if rain <= SECO_ABAIXO:
+        return L("Sem chuva", "No rain")
+    if rain < NIVEIS[1][0]:
+        return L("Quase sem chuva, só uns pingos", "Barely any rain, just a few drops")
+    lv = nivel(rain)
+    return {"garoa": L("Chuva fina", "Light rain"), "chuva": L("Chuva moderada", "Moderate rain")}.get(
+        lv, L("Chuva forte", "Heavy rain"))
+
+
 class WeatherMonitor(Monitor):
     name = "clima"
 
@@ -55,6 +78,11 @@ class WeatherMonitor(Monitor):
         self.dry_since: float | None = None
         self.slick_said = False
         self.wets_said = False
+        self.foi_ao_box: dict[int, float] = {}
+        self.volta_do_box: dict[int, int] = {}
+        self.box_ditos = 0
+        self.box_volta = -99
+        self.segura_dito = False
         self.temp_ref: float | None = None
         self.temp_first_t: float | None = None
         self.temp_said_t = -1e9
@@ -76,7 +104,8 @@ class WeatherMonitor(Monitor):
         rain = f.weather.rain
         if rain is not None:
             out += self._chuva(ctx, t, rain)
-            out += self._pneu(ctx, t)
+            troca = self._vale_trocar(ctx, t, any(isinstance(e, ev.LapCompleted) for e in events))
+            out += [troca] if troca else self._pneu(ctx, t)
         tc = f.weather.track_c
         if tc is not None and f.in_car:
             out += self._temperatura(ctx, t, tc)
@@ -106,6 +135,9 @@ class WeatherMonitor(Monitor):
             return []
         antes, self.level = self.level, lv
         self.cand = self.cand_since = None
+        if "seco" in (antes, lv):
+            self.foi_ao_box, self.volta_do_box = {}, {}
+            self.box_ditos, self.box_volta, self.segura_dito = 0, -99, False
         ordem = [n for _, n in NIVEIS]
         if antes == "seco":
             frase = "chuva_comecou"
@@ -121,6 +153,72 @@ class WeatherMonitor(Monitor):
             self.wets_said = False
         prio = Priority.ALTA if frase in ("chuva_comecou", "chuva_aumentou") else Priority.NORMAL
         return [self.msg(ctx, "chuva", frase, prio, level=2, ttl=30, nivel=L(NOMES[lv], NOMES_EN[lv]))]
+
+    def troca_de_tipo(self, ctx: RaceContext) -> str | None:
+        p = ctx.player
+        wet = pneu_de_chuva(p.tyre_compound) if p else None
+        if wet is None or self.level is None:
+            return None
+        if not wet:
+            return "chuva" if self.level in ("chuva", "forte") else None
+        if self.level != "seco":
+            return None
+        left = ctx.laps_remaining()
+        secando_ha = ctx.frame.t - self.dry_since if self.dry_since is not None else 0.0
+        return "slick" if left is None or left >= SLICK_MIN_VOLTAS or secando_ha >= WETS_ON_DRY_S else None
+
+    def ganho_de_quem_trocou(self, ctx: RaceContext) -> float | None:
+        f, p = ctx.frame, ctx.player
+        minhas = [lap.time for lap in ctx.laps[-1:] if lap.time and not lap.pit and lap.green and not lap.first]
+        fora, trocou = list(minhas), []
+        for c in field.class_cars(f, p.car_class):
+            if c.is_player or c.pit_mode is not PitMode.NONE or not field.running(c):
+                continue
+            laps = ctx.rival_laps.get(c.index, [])
+            if not laps or laps[-1][2] or laps[-1][0] <= 1 or c.laps_completed - laps[-1][0] > 1:
+                continue
+            if c.index not in self.foi_ao_box:
+                fora.append(laps[-1][1])
+            elif laps[-1][0] > self.volta_do_box[c.index] + 1:
+                trocou.append(laps[-1][1])
+        if not fora or not trocou:
+            return None
+        fora = [x for x in fora if x <= min(fora) * VOLTA_FORA_PCT]
+        trocou = [x for x in trocou if x <= min(trocou) * VOLTA_FORA_PCT]
+        return statistics.median(fora) - statistics.median(trocou)
+
+    def _vale_trocar(self, ctx: RaceContext, t: float, volta: bool) -> Message | None:
+        f, p = ctx.frame, ctx.player
+        if f.session.kind is not SessionKind.RACE or f.session.phase is not SessionPhase.GREEN or self.level is None:
+            return None
+        for c in field.class_cars(f, p.car_class):
+            if not c.is_player and c.pit_mode is PitMode.STOPPED and c.index not in self.foi_ao_box:
+                self.foi_ao_box[c.index], self.volta_do_box[c.index] = t, c.laps_completed
+        wet = pneu_de_chuva(p.tyre_compound)
+        left = ctx.laps_remaining()
+        if wet is None or p.pit_mode is not PitMode.NONE or left is None or left <= 2 or wet == (self.level != "seco"):
+            return None
+        pode = self.box_ditos < BOX_MAX and ctx.laps_completed - self.box_volta >= BOX_REPETE_VOLTAS
+        ganho = self.ganho_de_quem_trocou(ctx) if volta else None
+        paga = ganho is not None and ganho >= GANHO_TROCA_S and ganho * (left - 1) > CUSTO_PARADA_S
+        frase, dados = None, {}
+        if pode and paga:
+            frase = "troca_para_slick" if wet else "troca_para_chuva_rivais"
+            dados = {"ganho": N.quantidade(max(round(ganho), 1), L("segundo", "second"), L("segundos", "seconds"))}
+        elif pode and not wet and self.level == "forte":
+            frase = "troca_para_chuva"
+        elif (pode and not wet and self.level == "chuva"
+              and sum(1 for x in self.foi_ao_box.values() if t - x <= RIVAIS_NO_BOX_S) >= RIVAIS_NO_BOX):
+            frase = "troca_para_chuva_todos"
+        if frase:
+            self.box_ditos, self.box_volta = self.box_ditos + 1, ctx.laps_completed
+            self.slick_said = self.wets_said = True
+            return self.msg(ctx, "troca", frase, Priority.ALTA, level=1, ttl=40, **dados)
+        if ganho is not None and ganho <= -PERDA_TROCA_S and not self.segura_dito and not wet:
+            self.segura_dito = True
+            return self.msg(ctx, "troca", "segura_de_slick", Priority.ALTA, level=2, ttl=40,
+                            perda=N.quantidade(round(-ganho), L("segundo", "second"), L("segundos", "seconds")))
+        return None
 
     def _pneu(self, ctx: RaceContext, t: float) -> list[Message | None]:
         wet = pneu_de_chuva(ctx.player.tyre_compound)

@@ -107,7 +107,18 @@ def _match_label(text: str) -> tuple[str, str, str] | None:
     return (best[1], best[2], best[3]) if best else None
 
 
+def _parse_progressao(value: str) -> bool | None:
+    v = _norm(value)
+    if parse_bool(value) is False or SequenceMatcher(None, v, "desligado").ratio() >= 0.7:
+        return False
+    if parse_bool(value) or re.match(r"x\s*\d|\d+\s*x|tempo|sinc", v):
+        return True
+    return None
+
+
 def _parse_value(name: str, kind: str, value: str):
+    if name == "weather_progression":
+        return _parse_progressao(value)
     if kind == "bool":
         return parse_bool(value)
     if kind == "int":
@@ -172,7 +183,7 @@ def parse_value(name: str, kind: str, value: str):
     return _parse_value(name, kind, value)
 
 
-_SESSAO = re.compile(r"^(?:[pqrw]\s+)?(treino|qualificacao|aquecimento|corrida(?:\s*\d)?)$")
+_SESSAO = re.compile(r"^(?:\S{1,2}\s+)?(treino|qualificacao|aquecimento|corrida(?:\s*[\dil|])?)$")
 COLUMN_MARGIN = 60
 
 

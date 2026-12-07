@@ -13,6 +13,7 @@ log = logging.getLogger(__name__)
 PASTA_AMOSTRAS = Path("data/logs/limite_tela")
 TENTATIVAS_S = (0.25, 0.9, 1.6)
 _FRACAO = re.compile(r"(?<!\d)(\d{1,2})\s*(?:/|de)\s*(\d{1,2})(?!\d)")
+_PENA = re.compile(r"(\d{1,2})\s*:\s*([\do]{2})\s*[.,]\s*[\do]{3}\s*(?:de|of)?\s*pen")
 _EVITAR = ("volta", "lap", "posic", "pos ", "pos.", "marcha", "gear", "km", "setor", "sector", "tempo")
 _FAVOR = ("limite", "pista", "aviso", "track", "advert", "corte", "fora", "exced")
 
@@ -41,11 +42,23 @@ def parse_limit(lines: list[str], count: int) -> int | None:
     return melhor[1] if melhor else None
 
 
+def parse_penalty(lines: list[str]) -> float | None:
+    for linha in lines:
+        m = _PENA.search(_norm(linha))
+        if m:
+            s = int(m.group(1)) * 60 + int(m.group(2).replace("o", "0"))
+            if 0 < s <= 600:
+                return float(s)
+    return None
+
+
 class TrackLimitReader:
 
-    def __init__(self, process_names: tuple[str, ...], on_limit, pasta: Path = PASTA_AMOSTRAS) -> None:
+    def __init__(self, process_names: tuple[str, ...], on_limit, pasta: Path = PASTA_AMOSTRAS,
+                 on_penalty=None) -> None:
         self.process_names = process_names
         self.on_limit = on_limit
+        self.on_penalty = on_penalty
         self.pasta = pasta
         self._ocupado = threading.Lock()
 
@@ -58,7 +71,7 @@ class TrackLimitReader:
         try:
             from radiochefe.vision.screen_ocr import capture, find_game_window, ocr, window_client_rect
 
-            ultimo = None
+            ultimo, limite, punicao = None, None, None
             inicio = time.monotonic()
             for espera in TENTATIVAS_S:
                 time.sleep(max(0.0, espera - (time.monotonic() - inicio)))
@@ -69,11 +82,17 @@ class TrackLimitReader:
                 img = capture(rect)
                 linhas = [ln.text for ln in ocr(img)]
                 ultimo = (img, linhas)
-                m = parse_limit(linhas, count)
-                if m is not None:
-                    self.on_limit(m, next((x for x in linhas if _FRACAO.search(_norm(x))), ""))
+                if limite is None:
+                    limite = parse_limit(linhas, count)
+                    if limite is not None:
+                        self.on_limit(limite, next((x for x in linhas if _FRACAO.search(_norm(x))), ""))
+                if punicao is None and self.on_penalty is not None:
+                    punicao = parse_penalty(linhas)
+                    if punicao is not None:
+                        self.on_penalty(punicao)
+                if punicao is not None or (limite is not None and count <= limite):
                     return
-            if ultimo is not None:
+            if ultimo is not None and limite is None:
                 self._amostra(*ultimo, count)
         except Exception:  # noqa: BLE001 - ler a tela nunca derruba o rádio
             log.exception("Não consegui ler o limite de pista na tela")

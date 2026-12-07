@@ -57,6 +57,7 @@ class PitAssistMonitor(Monitor):
         self.limite_aprendido: dict[str, int] = {}
         self.tyre_limit = 0.5
         self.strategy = None
+        self.weather = None
         self.penalty_s = 10.0
         self.reset()
 
@@ -85,6 +86,15 @@ class PitAssistMonitor(Monitor):
         return L("os quatro pneus", "all four tyres") if n >= 4 else L(f"pelo menos {N.extenso(n)} pneus",
                                                                        f"at least {N.extenso(n)} tyres")
 
+    def troca_de_tipo(self, ctx: RaceContext) -> str | None:
+        return self.weather.troca_de_tipo(ctx) if self.weather is not None else None
+
+    def _tipo_part(self, ctx: RaceContext) -> str:
+        return {"chuva": L(" Põe pneu de chuva.", " Fit wet tyres."),
+                "slick": L(" A chuva parou e a pista está secando: aproveita e põe slick.",
+                           " The rain has stopped and the track is drying: take the chance and fit slicks."),
+                }.get(self.troca_de_tipo(ctx) or "", "")
+
     def _tyre_part(self, ctx: RaceContext) -> str:
         rules = ctx.session_rules
         need = rules.min_tyres
@@ -99,7 +109,8 @@ class PitAssistMonitor(Monitor):
                     return L(" É a parada obrigatória; a regra não exige troca de pneus.",
                              " It's the mandatory stop; the rule doesn't require a tyre change.") + self._tyre_advice(ctx)
                 return L(f" É a parada obrigatória: pela regra, você tem que trocar {self._rule_tyres(need)}.",
-                         f" It's the mandatory stop: by the rules, you have to change {self._rule_tyres(need)}.")
+                         f" It's the mandatory stop: by the rules, you have to change {self._rule_tyres(need)}."
+                         ) + self._tipo_part(ctx)
             done = (L(" A troca obrigatória já foi feita.", " The mandatory tyre change is done.") if need
                     else L(" A parada obrigatória já foi feita.", " The mandatory stop is done."))
             return done + self._tyre_advice(ctx)
@@ -148,7 +159,7 @@ class PitAssistMonitor(Monitor):
 
     def vale_trocar_pneus(self, ctx: RaceContext) -> bool:
         wear, after = ctx.tyre_wear_max(), self._next_stint_laps(ctx)
-        if wear is None or after is None:
+        if wear is None or after is None or self.troca_de_tipo(ctx):
             return True
         if after < 3:
             return False
@@ -157,6 +168,9 @@ class PitAssistMonitor(Monitor):
         return fim > self.tyre_limit or extra <= 0.5 or self._new_tyre_gain(ctx, wear, after) > extra
 
     def _tyre_advice(self, ctx: RaceContext) -> str:
+        tipo = self._tipo_part(ctx)
+        if tipo:
+            return tipo
         wear = ctx.tyre_wear_max()
         if wear is None:
             return ""

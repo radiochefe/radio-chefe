@@ -4,7 +4,7 @@
   import { t } from "./i18n.svelte.js";
   import { ganho, melhoresSetores as calcMelhoresSetores, voltaIdeal as calcVoltaIdeal } from "./calculos.js";
 
-  let { linhas = [], multiclasse = false, modo = "corrida", selecionado = null, onescolher = null } = $props();
+  let { linhas = [], multiclasse = false, modo = "corrida", selecionado = null, onescolher = null, punicao = 0 } = $props();
 
   const corrida = $derived(modo === "corrida");
 
@@ -101,7 +101,7 @@
               {#if g > 0}<span class="sobe">▲{g}</span>{:else if g < 0}<span class="desce">▼{-g}</span>{:else if g === 0}<span class="muted">–</span>{:else}<span class="muted">—</span>{/if}
             </td>
           {/if}
-          <td class="nome" title={l.nome}>{l.nome}</td>
+          <td class="nome" title={l.nome}><div class="nome-linha"><span class="nome-texto">{l.nome}</span>{#if corrida && l.voce && punicao > 0}<span class="punicao" title={t("cl.punicao", { n: Math.round(punicao) })}>+{Math.round(punicao)}s</span>{/if}</div></td>
           {#if multiclasse}<td class="classe" style="color: {corDaClasse[l.classe]}">{l.classe}</td>{/if}
           {#if corrida}
             <td class="num paradas">{l.paradas.length}</td>
@@ -169,6 +169,10 @@
   .num { text-align: center; font-family: var(--num); font-variant-numeric: tabular-nums; }
   .pos { font-weight: 700; color: var(--text-primary); }
   .nome { font-weight: 600; }
+  .nome-linha { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .nome-texto { overflow: hidden; text-overflow: ellipsis; }
+  .punicao { flex: none; background: var(--critical); color: #fff; font-family: var(--num); font-size: 11px; font-weight: 700;
+             line-height: 1; padding: 3px 5px; border-radius: 4px; }
   td.classe { font-weight: 700; }
   tr.voce td { background: color-mix(in srgb, var(--text-primary) 9%, transparent); }
   tr.clicavel { cursor: pointer; }

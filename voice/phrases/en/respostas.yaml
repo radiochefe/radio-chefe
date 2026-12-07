@@ -78,7 +78,7 @@ tl_conta_limite:
   - "{avisos} for track limits, out of {limite}. {resto}"
 
 pneus:
-  - "Tyres: fronts {frente} degrees, rears {tras}{estado}. Life at {desgaste} percent.{vida}"
+  - "Tyres{estado} at {desgaste} percent life.{vida}"
 
 freios:
   - "Brakes: fronts {frente} degrees, rears {tras}.{pico}"

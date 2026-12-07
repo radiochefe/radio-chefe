@@ -48,5 +48,8 @@ apresentacao_lider:
   - "Você lidera a apresentação: segura em {limite} por hora. Passar {segundos} segundos seguidos acima dá punição."
 
 apresentacao_fila:
-  - "Na apresentação, não passa o carro da frente. Se passar sem querer, devolve a posição logo."
-  - "{nome_}na volta de apresentação ninguém ultrapassa: se passar o da frente, devolve na hora."
+  - "Na apresentação, não passa o carro da frente. Se passar sem querer, devolve na hora: cinco segundos na frente dá quinze de punição."
+  - "{nome_}na volta de apresentação ninguém ultrapassa. Se passar, devolve logo: com cinco segundos na frente, são quinze de punição."
+
+apresentacao_passou:
+  - "Devolve a posição agora, ou é punição!"

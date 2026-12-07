@@ -24,6 +24,9 @@ EARLY_MAX_M = 1500.0
 EARLY_CATCH_S = 60.0
 EARLY_COOLDOWN_S = 180.0
 PASSED_GRACE_S = 45.0
+ME_PASSOU_S = 60.0
+LENTO_KMH = 60.0
+RECUPERANDO_S = 20.0
 PASS_WINDOW_M = 60.0
 SIMILAR_PCT = 0.01
 CONVOY_SPREAD_M = 400.0
@@ -103,6 +106,9 @@ class MulticlassMonitor(Monitor):
         self._frame = None
         self.was_ahead: dict[int, bool] = {}
         self.passed_t: dict[int, float] = {}
+        self._sep_antes: dict[int, float] = {}
+        self.me_passou_t: dict[int, float] = {}
+        self.lento_t = -1e9
 
     def label(self, cls: str, f=None) -> str:
         base = field.class_label(cls, self.class_names)
@@ -162,9 +168,12 @@ class MulticlassMonitor(Monitor):
                     far.setdefault(("rapido", c.race_class), []).append((sep, sep / dv))
             else:
                 zone = min(-r.zona_minima_m, r.aviso_mais_lento_s * dv - 10.0)
+                passou_ha = f.t - self.me_passou_t.get(c.index, -1e9)
+                if passou_ha < ME_PASSOU_S or f.t - self.lento_t < RECUPERANDO_S:
+                    continue
                 if zone < sep < -r.perto_m:
                     slower.cars.append((sep, c))
-                elif -EARLY_MAX_M <= sep <= zone and dv < 0:
+                elif -EARLY_MAX_M <= sep <= zone and dv < 0 and c.index not in self.me_passou_t:
                     far.setdefault(("lento", c.race_class), []).append((-sep, sep / dv))
         for side in (faster, slower):
             seps = sorted(s for s, _ in side.cars)
@@ -203,6 +212,26 @@ class MulticlassMonitor(Monitor):
             elif not now_behind:
                 self.was_ahead[c.index] = False
 
+    def _track_me_passaram(self, ctx: RaceContext) -> None:
+        f, p = ctx.frame, ctx.player
+        length = f.session.track_length
+        if p.pit_mode is not PitMode.NONE or not f.in_car or not length or not p.lap_distance:
+            self._sep_antes = {}
+            return
+        if f.car.speed * 3.6 < LENTO_KMH:
+            self.lento_t = f.t
+        for c in field.competitors(f):
+            if c.is_player or c.race_class == p.race_class or not c.lap_distance or c.pit_mode is not PitMode.NONE:
+                self._sep_antes.pop(c.index, None)
+                continue
+            sep = (p.lap_distance - c.lap_distance + length / 2) % length - length / 2
+            antes = self._sep_antes.get(c.index)
+            if antes is not None and antes > 0 >= sep and antes - sep < length / 4:
+                self.me_passou_t[c.index] = f.t
+            elif antes is not None and antes < 0 <= sep and sep - antes < length / 4:
+                self.me_passou_t.pop(c.index, None)
+            self._sep_antes[c.index] = sep
+
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         for e in events:
             if isinstance(e, ev.SessionReset):
@@ -211,6 +240,8 @@ class MulticlassMonitor(Monitor):
         if f is None or p is None or ctx.over or f.session.kind not in SESSIONS:
             return []
         t = f.t
+        if f.session.phase is SessionPhase.GREEN:
+            self._track_me_passaram(ctx)
         on_track = (p.pit_mode is PitMode.NONE and f.in_car and f.car.speed >= MIN_SPEED and bool(p.lap_distance))
         if not on_track:
             self.on_track_since = None

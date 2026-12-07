@@ -3,20 +3,20 @@ pneus_no_ponto:
   - "{nome_}tyres up to temperature, off you go."
 
 pneus_ainda_frios:
-  - "Tyres still cold, {graus} degrees below normal. Careful under braking."
-  - "{nome_}the tyres haven't warmed up yet, about {graus} degrees to go."
+  - "Tyres still cold, they need some heat. Push a little harder."
+  - "{nome_}the tyres haven't warmed up yet. Push a bit more to get some heat into them."
 
 relargada_pneus_frios:
   - "Cold tyres after the safety car: careful on the first braking zones."
   - "{nome_}tyres and brakes cooled down behind the safety car, take it easy on the restart."
 
 pneu_quente:
-  - "{pneu} tyre heating up, {graus} degrees above normal. Look after it in the corners."
-  - "{nome_}the {pneu} is {graus} degrees above normal, getting too hot. Ease off a little."
+  - "{pneu} tyre getting too hot. Careful in the corners and on the throttle."
+  - "{nome_}the {pneu} tyre is too hot. Take it easy on corner exits."
 
 pneus_todos_quentes:
-  - "Tyres overheating, all of them above normal. Ease the pace a little."
-  - "{nome_}all four tyres are too hot. Less sliding."
+  - "Tyres overheating. Careful in the corners and on the throttle out of them."
+  - "{nome_}all four tyres are too hot. Easy on the throttle on corner exits."
 
 vida_boa:
   - "Tyres at {vida} percent life, grip still good."

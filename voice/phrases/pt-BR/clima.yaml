@@ -16,6 +16,21 @@ chuva_parou:
 chuva_de_slick:
   - "Você está de slick com {nivel}. Se o ritmo cair muito, o pneu de chuva passa a valer."
 
+troca_para_chuva:
+  - "Chuva forte e você de slick. Box nesta volta, põe pneu de chuva."
+
+troca_para_chuva_todos:
+  - "A classe está parando por causa da chuva. Box nesta volta, põe pneu de chuva."
+
+troca_para_chuva_rivais:
+  - "Quem já trocou está virando uns {ganho} mais rápido por volta. Box nesta volta, põe pneu de chuva."
+
+troca_para_slick:
+  - "Quem já parou está virando uns {ganho} mais rápido por volta. Box nesta volta, põe slick."
+
+segura_de_slick:
+  - "Quem já parou está virando uns {perda} mais lento. Segura de slick por enquanto."
+
 seco_de_chuva:
   - "Sem chuva há três minutos e você de pneu de chuva. Quando o traçado secar, o slick volta a valer."
 

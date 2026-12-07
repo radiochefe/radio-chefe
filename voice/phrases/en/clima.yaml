@@ -16,6 +16,21 @@ chuva_parou:
 chuva_de_slick:
   - "You're on slicks in {nivel}. If the pace drops a lot, wets become worth it."
 
+troca_para_chuva:
+  - "Heavy rain and you're on slicks. Box this lap for wets."
+
+troca_para_chuva_todos:
+  - "The class is pitting because of the rain. Box this lap for wets."
+
+troca_para_chuva_rivais:
+  - "The cars that changed are about {ganho} a lap faster. Box this lap for wets."
+
+troca_para_slick:
+  - "The cars that stopped are about {ganho} a lap faster. Box this lap for slicks."
+
+segura_de_slick:
+  - "The cars that stopped are about {perda} a lap slower. Stay on slicks for now."
+
 seco_de_chuva:
   - "No rain for three minutes and you're on wets. Once the line dries, slicks are the way to go."
 

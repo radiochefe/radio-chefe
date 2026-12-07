@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 _UNIDADES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
              "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
 _DEZENAS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
@@ -50,13 +52,15 @@ def voltas_aprox(n: float) -> str:
     k, frac = int(n), n - int(n)
     if frac >= 0.75:
         return "almost " + quantidade(k + 1, "lap", "laps")
-    if frac >= 0.3:
-        return f"{extenso(k)} and a half laps"
     return quantidade(k, "lap", "laps")
 
 
+def voltas_que_faltam(n: float) -> str:
+    return voltas_aprox(n) if n < 0.75 else quantidade(max(math.ceil(n - 0.05), 1), "lap", "laps")
+
+
 def faltam_voltas(n: float) -> str:
-    return voltas_aprox(n) + " to go"
+    return voltas_que_faltam(n) + " to go"
 
 
 def litros(x: float) -> str:
