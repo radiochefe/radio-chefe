@@ -6,6 +6,13 @@ pneus_ainda_frios:
   - "Tyres still cold, they need some heat. Push a little harder."
   - "{nome_}the tyres haven't warmed up yet. Push a bit more to get some heat into them."
 
+pneus_frios_molhado:
+  - "Tyres still cold, take it easy in the wet."
+  - "{nome_}the tyres haven't warmed up yet. Easy on the brakes."
+
+pneus_no_ponto_molhado:
+  - "Tyres are up to temperature."
+
 relargada_pneus_frios:
   - "Cold tyres after the safety car: careful on the first braking zones."
   - "{nome_}tyres and brakes cooled down behind the safety car, take it easy on the restart."

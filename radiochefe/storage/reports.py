@@ -216,6 +216,7 @@ def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: d
             "paradas": [n for n in ctx.car_stops.get(c.index, []) if n <= max(c.laps_completed, 1)],
             "fora": abandonou(c),
             "saiu": c.index in saiu,
+            "punicao_s": ctx.penalties.get(c.name),
             "desclassificado": c.status is CarStatus.DQ,
             "gap_s": gap[0], "gap_voltas": gap[1], "int_s": inter[0], "int_voltas": inter[1],
             "setores": _setores(ctx, c),

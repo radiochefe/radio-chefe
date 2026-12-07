@@ -6,6 +6,8 @@
 
   let { linhas = [], multiclasse = false, modo = "corrida", selecionado = null, onescolher = null, punicao = 0 } = $props();
 
+  const punicaoDe = (l) => Math.round((l.voce ? punicao : l.punicao_s) || 0);
+
   const corrida = $derived(modo === "corrida");
 
   const LIMITE = 20;
@@ -101,7 +103,7 @@
               {#if g > 0}<span class="sobe">▲{g}</span>{:else if g < 0}<span class="desce">▼{-g}</span>{:else if g === 0}<span class="muted">–</span>{:else}<span class="muted">—</span>{/if}
             </td>
           {/if}
-          <td class="nome" title={l.nome}><div class="nome-linha"><span class="nome-texto">{l.nome}</span>{#if corrida && l.voce && punicao > 0}<span class="punicao" title={t("cl.punicao", { n: Math.round(punicao) })}>+{Math.round(punicao)}s</span>{/if}</div></td>
+          <td class="nome" title={l.nome}><div class="nome-linha"><span class="nome-texto">{l.nome}</span>{#if corrida && punicaoDe(l) > 0}<span class="punicao" title={t("cl.punicao", { n: punicaoDe(l) })}>+{punicaoDe(l)}s</span>{/if}</div></td>
           {#if multiclasse}<td class="classe" style="color: {corDaClasse[l.classe]}">{l.classe}</td>{/if}
           {#if corrida}
             <td class="num paradas">{l.paradas.length}</td>

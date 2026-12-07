@@ -21,6 +21,7 @@ class RulesWatcher:
         self.in_menu = in_menu
         self.on_rules = on_rules
         self.on_new_setup = on_new_setup
+        self.on_tela: Callable | None = None
         self.rules = SessionRules()
         self._last_screen: set[str] = set()
         self.last_read_at = 0.0
@@ -46,6 +47,8 @@ class RulesWatcher:
             return None
         img = capture(rect)
         lines = ocr(img)
+        if self.on_tela:
+            self.on_tela(img, lines)
         found = parse(lines)
         self._retry_missing(img, lines, found)
         if not found.known():

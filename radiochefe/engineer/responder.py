@@ -1019,6 +1019,7 @@ class Responder:
         if f is None or not f.car.tyres or any(t.temp_c is None for t in f.car.tyres):
             return self._say("pneus", "sem_dados")
         estado_txt = {"frios": L(" ainda frios,", " still cold,"), "quentes": L(" quentes demais,", " too hot,"),
+                      "quase": L(" quase no ponto,", " nearly in the window,"),
                       "no ponto": L(" no ponto,", " in the window,")}.get(mon.temp_state(ctx), "")
         wear = ctx.tyre_wear_max() or 0.0
         vida = ""

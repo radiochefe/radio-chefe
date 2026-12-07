@@ -1,3 +1,12 @@
+- versao: 0.2.22
+  data: 2026-12-07
+  pt-BR:
+    - "Pneus pela cor do jogo: com o painel de pneus e danos do AMS2 na tela, em qualquer canto, o rádio diz se estão frios, no ponto ou quentes, também na chuva."
+    - "A punição de tempo dos outros pilotos também aparece em vermelho na classificação da corrida."
+  en:
+    - "Tyres by the game's own colours: with the AMS2 tyre and damage display on screen, in any corner, the radio tells you if they are cold, in the window or too hot, in the rain too."
+    - "Other drivers' time penalties now show in red in the race classification as well."
+
 - versao: 0.2.21
   data: 2026-12-07
   pt-BR:

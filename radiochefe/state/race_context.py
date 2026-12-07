@@ -178,6 +178,7 @@ class RaceContext:
         self.damage_direction: str | None = None
         self.start_class_position: int | None = None
         self._last_tl_t = -1e9
+        self.penalties: dict[str, float] = {}
         self.time_penalty_s = 0.0
         self.damage_zones: list[str] = []
         self.rival_lap_tops: dict[int, list[float]] = {}

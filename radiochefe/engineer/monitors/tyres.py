@@ -27,6 +27,9 @@ WEAR_REPEAT_DROP = 3
 HOT_REPEAT_LAPS = 5
 MOLHADA_S = 900.0
 CHUVA_MIN = 0.02
+COR_FRIA, COR_NO_PONTO, COR_QUENTE, COR_TORRANDO = 165.0, 140.0, 75.0, 35.0
+COR_VALE_S = 10.0
+COR_MIN_LEITURAS = 8
 KPA_PER_PSI = 6.89476
 
 
@@ -67,8 +70,29 @@ class TyresBrakesMonitor(Monitor):
         self.wear_ok_said = False
         self.life_said: set[int] = set()
         self.prev_pit: PitMode | None = None
+        self.cor_nova: tuple[float, ...] | None = None
+        self._cores: list[tuple[float, tuple[float, ...]]] = []
+        self._cor_n, self._cor_quente = 0, [0] * 4
+        self._por_cor = False
         self.chuva_t = -1e9
         self.laps_on_track = 0
+
+    def _receber_cor(self, t: float, conta: bool) -> None:
+        nova, self.cor_nova = self.cor_nova, None
+        if nova is None:
+            return
+        nova = tuple(m - 360 if m > 300 else m for m in nova)
+        self._cores = [*self._cores[-2:], (t, nova)]
+        if conta:
+            self._cor_n += 1
+            self._cor_quente = [n + (m < COR_QUENTE) for n, m in zip(self._cor_quente, nova, strict=True)]
+
+    def cores(self, ctx: RaceContext) -> list[float] | None:
+        f = ctx.frame
+        if f is None or not self._cores or f.t - self._cores[-1][0] > COR_VALE_S:
+            return None
+        rec = [c for t, c in self._cores if f.t - t <= COR_VALE_S]
+        return [float(x) for x in np.median(np.array(rec), axis=0)]
 
     def baseline(self, ctx: RaceContext) -> list[float] | None:
         f, p = ctx.frame, ctx.player
@@ -130,6 +154,10 @@ class TyresBrakesMonitor(Monitor):
                 or (f.weather.track_wetness or 0.0) >= 0.15 or f.t - self.chuva_t < MOLHADA_S)
 
     def temp_state(self, ctx: RaceContext) -> str:
+        cores = self.cores(ctx)
+        if cores is not None:
+            return ("quentes" if min(cores) < COR_QUENTE else "frios" if max(cores) > COR_FRIA
+                    else "quase" if max(cores) > COR_NO_PONTO else "no ponto")
         cur = self.current_mean(ctx)
         if cur is None or self.sem_referencia(ctx):
             return ""
@@ -202,6 +230,7 @@ class TyresBrakesMonitor(Monitor):
         on_track = p.pit_mode is PitMode.NONE
         green = f.session.phase is SessionPhase.GREEN and not f.flags.full_course_yellow
         temps = [ty.temp_c for ty in car.tyres]
+        self._receber_cor(t, on_track and green and car.speed > 15)
 
         if self.prev_pit is not None and self.prev_pit is not PitMode.NONE and on_track:
             self.warm_watch_t = t
@@ -217,24 +246,36 @@ class TyresBrakesMonitor(Monitor):
             self._pressures = [ty.pressure_kpa for ty in car.tyres] if all(ty.pressure_kpa for ty in car.tyres) \
                 else self._pressures
 
-        if self.warm_watch_t is not None and self.sem_referencia(ctx):
+        cores, molhada = self.cores(ctx), self.sem_referencia(ctx)
+        if self.warm_watch_t is not None and t - self.warm_watch_t > WARM_TIMEOUT_S:
             self.warm_watch_t = None
-        if self.warm_watch_t is not None and on_track and car.speed > 15 and green:
-            gap = self.coldest_gap(ctx)
+        if (self.warm_watch_t is not None and on_track and car.speed > 15 and green
+                and (cores is not None or not molhada)):
+            if (cores is not None) != self._por_cor:
+                self._por_cor, self._gap_hist = cores is not None, []
+            gap = max(cores) - COR_NO_PONTO if cores is not None else self.coldest_gap(ctx)
+            frio, ponto = ((COR_FRIA - COR_NO_PONTO, 0.0) if cores is not None
+                           else (self.cold_limit(ctx), self.warm_limit(ctx)))
             if gap is not None:
                 self._gap_hist.append((t, gap))
                 self._gap_hist = [x for x in self._gap_hist if t - x[0] <= WARM_RATE_WINDOW_S]
-            if t - self.warm_watch_t > WARM_TIMEOUT_S:
-                self.warm_watch_t = None
-            elif (gap is not None and not self.still_cold_said and t - self.warm_watch_t > STILL_COLD_S
-                  and gap > self.cold_limit(ctx) and not self._warming_soon(gap, ctx) and self.normal_is_own(ctx)):
+            if (gap is not None and not self.still_cold_said and t - self.warm_watch_t > STILL_COLD_S
+                    and gap > frio and not self._warming_soon(gap, ponto)
+                    and (cores is not None or self.normal_is_own(ctx))):
                 self.still_cold_said = True
-                out.append(self.msg(ctx, "temp", "pneus_ainda_frios", Priority.ALTA, level=3, ttl=15))
-            elif gap is not None and gap <= self.warm_limit(ctx):
+                frase = "pneus_frios_molhado" if molhada else "pneus_ainda_frios"
+                out.append(self.msg(ctx, "temp", frase, Priority.ALTA, level=3, ttl=15))
+            elif gap is not None and gap <= ponto:
                 self.warm_watch_t = None
                 quali = f.session.kind is SessionKind.QUALIFY
-                out.append(self.msg(ctx, "temp", "pneus_no_ponto", Priority.ALTA,
+                out.append(self.msg(ctx, "temp", "pneus_no_ponto_molhado" if molhada else "pneus_no_ponto", Priority.ALTA,
                                     level=2 if quali else 3, ttl=15))
+
+        if cores is not None and on_track and green and min(cores) < COR_TORRANDO \
+                and len(self._cores) >= 3 and ctx.laps_completed - self.hot_said_lap >= HOT_REPEAT_LAPS:
+            self.hot_said_lap = ctx.laps_completed
+            out.append(self._quente(ctx, [i for i, c in enumerate(cores) if c < COR_TORRANDO],
+                                    min(range(4), key=lambda k: cores[k])))
 
         for e in events:
             if isinstance(e, ev.PitExited) and e.tyres_changed:
@@ -245,22 +286,27 @@ class TyresBrakesMonitor(Monitor):
                 out.append(self._restart(ctx))
         return out
 
-    def _warming_soon(self, gap: float, ctx: RaceContext) -> bool:
+    def _warming_soon(self, gap: float, ponto: float) -> bool:
         if len(self._gap_hist) < 2:
             return False
         (t0, g0), (t1, g1) = self._gap_hist[0], self._gap_hist[-1]
         if t1 - t0 < WARM_RATE_WINDOW_S / 2:
             return False
         rate = (g0 - g1) / (t1 - t0)
-        return rate > 0 and (gap - self.warm_limit(ctx)) / rate <= WARM_SOON_S
+        return rate > 0 and (gap - ponto) / rate <= WARM_SOON_S
 
     def last_lap_pressures(self) -> list[float] | None:
         return self._pressures
 
     def _restart(self, ctx: RaceContext) -> Message | None:
-        if self.temp_state(ctx) != "frios" or not self.normal_is_own(ctx):
+        if self.temp_state(ctx) != "frios":
             return None
         return self.msg(ctx, "temp", "relargada_pneus_frios", Priority.ALTA, level=2, ttl=10)
+
+    def _quente(self, ctx: RaceContext, quentes: list[int], pior: int) -> Message | None:
+        if len(quentes) == 4:
+            return self.msg(ctx, "temp", "pneus_todos_quentes", Priority.NORMAL, level=3, ttl=30)
+        return self.msg(ctx, "temp", "pneu_quente", Priority.NORMAL, level=3, ttl=30, pneu=CORNERS_M[pior])
 
     def _lap(self, ctx: RaceContext, e: ev.LapCompleted) -> list[Message | None]:
         out: list[Message | None] = []
@@ -268,6 +314,8 @@ class TyresBrakesMonitor(Monitor):
         temps = [s / self._n for s in self._sum] if self._n >= MIN_SAMPLES_LAP else None
         peaks = self._peaks if self._n >= MIN_SAMPLES_LAP else None
         self._sum, self._n, self._peaks = [0.0] * 4, 0, [0.0] * 4
+        cor_n, cor_quente = self._cor_n, self._cor_quente
+        self._cor_n, self._cor_quente = 0, [0] * 4
         self.last_lap_temps, self.last_lap_peaks = temps, peaks
         if e.pit or not e.green or temps is None:
             return out
@@ -289,18 +337,17 @@ class TyresBrakesMonitor(Monitor):
         else:
             base_before = self.baseline(ctx)
 
-        if base_before and seca:
-            over = [tmp - b for tmp, b in zip(temps, base_before, strict=False)]
-            self.hot_laps = [n + 1 if o > r.quente_acima_do_normal else 0 for n, o in zip(self.hot_laps, over, strict=False)]
+        over: list[float] | None = None
+        if cor_n >= COR_MIN_LEITURAS:
+            over, demais = [q / cor_n for q in cor_quente], 0.499
+        elif base_before and seca:
+            over, demais = [tmp - b for tmp, b in zip(temps, base_before, strict=False)], r.quente_acima_do_normal
+        if over is not None:
+            self.hot_laps = [n + 1 if o > demais else 0 for n, o in zip(self.hot_laps, over, strict=False)]
             hot = [i for i, n in enumerate(self.hot_laps) if n >= 2]
             if hot and e.number - self.hot_said_lap >= HOT_REPEAT_LAPS:
                 self.hot_said_lap = e.number
-                if len(hot) == 4:
-                    out.append(self.msg(ctx, "temp", "pneus_todos_quentes", Priority.NORMAL, level=3, ttl=30))
-                else:
-                    i = max(hot, key=lambda k: over[k])
-                    out.append(self.msg(ctx, "temp", "pneu_quente", Priority.NORMAL, level=3, ttl=30,
-                                        pneu=CORNERS_M[i]))
+                out.append(self._quente(ctx, hot, max(hot, key=lambda k: over[k])))
 
         if peaks:
             lim = self.brake_limits(ctx)

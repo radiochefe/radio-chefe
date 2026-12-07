@@ -168,6 +168,58 @@ def ligar_leitura_do_limite_do_pit(engine: Engine, live: LiveLog) -> None:
     engine.on_pit_entered = leitor.start
 
 
+def ligar_leitura_das_punicoes(engine: Engine, live: LiveLog, watcher) -> None:
+    from radiochefe.telemetry.model import SessionKind
+    from radiochefe.vision.results_reader import ler_punicoes
+
+    def tela(img, linhas) -> None:
+        ctx = engine.ctx
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or f.session.kind is not SessionKind.RACE or not f.menu_open:
+            return
+        eu = ctx.my_name or p.name
+        for nome, s in ler_punicoes(img, linhas, {c.name for c in f.cars if c.name}).items():
+            if (ctx.time_penalty_s if nome == eu else ctx.penalties.get(nome)) == s:
+                continue
+            if nome == eu:
+                ctx.time_penalty_s = s
+            else:
+                ctx.penalties[nome] = s
+            msg = L(f"Punição na tabela do jogo: {nome}, {s:g} s", f"Penalty in the game's table: {nome}, {s:g} s")
+            print(f"[regras] {msg}", flush=True)
+            live.write("regras", msg)
+
+    watcher.on_tela = tela
+
+
+def ligar_leitura_da_hud(engine: Engine, live: LiveLog):
+    from radiochefe.vision.tyre_hud import TyreHudWatcher
+
+    ultimo = [""]
+
+    def na_pista() -> bool:
+        f = engine.ctx.frame
+        return not engine.in_menu and f is not None and f.in_car
+
+    def cores(matizes) -> None:
+        engine.tyres.cor_nova = matizes
+        f, estado = engine.ctx.frame, engine.tyres.temp_state(engine.ctx)
+        if f is not None and estado != ultimo[0]:
+            ultimo[0] = estado
+            live.write("hud", f"{estado or '?'}: " + ", ".join(
+                f"{m:.0f}/{t.temp_c or 0:.0f}°" for m, t in zip(matizes, f.car.tyres, strict=False)))
+
+    def achou(hud, custo: float) -> None:
+        msg = L(f"HUD dos pneus achada na tela ({hud.modelo}), busca de {custo * 1000:.0f} ms",
+                f"Tyre HUD found on screen ({hud.modelo}), search took {custo * 1000:.0f} ms")
+        print(f"[hud] {msg}", flush=True)
+        live.write("hud", msg)
+
+    vigia = TyreHudWatcher(("AMS2AVX.exe", "AMS2.exe"), na_pista, cores, achou)
+    vigia.start()
+    return vigia
+
+
 def ligar_leitura_de_regras(engine: Engine, live: LiveLog):
     try:
         from radiochefe.vision.rules_watcher import RulesWatcher
@@ -193,6 +245,8 @@ def ligar_leitura_de_regras(engine: Engine, live: LiveLog):
     watcher = RulesWatcher(("AMS2AVX.exe", "AMS2.exe"), lambda: engine.in_menu, regras_lidas, nova_configuracao)
     ligar_leitura_do_limite(engine, live)
     ligar_leitura_do_limite_do_pit(engine, live)
+    ligar_leitura_das_punicoes(engine, live, watcher)
+    ligar_leitura_da_hud(engine, live)
     engine.rules_watcher = watcher
     watcher.start()
     print("Leitura das regras ligada: deixe a tela de configuração da corrida aberta uns segundos antes de pilotar.")

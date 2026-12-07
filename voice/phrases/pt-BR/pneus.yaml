@@ -6,6 +6,13 @@ pneus_ainda_frios:
   - "Pneus ainda frios, precisam esquentar. Força um pouquinho mais."
   - "{nome_}os pneus ainda não esquentaram. Força um pouco mais para pôr temperatura neles."
 
+pneus_frios_molhado:
+  - "Pneus ainda frios, vai com calma no molhado."
+  - "{nome_}os pneus ainda não esquentaram. Calma nas freadas."
+
+pneus_no_ponto_molhado:
+  - "Pneus na temperatura."
+
 relargada_pneus_frios:
   - "Pneus frios depois do safety car: cuidado nas primeiras freadas."
   - "{nome_}pneus e freios esfriaram atrás do safety car, vai com cuidado na relargada."
