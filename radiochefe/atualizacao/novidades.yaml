@@ -1,3 +1,10 @@
+- versao: 0.2.24
+  data: 2026-12-07
+  pt-BR:
+    - "Correção: a janela de erro 'master' não aparece mais ao atualizar o programa."
+  en:
+    - "Fix: the 'master' error window no longer shows up when the program updates."
+
 - versao: 0.2.23
   data: 2026-12-07
   pt-BR:

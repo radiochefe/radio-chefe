@@ -81,3 +81,31 @@ def ajustar(janela, tema: str = "escuro") -> None:
             form.Invoke(Action(lambda: setattr(form, "Icon", Icon(str(ico)))))
     except Exception:  # noqa: BLE001 - visual: nunca impede a janela de abrir
         log.exception("Não consegui ajustar a barra da janela")
+
+
+def fechar_uma_vez() -> None:
+    try:
+        from webview.platforms import winforms
+
+        instancias = winforms.BrowserView.instances
+        form = winforms.BrowserView.BrowserForm
+        ao_fechar, antes_de_fechar = form.on_close, form.on_closing
+
+        def on_closing(self, sender, args):
+            if self.uid in instancias:
+                antes_de_fechar(self, sender, args)
+            else:
+                args.Cancel = True
+
+        def on_close(self, *args):
+            if self.uid not in instancias:
+                return
+            try:
+                ao_fechar(self, *args)
+            except Exception as e:  # noqa: BLE001 - o Windows encerrou a janela no meio: sai do mesmo jeito
+                log.warning("fechando a janela: %s", e)
+                winforms.WinForms.Application.Exit()
+
+        form.on_closing, form.on_close = on_closing, on_close
+    except Exception as e:  # noqa: BLE001 - outra versão do pywebview: a janela abre e fecha como antes
+        log.warning("fechar uma vez só: %s", e)
