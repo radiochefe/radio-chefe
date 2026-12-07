@@ -1,3 +1,12 @@
+- versao: 0.2.26
+  data: 2026-12-07
+  pt-BR:
+    - "Pistas: nomes e números oficiais das curvas em mais 12 traçados, como Le Mans, Sebring, Kansai, Cascais, Spielberg e Guaporé."
+    - "No mapa da pista, clique numa curva ou num setor para destacar o trecho."
+  en:
+    - "Tracks: official corner names and numbers on 12 more layouts, including Le Mans, Sebring, Kansai, Cascais, Spielberg and Guapore."
+    - "On the track map, click a corner or a sector to highlight it."
+
 - versao: 0.2.25
   data: 2026-12-07
   pt-BR:

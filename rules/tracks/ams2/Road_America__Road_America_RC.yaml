@@ -1,0 +1,61 @@
+track_id: Road_America:Road_America_RC
+circuito: Road America
+fonte: 'auto + nomes pesquisados (2026-12-07): roadamerica.com (track notes 2025)'
+comprimento_m: 6440
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 555
+  fim_m: 765
+  sentido: direita
+- n: 3
+  nome: Curva 3
+  inicio_m: 1010
+  fim_m: 1230
+  sentido: direita
+- n: 5
+  nome: Curva 5
+  inicio_m: 2225
+  fim_m: 2390
+  sentido: esquerda
+- n: 6
+  nome: Curva 6
+  inicio_m: 2520
+  fim_m: 2685
+  sentido: esquerda
+- n: 7
+  nome: Curva 7
+  inicio_m: 2740
+  fim_m: 2930
+  sentido: direita
+- n: 8
+  nome: Curva 8
+  inicio_m: 3170
+  fim_m: 3335
+  sentido: esquerda
+- n: 9
+  nome: Carrossel
+  nome_en: Carousel
+  inicio_m: 3340
+  fim_m: 3900
+  sentido: direita
+- n: 11
+  nome: Kink
+  inicio_m: 4150
+  fim_m: 4375
+  sentido: direita
+- n: 12
+  nome: Canada Corner
+  inicio_m: 5025
+  fim_m: 5190
+  sentido: direita
+- n: 13
+  nome: Curva 13
+  inicio_m: 5335
+  fim_m: 5520
+  sentido: esquerda
+- n: 14
+  nome: Curva 14
+  inicio_m: 5610
+  fim_m: 5850
+  sentido: direita

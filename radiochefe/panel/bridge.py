@@ -732,9 +732,9 @@ class Bridge:
         comprimento = sessoes[0]["comprimento"]
         voltas = sum(s["voltas"] or 0 for s in sessoes)
         melhor_tr = self._q(
-            "SELECT v.sessao, v.n, v.tempo, v.setores FROM voltas v JOIN tracados t ON t.sessao = v.sessao AND"
-            " t.n = v.n JOIN sessoes s ON s.id = v.sessao WHERE s.pista_id = ? AND v.valida = 1 AND v.tempo > 0"
-            " ORDER BY v.tempo ASC LIMIT 1", (pista_id,))
+            "SELECT v.sessao, v.n, v.tempo, v.setores, v.valida FROM voltas v JOIN tracados t ON t.sessao = v.sessao AND"
+            " t.n = v.n JOIN sessoes s ON s.id = v.sessao WHERE s.pista_id = ? AND (v.valida = 1 OR v.pit = 0)"
+            " AND v.tempo > 0 ORDER BY v.valida DESC, v.tempo ASC LIMIT 1", (pista_id,))
         melhor_tracado = None
         if melhor_tr:
             melhor_tracado = dict(melhor_tr[0])

@@ -1,0 +1,73 @@
+track_id: Sebring:Sebring
+circuito: Sebring
+fonte: 'auto + nomes pesquisados (2026-12-07): RaceControl, 24h-lemans.com e TrackOutline'
+comprimento_m: 5854
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 360
+  fim_m: 670
+  sentido: esquerda
+- n: 3
+  nome: Curva 3
+  inicio_m: 870
+  fim_m: 1015
+  sentido: esquerda
+- n: 4
+  nome: Curva 4
+  inicio_m: 995
+  fim_m: 1075
+  sentido: direita
+- n: 5
+  nome: Curva 5
+  inicio_m: 1055
+  fim_m: 1220
+  sentido: esquerda
+- n: 6
+  nome: Gurney Bend
+  inicio_m: 1240
+  fim_m: 1590
+  sentido: direita
+- n: 7
+  nome: Hairpin
+  inicio_m: 1925
+  fim_m: 2070
+  sentido: direita
+- n: 8
+  nome: Fangio
+  inicio_m: 2095
+  fim_m: 2305
+  sentido: direita
+- n: 10
+  nome: Cunningham
+  inicio_m: 2720
+  fim_m: 2860
+  sentido: direita
+- n: 11
+  nome: Collier
+  inicio_m: 2845
+  fim_m: 3070
+  sentido: esquerda
+- n: 13
+  nome: Tower
+  inicio_m: 3200
+  fim_m: 3375
+  sentido: direita
+- n: 14
+  nome: Bishop
+  inicio_m: 3665
+  fim_m: 3935
+- n: 15
+  nome: Gendebien
+  inicio_m: 3960
+  fim_m: 4215
+- n: 16
+  nome: Le Mans
+  inicio_m: 4210
+  fim_m: 4390
+  sentido: direita
+- n: 17
+  nome: Sunset Bend
+  inicio_m: 5180
+  fim_m: 5645
+  sentido: direita

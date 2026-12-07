@@ -1,0 +1,92 @@
+track_id: Kansai:Kansai_GP
+circuito: Kansai
+fonte: 'auto + nomes pesquisados (2026-12-07): Autosport e Wikipédia (Suzuka)'
+comprimento_m: 5803
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 305
+  fim_m: 705
+  sentido: direita
+- n: 3
+  nome: Esses
+  nome_en: S Curves
+  inicio_m: 705
+  fim_m: 875
+  sentido: esquerda
+- n: 4
+  nome: Esses
+  nome_en: S Curves
+  inicio_m: 860
+  fim_m: 1020
+  sentido: direita
+- n: 5
+  nome: Esses
+  nome_en: S Curves
+  inicio_m: 1005
+  fim_m: 1175
+  sentido: esquerda
+- n: 6
+  nome: Esses
+  nome_en: S Curves
+  inicio_m: 1165
+  fim_m: 1390
+  sentido: direita
+- n: 7
+  nome: Dunlop
+  inicio_m: 1375
+  fim_m: 1890
+  sentido: esquerda
+- n: 8
+  nome: Degner 1
+  inicio_m: 1935
+  fim_m: 2095
+  sentido: direita
+- n: 9
+  nome: Degner 2
+  inicio_m: 2070
+  fim_m: 2250
+  sentido: direita
+- n: 10
+  nome: Curva 10
+  inicio_m: 2420
+  fim_m: 2550
+  sentido: direita
+- n: 11
+  nome: Hairpin
+  inicio_m: 2555
+  fim_m: 2720
+  sentido: esquerda
+- n: 12
+  nome: 200R
+  inicio_m: 2775
+  fim_m: 3355
+- n: 13
+  nome: Spoon
+  inicio_m: 3435
+  fim_m: 3835
+  sentido: esquerda
+  famosa: true
+- n: 15
+  nome: 130R
+  inicio_m: 4605
+  fim_m: 4855
+  sentido: esquerda
+  famosa: true
+- n: 16
+  nome: Triângulo Casio
+  nome_en: Casio Triangle
+  inicio_m: 5030
+  fim_m: 5145
+  sentido: direita
+- n: 17
+  nome: Triângulo Casio
+  nome_en: Casio Triangle
+  inicio_m: 5125
+  fim_m: 5210
+  sentido: esquerda
+- n: 18
+  nome: Curva 18
+  inicio_m: 5195
+  fim_m: 5430
+  sentido: direita

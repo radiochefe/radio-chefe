@@ -1,0 +1,45 @@
+track_id: Spielberg:Spielberg_Modern
+circuito: Spielberg
+fonte: 'auto + nomes pesquisados (2026-12-07): redbullring.com; 2 e 5 são retas tortas, sem freada'
+comprimento_m: 4307
+curvas:
+- n: 1
+  nome: Niki Lauda
+  inicio_m: 395
+  fim_m: 535
+  sentido: direita
+- n: 3
+  nome: Interwetten
+  inicio_m: 1335
+  fim_m: 1485
+  sentido: direita
+- n: 4
+  nome: Rauch
+  inicio_m: 2125
+  fim_m: 2525
+  sentido: direita
+- n: 6
+  nome: Curva 6
+  inicio_m: 2615
+  fim_m: 2890
+  sentido: esquerda
+- n: 7
+  nome: Graz
+  inicio_m: 2925
+  fim_m: 3165
+  sentido: esquerda
+- n: 8
+  nome: Curva 8
+  inicio_m: 3165
+  fim_m: 3335
+  sentido: direita
+- n: 9
+  nome: Jochen Rindt
+  inicio_m: 3685
+  fim_m: 3885
+  sentido: direita
+- n: 10
+  nome: Curva 10
+  inicio_m: 3920
+  fim_m: 4115
+  sentido: direita

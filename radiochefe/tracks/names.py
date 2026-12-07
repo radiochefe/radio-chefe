@@ -14,7 +14,9 @@ CIRCUITOS = {
     "Snetterton_300": "Snetterton", "SpaFrancorchamps": "Spa-Francorchamps", "Spielberg": "Spielberg",
     "Monza": "Monza", "Goiania": "Goiânia", "Curitiba": "Curitiba", "Taruma": "Tarumã", "Kyalami": "Kyalami",
     "Silverstone": "Silverstone", "Cascavel": "Cascavel", "VeloCitta": "Velocitta", "Londrina": "Londrina",
-    "SantaCruz": "Santa Cruz do Sul", "Brasilia": "Brasília", "Guapore": "Guaporé",
+    "SantaCruz": "Santa Cruz do Sul", "Brasilia": "Brasília", "Guapore": "Guaporé", "Cascais": "Cascais",
+    "La_Sarthe": "Le Mans", "Kansai": "Kansai", "Mosport": "Mosport", "Road_America": "Road America",
+    "Road_Atlanta": "Road Atlanta", "Sebring": "Sebring", "Watkins_Glen": "Watkins Glen",
 }
 
 
@@ -25,7 +27,8 @@ def circuito(track_id: str) -> str:
 
 MASCULINOS = {"s", "bico", "pinheirinho", "mergulho", "café", "cafezinho", "grampo", "túnel", "muro", "esses",
               "corkscrew", "dipper", "cutting", "chase", "tri-oval", "laço", "retão", "bus", "hairpin", "raidillon",
-              "kemmel", "pouhon", "lago", "arco", "miolo", "esse", "s1", "s2", "bacião", "saca-rolha"}
+              "kemmel", "pouhon", "lago", "arco", "miolo", "esse", "s1", "s2", "bacião", "saca-rolha", "kink", "carrossel",
+              "inner", "outer", "chute", "toe", "heel", "triângulo"}
 
 
 def masculino(nome: str) -> bool:
@@ -34,7 +37,8 @@ def masculino(nome: str) -> bool:
 
 
 COM_THE = {"s", "esses", "hairpin", "horseshoe", "chicane", "corkscrew", "stop", "dipper", "cutting", "chase",
-           "curves", "loop", "tunnel", "pool", "champions", "tri-oval", "mountain", "hook", "kink", "esse"}
+           "curves", "loop", "tunnel", "pool", "champions", "tri-oval", "mountain", "hook", "kink", "esse",
+           "chute", "boot", "carousel", "triangle"}
 
 
 def _sem_acento(nome: str) -> str:

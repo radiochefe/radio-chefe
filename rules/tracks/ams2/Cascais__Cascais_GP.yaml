@@ -1,0 +1,70 @@
+track_id: Cascais:Cascais_GP
+circuito: Cascais
+fonte: 'auto + nomes pesquisados (2026-12-07): Motociclismo e WorldSBK (a 7, Orelha, virou Curva Miguel Oliveira em 2026-10)'
+comprimento_m: 4180
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 355
+  fim_m: 520
+  sentido: direita
+- n: 2
+  nome: Curva 2
+  inicio_m: 625
+  fim_m: 770
+  sentido: direita
+- n: 3
+  nome: Curva 3
+  inicio_m: 855
+  fim_m: 1060
+  sentido: direita
+- n: 4
+  nome: VIP
+  inicio_m: 1090
+  fim_m: 1310
+  sentido: esquerda
+- n: 5
+  nome: Curva 5
+  inicio_m: 1465
+  fim_m: 1575
+  sentido: direita
+- n: 6
+  nome: Parabólica Interior
+  inicio_m: 1945
+  fim_m: 2215
+  sentido: esquerda
+- n: 7
+  nome: Orelha
+  inicio_m: 2425
+  fim_m: 2645
+  sentido: direita
+- n: 8
+  nome: Curva 8
+  inicio_m: 2655
+  fim_m: 2810
+  sentido: direita
+- n: 9
+  nome: Variante
+  inicio_m: 2795
+  fim_m: 2905
+  sentido: esquerda
+- n: 10
+  nome: Variante
+  inicio_m: 2885
+  fim_m: 3020
+  sentido: direita
+- n: 11
+  nome: Esses
+  inicio_m: 2995
+  fim_m: 3095
+  sentido: direita
+- n: 12
+  nome: Esses
+  inicio_m: 3090
+  fim_m: 3250
+  sentido: esquerda
+- n: 13
+  nome: Parabólica Ayrton Senna
+  inicio_m: 3230
+  fim_m: 3625
+  sentido: direita

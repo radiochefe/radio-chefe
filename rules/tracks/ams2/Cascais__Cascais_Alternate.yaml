@@ -1,0 +1,56 @@
+track_id: Cascais:Cascais_Alternate
+circuito: Cascais
+fonte: 'auto + nomes pesquisados (2026-12-07): Motociclismo e Wikipédia; da 8 em diante o número é só a ordem no mapa'
+comprimento_m: 4157
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 370
+  fim_m: 495
+  sentido: direita
+- n: 2
+  nome: Curva 2
+  inicio_m: 620
+  fim_m: 785
+  sentido: direita
+- n: 3
+  nome: Curva 3
+  inicio_m: 845
+  fim_m: 1075
+  sentido: direita
+- n: 4
+  nome: VIP
+  inicio_m: 1080
+  fim_m: 1325
+  sentido: esquerda
+- n: 5
+  nome: Curva 5
+  inicio_m: 1425
+  fim_m: 1575
+  sentido: direita
+- n: 6
+  nome: Parabólica Interior
+  inicio_m: 1935
+  fim_m: 2215
+  sentido: esquerda
+- n: 7
+  nome: Orelha
+  inicio_m: 2435
+  fim_m: 2640
+  sentido: direita
+- n: 8
+  nome: Curva do Tanque
+  nome_en: Tanque
+  inicio_m: 2765
+  fim_m: 3075
+  sentido: direita
+- n: 9
+  nome: Esses
+  inicio_m: 3075
+  fim_m: 3220
+  sentido: esquerda
+- n: 10
+  nome: Parabólica Ayrton Senna
+  inicio_m: 3205
+  fim_m: 3635
+  sentido: direita

@@ -1,0 +1,143 @@
+track_id: La_Sarthe:Le_Mans_24h
+circuito: Le Mans
+fonte: 'auto + nomes pesquisados (2026-12-07): 24h-lemans.com, curva a curva; o número é a ordem no mapa'
+comprimento_m: 13627
+curvas:
+- n: 1
+  nome: Curva Dunlop
+  nome_en: Dunlop Curve
+  inicio_m: 525
+  fim_m: 730
+- n: 2
+  nome: Chicane Dunlop
+  nome_en: Dunlop Chicane
+  inicio_m: 770
+  fim_m: 885
+- n: 3
+  nome: Chicane Dunlop
+  nome_en: Dunlop Chicane
+  inicio_m: 865
+  fim_m: 995
+- n: 4
+  nome: Curva 4
+  inicio_m: 1050
+  fim_m: 1150
+- n: 5
+  nome: Curva 5
+  inicio_m: 1150
+  fim_m: 1360
+- n: 6
+  nome: Esses da Floresta
+  nome_en: Forest Esses
+  inicio_m: 1375
+  fim_m: 1555
+- n: 7
+  nome: Esses da Floresta
+  nome_en: Forest Esses
+  inicio_m: 1545
+  fim_m: 1785
+- n: 8
+  nome: Tertre Rouge
+  inicio_m: 1835
+  fim_m: 2040
+  famosa: true
+- n: 9
+  nome: Chicane Daytona
+  nome_en: Daytona Chicane
+  inicio_m: 3970
+  fim_m: 4095
+- n: 10
+  nome: Chicane Daytona
+  nome_en: Daytona Chicane
+  inicio_m: 4080
+  fim_m: 4200
+- n: 11
+  nome: Chicane Daytona
+  nome_en: Daytona Chicane
+  inicio_m: 4195
+  fim_m: 4325
+- n: 12
+  nome: Chicane Michelin
+  nome_en: Michelin Chicane
+  inicio_m: 5935
+  fim_m: 6065
+- n: 13
+  nome: Chicane Michelin
+  nome_en: Michelin Chicane
+  inicio_m: 6050
+  fim_m: 6180
+- n: 14
+  nome: Chicane Michelin
+  nome_en: Michelin Chicane
+  inicio_m: 6170
+  fim_m: 6275
+- n: 15
+  nome: Mulsanne
+  inicio_m: 7670
+  fim_m: 7800
+  famosa: true
+- n: 16
+  nome: Indianápolis
+  nome_en: Indianapolis
+  inicio_m: 9570
+  fim_m: 9725
+  famosa: true
+- n: 17
+  nome: Indianápolis
+  nome_en: Indianapolis
+  inicio_m: 9765
+  fim_m: 9935
+  famosa: true
+- n: 18
+  nome: Arnage
+  inicio_m: 10105
+  fim_m: 10245
+  famosa: true
+- n: 19
+  nome: Curva Porsche
+  nome_en: Porsche Curves
+  inicio_m: 11410
+  fim_m: 11650
+  famosa: true
+- n: 20
+  nome: Curva Porsche
+  nome_en: Porsche Curves
+  inicio_m: 11685
+  fim_m: 11870
+  famosa: true
+- n: 21
+  nome: Curva Porsche
+  nome_en: Porsche Curves
+  inicio_m: 11880
+  fim_m: 12070
+  famosa: true
+- n: 22
+  nome: Curva Porsche
+  nome_en: Porsche Curves
+  inicio_m: 12070
+  fim_m: 12355
+  famosa: true
+- n: 23
+  nome: Karting
+  inicio_m: 12350
+  fim_m: 12535
+- n: 24
+  nome: Chicane Ford
+  nome_en: Ford Chicane
+  inicio_m: 13185
+  fim_m: 13290
+- n: 25
+  nome: Chicane Ford
+  nome_en: Ford Chicane
+  inicio_m: 13275
+  fim_m: 13375
+- n: 26
+  nome: Chicane Ford
+  nome_en: Ford Chicane
+  inicio_m: 13355
+  fim_m: 13440
+- n: 27
+  nome: Chicane Ford
+  nome_en: Ford Chicane
+  inicio_m: 13415
+  fim_m: 13520

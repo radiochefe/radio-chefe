@@ -1,0 +1,43 @@
+track_id: Guapore:Guapore
+circuito: Guaporé
+fonte: 'auto + nomes pesquisados (2026-12-07): Nobres do Grid (volta descrita em 2016)'
+comprimento_m: 3037
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 560
+  fim_m: 900
+  sentido: esquerda
+- n: 2
+  nome: Caetano Antinolfi
+  inicio_m: 885
+  fim_m: 1120
+  sentido: direita
+- n: 3
+  nome: Curva do Túnel
+  nome_en: Tunnel
+  inicio_m: 1385
+  fim_m: 1695
+  sentido: esquerda
+- n: 4
+  nome: Curva do Radiador
+  nome_en: Radiador
+  inicio_m: 1845
+  fim_m: 2205
+  sentido: direita
+- n: 5
+  nome: Esses
+  inicio_m: 2285
+  fim_m: 2495
+  sentido: esquerda
+- n: 6
+  nome: Esses
+  inicio_m: 2480
+  fim_m: 2620
+  sentido: direita
+- n: 7
+  nome: Curva da Vitória
+  nome_en: Vitoria
+  inicio_m: 2615
+  fim_m: 2890
+  sentido: esquerda

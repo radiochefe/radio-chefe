@@ -107,7 +107,7 @@ def save_track(track: TrackMap, game: str = "ams2", header: str = "", pasta: Pat
         "comprimento_m": track.comprimento_m,
         "curvas": [{k: v for k, v in {"n": c.n, "nome": c.nome, "nome_en": c.nome_en, "inicio_m": round(c.inicio_m),
                                       "fim_m": round(c.fim_m),
-                                      "ultrapassagem": c.ultrapassagem or None, "sentido": c.sentido}.items()
+                                      "ultrapassagem": c.ultrapassagem or None, "sentido": c.sentido, "famosa": c.famosa}.items()
                     if v is not None} for c in track.corners],
     }
     text = yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=120)

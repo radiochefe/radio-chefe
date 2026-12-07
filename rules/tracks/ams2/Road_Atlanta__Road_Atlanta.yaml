@@ -1,0 +1,48 @@
+track_id: Road_Atlanta:Road_Atlanta
+circuito: Road Atlanta
+fonte: 'auto + nomes pesquisados (2026-12-07): Wikipédia; só os Esses têm nome'
+comprimento_m: 4088
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 330
+  fim_m: 645
+  sentido: direita
+- n: 2
+  nome: Curva 2
+  inicio_m: 645
+  fim_m: 795
+  sentido: esquerda
+- n: 3
+  nome: Curva 3
+  inicio_m: 785
+  fim_m: 890
+  sentido: direita
+- n: 4
+  nome: Esses
+  inicio_m: 875
+  fim_m: 1215
+- n: 5
+  nome: Curva 5
+  inicio_m: 1370
+  fim_m: 1520
+  sentido: esquerda
+- n: 6
+  nome: Curva 6
+  inicio_m: 1900
+  fim_m: 2105
+  sentido: direita
+- n: 7
+  nome: Curva 7
+  inicio_m: 2080
+  fim_m: 2245
+  sentido: direita
+- n: 10
+  nome: Curva 10
+  inicio_m: 3450
+  fim_m: 3690
+- n: 12
+  nome: Curva 12
+  inicio_m: 3815
+  fim_m: 4085
+  sentido: direita

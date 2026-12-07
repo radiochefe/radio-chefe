@@ -21,6 +21,8 @@ export function nomeCurva(g, ingles = false) {
   return (ingles && g.nome_en) || g.nome;
 }
 
+export const noSetor = (g, [de, ate]) => (g.inicio + g.fim) / 2 >= de && (g.inicio + g.fim) / 2 < ate;
+
 export function lugar(grupos, m) {
   if (!grupos.length) return null;
   const dentro = grupos.find((g) => m >= g.inicio && m <= g.fim);
@@ -71,7 +73,7 @@ export function naCurva(pontos, grupos, i) {
   return { freada, freio: freada == null ? 0 : zona[pico].f, vmin: lento.v, fundo: fundo ? fundo.m - lento.m : null };
 }
 
-export function desenharMapa(mapa, { lado = 1000, margem = 80, raio = 19 } = {}) {
+export function desenharMapa(mapa, { lado = 1000, margem = 80, raio = 19, setores = [] } = {}) {
   const xs = mapa.pontos.map((p) => p[0]), ys = mapa.pontos.map((p) => p[1]);
   const x0 = Math.min(...xs), y1 = Math.max(...ys);
   const maior = Math.max(Math.max(...xs) - x0, y1 - Math.min(...ys)) || 1;
@@ -88,10 +90,8 @@ export function desenharMapa(mapa, { lado = 1000, margem = 80, raio = 19 } = {})
   const folga = (x, y) => Math.min(
     ...pts.map((p) => Math.hypot(p.x - x, p.y - y) - raio - 6),
     ...postos.map((p) => Math.hypot(p.x - x, p.y - y) - 2 * raio - 3));
-  for (const c of mapa.curvas) {
-    const idx = pts.map((_, i) => i).filter((i) => pts[i].m >= c.inicio && pts[i].m <= c.fim);
-    if (!idx.length) continue;
-    const i = idx.reduce((x, j) => (giro(j) > giro(x) ? j : x));
+
+  const encaixar = (i) => {
     const p = pts[i], a = em(i - 2), b = em(i + 2);
     const fora = Math.atan2(p.y - (a.y + b.y) / 2, p.x - (a.x + b.x) / 2);
     let melhor = null;
@@ -104,8 +104,26 @@ export function desenharMapa(mapa, { lado = 1000, margem = 80, raio = 19 } = {})
       }
       if (melhor.livre >= 0) break;
     }
-    postos.push({ c, n: c.n, x: melhor.x, y: melhor.y, px: p.x, py: p.y });
+    const posto = { x: melhor.x, y: melhor.y, px: p.x, py: p.y };
+    postos.push(posto);
+    return posto;
+  };
+  const curvas = [];
+  for (const c of mapa.curvas) {
+    const idx = pts.map((_, i) => i).filter((i) => pts[i].m >= c.inicio && pts[i].m <= c.fim);
+    if (idx.length) curvas.push({ c, n: c.n, ...encaixar(idx.reduce((x, j) => (giro(j) > giro(x) ? j : x))) });
   }
-  return { pts, curvas: postos, largura: (Math.max(...xs) - x0) * k + 2 * margem,
+
+  if (setores.length) {
+    const p = pts[0], q = pts[Math.min(3, n - 1)], g = Math.atan2(q.y - p.y, q.x - p.x);
+    postos.push({ x: p.x + 31 * Math.cos(g) + 30 * Math.sin(g), y: p.y + 31 * Math.sin(g) - 30 * Math.cos(g) });
+  }
+
+  const marcas = setores.map(([inicio], k) => {
+    const i = pts.reduce((x, p, j) => (Math.abs(p.m - inicio) < Math.abs(pts[x].m - inicio) ? j : x), 0);
+    const a = em(i - 1), b = em(i + 1);
+    return { n: k + 1, graus: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, ...encaixar(i) };
+  });
+  return { pts, curvas, setores: marcas, largura: (Math.max(...xs) - x0) * k + 2 * margem,
     altura: (y1 - Math.min(...ys)) * k + 2 * margem };
 }

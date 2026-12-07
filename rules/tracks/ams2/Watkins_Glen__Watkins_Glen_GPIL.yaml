@@ -1,0 +1,67 @@
+track_id: Watkins_Glen:Watkins_Glen_GPIL
+circuito: Watkins Glen
+fonte: 'auto + nomes pesquisados (2026-12-07): Wikipédia; o Inner Loop é a chicane antes da curva 5 e não tem número próprio,
+  por isso o rádio fala o nome'
+comprimento_m: 5462
+curvas:
+- n: 1
+  nome: Noventa
+  nome_en: The Ninety
+  inicio_m: 270
+  fim_m: 470
+  sentido: direita
+- n: 2
+  nome: Esses
+  inicio_m: 595
+  fim_m: 845
+  sentido: direita
+- n: 3
+  nome: Esses
+  inicio_m: 885
+  fim_m: 1070
+  sentido: esquerda
+- n: 4
+  nome: Esses
+  inicio_m: 1125
+  fim_m: 1370
+  sentido: direita
+- n: 5
+  nome: Inner Loop
+  inicio_m: 1845
+  fim_m: 2095
+  famosa: true
+- n: 5
+  nome: Outer Loop
+  inicio_m: 2090
+  fim_m: 2540
+  sentido: direita
+- n: 6
+  nome: Chute
+  inicio_m: 2685
+  fim_m: 2985
+  sentido: esquerda
+- n: 7
+  nome: Toe of the Boot
+  inicio_m: 3180
+  fim_m: 3505
+  sentido: direita
+- n: 8
+  nome: Heel of the Boot
+  inicio_m: 3925
+  fim_m: 4150
+  sentido: direita
+- n: 9
+  nome: Curva 9
+  inicio_m: 4240
+  fim_m: 4475
+  sentido: esquerda
+- n: 10
+  nome: Curva 10
+  inicio_m: 4645
+  fim_m: 4905
+  sentido: esquerda
+- n: 11
+  nome: Curva 11
+  inicio_m: 4920
+  fim_m: 5200
+  sentido: direita

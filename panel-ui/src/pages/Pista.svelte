@@ -5,11 +5,17 @@
   import Icon from "../lib/Icon.svelte";
   import Tracado from "../lib/Tracado.svelte";
   import MapaCurvas from "../lib/MapaCurvas.svelte";
+  import { limitesSetores, tempoAcumulado } from "../lib/calculos.js";
   import { t } from "../lib/i18n.svelte.js";
 
   let { id, ir, voltar } = $props();
   let p = $state(null);
-  api("pista", id).then((r) => (p = r));
+  let setores = $state(null);
+  api("pista", id).then((r) => {
+    p = r;
+    const m = r?.melhor_tracado;
+    if (m) api("tracado", m.sessao, m.n).then((x) => (setores = x ? limitesSetores(tempoAcumulado(x), m.setores) : null));
+  });
 </script>
 
 <div class="tela">
@@ -54,7 +60,7 @@
     {#if p.mapa}
       <div class="card" style="margin-top: 14px">
         <h2><Icon nome="volta" tamanho={14} />{t("mc.titulo")}</h2>
-        <MapaCurvas mapa={p.mapa} />
+        <MapaCurvas mapa={p.mapa} {setores} tempos={p.melhor_tracado?.valida ? p.melhor_tracado.setores : null} />
       </div>
     {/if}
   {/if}

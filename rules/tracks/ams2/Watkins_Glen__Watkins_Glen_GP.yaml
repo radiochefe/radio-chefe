@@ -1,0 +1,61 @@
+track_id: Watkins_Glen:Watkins_Glen_GP
+circuito: Watkins Glen
+fonte: 'auto + nomes pesquisados (2026-12-07): Wikipédia'
+comprimento_m: 5440
+curvas:
+- n: 1
+  nome: Noventa
+  nome_en: The Ninety
+  inicio_m: 265
+  fim_m: 470
+  sentido: direita
+- n: 2
+  nome: Esses
+  inicio_m: 585
+  fim_m: 850
+  sentido: direita
+- n: 3
+  nome: Esses
+  inicio_m: 870
+  fim_m: 1070
+  sentido: esquerda
+- n: 4
+  nome: Esses
+  inicio_m: 1140
+  fim_m: 1375
+  sentido: direita
+- n: 5
+  nome: Outer Loop
+  inicio_m: 2125
+  fim_m: 2530
+  sentido: direita
+- n: 6
+  nome: Chute
+  inicio_m: 2660
+  fim_m: 2960
+  sentido: esquerda
+- n: 7
+  nome: Toe of the Boot
+  inicio_m: 3160
+  fim_m: 3465
+  sentido: direita
+- n: 8
+  nome: Heel of the Boot
+  inicio_m: 3900
+  fim_m: 4130
+  sentido: direita
+- n: 9
+  nome: Curva 9
+  inicio_m: 4220
+  fim_m: 4445
+  sentido: esquerda
+- n: 10
+  nome: Curva 10
+  inicio_m: 4620
+  fim_m: 4885
+  sentido: esquerda
+- n: 11
+  nome: Curva 11
+  inicio_m: 4890
+  fim_m: 5160
+  sentido: direita
