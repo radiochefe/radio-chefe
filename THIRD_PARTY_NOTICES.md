@@ -24,11 +24,30 @@ licenças das bibliotecas vão junto, na pasta `_internal\<biblioteca>.dist-info
 | Componente | Uso | Licença | Onde está o código |
 |---|---|---|---|
 | Piper (`piper-tts` 1.8) | Síntese de voz offline | **GPL-3.0 ou posterior** | https://github.com/OHF-voice/piper1-gpl |
-| Vozes Piper: cadu, faber, jeff (pt-BR); joe, norman (en-US); northern_english_male (en-GB) | As vozes do rádio | a de cada voz, no `MODEL_CARD` dela | https://huggingface.co/rhasspy/piper-voices |
+| Vozes do rádio | As dez vozes | a de cada voz, na tabela "Vozes do rádio" abaixo | na mesma tabela |
 | Vosk (`vosk` 0.3.45) | Reconhecimento de voz offline | Apache-2.0 | https://github.com/alphacep/vosk-api |
 | Modelos Vosk `vosk-model-small-pt-0.3` e `vosk-model-small-en-us-0.15` | Entender os comandos de voz | Apache-2.0 | https://alphacephei.com/vosk/models |
 | Silero VAD (`silero_vad.onnx`) | Saber quando alguém está falando | MIT | https://github.com/snakers4/silero-vad |
 | ONNX Runtime | Roda os modelos de voz | MIT | https://github.com/microsoft/onnxruntime |
+
+#### Vozes do rádio
+
+Os arquivos das vozes vão sem nenhuma alteração. O ritmo e a limpeza do chiado são feitos na hora de falar.
+
+| Voz | Idioma | Licença | Origem |
+|---|---|---|---|
+| Cadu, Faber | pt-BR | a do `MODEL_CARD` de cada uma | https://huggingface.co/rhasspy/piper-voices |
+| Miro, Dii | pt-BR | **CC BY-NC-ND 4.0** | Phoonnx: https://huggingface.co/Phoonnx/pipertts_pt-BR_miro e https://huggingface.co/Phoonnx/pipertts_pt-BR_dii |
+| HFC (`hfc_male`) | en-US | **CC BY-NC-SA 4.0** | https://huggingface.co/rhasspy/piper-voices (gravações Hi-Fi-CAPTAIN) |
+| Ryan | en-US | **CC BY-NC-SA 4.0** | https://huggingface.co/rhasspy/piper-voices (gravações RyanSpeech) |
+| Joe | en-US | a do `MODEL_CARD` dela | https://huggingface.co/rhasspy/piper-voices |
+| Kristin | en-US | domínio público | https://huggingface.co/rhasspy/piper-voices |
+| British (`northern_english_male`) | en-GB | CC BY-SA 4.0 | https://huggingface.co/rhasspy/piper-voices |
+| Cori | en-GB | CC BY 4.0 | https://huggingface.co/rhasspy/piper-voices |
+
+As licenças "NC" (Miro, Dii, HFC e Ryan) só permitem uso **não comercial**. O Rádio Chefe é grátis e pode levá-las; quem
+for vender um programa feito a partir dele precisa tirar essas quatro vozes. A licença MIT do código não vale para elas.
+Textos: https://creativecommons.org/licenses/by-nc-nd/4.0/ e https://creativecommons.org/licenses/by-nc-sa/4.0/
 
 Sobre o Piper (GPL-3.0): o Rádio Chefe usa o Piper como biblioteca e vai distribuído junto com ele. O código do
 Rádio Chefe é aberto (MIT, compatível com a GPL) em https://github.com/radiochefe/radio-chefe, e o do Piper está

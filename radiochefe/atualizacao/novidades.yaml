@@ -1,3 +1,12 @@
+- versao: 0.2.30
+  data: 2026-12-08
+  pt-BR:
+    - "Vozes novas: Miro e Dii em português; HFC, Ryan, Kristin e Cori em inglês. Jeff e Norman saíram."
+    - "O rádio avisa quando a chuva está chegando e quando a pista está secando, e não manda mais ao box por dano no fim da corrida."
+  en:
+    - "New voices: HFC, Ryan, Kristin and Cori in English; Miro and Dii in Portuguese. Jeff and Norman are gone."
+    - "The radio warns you when rain is coming and when the track is drying, and no longer calls you in for damage at the end of the race."
+
 - versao: 0.2.29
   data: 2026-12-08
   pt-BR:

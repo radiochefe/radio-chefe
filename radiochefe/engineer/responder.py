@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from radiochefe import idioma
 from radiochefe.engineer.monitors.track_mapper import LONGA_M
-from radiochefe.engineer.monitors.weather import nome_da_chuva
+from radiochefe.engineer.monitors.weather import nivel, nome_da_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_in.commands import Intent
 from radiochefe.speech_out import numeros as N
@@ -241,7 +241,7 @@ class Responder:
             return self._say("estrategia", "sem_dados")
         fuel, use, is_race = st
         reason = self.e.damage.box_reason(self.e.ctx)
-        if reason:
+        if reason and not self.e.damage.late_no_stop(self.e.ctx):
             return self._say("estrategia", "estrategia_dano", motivo=reason)
         if not is_race:
             plan = self.e.strategy.race_plan(self.e.ctx)
@@ -254,6 +254,12 @@ class Responder:
             return self._say("estrategia", "estrategia_treino_sem_consumo")
         if not use or self.e.ctx.laps_remaining() is None:
             return self._say("estrategia", "estrategia_sem_dados")
+        ganho = self.e.weather.vale_slick(self.e.ctx)
+        if ganho:
+            seg = N.quantidade(max(round(ganho), 1), L("segundo", "second"), L("segundos", "seconds"))
+            return self._say("estrategia", "estrategia_plano", texto=L(
+                f"A pista está secando: box nesta volta, põe slick. Dá para ganhar uns {seg} por volta, e paga a parada.",
+                f"The track is drying: box this lap for slicks. That's about {seg} a lap, and it pays for the stop."))
         texto = self._estrategia_daqui(use)
         if texto:
             return self._say("estrategia", "estrategia_plano", texto=self._map_text() + texto)
@@ -281,7 +287,8 @@ class Responder:
                    " I came on with the race already running: if you've already done it, ignore that part.")
                  if ctx.joined_late else "")
         plano, last = self.e.fuel.planned_box_lap(ctx, use), None
-        ja = self.e.weather.level == "forte" and self.e.weather.troca_de_tipo(ctx) == "chuva"
+        ja = (self.e.weather.level == "forte" and self.e.weather.troca_de_tipo(ctx) == "chuva"
+              and not self.e.weather.slick_ainda_serve(ctx))
         if ja:
             plano = self.e.fuel.next_entry_lap(ctx) or ctx.laps_completed + 1
         if short is None or short <= 0:
@@ -407,15 +414,21 @@ class Responder:
             partes.append(L("Se tiver bandeira amarela geral, entra o safety car.",
                             "If there's a full course yellow, the safety car comes out."))
         clima = self._clima_agora()
+        pode = L("Pode chover: o jogo não me dá a previsão, mas eu aviso uns minutos antes.",
+                 "It may rain: the game gives me no forecast, but I'll warn you a few minutes before.")
         if not na_corrida:
             if r.weather_progression is not None:
-                partes.append(L("O clima muda durante a corrida.", "The weather changes during the race.")
+                partes.append(L("O clima muda durante a corrida.", "The weather changes during the race.") + f" {pode}"
                               if r.weather_progression else
                               L("O clima não muda durante a corrida.", "The weather doesn't change during the race."))
         elif r.weather_progression is not None:
             if r.weather_progression:
                 partes.append(L("O clima muda durante a corrida", "The weather changes during the race")
                               + (L(f", agora está {clima}.", f", right now it's {clima}.") if clima else "."))
+                if self.e.weather.chegando:
+                    partes.append(L("A chuva está chegando.", "Rain is on the way."))
+                elif self.e.weather.level in (None, "seco"):
+                    partes.append(pode)
             else:
                 partes.append(L("O clima não muda", "The weather doesn't change") + (f": {clima}." if clima else "."))
         elif clima:
@@ -454,7 +467,7 @@ class Responder:
         if w is None:
             return ""
         rain, wet = w.rain or 0.0, w.track_wetness or 0.0
-        if rain >= 0.5:
+        if nivel(rain) == "forte":
             txt = L("com chuva forte", "heavy rain")
         elif rain >= 0.1:
             txt = L("com chuva", "raining")
@@ -868,7 +881,7 @@ class Responder:
         f, p = ctx.frame, ctx.player
         if f is None or p is None or not p.position:
             return self._say("lider", "sem_dados")
-        classe = L(" da classe", " in class") if ctx.multiclass() else ""
+        classe = L(" a classe", " in class") if ctx.multiclass() else ""
         lead = field.class_leader(f, p.car_class)
         if lead is None or lead.is_player:
             return self._say("lider", "lider_somos_nos", classe=L(" na classe", " in class") if classe else "")
@@ -1021,6 +1034,7 @@ class Responder:
         if f is None or not f.car.tyres or any(t.temp_c is None for t in f.car.tyres):
             return self._say("pneus", "sem_dados")
         estado_txt = {"frios": L(" ainda frios,", " still cold,"), "quentes": L(" quentes demais,", " too hot,"),
+                      "esquentando": L(" passando do ponto, esquentando,", " going over the window, heating up,"),
                       "quase": L(" quase no ponto,", " nearly in the window,"),
                       "no ponto": L(" no ponto,", " in the window,")}.get(mon.temp_state(ctx), "")
         wear = ctx.tyre_wear_max() or 0.0
@@ -1082,6 +1096,8 @@ class Responder:
         chuva = ""
         if w.rain is not None:
             chuva = f" {nome_da_chuva(w.rain)}."
+            if self.e.weather.chegando:
+                chuva += L(" A chuva deve chegar nos próximos minutos.", " Rain should arrive in the next few minutes.")
         return self._say("clima", "clima", pista=N.extenso(round(w.track_c)), ar=N.extenso(round(w.air_c or 0)),
                          tendencia=tendencia, chuva=chuva)
 

@@ -12,7 +12,7 @@ comandos:
     descricao: Whether you need to stop, when and how much to put in
     exemplo: "Twenty laps to go and the fuel won't make it: one more stop, box at the end of lap eighteen, put in twenty litres, with margin."
     frases: [strategy, do i need to stop, do i need to pit, when do i stop, when do i pit, when should i pit,
-             when should i stop, pit stop, pit stops, how many stops, box, when is the box, pit, plan,
+             when should i stop, should i pit, should i stop, pit stop, pit stops, how many stops, box, when is the box, pit, plan,
              what's the plan, what is the plan, pit window, stop plan]
 
   tempo:
@@ -30,7 +30,7 @@ comandos:
 
   regras:
     descricao: What it read on the session settings screen (mandatory stop, tyres, pit, limits)
-    exemplo: "There's a mandatory pit stop, changing at least four tyres. Refuelling allowed. Limit of three track limits warnings. Pit speed eighty. Rolling start, with a formation lap."
+    exemplo: "There's a mandatory pit stop, changing at least four tyres. Refuelling allowed. Limit of three track limits warnings. Pit speed eighty. The weather changes during the race, right now it's dry. It may rain: the game gives me no forecast, but I'll warn you a few minutes before. Rolling start, with a formation lap."
     frases: [rules, session rules, race rules, settings, race settings, mandatory stop, mandatory pit,
              mandatory tyres, mandatory tires, tyre change, tire change, pit speed, pit limit, refuelling,
              refueling, can we refuel]
@@ -102,7 +102,7 @@ comandos:
 
   clima:
     descricao: Track and air temperature, and whether it is raining
-    exemplo: "Track forty-five degrees, air twenty-seven. The track is two degrees cooler than at the start. No rain."
+    exemplo: "Track forty-five degrees, air twenty-seven. The track is two degrees cooler than at the start. No rain. Rain should arrive in the next few minutes."
     frases: [temperature, track temp, track temperature, air temp, air temperature, weather, asphalt,
              rain, is it going to rain, will it rain, is it raining, how is the track, how's the track,
              track hot, track cold, forecast, weather forecast, rain forecast, is it cooling down,
@@ -148,7 +148,7 @@ comandos:
 
   opcoes_estrategia:
     descricao: Race strategy options (stop now/undercut vs. follow the plan) and the virtual position
-    exemplo: "Normal plan: stop on lap eighteen. Option one, undercut: we can already stop this lap. Stopping now, you rejoin in P eight in class, behind Driver Three by four seconds. Option two, overcut, stop as late as possible: new tyres for the end and a chance of catching a safety car."
+    exemplo: "Normal plan: stop on lap eighteen. Option one, undercut: we can already stop this lap. Stopping now, you rejoin in P eight in class, behind Driver Three by four seconds. But you'll come out in GT3 traffic: three cars just ahead. Passing them costs time. Option two, overcut, stop as late as possible: new tyres for the end and a chance of catching a safety car."
     frases: [strategy options, strategy option, options, what are the options, give me the options,
              what if i stop earlier, stop earlier, pit earlier, pit early, other strategy, undercut,
              under cut, over cut, stop later, pit later, stay out, stay out longer, extend the stint]

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 from radiochefe.adapters.ams2 import enums as E
 from radiochefe.adapters.ams2.shared_memory import SharedMemory
 from radiochefe.telemetry.model import (
@@ -305,6 +307,7 @@ def convert(sm: SharedMemory, t: float) -> TelemetryFrame | None:
             speed=float(sm.mSpeeds[i]),
             tyre_compound=text(sm.mTyreCompound[0]) or None if is_player else None,
             world_pos=tuple(p.mWorldPosition),
+            heading=float(sm.mOrientations[i][1]) + math.pi,
         ))
 
     car_flags = E.CarFlags(sm.mCarFlags & 0xFF)

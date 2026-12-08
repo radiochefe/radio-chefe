@@ -47,7 +47,7 @@ class Speaker:
         try:
             self.tts = PiperTTS(voice, speed=speed)
         except FileNotFoundError:
-            outras = [v for v in vozes_instaladas() if v != voice]
+            outras = sorted((v for v in vozes_instaladas() if v != voice), key=lambda v: v[:2] != voice[:2])
             if not outras:
                 raise
             log.warning("Voz %s não encontrada; usando %s", voice, outras[0])

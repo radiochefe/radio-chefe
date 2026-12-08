@@ -35,6 +35,12 @@ carro_torto_fim:
 dano_suspensao_fim:
   - "{nome_}pegou a suspensão: {relatorio}. O carro pode puxar um pouco. {conselho}"
 
+dano_fim:
+  - "{nome_}dano: {relatorio}. {conselho}"
+
+pneu_furado_fim:
+  - "Pneu furado, {pneu}! É a última volta: leva devagar até a bandeirada."
+
 pneu_furado:
   - "Pneu furado, {pneu}! Box nessa volta."
   - "{nome_}furou o pneu {pneu}. Box, box!"

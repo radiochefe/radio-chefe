@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
@@ -23,6 +25,7 @@ MAX_S = 60.0
 CHECK_S = 0.5
 BEHIND_MAX_M = 700.0
 DANGER_S, CAUTION_S = 5.0, 10.0
+FREE_S, FREE_M = 15.0, 1250.0
 CLOSING_MIN = 3.0
 TALK_GAP_S = 2.0
 SPEAK_MIN_ETA_S = 1.2
@@ -30,6 +33,9 @@ LIVRE_CONFIRM_S = 1.0
 TRAIN_S = 2.5
 MAIS_UM_GAP_S = 3.0
 START_QUIET_S = 30.0
+SPIN_ANGLE = math.radians(60)
+SPIN_MIN_SPEED = 4.0
+SPIN_CONFIRM_S = 0.3
 PIT_ENTRY_ZONE_M = 350.0
 
 
@@ -47,6 +53,8 @@ class RejoinMonitor(Monitor):
         self.trouble_since: float | None = None
         self.active_since: float | None = None
         self.recovered_since: float | None = None
+        self.spin_since: float | None = None
+        self.rodou = False
         self.next_check = -1e9
         self.state: str | None = None
         self.threat_idx: int | None = None
@@ -92,6 +100,11 @@ class RejoinMonitor(Monitor):
         off = self._off_line(ctx)
         return off is not None and off > OFF_LINE_M and normal is not None and v < OFF_LINE_SLOW * normal
 
+    def _spinning(self, ctx: RaceContext) -> bool:
+        lv = ctx.frame.car.local_velocity
+        return (lv is not None and math.hypot(*lv) >= SPIN_MIN_SPEED
+                and abs(math.atan2(lv[0], lv[1])) > SPIN_ANGLE)
+
     def _near_pit_entry(self, ctx: RaceContext) -> bool:
         f, p = ctx.frame, ctx.player
         entry, known = ctx.pit_entry_distance()
@@ -121,7 +134,7 @@ class RejoinMonitor(Monitor):
             x += seg
         return total_t
 
-    def traffic(self, ctx: RaceContext) -> list[tuple[float, float, object]]:
+    def traffic(self, ctx: RaceContext, max_m: float = BEHIND_MAX_M) -> list[tuple[float, float, object]]:
         f, p = ctx.frame, ctx.player
         length, mine = f.session.track_length, f.car.speed
         out = []
@@ -130,7 +143,7 @@ class RejoinMonitor(Monitor):
                 continue
             d = (p.lap_distance - c.lap_distance) % length
             closing = (c.speed or 0.0) - mine
-            if 0 < d <= BEHIND_MAX_M and closing >= CLOSING_MIN:
+            if 0 < d <= max_m and closing >= CLOSING_MIN:
                 out.append((self._eta(ctx, c, d), d, c))
         return sorted(out, key=lambda x: x[0])
 
@@ -145,22 +158,34 @@ class RejoinMonitor(Monitor):
         if p.pit_mode is not PitMode.NONE or f.car.pit_requested or f.car.pit_limiter:
             self.last_pit_t = t
         if (ctx.over or p.pit_mode is not PitMode.NONE or f.session.phase is not SessionPhase.GREEN
-                or f.flags.full_course_yellow or t - self.last_pit_t < PIT_GRACE_S or self._near_pit_entry(ctx)):
+                or f.flags.full_course_yellow):
             self.reset()
+            return []
+        if not self._spinning(ctx):
+            self.spin_since = None
+        elif self.spin_since is None:
+            self.spin_since = t
+        elif t - self.spin_since >= SPIN_CONFIRM_S:
+            self.rodou = True
+        if not self.rodou and (t - self.last_pit_t < PIT_GRACE_S
+                               or (f.car.speed >= STOPPED and self.active_since is None and self._near_pit_entry(ctx))):
+            spin = self.spin_since
+            self.reset()
+            self.spin_since = spin
             return []
         if f.session.kind is SessionKind.RACE:
             since = ctx.seconds_since_race_start()
-            if since is None or since < START_QUIET_S:
+            if since is None or (since < START_QUIET_S and not self.rodou):
                 return []
         if len(field.competitors(f)) < 2:
             return []
         if self.active_since is None:
-            if not self.in_trouble(ctx):
+            if not self.rodou and not self.in_trouble(ctx):
                 self.trouble_since = None
                 return []
             if self.trouble_since is None:
                 self.trouble_since = t
-            if t - self.trouble_since < TROUBLE_CONFIRM_S:
+            if not self.rodou and t - self.trouble_since < TROUBLE_CONFIRM_S:
                 return []
             self.active_since, self.next_check = t, t
         if self.recovered(ctx):
@@ -189,6 +214,8 @@ class RejoinMonitor(Monitor):
             state, (eta, _d, car) = "atencao", caution[0]
         else:
             state, eta, car = "livre", None, None
+            if self.state is None and any(x[0] <= FREE_S for x in self.traffic(ctx, FREE_M)):
+                return None
         new_car = car is not None and car.index != self.threat_idx and car.index not in self.anunciados
         if state != "livre" and self.state in ("perigo", "atencao") and not new_car:
             self.state, self.livre_since = state, None

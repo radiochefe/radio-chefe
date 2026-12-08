@@ -1,3 +1,11 @@
+chuva_chegando:
+  - "A chuva está chegando, deve começar nos próximos minutos."
+  - "{nome_}vem chuva aí, nos próximos minutos."
+
+chuva_chegando_parada:
+  - "A chuva está chegando, deve começar nos próximos minutos. Se der, segura a parada para não precisar de outra."
+  - "{nome_}vem chuva aí, nos próximos minutos. Segura a parada por enquanto, para não ter que parar duas vezes."
+
 chuva_comecou:
   - "Começou a chover, {nivel} por enquanto. A pista vai ficar escorregadia."
   - "{nome_}começou a chover: {nivel}. Cuidado nas freadas."
@@ -10,7 +18,7 @@ chuva_diminuiu:
   - "A chuva diminuiu: {nivel} agora."
 
 chuva_parou:
-  - "A chuva parou. A pista ainda vai secar aos poucos."
+  - "A chuva parou. Fico de olho no seu pneu para saber quando a pista secar."
   - "{nome_}parou de chover. O traçado seca primeiro."
 
 chuva_de_slick:
@@ -27,6 +35,18 @@ troca_para_chuva_rivais:
 
 troca_para_slick:
   - "Quem já parou está virando uns {ganho} mais rápido por volta. Box nesta volta, põe slick."
+
+secando_box:
+  - "A pista está secando, o pneu de chuva passou do ponto. Box nesta volta, põe slick: dá uns {ganho} por volta."
+
+secando:
+  - "Pneu de chuva esquentando: a pista está secando. Cuidado na saída das curvas."
+
+secando_fica:
+  - "Pneu de chuva esquentando, a pista está secando. Faltam poucas voltas, não compensa parar: poupa o pneu na saída das curvas."
+
+slick_ainda_segura:
+  - "Chuva forte, mas o slick ainda está segurando o ritmo. Fica na pista, eu aviso quando valer trocar."
 
 segura_de_slick:
   - "Quem já parou está virando uns {perda} mais lento. Segura de slick por enquanto."

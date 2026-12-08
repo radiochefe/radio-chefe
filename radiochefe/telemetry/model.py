@@ -124,6 +124,7 @@ class CarState:
     speed: float | None = None
     tyre_compound: str | None = None
     world_pos: tuple[float, float, float] | None = None
+    heading: float | None = None
 
     @property
     def race_class(self) -> str:

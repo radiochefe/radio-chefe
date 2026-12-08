@@ -12,7 +12,7 @@ comandos:
     descricao: Se precisa parar, quando e quanto colocar
     exemplo: "Faltam vinte voltas e o combustível não chega: mais uma parada, box no fim da volta dezoito, coloca vinte litros, já com margem."
     frases: [estratégia, preciso parar, vou parar, tenho que parar, quando paro, quando eu paro, quando parar,
-             parar quando, quando devo parar, parada,
+             parar quando, quando devo parar, devo parar, eu devo parar, parada,
              paradas, quantas paradas, box, quando é o box, pit, pit stop, plano, qual o plano]
 
   tempo:
@@ -32,7 +32,7 @@ comandos:
 
   regras:
     descricao: O que ele leu na tela de configuração da sessão (parada obrigatória, pneus, pit, limites)
-    exemplo: "Tem parada obrigatória no box, trocando no mínimo quatro pneus. Pode reabastecer. Limite de três avisos de pista. Pit a oitenta. Largada em movimento, com volta de apresentação."
+    exemplo: "Tem parada obrigatória no box, trocando no mínimo quatro pneus. Pode reabastecer. Limite de três avisos de pista. Pit a oitenta. O clima muda durante a corrida, agora está seco. Pode chover: o jogo não me dá a previsão, mas eu aviso uns minutos antes. Largada em movimento, com volta de apresentação."
     frases: [regras, regras da sessão, regras da corrida, configuração, configuração da corrida,
              parada obrigatória, pit obrigatório, pneus obrigatórios, troca obrigatória, quantos pneus,
              velocidade do pit, limite do pit, reabastecimento, pode abastecer]
@@ -109,7 +109,7 @@ comandos:
 
   clima:
     descricao: Temperatura da pista e do ar, e se está chovendo
-    exemplo: "Pista a quarenta e cinco graus, ar a vinte e sete. A pista caiu dois graus desde a largada. Sem chuva."
+    exemplo: "Pista a quarenta e cinco graus, ar a vinte e sete. A pista caiu dois graus desde a largada. Sem chuva. A chuva deve chegar nos próximos minutos."
     frases: [temperatura, temperatura da pista, temperatura do ar, temperatura do asfalto, clima, asfalto,
              chuva, vai chover, está chovendo, tá chovendo, como está a pista, como tá a pista, pista quente,
              pista fria, calor, frio, previsão do tempo, previsão de clima, previsão do clima, previsão de chuva,
@@ -159,7 +159,7 @@ comandos:
 
   opcoes_estrategia:
     descricao: Opções de estratégia na corrida (parar agora/undercut x seguir o plano) e a posição virtual
-    exemplo: "Plano normal: parar na volta dezoito. Opção um, undercut: já dá para parar nesta volta. Parando agora, você volta em pê oito da classe, atrás de Piloto Três por quatro segundos. Opção dois, overcut, parar o mais tarde possível: pneu novo para o final e chance de pegar um safety car."
+    exemplo: "Plano normal: parar na volta dezoito. Opção um, undercut: já dá para parar nesta volta. Parando agora, você volta em pê oito da classe, atrás de Piloto Três por quatro segundos. Mas vai sair do box no trânsito dos GT3: três carros logo à frente. Perde tempo para passar. Opção dois, overcut, parar o mais tarde possível: pneu novo para o final e chance de pegar um safety car."
     frases: [opções de estratégia, opção de estratégia, opções estratégia, opção estratégia, e se eu parar antes, parar antes, adiantar a parada,
              antecipar a parada, parar mais cedo, quais as opções, me dá as opções, outra estratégia,
              under kate, under cate, under carte, under quete, anda kate, andar kate, anda cate, anda quete,

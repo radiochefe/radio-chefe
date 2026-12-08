@@ -61,12 +61,22 @@ def aero_noun(kind: str, direction: str | None) -> str:
 
 
 AERO_LEVELS = ((0.30, "destruída"), (0.18, "muito danificada"), (0.10, "danificada"), (0.0, "levemente danificada"))
+FRENTE_DESTRUIDA = 0.40
+
+
+def aero_destruida(kind: str, direction: str | None, zones: list[str] | None = None) -> float:
+    so_frente = direction == "frente" and not [z for z in zones or [] if z != "frente"]
+    return FRENTE_DESTRUIDA if so_frente and kind != "formula" else AERO_LEVELS[0][0]
+
+
 AERO_EN = {"destruída": "destroyed", "muito danificada": "badly damaged", "danificada": "damaged",
            "levemente danificada": "lightly damaged"}
 
 
 def aero_state(kind: str, direction: str | None, value: float, zones: list[str] | None = None) -> str:
     nivel = next(txt for lim, txt in AERO_LEVELS if value >= lim)
+    if nivel == "destruída" and value < aero_destruida(kind, direction, zones):
+        nivel = "muito danificada"
     lados = [z for z in (zones or []) if z in ("frente", "traseira", "lateral")]
     if idioma.ingles():
         en = AERO_EN[nivel]

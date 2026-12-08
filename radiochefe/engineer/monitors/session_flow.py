@@ -28,6 +28,8 @@ class SessionFlowMonitor(Monitor):
         for e in events:
             if isinstance(e, ev.GridReady):
                 frase = "largada_lancada" if e.rolling else "vai_comecar"
+                if e.rolling and ctx.player is not None and ctx.player.position == 1:
+                    frase = "largada_lancada_pole"
                 out.append(self.msg(ctx, "largada", frase, Priority.ALTA, level=2, ttl=20))
             elif isinstance(e, ev.PlayerRetired):
                 out.append(self._retired(ctx, e))

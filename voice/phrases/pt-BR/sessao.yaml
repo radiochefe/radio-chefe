@@ -19,6 +19,10 @@ largada_lancada:
   - "Vai começar. Fim da volta de apresentação: atenção na fila e prepara a largada."
   - "{nome_}vai começar. Largada lançada chegando: fica no seu lugar na fila, olho no carro da frente."
 
+largada_lancada_pole:
+  - "Vai começar, e a pista é sua. Ritmo constante até o verde, acelera firme e faz a primeira curva limpa."
+  - "{nome_}vai começar. Você puxa a fila: espera o verde, sai forte e larga limpo. Sem arriscar na primeira curva."
+
 fim_vitoria:
   - "Vencemos! {pos}. Parabéns pela corrida."
   - "{nome_}é vitória! {pos}. Corrida perfeita."

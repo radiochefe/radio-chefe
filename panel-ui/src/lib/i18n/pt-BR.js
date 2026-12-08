@@ -40,7 +40,8 @@ export default {
   "bv.voz.aviso_idioma": "",
   "bv.voz.cadu": "grave e calmo",
   "bv.voz.faber": "firme, de rádio",
-  "bv.voz.jeff": "mais leve",
+  "bv.voz.miro": "grave",
+  "bv.voz.dii": "feminina",
   "bv.chamar.titulo": "Como você quer me chamar?",
   "bv.chamar.texto": "Escolha a forma que preferir. Dá para mudar depois em Configurações.",
   "bv.chamar.voz": "Pela voz",
@@ -584,7 +585,10 @@ export default {
   "tr.sem": "sem desenho",
 
   "bv.voz.british": "britânica, jeito de rádio da F1",
-  "bv.voz.norman": "grave e calmo",
+  "bv.voz.HFC": "calma e clara",
+  "bv.voz.ryan": "locutor profissional",
+  "bv.voz.kristin": "feminina, americana",
+  "bv.voz.cori": "feminina, britânica",
   "bv.voz.joe": "mais leve",
 
   "app.nome": "Rádio Chefe",

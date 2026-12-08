@@ -28,9 +28,15 @@ SC_NEW_AFTER_S = 30.0
 SC_BAD_LUCK_LAPS = 1.5
 RIVAL_EXIT_NEAR_S = 4.0
 UNDERCUT_LOSS_PCT = 0.01
-UNDERCUT_STUCK_GAP_S = 2.0
+LADO_A_LADO_S = 0.3
+UNDERCUT_STUCK_GAP_S = 1.5
+STUCK_LAPS = 1.5
+STUCK_TOLERANCE_LAPS = 0.1
+SLOW_TRAFFIC_CARS, SLOW_TRAFFIC_S = 2, 6.0
 UNDERCUT_MIN_LEFT = 5.0
 UNDERCUT_REPEAT_LAPS = 6
+EXIT_TRAFFIC_S = 12.0
+SLOWER_CLASS = 1.02
 DRY_TANK_LAPS = 0.5
 OVERCUT_NEAR_S = 3.0
 OVERCUT_MIN_LAPS = 2
@@ -57,6 +63,8 @@ class StrategyMonitor(Monitor):
         self.hazards = hazards
         self.fuel = fuel
         self.pit_assist = pit_assist
+        self.weather = None
+        self.multiclass = None
         self.reset()
 
     def reset(self) -> None:
@@ -66,6 +74,7 @@ class StrategyMonitor(Monitor):
         self.sc_off_t: float | None = None
         self.exit_report_t: float | None = None
         self.undercut_lap = -99
+        self.preso: tuple[int, float, float] | None = None
         self.damage_stop_said = False
         self._short: str | None = None
         self.overcut_said: set[int] = set()
@@ -160,11 +169,66 @@ class StrategyMonitor(Monitor):
         partes = [L(f"você volta em pê {N.extenso(pos)}{classe}", f"you rejoin in P {N.extenso(pos)}{classe}")]
         if front is not None and front[0] < NEAR_EXIT_S:
             nome = field.spoken_name(front[1].name) or L("o carro da frente", "the car ahead")
-            partes.append(L(f"atrás de {nome} por {N.segundos(front[0])}", f"behind {nome} by {N.segundos(front[0])}"))
+            partes.append(L(f"atrás de {nome} por {N.segundos(front[0])}", f"behind {nome} by {N.segundos(front[0])}")
+                          if front[0] >= LADO_A_LADO_S else L(f"colado em {nome}", f"right behind {nome}"))
         if back is not None and back[1] < NEAR_EXIT_S:
             nome = field.spoken_name(back[0].name) or L("o de trás", "the car behind")
-            partes.append(L(f"com {nome} a {N.segundos(back[1])} atrás", f"with {nome} {N.segundos(back[1])} behind"))
+            partes.append(L(f"com {nome} a {N.segundos(back[1])} atrás", f"with {nome} {N.segundos(back[1])} behind")
+                          if back[1] >= LADO_A_LADO_S else L(f"com {nome} colado atrás", f"with {nome} right behind you"))
         return ", ".join(partes)
+
+    def exit_traffic(self, ctx: RaceContext, loss: float) -> str:
+        f, p = ctx.frame, ctx.player
+        mine, lap, to_entry = ctx.progress(p), ctx.my_pace() or ctx.fastest_lap_time(), ctx.laps_to_next_pit_entry()
+        if not ctx.multiclass() or mine is None or not lap or to_entry is None:
+            return ""
+        saida_s = to_entry * lap + loss
+        frente: dict[str, int] = {}
+        for c in field.competitors(f):
+            if c.is_player or c.race_class == p.race_class or c.pit_mode is not PitMode.NONE or not field.running(c):
+                continue
+            dele, pos = ctx.car_pace(c) or c.best_lap, ctx.progress(c)
+            if not dele or pos is None or dele < lap * SLOWER_CLASS:
+                continue
+            a_frente = ((pos + saida_s / dele) - (mine + to_entry)) % 1.0 * lap
+            if a_frente <= EXIT_TRAFFIC_S:
+                frente[c.race_class] = frente.get(c.race_class, 0) + 1
+        if not frente:
+            return ""
+        cls, n = max(frente.items(), key=lambda x: x[1])
+        nome = self.multiclass.label(cls, f) if self.multiclass is not None else field.class_label(cls)
+        if n == 1:
+            return L(f"Vai sair do box com um {nome} logo à frente para passar.",
+                     f"You'll come out with a {nome} car just ahead to pass.")
+        return L(f"Mas vai sair do box no trânsito dos {nome}: {N.extenso(n)} carros logo à frente. Perde tempo para passar.",
+                 f"But you'll come out in {nome} traffic: {N.extenso(n)} cars just ahead. Passing them costs time.")
+
+    def da_para_segurar(self, ctx: RaceContext) -> bool:
+        f, p = ctx.frame, ctx.player
+        if (f is None or p is None or f.session.kind is not SessionKind.RACE or ctx.race_start_t is None or ctx.over
+                or self.fuel is None or self.weather is None or not self.weather.de_slick(ctx) or not self.needs_stop(ctx)):
+            return False
+        ultima, agora = self._latest_box_lap(ctx), self.fuel.next_entry_lap(ctx)
+        return ultima is not None and agora is not None and ultima > agora
+
+    def chuva_na_parada(self, ctx: RaceContext) -> str | None:
+        w = self.weather
+        if w is None or not w.de_slick(ctx):
+            return None
+        if w.level in ("chuva", "forte"):
+            return "chovendo"
+        if w.chegando or w.level == "garoa":
+            return "chegando"
+        return "pode" if ctx.session_rules.weather_progression else None
+
+    def _chuva_texto(self, ctx: RaceContext) -> str:
+        return {
+            "chovendo": L(" Com essa chuva, parando já põe o pneu de chuva.", " In this rain, fit wets when you stop."),
+            "chegando": L(" Cuidado com a chuva: parando agora de slick, pode precisar de uma parada a mais para o pneu de"
+                          " chuva.", " Watch the rain: stopping now for slicks could mean an extra stop for wets."),
+            "pode": L(" O clima muda nesta corrida: se chover depois da parada, seria uma parada a mais.",
+                      " The weather changes in this race: if it rains after the stop, that's an extra stop."),
+        }.get(self.chuva_na_parada(ctx) or "", "")
 
     def needs_stop(self, ctx: RaceContext) -> str | None:
         p = ctx.player
@@ -199,6 +263,7 @@ class StrategyMonitor(Monitor):
                 out.append(self._rival_exit(ctx, c))
         if f.session.kind is not SessionKind.RACE or ctx.over:
             return out
+        self._acompanha_preso(ctx)
         for e in events:
             if isinstance(e, ev.SafetyCarChanged) and not e.active:
                 self.sc_off_t = t
@@ -555,13 +620,39 @@ class StrategyMonitor(Monitor):
             texto += L("; antes disso o tanque não comporta o que falta", "; before that the tank can't hold what's needed")
         return texto + "." + mais
 
+    def _acompanha_preso(self, ctx: RaceContext) -> None:
+        onde, front, ahead = ctx.progress(ctx.player), ctx.class_neighbor(-1), ctx.gaps()[0]
+        if onde is None or front is None or ctx.player.pit_mode is not PitMode.NONE:
+            self.preso = None
+            return
+        if self.preso is not None and (self.preso[0] != front.index or onde - self.preso[2] > STUCK_TOLERANCE_LAPS):
+            self.preso = None
+        if ahead is not None and ahead < UNDERCUT_STUCK_GAP_S:
+            self.preso = (front.index, self.preso[1] if self.preso else onde, onde)
+
+    def preso_na_classe(self) -> bool:
+        return self.preso is not None and self.preso[2] - self.preso[1] >= STUCK_LAPS
+
+    def _classe_lenta_a_frente(self, ctx: RaceContext) -> bool:
+        f, p = ctx.frame, ctx.player
+        mine, lap = ctx.progress(p), ctx.my_pace() or ctx.fastest_lap_time()
+        if not ctx.multiclass() or mine is None or not lap:
+            return False
+        n = 0
+        for c in field.competitors(f):
+            dele, pos = ctx.car_pace(c) or c.best_lap, ctx.progress(c)
+            if (c.race_class != p.race_class and c.pit_mode is PitMode.NONE and field.running(c) and dele and pos is not None
+                    and dele >= lap * SLOWER_CLASS and (pos - mine) % 1.0 * lap <= SLOW_TRAFFIC_S):
+                n += 1
+        return n >= SLOW_TRAFFIC_CARS
+
     def _undercut(self, ctx: RaceContext, e) -> Message | None:
         f, p = ctx.frame, ctx.player
         left = ctx.laps_remaining()
         if (e.number - self.undercut_lap < UNDERCUT_REPEAT_LAPS or ctx.laps_completed < 3 or left is None
                 or left < UNDERCUT_MIN_LEFT or p.pit_mode is not PitMode.NONE or f.flags.full_course_yellow):
             return None
-        if not self.needs_stop(ctx):
+        if not self.needs_stop(ctx) or self.chuva_na_parada(ctx) in ("chegando", "chovendo"):
             return None
         use = self.fuel.per_lap(ctx) if self.fuel else None
         if use and self.needs_stop(ctx) == "combustivel" and self.fuel.reaches_line(ctx, use):
@@ -580,29 +671,31 @@ class StrategyMonitor(Monitor):
         perda = min(recent) - best
         if perda < UNDERCUT_LOSS_PCT * best:
             return None
-        ahead, _ = ctx.gaps()
-        stuck = (ahead is not None and ahead < UNDERCUT_STUCK_GAP_S) or ctx.car_nearby(150.0)
-        if not stuck:
+        na_classe = self.preso_na_classe()
+        if not na_classe and not self._classe_lenta_a_frente(ctx):
             return None
         w = self.stop_window(ctx)
         if w is None or (w[2] is not None and w[0] >= w[2]):
             return None
         self.undercut_lap = e.number
         front = ctx.class_neighbor(-1)
-        if front is not None and ahead is not None and ahead < UNDERCUT_STUCK_GAP_S:
+        if front is not None and na_classe:
             nome = field.spoken_name(front.name) or L("o da frente", "the car ahead")
             preso = L(f" preso atrás de {nome}", f" stuck behind {nome}")
         else:
             preso = L(" no trânsito", " in traffic")
         loss = self.stop_loss(ctx)[0]
         saida = self.exit_text(ctx, loss)
+        transito = self.exit_traffic(ctx, loss)
         texto = (L(f"Opção de undercut: você está perdendo uns {N.segundos(perda)} por volta{preso}. ",
                    f"Undercut option: you're losing about {N.segundos(perda)} a lap{preso}. ")
                  + self._undercut_text(ctx)
                  + (L(f" Na saída, {saida}.", f" On exit, {saida}.") if saida else "")
+                 + (f" {transito}" if transito else "")
                  + L(f" Dos que estão na sua frente, {N.extenso(pendentes)} ainda vão parar: com pista livre e o seu"
                      " ritmo, dá para sair na frente deles.", f" Of the cars ahead of you, {N.extenso(pendentes)}"
                      " still have to stop: with clear track and your pace, you can come out ahead of them.")
+                 + self._chuva_texto(ctx)
                  + L(" Se quiser, chama o box.", " If you want, call the box."))
         return self.msg(ctx, "undercut", "sc_estrategia", Priority.ALTA, level=2, ttl=40, texto=texto)
 
@@ -645,7 +738,7 @@ class StrategyMonitor(Monitor):
             return None
         if not (dmg.severe_reason(ctx) or dmg.box_reason(ctx)):
             return None
-        if dmg.late_no_stop(ctx) or (dmg.segue_dito and not dmg.severe_reason(ctx)):
+        if dmg.late_no_stop(ctx) or (dmg.segue_dito and not dmg.roda_solta(ctx)):
             return None
         left = ctx.laps_remaining()
         if left is not None and left <= 1.0:
@@ -704,9 +797,12 @@ class StrategyMonitor(Monitor):
         last = w[2] if w else self._latest_box_lap(ctx)
         if w is not None:
             under = self._undercut_text(ctx)
-            saida = self.exit_text(ctx, loss) if w[0] <= self.fuel.next_entry_lap(ctx) else ""
+            ja = w[0] <= self.fuel.next_entry_lap(ctx)
+            saida = self.exit_text(ctx, loss) if ja else ""
+            transito = self.exit_traffic(ctx, loss) if ja else ""
             partes.append(L(f"Opção um, undercut: {under}", f"Option one, undercut: {under}")
                           + (L(f" Parando agora, {saida}.", f" Stopping now, {saida}.") if saida else "")
+                          + (f" {transito}" if transito else "") + self._chuva_texto(ctx)
                           + L(" Vale se você está preso no trânsito e tem ritmo para a pista livre.",
                               " Worth it if you're stuck in traffic and have the pace for clear track."))
         else:
@@ -722,6 +818,9 @@ class StrategyMonitor(Monitor):
                             f"Option two, overcut, stop as late as possible, on lap {N.extenso(last)}:"
                             " lighter tank until then, new tyres for the end and a chance of catching a safety car."
                             f" Worth it with clear track and the tyres still good.{vida}"))
+            if self.chuva_na_parada(ctx) == "chegando" and self.da_para_segurar(ctx):
+                partes.append(L("Com a chuva chegando, eu seguraria: você para uma vez só, já com o pneu certo.",
+                                "With rain on the way, I'd hold on: one stop only, straight onto the right tyres."))
         virtual = self.virtual_position(ctx)
         if virtual is not None:
             partes.append(L(f"Hoje, virtualmente, somos pê {N.extenso(virtual)} na classe.",

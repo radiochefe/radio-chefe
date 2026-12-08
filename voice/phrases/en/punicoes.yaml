@@ -53,3 +53,10 @@ apresentacao_fila:
 
 apresentacao_passou:
   - "Give the place back now, or it's a penalty!"
+
+apresentacao_punido_velocidade:
+  - "We got a {punicao} second penalty: too long over {limite} on the formation lap. It's added to our final time."
+  - "{punicao} second penalty on our final time: we broke the {limite} limit on the formation lap."
+
+apresentacao_punido_passou:
+  - "We got a {punicao} second penalty for overtaking on the formation lap. It's added to our final time."

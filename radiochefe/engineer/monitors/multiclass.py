@@ -29,6 +29,8 @@ LENTO_KMH = 60.0
 RECUPERANDO_S = 20.0
 PASS_WINDOW_M = 60.0
 SIMILAR_PCT = 0.01
+GERAL_REPETE_S = 180.0
+GERAL_MAX = 2
 CONVOY_SPREAD_M = 400.0
 SESSIONS = (SessionKind.RACE, SessionKind.PRACTICE, SessionKind.QUALIFY)
 RITMO_TIPICO = [("hypercar", 1.00), ("lmdh", 1.00), ("lmh", 1.00), ("lmp1", 1.00), ("lmp2", 1.04), ("lmp3", 1.11),
@@ -103,6 +105,9 @@ class MulticlassMonitor(Monitor):
         self.early_t: dict[tuple[str, str], float] = {}
         self.next_early = -1e9
         self.approaches: list[Approach] = []
+        self.geral: list[tuple[float, CarState]] = []
+        self.geral_antes: set[int] = set()
+        self.geral_t: dict[int, float] = {}
         self._frame = None
         self.was_ahead: dict[int, bool] = {}
         self.passed_t: dict[int, float] = {}
@@ -144,6 +149,8 @@ class MulticlassMonitor(Monitor):
         r = self.rule
         faster, slower = Side(), Side()
         far: dict[tuple[str, str], list[tuple[float, float]]] = {}
+        geral: list[tuple[float, CarState]] = []
+        far_geral: set[str] = set()
         for c in field.competitors(f):
             if c.is_player or c.race_class == p.race_class or not field.running(c):
                 continue
@@ -171,20 +178,60 @@ class MulticlassMonitor(Monitor):
                 passou_ha = f.t - self.me_passou_t.get(c.index, -1e9)
                 if passou_ha < ME_PASSOU_S or f.t - self.lento_t < RECUPERANDO_S:
                     continue
+                disputa = self._a_frente_no_geral(ctx, c)
                 if zone < sep < -r.perto_m:
-                    slower.cars.append((sep, c))
+                    (geral if disputa else slower.cars).append((sep, c))
                 elif -EARLY_MAX_M <= sep <= zone and dv < 0 and c.index not in self.me_passou_t:
                     far.setdefault(("lento", c.race_class), []).append((-sep, sep / dv))
+                    if disputa:
+                        far_geral.add(c.race_class)
+        if len(geral) > GERAL_MAX:
+            slower.cars += geral
+            geral = []
+        self.geral = sorted(geral, key=lambda x: -x[0])
         for side in (faster, slower):
             seps = sorted(s for s, _ in side.cars)
             side.fighting = any(b - a < r.brigando_m for a, b in zip(seps, seps[1:], strict=False))
             side.leader = any(field.class_position(f, c) == 1 for _, c in side.cars)
         self.approaches = []
         for (side_key, cls), items in far.items():
+            if side_key == "lento" and len(items) == 1 and cls in far_geral:
+                continue
             dist, catch = min(items)
             n = sum(1 for d, _ in items if d - dist <= CONVOY_SPREAD_M)
             self.approaches.append(Approach(side_key, cls, dist, catch, n))
         return faster, slower
+
+    @staticmethod
+    def _a_frente_no_geral(ctx: RaceContext, c: CarState) -> bool:
+        p = ctx.player
+        if ctx.frame.session.kind is not SessionKind.RACE or not c.position or not p.position or c.position > p.position:
+            return False
+        dele, meu = ctx.progress(c), ctx.progress(p)
+        return dele is not None and meu is not None and 0 < dele - meu < 0.5
+
+    def _geral(self, ctx: RaceContext, t: float) -> Message | None:
+        antes, self.geral_antes = self.geral_antes, {c.index for _, c in self.geral}
+        novos = [(s, c) for s, c in self.geral
+                 if c.index in antes and t - self.geral_t.get(c.index, -1e9) > GERAL_REPETE_S]
+        if not novos:
+            return None
+        sep, car = novos[0]
+        for _, c in self.geral:
+            self.geral_t[c.index] = t
+        f, p = ctx.frame, ctx.player
+        length = f.session.track_length
+        colado = any(abs((c.lap_distance - car.lap_distance + length / 2) % length - length / 2) < self.rule.brigando_m
+                     and 0 < (c.lap_distance - p.lap_distance) % length < length / 2
+                     for c in field.class_cars(f, p.race_class)
+                     if not c.is_player and c.lap_distance and c.pit_mode is PitMode.NONE and field.running(c))
+        m = self.msg(ctx, "geral", "multi_geral_disputa" if colado else "multi_geral_frente", Priority.ALTA, level=2, ttl=10,
+                     classe=self.label(car.race_class), nossa=self.label(p.race_class),
+                     gap=N.segundos(-sep / max(f.car.speed, 1.0)))
+        if m is not None:
+            idx = car.index
+            m.still_valid = lambda: not self._still_behind(ctx, idx)
+        return m
 
     def _really_different(self, ctx: RaceContext, c: CarState, faster_class: bool) -> bool:
         t = ctx.frame.t
@@ -265,7 +312,7 @@ class MulticlassMonitor(Monitor):
         if f.session.kind is SessionKind.RACE and t >= self.next_early:
             self.next_early = t + POLL_S
             if self.scan(ctx) is not None:
-                out.append(self._early(ctx, t))
+                out += [self._geral(ctx, t), self._early(ctx, t)]
         if t < self.next_check:
             return out
         found = self.scan(ctx)
@@ -360,7 +407,7 @@ class MulticlassMonitor(Monitor):
         classe = self.label(car.race_class)
         gap = N.segundos(-sep / max(ctx.frame.car.speed, 1.0))
         mixed = len(now.classes()) > 1
-        if race and car.race_class not in self.caught and not mixed:
+        if race and car.race_class not in self.caught and not mixed and now.n > 1:
             frase = "multi_alcancando_classe"
         elif mixed:
             frase = "multi_lentos_mistos"

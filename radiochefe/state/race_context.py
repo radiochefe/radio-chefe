@@ -68,6 +68,7 @@ DEFAULT_PIT_ENTRY_FRACTION = 0.85
 TYRE_CHANGED_DROP = 0.004
 DEFAULT_PIT_LOSS_S = 25.0
 FORMATION_END_WARN_M = 700.0
+GRID_APRESENTACAO_M = 100.0
 GRID_STILL_S = 1.0
 DEFAULT_BOX_BRAKE_LEAD_M = 30.0
 RACE_PACE_FACTOR = 1.02
@@ -204,6 +205,8 @@ class RaceContext:
         self.tyre_set_start_lap = 0
         self.tyre_set_wear0 = 0.0
         self._box_approach: list[tuple[float, float, float]] = []
+        self._grid_apresentacao: dict[int, int] = {}
+        self._grid_apresentacao_classe: int | None = None
         self.grid_positions: dict[int, int] = {}
         self._stop_fuel: list[tuple[float, float, float]] = []
         self.cars_stopped: set[int] = set()
@@ -715,6 +718,9 @@ class RaceContext:
         if (is_race_session and self.race_start_t is None and f.in_car and p.pit_mode is PitMode.NONE
                 and f.session.phase in (SessionPhase.COUNTDOWN, SessionPhase.FORMATION)):
             self._formation_m += f.car.speed * min(max(t - prev.t, 0.0), 0.5)
+            if not self._grid_apresentacao and self._formation_m >= GRID_APRESENTACAO_M and p.position:
+                self._grid_apresentacao = {c.index: c.position for c in f.cars if c.position}
+                self._grid_apresentacao_classe = field.class_position(f, p)
         if is_race_session and not self.grid_announced and self.race_start_t is None:
             comp = f.session.track_length
             ending_formation = (prev.session.phase is SessionPhase.FORMATION and
@@ -749,12 +755,13 @@ class RaceContext:
         if f.session.phase != prev.session.phase:
             if racing and self.race_start_t is None and f.session.kind is SessionKind.RACE:
                 self.race_start_t = t
-                self.start_position = p.position
-                self.start_class_position = field.class_position(f, p)
+                grid = self._grid_apresentacao
+                self.start_position = grid.get(p.index, p.position)
+                self.start_class_position = self._grid_apresentacao_classe or field.class_position(f, p)
                 self.fuel_at_race_start = f.car.fuel_l
                 self.fuel_at_lap_start = f.car.fuel_l
                 self.track_temp_at_start = f.weather.track_c
-                self.grid_positions = {c.index: c.position for c in f.cars if c.position}
+                self.grid_positions = {c.index: grid.get(c.index, c.position) for c in f.cars if c.position}
                 out.append(ev.RaceStarted(t, p.position))
             elif f.session.phase is SessionPhase.CHEQUERED and not self.finished:
                 self.finished = True

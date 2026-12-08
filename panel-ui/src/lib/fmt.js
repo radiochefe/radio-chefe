@@ -73,7 +73,7 @@ export function pista(nome) {
 
 export const nomeVoz = (v) => {
   const n = (v || "").replace(/^[a-z]{2}_[A-Z]{2}-/, "").replace(/-(medium|high|low)$/, "");
-  return n === "northern_english_male" ? "british" : n;
+  return { northern_english_male: "british", hfc_male: "HFC" }[n] || n;
 };
 
 export const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "—");

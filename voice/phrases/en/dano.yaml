@@ -35,6 +35,12 @@ carro_torto_fim:
 dano_suspensao_fim:
   - "{nome_}the suspension took a hit: {relatorio}. The car may pull a little. {conselho}"
 
+dano_fim:
+  - "{nome_}damage: {relatorio}. {conselho}"
+
+pneu_furado_fim:
+  - "Puncture, {pneu}! It's the last lap: nurse it to the flag."
+
 pneu_furado:
   - "Puncture, {pneu}! Box this lap."
   - "{nome_}puncture on the {pneu}. Box, box!"

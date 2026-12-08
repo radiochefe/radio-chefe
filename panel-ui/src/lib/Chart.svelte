@@ -17,6 +17,7 @@
 
   onMount(() => {
     chart = echarts.init(el, null, { renderer: "canvas" });
+    el.grafico = chart;
     if (onclick) chart.on("click", (p) => onclick(p));
 
     let espera;
@@ -42,4 +43,4 @@
   });
 </script>
 
-<div bind:this={el} style="width: 100%; height: {height}px"></div>
+<div bind:this={el} data-grafico style="width: 100%; height: {height}px"></div>

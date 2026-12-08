@@ -198,6 +198,9 @@ class RivalsMonitor(Monitor):
         if self.leader_idx is None or not started:
             self.leader_idx, self.lead_candidate = lead.index, None
             return None
+        if lead.is_player and p.pit_mode is not PitMode.NONE and self.leader_idx != p.index:
+            self.lead_candidate = None
+            return None
         if lead.index == self.leader_idx:
             self.lead_candidate = None
             return None

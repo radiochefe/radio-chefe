@@ -19,6 +19,12 @@ REJOIN_FAR_S = 6.0
 SLOW_FAR_S = 4.0
 SLOW_MIN_NORMAL = 22.0
 STOPPED_SPEED = 3.0
+SPIN_ANGLE = math.radians(60)
+SPIN_MIN_SPEED = 8.0
+SPIN_CONFIRM_S = 0.1
+SIDEWAYS_RECENT_S = 3.0
+OFF_FAR_S = 6.0
+SAME_INCIDENT_S = 10.0
 SPIN_DROP = 0.4
 OFF_TRACK_M = 16.0
 OFF_TRACK_FAR_M = 25.0
@@ -68,9 +74,12 @@ class HazardMonitor(Monitor):
     def reset(self) -> None:
         self.hist: dict[int, deque[tuple[float, float, float]]] = {}
         self.trouble_t: dict[int, float] = {}
+        self.sideways_since: dict[int, float] = {}
+        self.sideways_t: dict[int, float] = {}
         self.slow_since: dict[int, tuple[float, float]] = {}
         self.warned_t: dict[int, tuple[float, str]] = {}
         self.last_warn_t = -1e9
+        self.last_warn_kind = ""
         self.pit_warned: set[int] = set()
         self.prev_pit: dict[int, PitMode] = {}
         self.exited_t: dict[int, float] = {}
@@ -197,6 +206,8 @@ class HazardMonitor(Monitor):
                     kind = None
             elif kind != "lento":
                 self.slow_since.pop(c.index, None)
+            if kind == "fora" and ahead / max(f.car.speed, 10.0) > OFF_FAR_S:
+                kind = None
             if kind == "voltando" and ahead / max(f.car.speed, 10.0) > REJOIN_FAR_S:
                 kind = None
             if kind:
@@ -206,15 +217,51 @@ class HazardMonitor(Monitor):
             ahead, c, kind = min(candidates, key=lambda x: (-SEVERITY[x[2]], x[0]))
             last_t, last_kind = self.warned_t.get(c.index, (-1e9, ""))
             worse = bool(last_kind) and SEVERITY[kind] > SEVERITY[last_kind] and t - last_t > 1.0
+            if worse and kind == self.last_warn_kind and t - self.last_warn_t <= REPEAT_ANY_S:
+                worse = False
+                self.warned_t[c.index] = (t, kind)
             if (t - last_t > REPEAT_SAME_CAR_S and t - self.last_warn_t > REPEAT_ANY_S) or worse:
                 self.warned_t[c.index] = (t, kind)
-                self.last_warn_t = t
+                self.last_warn_t, self.last_warn_kind = t, kind
                 eta = ahead / max(f.car.speed, 10.0)
                 prio = Priority.EMERGENCIA if eta < 6.0 or kind in ("contramao", "parado_pista") else Priority.ALTA
-                out.append(self.msg(ctx, "frente", f"perigo_{kind}", prio, level=1, ttl=4))
+                m = self.msg(ctx, "frente", f"perigo_{kind}", prio, level=1, ttl=4)
+                if m is not None:
+                    m.still_valid = lambda i=c.index: self._ainda_a_frente(ctx, i)
+                out.append(m)
         out.append(self._pit_merge(ctx, t))
         out.append(self._my_pit_exit(ctx, t))
         return out
+
+    @staticmethod
+    def _ainda_a_frente(ctx: RaceContext, index: int) -> bool:
+        f, p = ctx.frame, ctx.player
+        c = next((x for x in f.cars if x.index == index), None) if f else None
+        if c is None or p is None or c.lap_distance is None or p.lap_distance is None or not f.session.track_length:
+            return False
+        return 0 < (c.lap_distance - p.lap_distance) % f.session.track_length < f.session.track_length / 2
+
+    def ja_avisado(self, ctx: RaceContext) -> bool:
+        t = ctx.frame.t
+        avisados = {i for i, (quando, _) in self.warned_t.items() if t - quando < SAME_INCIDENT_S}
+        novos = [i for i, quando in self.trouble_t.items()
+                 if t - quando < 1.0 and i not in avisados and self._ainda_a_frente(ctx, i)]
+        return bool(avisados) and not novos
+
+    def _spinning(self, c, h, t: float) -> bool:
+        ant = next((x for x in reversed(h) if t - x[0] >= 0.15), None)
+        if (c.heading is None or c.world_pos is None or ant is None or ant[3] is None or t - ant[0] > 0.6
+                or not SPIN_MIN_SPEED < c.speed < 100.0):
+            self.sideways_since.pop(c.index, None)
+            return False
+        dx, dz = c.world_pos[0] - ant[3][0], c.world_pos[2] - ant[3][2]
+        andou = math.hypot(dx, dz) / (t - ant[0])
+        dif = abs(math.remainder(c.heading - math.atan2(dx, dz), math.tau))
+        if dif < SPIN_ANGLE or not 0.6 * c.speed < andou < 1.6 * c.speed:
+            self.sideways_since.pop(c.index, None)
+            return False
+        self.sideways_t[c.index] = t
+        return t - self.sideways_since.setdefault(c.index, t) >= SPIN_CONFIRM_S
 
     def _classify(self, c, h, normal: float | None, off: float | None, t: float, near_pit: bool = False) -> str | None:
         old = next((x for x in h if t - x[0] >= 0.9), None) if len(h) > 1 else None
@@ -224,6 +271,9 @@ class HazardMonitor(Monitor):
                     and self._really_backwards(c, old):
                 self.trouble_t[c.index] = t
                 return "contramao"
+        if self._spinning(c, h, t):
+            self.trouble_t[c.index] = t
+            return "rodou"
         slow = normal is not None and normal >= SLOW_MIN_NORMAL and c.speed < SLOW_RATIO * normal
         losing = normal is not None and c.speed < 0.8 * normal
         off_track = off is not None and normal is not None and (
@@ -236,7 +286,8 @@ class HazardMonitor(Monitor):
         if slow or off_track:
             first = c.index not in self.trouble_t or t - self.trouble_t[c.index] > REJOIN_WINDOW_S
             self.trouble_t[c.index] = t
-            if old is not None and old[2] > 0 and c.speed < (1 - SPIN_DROP) * old[2] and first:
+            de_lado = c.heading is None or t - self.sideways_t.get(c.index, -1e9) < SIDEWAYS_RECENT_S
+            if old is not None and old[2] > 0 and c.speed < (1 - SPIN_DROP) * old[2] and first and de_lado:
                 return "rodou"
             return "fora" if off_track else "lento"
         tt = self.trouble_t.get(c.index)

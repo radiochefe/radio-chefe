@@ -107,7 +107,7 @@
           <h2><Icon nome="radio" />{t("bv.voz.titulo")}</h2>
           <p class="muted">{t("bv.voz.texto")}</p>
           {#if t("bv.voz.aviso_idioma")}<div class="aviso destaque"><Icon nome="info" tamanho={14} />{t("bv.voz.aviso_idioma")}</div>{/if}
-          <div class="vozes">
+          <div class="vozes" class:duas={vozes.length === 4}>
             {#each vozes as v}
               <button class="voz" class:escolhida={voz === v} onclick={() => { voz = v; falar(t("bv.fala.ouvir_voz", { nome: nomeFala }), v); }}>
                 <span class="nomevoz">{nomeVoz(v)}</span>
@@ -232,6 +232,7 @@
   .linha { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
   .campo { font-size: 16px; padding: 11px 14px; min-width: 320px; }
   .vozes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .vozes.duas { grid-template-columns: repeat(2, 1fr); }
   .voz { position: relative; display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 16px; border-radius: 13px;
          background: var(--surface-2); border: 1px solid var(--border-strong); cursor: pointer; }
   .voz:hover { border-color: var(--brand); }

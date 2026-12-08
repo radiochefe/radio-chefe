@@ -7,7 +7,7 @@ import numpy as np
 from radiochefe.config.rules import GameRules
 from radiochefe.engineer.car_parts import CORNERS_M, car_type
 from radiochefe.engineer.monitor_base import Monitor
-from radiochefe.engineer.monitors.weather import pneu_de_chuva
+from radiochefe.engineer.monitors.weather import CHUVA_PASSOU_C, CHUVA_QUENTE_C, media_de_chuva, pneu_de_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -28,6 +28,8 @@ HOT_REPEAT_LAPS = 5
 MOLHADA_S = 900.0
 CHUVA_MIN = 0.02
 COR_FRIA, COR_NO_PONTO, COR_QUENTE, COR_TORRANDO = 165.0, 140.0, 75.0, 35.0
+COR_ESQUENTANDO = 100.0
+AMARELO_S = 20.0
 COR_VALE_S = 10.0
 COR_MIN_LEITURAS = 8
 KPA_PER_PSI = 6.89476
@@ -74,6 +76,7 @@ class TyresBrakesMonitor(Monitor):
         self._cores: list[tuple[float, tuple[float, ...]]] = []
         self._cor_n, self._cor_quente = 0, [0] * 4
         self._por_cor = False
+        self.amarelo_desde: float | None = None
         self.chuva_t = -1e9
         self.laps_on_track = 0
 
@@ -154,10 +157,13 @@ class TyresBrakesMonitor(Monitor):
                 or (f.weather.track_wetness or 0.0) >= 0.15 or f.t - self.chuva_t < MOLHADA_S)
 
     def temp_state(self, ctx: RaceContext) -> str:
-        cores = self.cores(ctx)
+        cores, chuva = self.cores(ctx), media_de_chuva(ctx)
+        if chuva is not None and chuva >= CHUVA_PASSOU_C:
+            return "quentes" if chuva >= CHUVA_QUENTE_C or (cores and min(cores) < COR_QUENTE) else "esquentando"
         if cores is not None:
             return ("quentes" if min(cores) < COR_QUENTE else "frios" if max(cores) > COR_FRIA
-                    else "quase" if max(cores) > COR_NO_PONTO else "no ponto")
+                    else "quase" if max(cores) > COR_NO_PONTO else "esquentando" if min(cores) < COR_ESQUENTANDO
+                    else "no ponto")
         cur = self.current_mean(ctx)
         if cur is None or self.sem_referencia(ctx):
             return ""
@@ -271,10 +277,15 @@ class TyresBrakesMonitor(Monitor):
                 out.append(self.msg(ctx, "temp", "pneus_no_ponto_molhado" if molhada else "pneus_no_ponto", Priority.ALTA,
                                     level=2 if quali else 3, ttl=15))
 
-        if cores is not None and on_track and green and min(cores) < COR_TORRANDO \
+        if cores is None or not on_track or not green or min(cores) >= COR_QUENTE:
+            self.amarelo_desde = None
+        elif self.amarelo_desde is None:
+            self.amarelo_desde = t
+        limite = COR_QUENTE if self.amarelo_desde is not None and t - self.amarelo_desde >= AMARELO_S else COR_TORRANDO
+        if cores is not None and on_track and green and min(cores) < limite and not pneu_de_chuva(p.tyre_compound) \
                 and len(self._cores) >= 3 and ctx.laps_completed - self.hot_said_lap >= HOT_REPEAT_LAPS:
             self.hot_said_lap = ctx.laps_completed
-            out.append(self._quente(ctx, [i for i, c in enumerate(cores) if c < COR_TORRANDO],
+            out.append(self._quente(ctx, [i for i, c in enumerate(cores) if c < limite],
                                     min(range(4), key=lambda k: cores[k])))
 
         for e in events:

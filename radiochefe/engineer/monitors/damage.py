@@ -21,7 +21,6 @@ PUSH_THROTTLE_RATIO = 0.85
 LIGHT_MAX_COST_S = 1.5
 PIT_LOSS_GUESS = (30, 45)
 SEVERE_SUSP = 0.35
-SEVERE_AERO = 0.30
 SEVERE_ENGINE = 0.25
 PULL_STEER = 0.012
 PULL_MIN_SAMPLES = 45
@@ -31,6 +30,8 @@ LIGHT_ENGINE = 0.03
 LIGHT_BRAKE = 0.05
 SUSP_BOX = 0.10
 LATE_NO_STOP_LAPS = 5.0
+LATE_ENGINE_LAPS = 3.0
+LATE_WHEEL_LAPS = 1.0
 
 
 @dataclass(slots=True)
@@ -71,6 +72,7 @@ class DamageMonitor(Monitor):
         self.susp_said = False
         self.leve_dito: str | None = None
         self.flat_said: set[int] = set()
+        self.fim_dito: str | None = None
         self.segue_dito = False
         self._steer_before: list[float] = []
         self._steer_after: list[float] = []
@@ -86,11 +88,15 @@ class DamageMonitor(Monitor):
         worst = max(range(len(d.suspension or ())), key=lambda i: d.suspension[i], default=None)
         if worst is not None and d.suspension[worst] >= SEVERE_SUSP:
             return L(f"{car_parts.suspension_part(worst)} muito danificada", f"{car_parts.suspension_part(worst)} badly damaged")
-        if (d.aero or 0) >= SEVERE_AERO:
+        if (d.aero or 0) >= car_parts.aero_destruida(self.kind(ctx), ctx.damage_direction, ctx.damage_zones):
             return car_parts.aero_state(self.kind(ctx), ctx.damage_direction, d.aero, ctx.damage_zones)
         if (d.engine or 0) >= SEVERE_ENGINE:
             return L("motor muito danificado", "engine badly damaged")
         return None
+
+    @staticmethod
+    def roda_solta(ctx: RaceContext) -> bool:
+        return ctx.frame is not None and any(t.attached is False for t in ctx.frame.car.tyres)
 
     def _track_steering(self, ctx: RaceContext) -> None:
         f = ctx.frame
@@ -152,14 +158,23 @@ class DamageMonitor(Monitor):
         return None
 
     def late_no_stop(self, ctx: RaceContext) -> str | None:
-        if self.severe_reason(ctx):
+        f = ctx.frame
+        if f is None or self.treino(ctx):
             return None
         left = ctx.laps_remaining()
-        if left is None or left > LATE_NO_STOP_LAPS + (1.0 if self.segue_dito else 0.0):
+        limite = LATE_NO_STOP_LAPS
+        if self.roda_solta(ctx):
+            limite = LATE_WHEEL_LAPS
+        elif (f.car.damage.engine or 0) >= SEVERE_ENGINE:
+            limite = LATE_ENGINE_LAPS
+        if left is None or left > limite + (1.0 if self.segue_dito and limite > LATE_WHEEL_LAPS else 0.0):
             return None
         p = ctx.player
         if ctx.session_rules.mandatory_pit and p is not None and p.index not in ctx.cars_stopped:
             return None
+        if left <= 1.0:
+            return L("É a última volta: não compensa parar, só leva o carro até a bandeirada.",
+                     "It's the last lap: not worth stopping, just bring the car to the flag.")
         falta = N.faltam_voltas(max(1, round(left)))
         falta = falta[0].upper() + falta[1:]
         _, behind = ctx.gaps()
@@ -313,7 +328,7 @@ class DamageMonitor(Monitor):
                 self.pending_hard = self.pending_hard or e.hard
             elif isinstance(e, ev.DamageRepaired):
                 self.evaluated_damage_lap = None
-                self.leve_dito = None
+                self.leve_dito = self.fim_dito = None
                 self.last_impact = None
                 self.severe_said = self.pull_said = self.susp_said = self.segue_dito = False
                 self._steer_after.clear()
@@ -332,7 +347,10 @@ class DamageMonitor(Monitor):
         for i, t in enumerate(f.car.tyres):
             if t.inflated is False and t.attached is not False and i not in self.flat_said and on_track:
                 self.flat_said.add(i)
-                out.append(self.msg(ctx, "furo", "pneu_furado", Priority.EMERGENCIA, level=1, ttl=15,
+                left = ctx.laps_remaining() if not self.treino(ctx) else None
+                ultima = left is not None and left <= LATE_WHEEL_LAPS
+                out.append(self.msg(ctx, "furo", "pneu_furado_fim" if ultima else "pneu_furado",
+                                    Priority.EMERGENCIA, level=1, ttl=15,
                                     pneu=car_parts.CORNERS_M[i]))
             elif t.inflated:
                 self.flat_said.discard(i)
@@ -343,7 +361,9 @@ class DamageMonitor(Monitor):
             off = self.steering_offset() or 0.0
             lado = L("direita", "right") if off > 0 else L("esquerda", "left")
             fim = self.late_no_stop(ctx)
-            if fim:
+            if fim and self.segue_dito and self.suspension_hit(ctx):
+                pass
+            elif fim:
                 self.segue_dito = True
                 out.append(self.msg(ctx, "grave", "carro_torto_fim", Priority.ALTA, level=1, ttl=30, lado=lado,
                                     conselho=fim))
@@ -355,12 +375,19 @@ class DamageMonitor(Monitor):
             hard, self.pending_hard = self.pending_hard, False
             partes = self.parts(ctx)
             severe = self.severe_reason(ctx)
-            if severe and not self.severe_said and on_track:
+            fim = self.late_no_stop(ctx) if partes or severe else None
+            if fim and on_track and not self.is_light(ctx) and not self.suspension_hit(ctx) or fim and severe and on_track:
+                relatorio = ", ".join(partes) or severe or ""
+                if relatorio != self.fim_dito:
+                    self.fim_dito, self.segue_dito = relatorio, True
+                    grave = bool(severe or self.suspension_hit(ctx))
+                    out.append(self.msg(ctx, "batida", "dano_fim", Priority.ALTA if grave else Priority.NORMAL,
+                                        level=1, ttl=25 if grave else 60, relatorio=relatorio, conselho=fim))
+            elif severe and not self.severe_said and on_track:
                 self.severe_said = True
                 out.append(self.msg(ctx, "grave", "dano_grave", Priority.EMERGENCIA, level=1, ttl=30, motivo=severe))
             elif partes and self.suspension_hit(ctx) and not self.susp_said and on_track:
                 self.susp_said = True
-                fim = self.late_no_stop(ctx)
                 if fim:
                     self.segue_dito = True
                     out.append(self.msg(ctx, "batida", "dano_suspensao_fim", Priority.ALTA, level=1, ttl=25,
@@ -393,7 +420,7 @@ class DamageMonitor(Monitor):
         return out
 
     def _evaluate(self, ctx: RaceContext) -> Message | None:
-        if self.severe_said or self.susp_said:
+        if self.severe_said or self.susp_said or self.segue_dito:
             return None
         hit = ctx.damaged_since_lap
         after = [lap for lap in ctx.laps if lap.damaged and lap.number > hit and lap.time and not lap.pit]
@@ -417,7 +444,7 @@ class DamageMonitor(Monitor):
         if not partes:
             return L("Sem dano no carro.", "No damage on the car.")
         dano = L("Dano: ", "Damage: ") + ", ".join(partes)
-        if self.severe_reason(ctx):
+        if self.severe_reason(ctx) and not self.late_no_stop(ctx):
             return dano + L(f". Dano grave, {self.severe_reason(ctx)}: vamos precisar parar para reparar.",
                             f". Serious damage, {self.severe_reason(ctx)}: we'll need to stop for repairs.")
         reason = self.box_reason(ctx)

@@ -95,6 +95,12 @@ multi_alcancando_classe:
   - "We're catching the {classe} cars. Pick your spot to pass."
   - "{nome_}closing on the {classe} cars, they're slower. Pass them calmly."
 
+multi_geral_frente:
+  - "{classe} ahead, {gap} up the road. He's ahead of us overall, so it's for position."
+
+multi_geral_disputa:
+  - "Two cars fighting ahead: one {classe} and one {nossa}. The {classe} is ahead of us overall."
+
 multi_lento_frente:
   - "Slower car ahead, a {classe}."
   - "{classe} ahead, {gap} up the road. Get ready to pass."

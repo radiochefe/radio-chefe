@@ -13,6 +13,7 @@ DEPOIS_DO_BRIEFING_S = 6.0
 PASSOU_S = 0.5
 NA_FRENTE_MAX_S = 5.0
 PUNICAO_S = 15.0
+PUNICAO_VELOCIDADE_S = 5.0
 PASSADO_MIN_KMH = 30.0
 
 
@@ -32,6 +33,8 @@ class FormationSpeedMonitor(Monitor):
         self.passou_desde: float | None = None
         self.avisou_passou = False
         self.punido = False
+        self.acima_desde: float | None = None
+        self.punido_velocidade = False
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         for e in events:
@@ -47,7 +50,7 @@ class FormationSpeedMonitor(Monitor):
                 self.andando_desde = f.t
                 self.ordem = {c.index: c.position for c in f.cars if c.position}
             return []
-        return [self._lembrete(ctx), self._passou(ctx)]
+        return [self._lembrete(ctx), self._passou(ctx), self._correu_demais(ctx)]
 
     def _na_frente_de_quem_nao_devia(self, ctx: RaceContext) -> bool:
         f, p = ctx.frame, ctx.player
@@ -69,6 +72,8 @@ class FormationSpeedMonitor(Monitor):
         if not self.punido and t - self.passou_desde > NA_FRENTE_MAX_S:
             self.punido = True
             ctx.time_penalty_s += PUNICAO_S
+            return self.msg(ctx, "punido_passou", "apresentacao_punido_passou", Priority.ALTA, level=1, ttl=20,
+                            punicao=N.extenso(int(PUNICAO_S)))
         if self.avisou_passou or t - self.passou_desde < PASSOU_S:
             return None
         self.avisou_passou = True
@@ -76,6 +81,22 @@ class FormationSpeedMonitor(Monitor):
         if m is not None:
             m.still_valid = lambda: self._na_frente_de_quem_nao_devia(ctx)
         return m
+
+    def _correu_demais(self, ctx: RaceContext) -> Message | None:
+        f, p = ctx.frame, ctx.player
+        if self.punido_velocidade:
+            return None
+        if p.position != 1 or self.ordem.get(p.index) != 1 or f.car.speed * 3.6 <= self.limite_kmh:
+            self.acima_desde = None
+            return None
+        if self.acima_desde is None:
+            self.acima_desde = f.t
+        if f.t - self.acima_desde <= self.limite_s:
+            return None
+        self.punido_velocidade = True
+        ctx.time_penalty_s += PUNICAO_VELOCIDADE_S
+        return self.msg(ctx, "punido_velocidade", "apresentacao_punido_velocidade", Priority.ALTA, level=1, ttl=20,
+                        punicao=N.extenso(int(PUNICAO_VELOCIDADE_S)), limite=N.extenso(int(self.limite_kmh)))
 
     def _lembrete(self, ctx: RaceContext) -> Message | None:
         f, p = ctx.frame, ctx.player

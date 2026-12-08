@@ -19,6 +19,10 @@ largada_lancada:
   - "Here we go. End of the formation lap: hold your place in the queue and get ready for the start."
   - "{nome_}here we go. Rolling start coming: stay in line, eyes on the car ahead."
 
+largada_lancada_pole:
+  - "Here we go, clear track ahead. Steady pace until the green, then go hard and keep turn one clean."
+  - "{nome_}here we go. You're leading the pack: wait for the green, get a strong launch and keep it clean. No risks into turn one."
+
 fim_vitoria:
   - "We won! {pos}. Congratulations on the race."
   - "{nome_}it's a win! {pos}. Perfect race."

@@ -95,6 +95,12 @@ multi_alcancando_classe:
   - "Estamos alcançando os {classe}. Escolhe bem onde passar."
   - "{nome_}chegando nos {classe}, mais lentos. Passa com calma."
 
+multi_geral_frente:
+  - "{classe} à frente, a {gap}. Ele está na nossa frente na classificação geral, vale posição."
+
+multi_geral_disputa:
+  - "Dois carros disputando à frente: um {classe} e um {nossa}. O {classe} está na nossa frente na classificação geral."
+
 multi_lento_frente:
   - "Carro mais lento à frente, um {classe}."
   - "{classe} à frente, a {gap}. Prepara a ultrapassagem."

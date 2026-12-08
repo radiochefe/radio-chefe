@@ -78,10 +78,13 @@ class Engine:
         self.pit_assist.strategy = self.strategy
         self.multiclass = MulticlassMonitor(self.phrases, rules.multiclasse, rules.nomes_de_classe)
         self.flags = FlagsMonitor(self.phrases, rules.drive_through_voltas_para_cumprir)
+        self.flags.hazards = self.hazards
         self.on_track_limit = None
         self.on_pit_entered = None
         self.weather = WeatherMonitor(self.phrases)
         self.pit_assist.weather = self.weather
+        self.strategy.weather, self.weather.strategy = self.weather, self.strategy
+        self.strategy.multiclass = self.multiclass
         self.monitors: list[Monitor] = [
             self.fuel,
             self.damage,

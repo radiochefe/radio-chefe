@@ -21,6 +21,7 @@ class FlagsMonitor(Monitor):
         super().__init__(phrases)
         self.drive_through_laps = drive_through_laps
         self.wait_limit_s = 0.0
+        self.hazards = None
         self.reset()
 
     def reset(self) -> None:
@@ -90,7 +91,13 @@ class FlagsMonitor(Monitor):
             self.last_yellow_t = t
             self.yellow_announced = True
             if e.reason in _ACCIDENT_REASONS:
-                return [self.msg(ctx, "amarela", "amarela_acidente", Priority.EMERGENCIA, level=1, ttl=8)]
+                if self.hazards is not None and self.hazards.ja_avisado(ctx):
+                    self.yellow_announced = False
+                    return []
+                m = self.msg(ctx, "amarela", "amarela_acidente", Priority.EMERGENCIA, level=1, ttl=8)
+                if m is not None and self.hazards is not None:
+                    m.still_valid = lambda: not self.hazards.ja_avisado(ctx)
+                return [m]
             if quali_lap:
                 return []
             return [self.msg(ctx, "amarela", "amarela", Priority.ALTA, level=2, ttl=8)]

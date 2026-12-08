@@ -1,3 +1,11 @@
+chuva_chegando:
+  - "Rain is on the way, it should start in the next few minutes."
+  - "{nome_}rain coming, in the next few minutes."
+
+chuva_chegando_parada:
+  - "Rain is on the way, it should start in the next few minutes. If you can, hold the stop so we don't need another one."
+  - "{nome_}rain coming, in the next few minutes. Hold the stop for now, so we don't have to pit twice."
+
 chuva_comecou:
   - "It's starting to rain, {nivel} for now. The track will get slippery."
   - "{nome_}rain starting: {nivel}. Careful under braking."
@@ -10,7 +18,7 @@ chuva_diminuiu:
   - "Rain easing: {nivel} now."
 
 chuva_parou:
-  - "The rain has stopped. The track will dry slowly."
+  - "The rain has stopped. I'll watch your tyres to see when the track dries."
   - "{nome_}rain has stopped. The racing line dries first."
 
 chuva_de_slick:
@@ -27,6 +35,18 @@ troca_para_chuva_rivais:
 
 troca_para_slick:
   - "The cars that stopped are about {ganho} a lap faster. Box this lap for slicks."
+
+secando_box:
+  - "The track is drying and the wets are past their window. Box this lap for slicks: that's about {ganho} a lap."
+
+secando:
+  - "Wets are heating up: the track is drying. Careful on corner exits."
+
+secando_fica:
+  - "Wets are heating up, the track is drying. Only a few laps left, not worth stopping: save the tyres on corner exits."
+
+slick_ainda_segura:
+  - "Heavy rain, but the slicks are still holding the pace. Stay out, I'll tell you when it's worth changing."
 
 segura_de_slick:
   - "The cars that stopped are about {perda} a lap slower. Stay on slicks for now."

@@ -85,11 +85,16 @@
 
   const faixas = $derived.by(() => {
     const px = Math.max(largura - 110, 200) / Math.max(trecho[1] - trecho[0], 1);
+    let ocupado = -Infinity;
     return grupos.map((g, i) => {
       const nome = nomeCurva(g, ingles);
       const de = Math.max(g.inicio, trecho[0]), ate = Math.min(g.fim, trecho[1]);
       const cabe = (ate - de) * px > nome.length * 6.4;
-      return [{ xAxis: g.inicio, name: cabe ? nome : numeros(g), label: { show: ate > de },
+      const texto = cabe ? nome : numeros(g);
+      const meio = ((de + ate) / 2) * px, metade = texto.length * 3.4 + 2;
+      const mostra = ate > de && meio - metade > ocupado;
+      if (mostra) ocupado = meio + metade;
+      return [{ xAxis: g.inicio, name: texto, label: { show: mostra },
         itemStyle: { color: C.text, opacity: i === escolhida ? 0.11 : 0.05 } },
       { xAxis: i + 1 < grupos.length ? Math.max(g.inicio, Math.min(g.fim, grupos[i + 1].inicio)) : g.fim }];
     });
@@ -131,8 +136,12 @@
     return `${onde(m)}<table style="width:auto;margin-top:4px;font-size:12.5px;border-spacing:0">${linhas}</table>`;
   }
 
+  const LINHA = 20;
+  const legendaVoltas = () => legenda({ orient: "vertical", left: 46, itemGap: 6, textStyle: { color: C.text2, lineHeight: 14, ...fonte } });
+  const topo = (n) => n * LINHA + 34;
+
   const opVel = $derived(series.length ? {
-    animation: false, grid: grade({ top: 40 }), legend: legenda(), tooltip: tooltip({ trigger: "axis", formatter: noPonto }),
+    animation: false, grid: grade({ top: topo(dados.length) }), legend: legendaVoltas(), tooltip: tooltip({ trigger: "axis", formatter: noPonto }),
     xAxis: eixoMetros(), yAxis: eixoY({ type: "value", name: "km/h" }), dataZoom: zoom(),
     series: dados.map((x, i) => ({
       name: nome(x), type: "line", showSymbol: false, lineStyle: { width: 2, color: cor(i) }, itemStyle: { color: cor(i) },
@@ -170,7 +179,7 @@
     if (series.length < 2) return null;
     const ref = series[0].mapa;
     return {
-      animation: false, grid: grade({ top: 40 }), legend: legenda(),
+      animation: false, grid: grade({ top: topo(series.length - 1) }), legend: legendaVoltas(),
       tooltip: tooltip({ trigger: "axis", formatter: (ps) => onde(ps[0].axisValue)
         + ps.map((p) => `<br>${bolinha(p.color)}${esc(p.seriesName)}: <b>${F.delta(p.value[1])} s</b>`).join("") }),
       xAxis: eixoMetros(), yAxis: eixoY({ type: "value", name: t("cmp.eixo_delta", { n: series[0].x.n }), nameTextStyle: { color: C.muted, align: "left", ...fonte } }),
@@ -264,13 +273,13 @@
   {/if}
   <div class="card" style="margin-top: 14px" bind:clientWidth={largura}><h2>{t("cmp.velocidade")}</h2>
     {#if textoSetores}<div class="muted setores">{textoSetores}</div>{/if}
-    <Chart option={opVel} height={300} onzoom={zoomDoMouse} /></div>
+    <Chart option={opVel} height={260 + topo(dados.length)} onzoom={zoomDoMouse} /></div>
   <div class="card" style="margin-top: 14px"><h2>{t("cmp.pedais")}</h2>
     <Chart option={opPedais} height={alturaPedais} onzoom={zoomDoMouse} /></div>
 {/if}
 {#if opDelta}
   <div class="card" style="margin-top: 14px"><h2>{t("cmp.delta")}</h2>
-    <Chart option={opDelta} height={260} onzoom={zoomDoMouse} /></div>
+    <Chart option={opDelta} height={220 + topo(dados.length - 1)} onzoom={zoomDoMouse} /></div>
 {/if}
 </div>
 

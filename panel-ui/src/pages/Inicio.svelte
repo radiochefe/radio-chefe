@@ -74,7 +74,8 @@
 </div>
 
 <style>
-  .pct { margin-left: 9px; font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); }
+
+  .pct { position: absolute; top: 12px; right: 14px; font-size: 13px; line-height: 1.2; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); }
   .tiles.quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .tiles.quatro + .tiles.quatro { margin-top: 12px; }
   .tiles.quatro + .tiles.quatro .value { color: var(--text-primary); }

@@ -53,3 +53,10 @@ apresentacao_fila:
 
 apresentacao_passou:
   - "Devolve a posição agora, ou é punição!"
+
+apresentacao_punido_velocidade:
+  - "Tomamos {punicao} segundos de punição: ficamos tempo demais acima de {limite} na apresentação. Entra no tempo final."
+  - "Punição de {punicao} segundos no tempo final: passamos do limite de {limite} na apresentação."
+
+apresentacao_punido_passou:
+  - "Tomamos {punicao} segundos de punição por ultrapassar na apresentação. Entra no tempo final."

@@ -56,7 +56,15 @@
     const pts = voltasVis.filter((v) => v[campo]).map((v) => [v.n, v[campo]]);
     if (pts.length < 2) return null;
 
-    const pits = voltasVis.filter((v, i) => v.pit && !(i && voltasVis[i - 1].pit)).map((v) => ({ xAxis: v.n }));
+    const linha = outro ? linhaPiloto : d.classificacao?.find((l) => l.voce);
+    const nasVoltas = voltasVis.filter((v, i) => v.pit && !(i && voltasVis[i - 1].pit)).map((v) => v.n);
+    const fimX = pts[pts.length - 1][0], iniX = inicio ? 0 : pts[0][0] - 1;
+    let ultimo = -Infinity;
+    const pits = (linha?.paradas?.length ? linha.paradas : nasVoltas).filter((n) => n >= iniX && n <= fimX).map((n) => {
+      const cabe = (n - ultimo) / (fimX - iniX) > 0.05;
+      if (cabe) ultimo = n;
+      return { xAxis: n, label: { show: cabe } };
+    });
     const maxPos = Math.max(...pts.map((p) => p[1]), inicio || 1);
     return {
       grid: grade(),
@@ -70,7 +78,8 @@
       series: [{
         type: "line", step: "end", data: inicio ? [[0, inicio], ...pts] : pts, showSymbol: false,
         lineStyle: { width: 2, color: C.series[0] }, itemStyle: { color: C.series[0] },
-        markLine: pits.length ? { symbol: "none", silent: true, label: { formatter: t("cor.box"), color: C.muted },
+        markLine: pits.length ? { symbol: "none", silent: true,
+          label: { formatter: t("cor.box"), color: C.muted, position: "start" },
           lineStyle: { color: C.axis, type: "dashed", width: 1 }, data: pits } : undefined,
       }],
     };

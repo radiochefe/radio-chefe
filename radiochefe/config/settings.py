@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 log = logging.getLogger(__name__)
 
@@ -53,6 +53,9 @@ esperar_call: true            # false = não espera os amigos/narração (só es
 """
 
 
+VOZES_QUE_SAIRAM = {"pt_BR-jeff-medium": "pt_BR-cadu-medium", "en_US-norman-medium": "en_US-hfc_male-medium"}
+
+
 class Settings(BaseModel):
     nome: str = ""
     boas_vindas_feita: bool = False
@@ -81,6 +84,11 @@ class Settings(BaseModel):
     botao_volante: int | None = Field(None, ge=1, le=32)
     botao_mute_call: int | None = Field(None, ge=1, le=32)
     ponte_call: bool = True
+
+    @field_validator("voz", "voz_en")
+    @classmethod
+    def _voz_que_saiu(cls, v: str) -> str:
+        return VOZES_QUE_SAIRAM.get(v, v)
 
     @property
     def voz_atual(self) -> str:

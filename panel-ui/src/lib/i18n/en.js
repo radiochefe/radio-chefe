@@ -39,7 +39,8 @@ export default {
   "bv.voz.aviso_idioma": "",
   "bv.voz.cadu": "deep and calm",
   "bv.voz.faber": "firm, radio style",
-  "bv.voz.jeff": "lighter",
+  "bv.voz.miro": "deep",
+  "bv.voz.dii": "female",
   "bv.chamar.titulo": "How do you want to call me?",
   "bv.chamar.texto": "Pick the way you prefer. You can change it later in Settings.",
   "bv.chamar.voz": "By voice",
@@ -583,7 +584,10 @@ export default {
   "tr.sem": "no drawing",
 
   "bv.voz.british": "British, F1 radio style",
-  "bv.voz.norman": "deep and calm",
+  "bv.voz.HFC": "calm and clear",
+  "bv.voz.ryan": "professional voice actor",
+  "bv.voz.kristin": "female, American",
+  "bv.voz.cori": "female, British",
   "bv.voz.joe": "lighter",
 
   "app.nome": "Radio Chef",

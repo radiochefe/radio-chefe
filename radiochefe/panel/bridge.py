@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from radiochefe.core import control
+from radiochefe.panel.algarismos import algarismos
 from radiochefe.storage.reports import DB_PATH, TRACE_STEP_M, open_db
 from radiochefe.telemetry.model import MODOS_DE_TEMPO
 
@@ -561,7 +562,10 @@ class Bridge:
         linhas = []
         for raw in dados[:corte].splitlines():
             try:
-                linhas.append(json.loads(raw.decode("utf-8")))
+                linha = json.loads(raw.decode("utf-8"))
+                if linha.get("tipo") in ("falou", "descartou", "ouviu"):
+                    linha["texto"] = algarismos(linha.get("texto") or "")
+                linhas.append(linha)
             except (ValueError, UnicodeDecodeError):
                 continue
         return {"linhas": linhas[-800:], "fim": desde + corte}
