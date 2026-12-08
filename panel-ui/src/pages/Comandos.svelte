@@ -1,5 +1,6 @@
 <script>
 
+  import { onDestroy } from "svelte";
   import { api } from "../lib/api.svelte.js";
   import Icon from "../lib/Icon.svelte";
   import { radio } from "../lib/radio.svelte.js";
@@ -100,11 +101,30 @@
   }
 
   let ouvindo = $state("");
+  let fala = $state({ fase: "parado" });
+  let vez = 0;
   async function ouvir(c) {
+    const minha = ++vez;
     ouvindo = c.nome;
+    fala = { fase: "preparando" };
     const r = await api("falar", c.exemplo).catch(() => null);
-    if (!r?.ok) avisar(r?.erro || t("cmd.sem_voz"));
+    if (minha !== vez) return;
+    if (!r?.ok) {
+      fala = { fase: "parado" };
+      avisar(r?.erro || t("cmd.sem_voz"));
+      return;
+    }
+    while (minha === vez) {
+      const e = await api("fala_estado").catch(() => null);
+      if (minha !== vez) return;
+      fala = e || { fase: "parado" };
+      if (fala.fase === "parado") return;
+      await new Promise((ok) => setTimeout(ok, 80));
+    }
   }
+  const pausar = (sim) => api("fala_pausar", sim).catch(() => {});
+  onDestroy(() => { vez++; api("fala_parar").catch(() => {}); });
+  const dura = (i) => Math.max((fala.palavras?.[i + 1] ?? 0) - (fala.palavras?.[i] ?? 0), 0.08);
 
   let timerTeste;
   $effect(() => {
@@ -129,8 +149,16 @@
     <div class="muted desc">{c.descricao}</div>
     {#if c.exemplo}
       <div class="exemplo">
-        <button class="btn mini" onclick={() => ouvir(c)} title={t("cmd.ouvir_dica")}><Icon nome="microfone" tamanho={13} />{t("cmd.ouvir")}</button>
-        {#if ouvindo === c.nome}<span>“{c.exemplo}”</span>{/if}
+        {#if ouvindo === c.nome && (fala.fase === "falando" || fala.fase === "pausado")}
+          {@const parado = fala.fase === "pausado"}
+          <button class="btn mini tocador" onclick={() => pausar(!parado)}><Icon nome={parado ? "tocar" : "pausa"} tamanho={13} />{t(parado ? "cmd.continuar" : "cmd.pausar")}</button>
+          <button class="btn mini" onclick={() => ouvir(c)} title={t("cmd.do_comeco")} aria-label={t("cmd.do_comeco")}><Icon nome="volta" tamanho={13} /></button>
+        {:else}
+          <button class="btn mini tocador" disabled={ouvindo === c.nome && fala.fase === "preparando"} onclick={() => ouvir(c)} title={t("cmd.ouvir_dica")}><Icon nome="tocar" tamanho={13} />{t("cmd.ouvir")}</button>
+        {/if}
+        {#if ouvindo === c.nome}
+          <span class="dito" class:tocando={fala.palavras?.length}>{#each c.exemplo.split(/\s+/) as p, i}<span class="p" class:falada={fala.palavras?.length && fala.t >= fala.palavras[i]} style:--dura="{dura(i)}s">{p}</span>{" "}{/each}</span>
+        {/if}
       </div>
     {/if}
     <div class="frases">
@@ -248,11 +276,16 @@
   .exemplo { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; font-size: 13px; line-height: 1.45; }
   .exemplo .btn { flex: none; }
   .exemplo .btn :global(.icone) { color: var(--brand); }
+
+  .dito.tocando { color: var(--text-muted); }
+  .dito.tocando .p { background: linear-gradient(90deg, var(--brand) 50%, var(--text-muted) 50%) 100% 0 / 200% 100%;
+                     background-clip: text; -webkit-background-clip: text; color: transparent; }
+  .dito.tocando .p.falada { background-position: 0 0; transition: background-position var(--dura) linear; }
   .comando.achado { border-color: color-mix(in srgb, var(--good) 60%, transparent); animation: sobe 0.28s ease-out;
                     box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 14%, transparent); }
   .frase.acesa { border-color: var(--good); color: var(--good-text); font-weight: 600; }
   @keyframes sobe { from { opacity: 0; transform: translateY(18px); } }
-  @media (prefers-reduced-motion: reduce) { .comando.achado { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .dito.tocando .p.falada { transition: none; } .comando.achado { animation: none; } }
   .secao-titulo { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 12px; font-size: 17px; font-weight: 650;
                   padding-bottom: 8px; border-bottom: 1px solid var(--border); }
   .secao-titulo .conta { font-size: 12px; font-weight: 400; }

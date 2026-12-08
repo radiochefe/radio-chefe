@@ -62,6 +62,13 @@
     if (futuro.length) { historico.push(rota); rota = futuro.pop(); }
   }
 
+  let primeira = true;
+  $effect(() => {
+    rota.pagina; rota.params.id;
+    if (!primeira) api("fala_parar").catch(() => {});
+    primeira = false;
+  });
+
   function botaoDoMouse(e) {
     if (e.button !== 3 && e.button !== 4) return;
     e.preventDefault();

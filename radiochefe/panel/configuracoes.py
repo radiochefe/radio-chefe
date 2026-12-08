@@ -338,6 +338,8 @@ class _LocutorDoPainel:
         self._lock = threading.RLock()
         self._vozes: dict[tuple[str, float], object] = {}
         self._timer: threading.Timer | None = None
+        self._atual = None
+        self._pedido = 0
 
     def preparar(self, voz: str, velocidade: float):
         from radiochefe.speech_out.speaker import Speaker
@@ -363,20 +365,44 @@ class _LocutorDoPainel:
     def falar(self, voz: str, velocidade: float, volume: float, efeito: bool, texto: str) -> dict:
         from radiochefe.speech_out.message import Message, Priority
 
-        with self._lock:
-            for outro in self._vozes.values():
-                outro.interromper()  # type: ignore[attr-defined]
+        self.parar()
+        pedido = self._pedido
         sp = self.preparar(voz, velocidade)
         if sp.erro:
             return {"ok": False, "erro": sp.erro}
         with self._lock:
-            for outro in self._vozes.values():
-                outro.interromper()  # type: ignore[attr-defined]
+            if pedido != self._pedido:
+                return {"ok": True}
+            self._atual, sp.marcar_palavras, sp.palavras = sp, True, []
             sp.set_volume(volume)
             sp.radio = efeito
             sp.speak(Message(key="teste.voz", text=texto, priority=Priority.ALTA, level=1, created=0.0, ttl=30),
                      time.perf_counter())
             return {"ok": True}
+
+    def parar(self) -> None:
+        with self._lock:
+            self._pedido += 1
+            self._atual = None
+            for sp in self._vozes.values():
+                sp.interromper()  # type: ignore[attr-defined]
+
+    def pausar(self, pausar: bool) -> dict:
+        with self._lock:
+            if self._atual is not None:
+                self._atual.player.pausado = bool(pausar)
+                self._adiar_soltura()
+        return self.estado()
+
+    def estado(self) -> dict:
+        with self._lock:
+            sp = self._atual
+            if sp is None or not sp.busy(0.0):
+                return {"fase": "parado"}
+            if not sp.player.is_playing:
+                return {"fase": "preparando"}
+            return {"fase": "pausado" if sp.player.pausado else "falando", "t": round(sp.player.posicao, 2),
+                    "palavras": sp.palavras}
 
     def _adiar_soltura(self) -> None:
         if self._timer:
@@ -390,6 +416,7 @@ class _LocutorDoPainel:
             for sp in self._vozes.values():
                 sp.close()  # type: ignore[attr-defined]
             self._vozes.clear()
+            self._atual = None
 
 
 LOCUTOR = _LocutorDoPainel()

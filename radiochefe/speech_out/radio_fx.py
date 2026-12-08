@@ -4,6 +4,9 @@ import numpy as np
 
 _RNG = np.random.default_rng(7)
 
+BIPE_S, RESPIRO_MS = 0.07, 60
+ANTES_DA_VOZ = BIPE_S + RESPIRO_MS / 1000
+
 
 def _fade(x: np.ndarray, sr: int, ms: float = 4.0) -> np.ndarray:
     n = min(int(sr * ms / 1000), len(x) // 2)
@@ -34,7 +37,7 @@ def radio_voice(audio: np.ndarray, sr: int, drive: float = 2.2, noise: float = 0
 
 
 def beep_open(sr: int) -> np.ndarray:
-    t = np.arange(int(sr * 0.07)) / sr
+    t = np.arange(int(sr * BIPE_S)) / sr
     tone = 0.35 * np.sin(2 * np.pi * 1450 * t)
     return _fade(tone.astype(np.float32), sr)
 
@@ -62,4 +65,4 @@ def silence(sr: int, ms: float) -> np.ndarray:
 
 def wrap_transmission(voice: np.ndarray, sr: int, radio: bool = True) -> np.ndarray:
     body = radio_voice(voice, sr) if radio else voice
-    return np.concatenate([beep_open(sr), silence(sr, 60), body, silence(sr, 40), squelch_close(sr)])
+    return np.concatenate([beep_open(sr), silence(sr, RESPIRO_MS), body, silence(sr, 40), squelch_close(sr)])

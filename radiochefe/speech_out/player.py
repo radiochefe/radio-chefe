@@ -14,6 +14,8 @@ class AudioPlayer:
         self._done = threading.Event()
         self._done.set()
         self._stream: sd.OutputStream | None = None
+        self.pausado = False
+        self.posicao = 0.0
 
     @property
     def is_playing(self) -> bool:
@@ -24,15 +26,20 @@ class AudioPlayer:
         data = np.clip(audio * self.volume, -1.0, 1.0).astype(np.float32).reshape(-1, 1)
         pos = 0
         done = threading.Event()
+        self.pausado, self.posicao = False, 0.0
 
         def callback(outdata, frames, _time, _status):
             nonlocal pos
+            if self.pausado:
+                outdata[:] = 0
+                return
             chunk = data[pos:pos + frames]
             outdata[:len(chunk)] = chunk
             if len(chunk) < frames:
                 outdata[len(chunk):] = 0
                 raise sd.CallbackStop
             pos += frames
+            self.posicao = pos / sr
 
         with self._lock:
             self._done = done

@@ -301,6 +301,22 @@ class Bridge:
         s = self._cfg().atuais()
         return self._cfg().ouvir_voz(voz or s.voz_atual, s.velocidade_voz, s.volume, s.efeito_radio, texto=texto)
 
+    def fala_estado(self) -> dict:
+        from radiochefe.panel.configuracoes import LOCUTOR
+
+        return LOCUTOR.estado()
+
+    def fala_pausar(self, pausar: bool) -> dict:
+        from radiochefe.panel.configuracoes import LOCUTOR
+
+        return LOCUTOR.pausar(pausar)
+
+    def fala_parar(self) -> dict:
+        from radiochefe.panel.configuracoes import LOCUTOR
+
+        LOCUTOR.parar()
+        return {"ok": True}
+
     def concluir_boas_vindas(self, respostas: dict) -> dict:
         erros = {}
         for chave, valor in (respostas or {}).items():

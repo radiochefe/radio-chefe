@@ -22,6 +22,17 @@ PASTA_ESPEAK_ASCII = Path("C:/ProgramData/radiochefe/espeak-ng-data")
 
 VOZES_CALMAS = {"en_US-norman-medium": (0.5, 0.333)}
 
+VOZES_ABAFADAS = {"pt_BR-jeff-medium": ((0, 0.0), (170, 3.5), (425, -2.5), (775, -1.0), (1225, -3.5), (1730, 8.0),
+                                        (2325, 6.0), (3030, 1.0), (3735, -2.0), (5700, 2.5), (9400, 8.0))}
+
+
+def equalizar(audio: np.ndarray, sr: int, curva: tuple[tuple[float, float], ...]) -> np.ndarray:
+    if not audio.size:
+        return audio
+    ganho = np.interp(np.fft.rfftfreq(audio.size, 1.0 / sr), [f for f, _ in curva], [db for _, db in curva])
+    x = np.fft.irfft(np.fft.rfft(audio) * 10 ** (ganho / 20), n=audio.size)
+    return (x / (float(np.max(np.abs(x))) or 1.0)).astype(np.float32)
+
 
 def _ascii_path(path: Path) -> Path:
     if str(path).isascii():
@@ -65,7 +76,8 @@ class PiperTTS:
         noise, noise_w = VOZES_CALMAS.get(voice, (None, None))
         self._syn = SynthesisConfig(length_scale=1.0 / max(speed, 0.5), noise_scale=noise, noise_w_scale=noise_w,
                                     normalize_audio=True)
-        sufixo = "_calma" if voice in VOZES_CALMAS else ""
+        self._curva = VOZES_ABAFADAS.get(voice)
+        sufixo = "_calma" if voice in VOZES_CALMAS else "_clara" if self._curva else ""
         self._cache_dir = PASTA_CACHE / f"{voice}_v{speed:.2f}{sufixo}" if cache else None
 
     def _cache_path(self, text: str) -> Path | None:
@@ -84,6 +96,8 @@ class PiperTTS:
         t0 = time.perf_counter()
         parts = [chunk.audio_float_array for chunk in self._voice.synthesize(text, syn_config=self._syn)]
         audio = np.concatenate(parts).astype(np.float32) if parts else np.zeros(0, np.float32)
+        if self._curva:
+            audio = equalizar(audio, self.sample_rate, self._curva)
         log.debug("TTS %.0f ms: %s", 1000 * (time.perf_counter() - t0), text)
         if path is not None and audio.size:
             path.parent.mkdir(parents=True, exist_ok=True)

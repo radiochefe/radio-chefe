@@ -28,6 +28,8 @@ class Speaker:
         self._vez = 0
         self._trava = threading.Lock()
         self.preparando: Message | None = None
+        self.marcar_palavras = False
+        self.palavras: list[float] = []
         self.erro: str | None = None
         if not mute:
             try:
@@ -168,7 +170,8 @@ class Speaker:
             self.player.stop()
 
     def _worker(self) -> None:
-        from radiochefe.speech_out.radio_fx import aparar_silencio, wrap_transmission
+        from radiochefe.speech_out.palavras import tempos
+        from radiochefe.speech_out.radio_fx import ANTES_DA_VOZ, aparar_silencio, wrap_transmission
 
         while True:
             item = self._q.get()
@@ -182,6 +185,8 @@ class Speaker:
                 audio = self.tts.synth(self.pronunciation.apply(msg.text))
                 sr = self.tts.sample_rate
                 out = wrap_transmission(audio, sr, radio=self.radio) if msg.radio_fx else aparar_silencio(audio, sr)
+                if self.marcar_palavras:
+                    self.palavras = [round(t + ANTES_DA_VOZ, 2) for t in tempos(msg.text.split(), audio, sr)]
                 import time
 
                 with self._trava:

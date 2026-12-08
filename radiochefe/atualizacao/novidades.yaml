@@ -1,3 +1,12 @@
+- versao: 0.2.29
+  data: 2026-12-08
+  pt-BR:
+    - "Comandos de voz: o exemplo falado agora tem pausa, e as palavras se pintam conforme o rádio fala."
+    - "A voz do Jeff ficou mais clara."
+  en:
+    - "Voice commands: you can now pause the spoken example, and the words light up as the radio speaks."
+    - "The Portuguese voice Jeff now sounds clearer."
+
 - versao: 0.2.28
   data: 2026-12-07
   pt-BR:
