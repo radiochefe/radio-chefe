@@ -7,9 +7,9 @@
 **Seu engenheiro de corrida no rádio, para o Automobilista 2.**
 Ele acompanha a sua corrida e fala só o que importa, na hora certa. Em português ou inglês, grátis e 100% offline.
 
-[![Baixar para Windows](https://img.shields.io/badge/Baixar-Windows%2011%20%2F%2010%20(64%20bits)-e5383b?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe)
+<a href="https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe"><img src="imagens/botao_baixar.png" width="263" alt="Baixar para Windows"></a>
 &nbsp;
-[![Site](https://img.shields.io/badge/Site-radiochefe.github.io-ff6a3d?style=for-the-badge)](https://radiochefe.github.io)
+<a href="https://radiochefe.github.io"><img src="imagens/botao_site.png" width="214" alt="Conhecer o site"></a>
 
 ![Grátis](https://img.shields.io/badge/grátis-sem%20cadastro-2ea043)
 ![Offline](https://img.shields.io/badge/funciona-sem%20internet-2ea043)
@@ -103,7 +103,9 @@ Feito no Brasil, por quem corre. 🇧🇷
 
 It follows your race and says only what matters, right when it matters. In English or Portuguese, free and fully offline.
 
-**[⬇ Download for Windows 11 / 10 (64-bit)](https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe)** · **[Website](https://radiochefe.github.io)**
+<a href="https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe"><img src="imagens/botao_download.png" width="278" alt="Download for Windows"></a>
+
+Windows 11 or 10, 64-bit · [Website](https://radiochefe.github.io)
 
 | | |
 |---|---|
