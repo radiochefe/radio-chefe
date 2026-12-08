@@ -1,6 +1,7 @@
 track_id: Jacarepagua:Jacarepagua_2005
 circuito: Jacarepaguá
-fonte: auto + nomes pesquisados (Wikipédia, curvas do traçado de F1 casadas por lado e velocidade); confira na volta guiada
+fonte: auto + nomes pesquisados (Wikipédia, curvas do traçado de F1 casadas por lado e velocidade); confira na volta guiada;
+  a antiga curva 11 era um ajuste de volante na reta, saiu (2026-12-08)
 comprimento_m: 4905
 curvas:
 - n: 1
@@ -54,16 +55,11 @@ curvas:
   fim_m: 3910
   sentido: esquerda
 - n: 11
-  nome: Curva 11
-  inicio_m: 3890
-  fim_m: 3950
-  sentido: direita
-- n: 12
   nome: Curva do Box
   inicio_m: 4110
   fim_m: 4315
   sentido: esquerda
-- n: 13
+- n: 12
   nome: Curva da Vitória
   inicio_m: 4455
   fim_m: 4720

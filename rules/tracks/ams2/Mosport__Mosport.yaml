@@ -1,6 +1,7 @@
 track_id: Mosport:Mosport
 circuito: Mosport
-fonte: 'auto + nomes pesquisados (2026-12-07): Wikipédia e guias da pista; 6 e 7 são retas tortas'
+fonte: 'auto + nomes pesquisados (2026-12-07): Wikipédia e guias da pista; 6 e 7 são retas tortas; números do mapa numerado
+  da Wikipédia (2026-12-08)'
 comprimento_m: 3936
 curvas:
 - n: 1
@@ -27,6 +28,16 @@ curvas:
   nome: Moss
   inicio_m: 1850
   fim_m: 2225
+- n: 6
+  nome: Curva 6
+  inicio_m: 2340
+  fim_m: 2560
+  sentido: direita
+- n: 7
+  nome: Curva 7
+  inicio_m: 2800
+  fim_m: 2950
+  sentido: direita
 - n: 8
   nome: Esses
   inicio_m: 3195

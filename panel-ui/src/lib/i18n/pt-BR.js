@@ -365,6 +365,8 @@ export default {
   "cmp.na_comparacao": "Voltas na comparação (até 4)",
   "cmp.vazio": "Escolha voltas abaixo ou, numa corrida, no mapa da volta: \"Comparar esta volta\".",
   "cmp.tirar": "Tirar",
+  "cmp.adicionar": "Adicionar outra volta",
+  "cmp.fechar_lista": "Fechar a lista",
   "cmp.escolha_pista": "Escolha a pista",
   "cmp.melhores": "Melhores voltas aqui",
   "cmp.sessao": "Sessão",
@@ -584,11 +586,13 @@ export default {
 
   "tr.sem": "sem desenho",
 
-  "bv.voz.british": "britânica, jeito de rádio da F1",
+  "bv.voz.northern": "jeito de rádio da F1",
   "bv.voz.HFC": "calma e clara",
   "bv.voz.ryan": "locutor profissional",
-  "bv.voz.kristin": "feminina, americana",
-  "bv.voz.cori": "feminina, britânica",
+  "bv.voz.kristin": "feminina",
+  "bv.voz.cori": "feminina",
+  "voz.americano": "americano",
+  "voz.britanico": "britânico",
   "bv.voz.joe": "mais leve",
 
   "app.nome": "Rádio Chefe",

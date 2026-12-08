@@ -2,6 +2,7 @@ track_id: OultonPark:OultonPark_Fosters
 circuito: Oulton Park
 fonte: crewchief
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Old Hall

@@ -1,40 +1,51 @@
 track_id: Spielberg:Modern
 circuito: Spielberg
-fonte: 'crewchief; nomes e números (2026-12-07) da Spielberg_Modern, o mesmo traçado: redbullring.com'
+fonte: crewchief; curvas copiadas de Spielberg:Spielberg_Modern, medida no jogo (2026-12-08)
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Niki Lauda
-  inicio_m: 310
-  fim_m: 390
-  ultrapassagem: true
+  inicio_m: 395
+  fim_m: 535
+  sentido: direita
+- n: 2
+  nome: Curva 2
+  inicio_m: 1095
+  fim_m: 1215
+  sentido: esquerda
 - n: 3
   nome: Interwetten
-  inicio_m: 1250
-  fim_m: 1330
-  ultrapassagem: true
+  inicio_m: 1335
+  fim_m: 1485
+  sentido: direita
 - n: 4
   nome: Rauch
-  inicio_m: 2060
-  fim_m: 2190
-  ultrapassagem: true
+  inicio_m: 2125
+  fim_m: 2525
+  sentido: direita
 - n: 6
   nome: Curva 6
-  inicio_m: 2550
-  fim_m: 2700
+  inicio_m: 2615
+  fim_m: 2890
+  sentido: esquerda
 - n: 7
   nome: Graz
-  inicio_m: 2860
-  fim_m: 3000
+  inicio_m: 2925
+  fim_m: 3165
+  sentido: esquerda
 - n: 8
   nome: Curva 8
-  inicio_m: 3010
-  fim_m: 3180
+  inicio_m: 3165
+  fim_m: 3335
+  sentido: direita
 - n: 9
   nome: Jochen Rindt
-  inicio_m: 3600
-  fim_m: 3730
+  inicio_m: 3685
+  fim_m: 3885
+  sentido: direita
 - n: 10
   nome: Curva 10
-  inicio_m: 3850
-  fim_m: 3940
+  inicio_m: 3920
+  fim_m: 4115
+  sentido: direita

@@ -2,6 +2,7 @@ track_id: Long_Beach:Long_Beach
 circuito: Long Beach
 fonte: 'crewchief; conferida (2026-12-07): só o grampo da 11 tem nome (IndyCar, Wikipédia)'
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Curva 1

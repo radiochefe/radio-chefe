@@ -1,11 +1,16 @@
 track_id: Kansai:Kansai_GP
 circuito: Kansai
-fonte: 'auto + nomes pesquisados (2026-12-07): Autosport e Wikipédia (Suzuka)'
+fonte: 'auto + nomes pesquisados (2026-12-07): Autosport e Wikipédia (Suzuka); números do mapa numerado da Wikipédia (2026-12-08)'
 comprimento_m: 5803
 curvas:
 - n: 1
   nome: Curva 1
   inicio_m: 305
+  fim_m: 465
+  sentido: direita
+- n: 2
+  nome: Curva 2
+  inicio_m: 465
   fim_m: 705
   sentido: direita
 - n: 3
@@ -61,9 +66,16 @@ curvas:
   nome: 200R
   inicio_m: 2775
   fim_m: 3355
+  sentido: direita
 - n: 13
   nome: Spoon
   inicio_m: 3435
+  fim_m: 3590
+  sentido: esquerda
+  famosa: true
+- n: 14
+  nome: Spoon
+  inicio_m: 3590
   fim_m: 3835
   sentido: esquerda
   famosa: true
@@ -78,7 +90,6 @@ curvas:
   nome_en: Casio Triangle
   inicio_m: 5030
   fim_m: 5145
-  sentido: direita
 - n: 17
   nome: Triângulo Casio
   nome_en: Casio Triangle

@@ -15,6 +15,18 @@
   let carroEscolhido = $state("");
   let sugestoes = $state([]);
 
+  let escolhendo = $state(!comparacao.voltas.length);
+  $effect(() => {
+    if (comparacao.voltas.length) return;
+    escolhendo = true;
+    dados = [];
+    pistaEscolhida = carroEscolhido = "";
+  });
+  function escolher(v) {
+    comparar(v.sessao, v.n);
+    if (comparacao.voltas.length > 1) escolhendo = false;
+  }
+
   api("filtros").then((o) => (pistas = o.pistas));
 
   $effect(() => {
@@ -216,6 +228,15 @@
         <button aria-label={t("cmp.tirar")} onclick={() => tirar(i)}>✕</button></span>
     {/each}
   </div>
+  {#if comparacao.voltas.length}
+    <div class="acoes">
+      {#if escolhendo || comparacao.voltas.length < 4}
+        <button class="btn escolher" aria-expanded={escolhendo} onclick={() => (escolhendo = !escolhendo)}>{escolhendo ? t("cmp.fechar_lista") : t("cmp.adicionar")}</button>
+      {/if}
+      <button class="btn" onclick={() => (comparacao.voltas = [])}>{t("hist.limpar")}</button>
+    </div>
+  {/if}
+  {#if escolhendo}
   <div class="filtros" style="margin-top: 12px; margin-bottom: 0">
     <select bind:value={pistaEscolhida} aria-label={t("tab.pista")}>
       <option value="">{t("cmp.escolha_pista")}</option>
@@ -227,7 +248,6 @@
         {#each carros as c}<option value={c.carro}>{c.carro} · {F.tempo(c.melhor)}</option>{/each}
       </select>
     {/if}
-    {#if comparacao.voltas.length}<button class="btn" onclick={() => (comparacao.voltas = [])}>{t("hist.limpar")}</button>{/if}
   </div>
   {#if pistaEscolhida && sugestoes.length}
     <table style="margin-top: 10px">
@@ -237,12 +257,13 @@
           <tr><td class="num"><strong>{F.tempo(v.tempo)}</strong> <span class="muted">{t("cor.volta_min", { n: v.n })}</span></td>
             <td>{v.carro}</td><td>{F.tipo(v.tipo)}</td><td class="muted">{F.data(v.inicio)}</td>
             <td><button class="btn mini" disabled={comparacao.voltas.some((c) => c[0] === v.sessao && c[1] === v.n)}
-              onclick={() => comparar(v.sessao, v.n)}>{t("cmp.comparar")}</button></td></tr>
+              onclick={() => escolher(v)}>{t("cmp.comparar")}</button></td></tr>
         {/each}
       </tbody>
     </table>
   {:else if pistaEscolhida}
     <div class="muted" style="margin-top: 10px">{t("cmp.nenhuma")}</div>
+  {/if}
   {/if}
 </div>
 
@@ -285,6 +306,7 @@
 
 <style>
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acoes { display: flex; gap: 8px; margin-top: 12px; }
   .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border);
           border-radius: 999px; padding: 4px 6px 4px 10px; }
   .chip button { background: none; border: 0; color: var(--text-muted); cursor: pointer; }

@@ -30,6 +30,11 @@ CHIADO = {"pt_BR-miro-medium": (
     (1809, -21.7), (2153, -21.4), (2498, -24.1), (3015, -19.7), (3510, -17.8), (4005, -30.2),
     (5017, -24.4), (6007, -21.9), (7019, -30.0), (8010, -22.2), (8505, -22.8), (9001, -24.4),
     (9496, -21.9), (10013, -19.6), (10508, -28.1), (11025, -26.0))}
+
+SONS_PT = {"sêifiti car": (r"sˈeifˌitʃi k[ˈˌ]?aɾ", "sˈeɪfti kˈɑːɹ"), "setápi": (r"s[ˈˌ]?et[ˈˌ]?api", "sˈɛtɐp"),
+           "istópi en gôu": (r"[ˈˌ]?ist[ˈˌ]?ɔpiʲ? [ˈˌ]?\S+ ɡ[ˈˌ]?o[uʊ]", "stˈɑːp ænd ɡˈoʊ")}
+SONS_DA_VOZ = {"pt_BR-dii-medium": {"box": (r"b([ˈˌ]?)ɔks", r"b\1ɑks")}}
+
 JANELA, PASSO = 1024, 256
 FORCA, PISO = 1.2, 0.3
 GRAVE_HZ = 85
@@ -80,6 +85,25 @@ def vozes_instaladas() -> list[str]:
     return sorted(p.stem for p in PASTA_VOZES.glob("*.onnx"))
 
 
+def sons_da_voz(voz: str) -> dict[str, tuple[str, str]]:
+    return {**SONS_PT, **SONS_DA_VOZ.get(voz, {})} if voz.startswith("pt_BR-") else {}
+
+
+class _Voz(PiperVoice):
+
+    sons: dict[str, tuple[str, str]] = {}
+
+    def phonemize(self, text: str) -> list[list[str]]:
+        frases = super().phonemize(text)
+        trocas = [t for palavra, t in self.sons.items() if palavra in text.lower()]
+        for i, frase in enumerate(frases if trocas else []):
+            s = "".join(frase)
+            for velho, novo in trocas:
+                s = re.sub(velho, novo, s)
+            frases[i] = list(s)
+        return frases
+
+
 class PiperTTS:
     def __init__(self, voice: str, speed: float = 1.0, threads: int = 1, cache: bool = True) -> None:
         if not re.fullmatch(r"[\w-]+(\.[\w-]+)*", voice or ""):
@@ -94,11 +118,12 @@ class PiperTTS:
         opts.inter_op_num_threads = 1
         config = json.loads(model.with_suffix(".onnx.json").read_text(encoding="utf-8"))
         self.voice_name = voice
-        self._voice = PiperVoice(
+        self._voice = _Voz(
             config=PiperConfig.from_dict(config),
             session=onnxruntime.InferenceSession(str(model), sess_options=opts, providers=["CPUExecutionProvider"]),
             espeak_data_dir=_ascii_path(ESPEAK_DATA_DIR),
         )
+        self._voice.sons = sons_da_voz(voice)
         self.sample_rate = self._voice.config.sample_rate
         noise, noise_w = VARIACAO.get(voice, (None, None))
         self._syn = SynthesisConfig(length_scale=1.0 / max(speed * RITMO.get(voice, 1.0), 0.5), noise_scale=noise,
@@ -109,6 +134,9 @@ class PiperTTS:
     def _cache_path(self, text: str) -> Path | None:
         if self._cache_dir is None:
             return None
+        for palavra, (_, novo) in self._voice.sons.items():
+            if palavra in text.lower():
+                text += novo
         h = hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()[:20]
         return self._cache_dir / f"{h}.npy"
 

@@ -1,7 +1,9 @@
 track_id: BrandsHatch:Indy
 circuito: Brands Hatch
-fonte: crewchief; Paddock Hill vinha começando em 2000 m, acertada pela GrandPrix (200 m, 2026-12-07)
+fonte: crewchief; Paddock Hill vinha começando em 2000 m, acertada pela GrandPrix (200 m, 2026-12-07); números dos mapas da
+  Wikipédia (2026-12-08)
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Paddock Hill
@@ -21,7 +23,7 @@ curvas:
   nome: Surtees
   inicio_m: 1150
   fim_m: 1300
-- n: 5
+- n: 6
   nome: Clearways
   inicio_m: 1400
   fim_m: 1530

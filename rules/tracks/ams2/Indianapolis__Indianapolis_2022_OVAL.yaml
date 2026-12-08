@@ -2,6 +2,7 @@ track_id: Indianapolis:Indianapolis_2022_OVAL
 circuito: Indianápolis
 fonte: crewchief
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Curva 1

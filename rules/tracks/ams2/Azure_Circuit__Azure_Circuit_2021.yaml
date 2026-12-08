@@ -1,57 +1,58 @@
 track_id: Azure_Circuit:Azure_Circuit_2021
 circuito: Azure
-fonte: crewchief
+fonte: crewchief; números dos mapas da Wikipédia (2026-12-08)
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Sainte Dévote
   inicio_m: 180
   fim_m: 260
   ultrapassagem: true
-- n: 2
+- n: 3
   nome: Massenet
   inicio_m: 670
   fim_m: 830
-- n: 3
+- n: 4
   nome: Casino
   inicio_m: 860
   fim_m: 950
-- n: 4
+- n: 5
   nome: Mirabeau
   inicio_m: 1100
   fim_m: 1170
   ultrapassagem: true
-- n: 5
+- n: 6
   nome: Lowes
   inicio_m: 1240
   fim_m: 1280
   ultrapassagem: true
-- n: 6
+- n: 8
   nome: Portier
   inicio_m: 1320
   fim_m: 1440
-- n: 7
+- n: 9
   nome: Túnel
   nome_en: Tunnel
   inicio_m: 1540
   fim_m: 1820
   ultrapassagem: true
-- n: 8
+- n: 10
   nome: Chicane
   nome_en: Nouvelle Chicane
   inicio_m: 2060
   fim_m: 2150
   ultrapassagem: true
-- n: 9
+- n: 12
   nome: Tabac
   inicio_m: 2350
   fim_m: 2440
-- n: 10
+- n: 13
   nome: Piscina
   nome_en: Swimming Pool
   inicio_m: 2520
   fim_m: 2740
-- n: 11
+- n: 17
   nome: La Rascasse
   inicio_m: 2890
   fim_m: 3020

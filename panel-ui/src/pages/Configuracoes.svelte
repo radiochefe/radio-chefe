@@ -168,7 +168,7 @@
               </select>
             {:else if c.tipo === "voz"}
               <select value={c.valor} onchange={(e) => salvar(c, e.currentTarget.value)}>
-                {#each dados.vozes as v}<option value={v}>{F.nomeVoz(v)}</option>{/each}
+                {#each dados.vozes as v}<option value={v}>{F.nomeVoz(v)}{F.sotaque(v) ? ` (${t(F.sotaque(v))})` : ""}</option>{/each}
               </select>
               <button class="btn" disabled={ouvindo} onclick={ouvir}>{ouvindo ? t("cfg.falando") : t("bv.ouvir")}</button>
             {:else if c.tipo === "microfone"}

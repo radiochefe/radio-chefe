@@ -1,7 +1,8 @@
 track_id: BrandsHatch:GrandPrix
 circuito: Brands Hatch
-fonte: crewchief
+fonte: crewchief; números dos mapas da Wikipédia (2026-12-08)
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Paddock Hill
@@ -30,21 +31,16 @@ curvas:
   inicio_m: 2300
   fim_m: 2400
 - n: 7
-  nome: Dingle Dell
-  inicio_m: 2500
-  fim_m: 2650
-  ultrapassagem: true
-- n: 8
   nome: Sheen
   inicio_m: 2710
   fim_m: 2760
   ultrapassagem: true
-- n: 9
+- n: 8
   nome: Stirlings
   inicio_m: 2940
   fim_m: 3050
   ultrapassagem: true
-- n: 10
+- n: 9
   nome: Clearways
   inicio_m: 3230
   fim_m: 3430

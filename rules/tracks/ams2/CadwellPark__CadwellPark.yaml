@@ -1,7 +1,8 @@
 track_id: CadwellPark:CadwellPark
 circuito: Cadwell Park
-fonte: crewchief
+fonte: crewchief; números dos mapas da Wikipédia (2026-12-08)
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Coppice
@@ -35,34 +36,34 @@ curvas:
   nome: Gooseneck
   inicio_m: 1890
   fim_m: 2095
-- n: 7
+- n: 8
   nome: Mansfield
   inicio_m: 2185
   fim_m: 2310
   ultrapassagem: true
-- n: 8
+- n: 9
   nome: Direita-esquerda depois da Mansfield
   nome_en: Mountain Ascent
   inicio_m: 2360
   fim_m: 2470
   ultrapassagem: true
-- n: 9
+- n: 11
   nome: Esquerda-direita antes da Montanha
   nome_en: Mountain
   inicio_m: 2610
   fim_m: 2750
   ultrapassagem: true
-- n: 10
+- n: 13
   nome: Halls Bend
   nome_en: Hall Bends
   inicio_m: 2900
   fim_m: 3137
-- n: 11
+- n: 17
   nome: Grampo
   nome_en: Hairpin
   inicio_m: 3140
   fim_m: 3200
-- n: 12
+- n: 18
   nome: Barn
   inicio_m: 3270
   fim_m: 3420

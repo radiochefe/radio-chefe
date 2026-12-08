@@ -9,7 +9,7 @@ from radiochefe.state import events as ev
 from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import PitMode
 from radiochefe.tracks.detect import detect_from_laps, sentido
-from radiochefe.tracks.model import Corner, TrackMap, save_track
+from radiochefe.tracks.model import Corner, TrackMap, file_name, load_track, save_track
 from radiochefe.tracks.names import circuito
 
 log = logging.getLogger(__name__)
@@ -46,11 +46,9 @@ class TrackMapperMonitor(Monitor):
         if not track_id or track_id in self.done:
             return False
         if track_id not in self._checked:
-            from radiochefe.tracks.model import file_name
-
-            name = file_name(track_id)
-            self._checked[track_id] = not ((Path("rules/tracks") / self.game / name).exists()
-                                           or (RASCUNHOS / self.game / name).exists())
+            pista = load_track(track_id, self.game)
+            self._checked[track_id] = ((pista is None or pista.alinhar)
+                                       and not (RASCUNHOS / self.game / file_name(track_id)).exists())
         return self._checked[track_id]
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:

@@ -1,42 +1,108 @@
 track_id: ImolaAMS2:Imola_GP_2018
 circuito: Ímola
-fonte: crewchief
-comprimento_m: null
+fonte: medida nas voltas do piloto; 19 curvas do mapa oficial mandado por ele (2026-12-08)
+comprimento_m: 4909
 curvas:
 - n: 1
-  nome: Tamburello
-  inicio_m: 660
-  fim_m: 910
-  ultrapassagem: true
+  nome: Curva 1
+  inicio_m: 5
+  fim_m: 130
+  sentido: esquerda
 - n: 2
-  nome: Villeneuve
-  inicio_m: 1290
-  fim_m: 1430
+  nome: Tamburello
+  inicio_m: 385
+  fim_m: 510
+  ultrapassagem: true
+  sentido: esquerda
 - n: 3
-  nome: Tosa
-  inicio_m: 1640
-  fim_m: 1760
+  nome: Tamburello
+  inicio_m: 510
+  fim_m: 605
   ultrapassagem: true
+  sentido: direita
 - n: 4
-  nome: Piratella
-  inicio_m: 2250
-  fim_m: 2380
+  nome: Tamburello
+  inicio_m: 605
+  fim_m: 765
+  ultrapassagem: true
+  sentido: esquerda
 - n: 5
-  nome: Acque Minerali
-  inicio_m: 2690
-  fim_m: 2870
+  nome: Villeneuve
+  inicio_m: 1025
+  fim_m: 1135
+  sentido: esquerda
 - n: 6
-  nome: Variante Alta
-  inicio_m: 3300
-  fim_m: 3380
-  ultrapassagem: true
+  nome: Villeneuve
+  inicio_m: 1135
+  fim_m: 1295
+  sentido: direita
 - n: 7
-  nome: Rivazza
-  inicio_m: 4070
-  fim_m: 4120
+  nome: Tosa
+  inicio_m: 1385
+  fim_m: 1575
   ultrapassagem: true
+  sentido: esquerda
 - n: 8
-  nome: Rivazza
-  inicio_m: 4190
-  fim_m: 4270
+  nome: Curva 8
+  inicio_m: 1845
+  fim_m: 1965
+  sentido: direita
+- n: 9
+  nome: Piratella
+  inicio_m: 2015
+  fim_m: 2185
+  sentido: esquerda
+- n: 10
+  nome: Curva 10
+  inicio_m: 2185
+  fim_m: 2345
+  sentido: esquerda
+- n: 11
+  nome: Acque Minerali
+  inicio_m: 2415
+  fim_m: 2560
+  sentido: direita
+- n: 12
+  nome: Acque Minerali
+  inicio_m: 2560
+  fim_m: 2675
+  sentido: direita
+- n: 13
+  nome: Curva 13
+  inicio_m: 2675
+  fim_m: 2765
+  sentido: esquerda
+- n: 14
+  nome: Variante Alta
+  inicio_m: 3065
+  fim_m: 3150
   ultrapassagem: true
+  sentido: direita
+- n: 15
+  nome: Variante Alta
+  inicio_m: 3150
+  fim_m: 3235
+  ultrapassagem: true
+  sentido: esquerda
+- n: 16
+  nome: Curva 16
+  inicio_m: 3635
+  fim_m: 3795
+  sentido: direita
+- n: 17
+  nome: Rivazza
+  inicio_m: 3835
+  fim_m: 3975
+  ultrapassagem: true
+  sentido: esquerda
+- n: 18
+  nome: Rivazza
+  inicio_m: 3975
+  fim_m: 4145
+  ultrapassagem: true
+  sentido: esquerda
+- n: 19
+  nome: Curva 19
+  inicio_m: 4285
+  fim_m: 4475
+  sentido: direita

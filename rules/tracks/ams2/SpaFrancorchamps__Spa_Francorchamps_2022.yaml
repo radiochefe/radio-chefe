@@ -1,6 +1,6 @@
 track_id: SpaFrancorchamps:Spa_Francorchamps_2022
 circuito: Spa-Francorchamps
-fonte: auto + nomes pesquisados (Spa 2020 do Crew Chief e site da F1); confira na volta guiada
+fonte: auto + nomes pesquisados (Spa 2020 do Crew Chief e site da F1); números do mapa numerado da Wikipédia (2026-12-08)
 comprimento_m: 6993
 curvas:
 - n: 1
@@ -10,14 +10,23 @@ curvas:
   sentido: direita
 - n: 2
   nome: Eau Rouge
+  inicio_m: 835
+  fim_m: 950
+  sentido: esquerda
+- n: 3
+  nome: Raidillon
   inicio_m: 950
-  fim_m: 1120
+  fim_m: 1135
   sentido: direita
+- n: 4
+  nome: Raidillon
+  inicio_m: 1135
+  fim_m: 1275
+  sentido: esquerda
 - n: 5
   nome: Les Combes
   inicio_m: 2220
   fim_m: 2360
-  sentido: direita
 - n: 6
   nome: Les Combes
   inicio_m: 2340
@@ -41,6 +50,11 @@ curvas:
 - n: 10
   nome: Pouhon
   inicio_m: 3600
+  fim_m: 3840
+  sentido: esquerda
+- n: 11
+  nome: Pouhon
+  inicio_m: 3840
   fim_m: 4090
   sentido: esquerda
 - n: 12
@@ -65,14 +79,18 @@ curvas:
   sentido: direita
 - n: 16
   nome: Blanchimont
-  inicio_m: 5960
-  fim_m: 6175
+  inicio_m: 5640
+  fim_m: 5895
+  sentido: esquerda
+- n: 17
+  nome: Blanchimont
+  inicio_m: 5945
+  fim_m: 6190
   sentido: esquerda
 - n: 18
   nome: Bus Stop
   inicio_m: 6560
   fim_m: 6665
-  sentido: direita
 - n: 19
   nome: Bus Stop
   inicio_m: 6645

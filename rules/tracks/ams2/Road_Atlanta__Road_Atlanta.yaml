@@ -1,6 +1,6 @@
 track_id: Road_Atlanta:Road_Atlanta
 circuito: Road Atlanta
-fonte: 'auto + nomes pesquisados (2026-12-07): Wikipédia; só os Esses têm nome'
+fonte: 'auto + nomes pesquisados (2026-12-07): Wikipédia; só os Esses têm nome; números do mapa numerado da Wikipédia (2026-12-08)'
 comprimento_m: 4088
 curvas:
 - n: 1
@@ -37,12 +37,27 @@ curvas:
   inicio_m: 2080
   fim_m: 2245
   sentido: direita
+- n: 8
+  nome: Curva 8
+  inicio_m: 2330
+  fim_m: 2480
+  sentido: esquerda
+- n: 9
+  nome: Curva 9
+  inicio_m: 2990
+  fim_m: 3215
+  sentido: direita
 - n: 10
   nome: Curva 10
   inicio_m: 3450
-  fim_m: 3690
+  fim_m: 3675
+- n: 11
+  nome: Curva 11
+  inicio_m: 3675
+  fim_m: 3820
+  sentido: direita
 - n: 12
   nome: Curva 12
-  inicio_m: 3815
+  inicio_m: 3820
   fim_m: 4085
   sentido: direita

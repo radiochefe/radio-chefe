@@ -2,6 +2,7 @@ track_id: Snetterton:Snetterton_200
 circuito: Snetterton
 fonte: crewchief
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Riches

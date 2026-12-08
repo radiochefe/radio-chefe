@@ -8,7 +8,8 @@ from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
 from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import PitMode
-from radiochefe.tracks.model import TrackMap, load_track
+from radiochefe.tracks.alinhar import carregar_pista
+from radiochefe.tracks.model import TrackMap
 from radiochefe.tracks.names import com_artigo, falado, masculino, no
 
 BIN_M = 10.0
@@ -84,7 +85,7 @@ class GuidedLapMonitor(Monitor):
         if tid not in self._tracks:
             from radiochefe.engineer.monitors.track_mapper import RASCUNHOS
 
-            self._tracks[tid] = load_track(tid, self.game) or load_track(tid, self.game, RASCUNHOS)
+            self._tracks[tid] = carregar_pista(tid, RASCUNHOS, self.game)
         return self._tracks[tid]
 
     def forget_track(self, track_id: str) -> None:

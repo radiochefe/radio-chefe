@@ -2,6 +2,7 @@ track_id: Montreal:Historic
 circuito: Montreal
 fonte: crewchief; números acertados (2026-12-07); as fontes não dizem outros nomes deste traçado
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Casino

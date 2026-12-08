@@ -1,6 +1,6 @@
 track_id: Silverstone:Silverstone_GP
 circuito: Silverstone
-fonte: auto + nomes pesquisados (Abbey a Club, casados por lado e velocidade); confira na volta guiada
+fonte: auto + nomes pesquisados (Abbey a Club, casados por lado e velocidade); números do mapa numerado da Wikipédia (2026-12-08)
 comprimento_m: 5884
 curvas:
 - n: 1
@@ -50,36 +50,46 @@ curvas:
   sentido: direita
 - n: 10
   nome: Maggots
+  inicio_m: 3390
+  fim_m: 3530
+  sentido: esquerda
+- n: 11
+  nome: Maggots
   inicio_m: 3535
   fim_m: 3680
   sentido: direita
-- n: 11
-  nome: Maggots
+- n: 12
+  nome: Becketts
   inicio_m: 3675
   fim_m: 3835
   sentido: esquerda
-- n: 12
+- n: 13
   nome: Becketts
   inicio_m: 3825
   fim_m: 4025
   sentido: direita
-- n: 13
+- n: 14
   nome: Chapel
   inicio_m: 4025
   fim_m: 4160
   sentido: esquerda
-- n: 14
+- n: 15
   nome: Stowe
   inicio_m: 4810
   fim_m: 5090
   sentido: direita
-- n: 15
+- n: 16
   nome: Vale
   inicio_m: 5340
   fim_m: 5455
   sentido: esquerda
-- n: 16
+- n: 17
   nome: Club
   inicio_m: 5435
+  fim_m: 5560
+  sentido: direita
+- n: 18
+  nome: Club
+  inicio_m: 5560
   fim_m: 5755
   sentido: direita

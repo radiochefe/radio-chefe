@@ -1,3 +1,12 @@
+- versao: 0.2.31
+  data: 2026-12-08
+  pt-BR:
+    - "Pistas: curvas no lugar certo e com o número oficial em Ímola, Bathurst, Silverstone, Interlagos, Spa e outras."
+    - "O acelerador dos gráficos agora mostra o seu pé no pedal, sem os cortes do motor nas trocas de marcha."
+  en:
+    - "Tracks: corners in the right place with their official numbers at Imola, Bathurst, Silverstone, Interlagos, Spa and more."
+    - "The throttle chart now shows your foot on the pedal, without the engine cuts on gear changes."
+
 - versao: 0.2.30
   data: 2026-12-08
   pt-BR:

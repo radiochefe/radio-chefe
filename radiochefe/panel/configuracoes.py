@@ -204,6 +204,11 @@ def trocar_linha(texto: str, chave: str, valor) -> str:
     return texto[:m.start()] + linha + texto[m.end():]
 
 
+ORDEM_VOZES = ("pt_BR-cadu-medium", "pt_BR-faber-medium", "pt_BR-miro-medium", "pt_BR-dii-medium",
+               "en_GB-northern_english_male-medium", "en_US-hfc_male-medium", "en_US-joe-medium", "en_US-ryan-medium",
+               "en_GB-cori-medium", "en_US-kristin-medium")
+
+
 class Configuracoes:
     def __init__(self, path: Path = ARQUIVO, vozes: Path = VOZES) -> None:
         self.path = path
@@ -269,7 +274,8 @@ class Configuracoes:
         return {"ok": True, "valor": getattr(self.atuais(), chave)}
 
     def vozes(self) -> list[str]:
-        return sorted(p.name[:-5] for p in self.vozes_dir.glob("*.onnx")) if self.vozes_dir.exists() else []
+        achadas = sorted(p.name[:-5] for p in self.vozes_dir.glob("*.onnx")) if self.vozes_dir.exists() else []
+        return sorted(achadas, key=lambda v: ORDEM_VOZES.index(v) if v in ORDEM_VOZES else len(ORDEM_VOZES))
 
     @staticmethod
     def microfones() -> list[dict]:

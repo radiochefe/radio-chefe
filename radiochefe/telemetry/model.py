@@ -189,6 +189,10 @@ class PlayerTelemetry:
     last_collision_magnitude: float | None = None
     odometer_km: float | None = None
 
+    @property
+    def foot(self) -> float:
+        return self.throttle if self.throttle_pedal is None else self.throttle_pedal
+
 
 @dataclass(slots=True)
 class FlagState:

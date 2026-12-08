@@ -63,6 +63,7 @@ class TrackMap:
     corners: list[Corner] = field(default_factory=list)
     fonte: str = ""
     comprimento_m: float | None = None
+    alinhar: bool = False
 
     def spoken_corners(self) -> list[Corner]:
         out: list[Corner] = []
@@ -91,7 +92,8 @@ def load_track(track_id: str, game: str = "ams2", pasta: Path = PASTA) -> TrackM
                           nome_en=str(c["nome_en"]) if c.get("nome_en") else None)
                    for i, c in enumerate(data.get("curvas") or [])]
         return TrackMap(track_id=data.get("track_id", track_id), circuito=data.get("circuito") or track_id,
-                        corners=corners, fonte=data.get("fonte", ""), comprimento_m=data.get("comprimento_m"))
+                        corners=corners, fonte=data.get("fonte", ""), comprimento_m=data.get("comprimento_m"),
+                        alinhar=bool(data.get("alinhar", False)))
     except (yaml.YAMLError, KeyError, TypeError, ValueError) as e:
         log.error("Erro no arquivo da pista %s: %s", path, e)
         return None
@@ -105,6 +107,7 @@ def save_track(track: TrackMap, game: str = "ams2", header: str = "", pasta: Pat
         "circuito": track.circuito,
         "fonte": track.fonte,
         "comprimento_m": track.comprimento_m,
+        **({"alinhar": True} if track.alinhar else {}),
         "curvas": [{k: v for k, v in {"n": c.n, "nome": c.nome, "nome_en": c.nome_en, "inicio_m": round(c.inicio_m),
                                       "fim_m": round(c.fim_m),
                                       "ultrapassagem": c.ultrapassagem or None, "sentido": c.sentido, "famosa": c.famosa}.items()

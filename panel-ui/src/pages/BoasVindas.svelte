@@ -110,7 +110,7 @@
           <div class="vozes" class:duas={vozes.length === 4}>
             {#each vozes as v}
               <button class="voz" class:escolhida={voz === v} onclick={() => { voz = v; falar(t("bv.fala.ouvir_voz", { nome: nomeFala }), v); }}>
-                <span class="nomevoz">{nomeVoz(v)}</span>
+                <span class="nomevoz">{nomeVoz(v)}{#if F.sotaque(v)}<small class="muted">{" "}({t(F.sotaque(v))})</small>{/if}</span>
                 <span class="muted">{descVoz(v)}</span>
                 {#if voz === v}<span class="marcado"><Icon nome="check" tamanho={15} /></span>{/if}
               </button>

@@ -484,8 +484,7 @@ class RaceContext:
 
     def _track_wot(self, f: TelemetryFrame, prev: TelemetryFrame) -> None:
         p, pp = f.player, prev.player
-        pedal = f.car.throttle_pedal if f.car.throttle_pedal is not None else f.car.throttle
-        if (p.pit_mode is not PitMode.NONE or f.car.speed < 20 or pedal < 0.98 or f.flags.full_course_yellow
+        if (p.pit_mode is not PitMode.NONE or f.car.speed < 20 or f.car.foot < 0.98 or f.flags.full_course_yellow
                 or f.car.fuel_l is None or prev.car.fuel_l is None or not f.car.rpm
                 or p.lap_distance is None or p.lap_distance == pp.lap_distance):
             return
@@ -690,7 +689,7 @@ class RaceContext:
             if f.car.speed < 3.0:
                 self._lap_stopped = True
             if p.pit_mode is PitMode.NONE and f.car.speed > 15:
-                self._lap_ft[0] += f.car.throttle > 0.95
+                self._lap_ft[0] += f.car.foot > 0.95
                 self._lap_ft[1] += 1
             self._track_wot(f, prev)
         if p.sector and pp.sector and p.sector != pp.sector and p.current_sectors:

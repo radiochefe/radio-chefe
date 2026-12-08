@@ -1,6 +1,7 @@
 track_id: Barcelona:Circuit_de_Catalunya_GP_NC
 circuito: Barcelona
-fonte: auto + nomes pesquisados (curvas pelos patrocinadores, Wikipédia em espanhol; traçado GP sem chicane, a 13 e a 14 oficiais faladas como New Holland); confira na volta guiada
+fonte: auto + nomes pesquisados (curvas pelos patrocinadores, Wikipédia em espanhol; traçado GP sem chicane, a 13 e a 14 oficiais
+  faladas como New Holland); números do mapa numerado da Wikipédia (2026-12-08)
 comprimento_m: 4658
 curvas:
 - n: 1
@@ -60,21 +61,26 @@ curvas:
   nome: Curva La Caixa
   nome_en: La Caixa
   inicio_m: 3415
-  fim_m: 3690
+  fim_m: 3600
   sentido: esquerda
 - n: 11
+  nome: Curva 11
+  inicio_m: 3600
+  fim_m: 3685
+  sentido: esquerda
+- n: 12
   nome: Curva Banc Sabadell
   nome_en: Banc Sabadell
   inicio_m: 3675
   fim_m: 3940
   sentido: direita
-- n: 12
+- n: 13
   nome: Curva Europcar
   nome_en: Europcar
   inicio_m: 3975
   fim_m: 4190
   sentido: direita
-- n: 13
+- n: 14
   nome: Curva New Holland
   nome_en: New Holland
   inicio_m: 4245

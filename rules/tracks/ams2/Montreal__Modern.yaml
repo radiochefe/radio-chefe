@@ -3,6 +3,7 @@ circuito: Montreal
 fonte: crewchief; conferida (2026-12-07) com a Wikipédia; a 8 vinha com o trecho errado (2025 a 2995 m) e foi acertada pela
   Historic
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Senna

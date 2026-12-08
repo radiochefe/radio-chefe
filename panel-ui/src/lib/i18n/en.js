@@ -364,6 +364,8 @@ export default {
   "cmp.na_comparacao": "Laps in the comparison (up to 4)",
   "cmp.vazio": "Pick laps below or, in a race report, on the lap map: \"Compare this lap\".",
   "cmp.tirar": "Remove",
+  "cmp.adicionar": "Add another lap",
+  "cmp.fechar_lista": "Close the list",
   "cmp.escolha_pista": "Choose the track",
   "cmp.melhores": "Best laps here",
   "cmp.sessao": "Session",
@@ -583,11 +585,13 @@ export default {
 
   "tr.sem": "no drawing",
 
-  "bv.voz.british": "British, F1 radio style",
+  "bv.voz.northern": "F1 radio style",
   "bv.voz.HFC": "calm and clear",
   "bv.voz.ryan": "professional voice actor",
-  "bv.voz.kristin": "female, American",
-  "bv.voz.cori": "female, British",
+  "bv.voz.kristin": "female",
+  "bv.voz.cori": "female",
+  "voz.americano": "American",
+  "voz.britanico": "British",
   "bv.voz.joe": "lighter",
 
   "app.nome": "Radio Chef",

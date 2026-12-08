@@ -174,7 +174,9 @@
   .nome-linha { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .nome-texto { overflow: hidden; text-overflow: ellipsis; }
   .punicao { flex: none; background: var(--critical); color: #fff; font-family: var(--num); font-size: 13.5px; font-weight: 700;
-             line-height: 1; padding: 3px 5px; border-radius: 4px; }
+             line-height: 1; padding: 4px 5px 2px; border-radius: 4px; }
+
+  @supports (text-box: trim-both cap alphabetic) { .punicao { text-box: trim-both cap alphabetic; padding: 5px; } }
   td.classe { font-weight: 700; }
   tr.voce td { background: color-mix(in srgb, var(--text-primary) 9%, transparent); }
   tr.clicavel { cursor: pointer; }

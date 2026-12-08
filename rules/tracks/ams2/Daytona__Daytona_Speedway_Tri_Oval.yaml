@@ -2,6 +2,7 @@ track_id: Daytona:Daytona_Speedway_Tri_Oval
 circuito: Daytona
 fonte: crewchief
 comprimento_m: 4000
+alinhar: true
 curvas:
 - n: 1
   nome: Tri-oval

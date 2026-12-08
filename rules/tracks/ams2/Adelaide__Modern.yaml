@@ -2,6 +2,7 @@ track_id: Adelaide:Modern
 circuito: Adelaide
 fonte: 'crewchief; números do traçado de 14 curvas (2026-12-07): supercars.com e Wikipédia; não conferida andando'
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: Chicane Senna

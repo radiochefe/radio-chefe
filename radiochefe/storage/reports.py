@@ -98,6 +98,7 @@ class _Sessao:
     meta_t: float = -1e9
     salva_em: int = -1
     tracados: dict[int, dict[str, list]] = field(default_factory=dict)
+    pe: tuple[float, float, float, float] | None = None
     eventos: list[tuple[float, int, str, str]] = field(default_factory=list)
     classificacao: list[dict] = field(default_factory=list)
     carros: dict = field(default_factory=dict)
@@ -358,6 +359,7 @@ class ReportWriter:
         if p.lap_distance is None or not f.in_car:
             return
         tr = s.tracados.setdefault(lap, {k: [] for k in ("d", "v", "a", "f", "m", "x", "z", "fd", "fv", "fa", "ff", "fm")})
+        foot = self._pe_sem_pausa(f, p.lap_distance, s, tr)
         b = int(p.lap_distance // TRACE_STEP_M)
         if tr["d"] and b < tr["d"][-1] - 20:
             for k in tr:
@@ -365,7 +367,7 @@ class ReportWriter:
         if not tr["fd"] or p.lap_distance - tr["fd"][-1] >= FINO_M:
             tr["fd"].append(round(p.lap_distance, 1))
             tr["fv"].append(round(f.car.speed * 3.6, 1))
-            tr["fa"].append(round(f.car.throttle or 0.0, 2))
+            tr["fa"].append(round(foot, 2))
             tr["ff"].append(round(f.car.brake or 0.0, 2))
             tr["fm"].append(f.car.gear)
         if tr["d"] and b <= tr["d"][-1]:
@@ -373,11 +375,30 @@ class ReportWriter:
         wp = p.world_pos or (None, None, None)
         tr["d"].append(b)
         tr["v"].append(round(f.car.speed * 3.6, 1))
-        tr["a"].append(round(f.car.throttle or 0.0, 2))
+        tr["a"].append(round(foot, 2))
         tr["f"].append(round(f.car.brake or 0.0, 2))
         tr["m"].append(f.car.gear)
         tr["x"].append(round(wp[0], 1) if wp[0] is not None else None)
         tr["z"].append(round(wp[2], 1) if len(wp) > 2 and wp[2] is not None else None)
+
+    @staticmethod
+    def _pe_sem_pausa(f, metro: float, s: _Sessao, tr: dict) -> float:
+        foot = f.car.foot or 0.0
+        if s.pe is None:
+            s.pe = (f.t, metro, foot, foot)
+            return foot
+        t, antes_m, antes, bom = s.pe
+        if f.car.speed > 15 and f.t > t and 0 <= metro - antes_m < 0.5 * f.car.speed * (f.t - t):
+            if antes < bom:
+                if tr["fd"] and tr["fd"][-1] == round(antes_m, 1):
+                    tr["fa"][-1] = round(bom, 2)
+                if tr["a"] and tr["a"][-1] == round(antes, 2) and tr["d"][-1] == int(antes_m // TRACE_STEP_M):
+                    tr["a"][-1] = round(bom, 2)
+            if metro - antes_m < 0.1:
+                s.pe = (f.t, metro, bom, bom)
+                return bom
+        s.pe = (f.t, metro, foot, antes)
+        return foot
 
     @staticmethod
     def _voltas_dos_carros(f, s: _Sessao) -> None:

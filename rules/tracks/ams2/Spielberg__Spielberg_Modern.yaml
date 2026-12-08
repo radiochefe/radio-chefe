@@ -1,6 +1,7 @@
 track_id: Spielberg:Spielberg_Modern
 circuito: Spielberg
-fonte: 'auto + nomes pesquisados (2026-12-07): redbullring.com; 2 e 5 são retas tortas, sem freada'
+fonte: 'auto + nomes pesquisados (2026-12-07): redbullring.com; 2 e 5 são retas tortas, sem freada; números do mapa numerado
+  da Wikipédia (2026-12-08)'
 comprimento_m: 4307
 curvas:
 - n: 1
@@ -8,6 +9,11 @@ curvas:
   inicio_m: 395
   fim_m: 535
   sentido: direita
+- n: 2
+  nome: Curva 2
+  inicio_m: 1095
+  fim_m: 1215
+  sentido: esquerda
 - n: 3
   nome: Interwetten
   inicio_m: 1335

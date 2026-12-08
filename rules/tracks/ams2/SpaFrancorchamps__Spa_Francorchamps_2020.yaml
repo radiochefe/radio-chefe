@@ -1,69 +1,99 @@
 track_id: SpaFrancorchamps:Spa_Francorchamps_2020
 circuito: Spa-Francorchamps
-fonte: crewchief; nomes e números conferidos (2026-12-07) com formula1.com, spa-francorchamps.be e a nossa Spa 2022
+fonte: crewchief; curvas copiadas de SpaFrancorchamps:Spa_Francorchamps_2022, medida no jogo (2026-12-08)
 comprimento_m: null
+alinhar: true
 curvas:
 - n: 1
   nome: La Source
-  inicio_m: 360
-  fim_m: 430
-  ultrapassagem: true
+  inicio_m: 205
+  fim_m: 370
+  sentido: direita
 - n: 2
   nome: Eau Rouge
-  inicio_m: 1000
-  fim_m: 1230
+  inicio_m: 835
+  fim_m: 950
+  sentido: esquerda
 - n: 3
   nome: Raidillon
-  inicio_m: 1255
-  fim_m: 1370
+  inicio_m: 950
+  fim_m: 1135
+  sentido: direita
 - n: 4
-  nome: Kemmel
-  inicio_m: 1580
-  fim_m: 1710
-  ultrapassagem: true
+  nome: Raidillon
+  inicio_m: 1135
+  fim_m: 1275
+  sentido: esquerda
 - n: 5
   nome: Les Combes
-  inicio_m: 2370
-  fim_m: 2530
-  ultrapassagem: true
+  inicio_m: 2220
+  fim_m: 2360
+- n: 6
+  nome: Les Combes
+  inicio_m: 2340
+  fim_m: 2465
+  sentido: esquerda
 - n: 7
   nome: Malmedy
-  inicio_m: 2600
-  fim_m: 2700
-  ultrapassagem: true
+  inicio_m: 2450
+  fim_m: 2635
+  sentido: direita
 - n: 8
   nome: Bruxelles
-  inicio_m: 2940
-  fim_m: 3150
-  ultrapassagem: true
+  inicio_m: 2810
+  fim_m: 3090
+  sentido: direita
 - n: 9
   nome: Speaker's Corner
-  inicio_m: 3230
-  fim_m: 3367
-  ultrapassagem: true
+  inicio_m: 3080
+  fim_m: 3275
+  sentido: esquerda
 - n: 10
   nome: Pouhon
-  inicio_m: 3700
-  fim_m: 4140
+  inicio_m: 3600
+  fim_m: 3840
+  sentido: esquerda
+- n: 11
+  nome: Pouhon
+  inicio_m: 3840
+  fim_m: 4090
+  sentido: esquerda
 - n: 12
   nome: Fagnes
-  inicio_m: 4425
-  fim_m: 4560
+  inicio_m: 4290
+  fim_m: 4480
+  sentido: direita
 - n: 13
   nome: Fagnes
-  inicio_m: 4588
-  fim_m: 4730
+  inicio_m: 4465
+  fim_m: 4700
+  sentido: esquerda
+- n: 14
+  nome: Campus
+  inicio_m: 4710
+  fim_m: 4935
+  sentido: direita
 - n: 15
   nome: Stavelot
-  inicio_m: 4850
-  fim_m: 5240
-  ultrapassagem: true
+  inicio_m: 4950
+  fim_m: 5245
+  sentido: direita
 - n: 16
   nome: Blanchimont
-  inicio_m: 6070
-  fim_m: 6230
+  inicio_m: 5640
+  fim_m: 5895
+  sentido: esquerda
+- n: 17
+  nome: Blanchimont
+  inicio_m: 5945
+  fim_m: 6190
+  sentido: esquerda
 - n: 18
   nome: Bus Stop
-  inicio_m: 6670
-  fim_m: 6800
-  ultrapassagem: true
+  inicio_m: 6560
+  fim_m: 6665
+- n: 19
+  nome: Bus Stop
+  inicio_m: 6645
+  fim_m: 6770
+  sentido: esquerda

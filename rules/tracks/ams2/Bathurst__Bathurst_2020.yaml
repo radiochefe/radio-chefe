@@ -1,56 +1,130 @@
 track_id: Bathurst:Bathurst_2020
 circuito: Bathurst
-fonte: crewchief
-comprimento_m: null
+fonte: medida nas voltas do piloto; 23 curvas do mapa da Wikipédia (2026-12-08)
+comprimento_m: 6205
 curvas:
 - n: 1
   nome: Hell Corner
-  inicio_m: 210
-  fim_m: 310
+  inicio_m: 305
+  fim_m: 475
   ultrapassagem: true
+  sentido: esquerda
 - n: 2
   nome: Griffin's Bend
-  inicio_m: 1300
-  fim_m: 1490
+  inicio_m: 1415
+  fim_m: 1675
   ultrapassagem: true
+  sentido: direita
 - n: 3
   nome: Cutting
-  inicio_m: 1710
-  fim_m: 1910
+  inicio_m: 1815
+  fim_m: 1950
   ultrapassagem: true
+  sentido: esquerda
 - n: 4
-  nome: Quarry
-  inicio_m: 2110
-  fim_m: 2230
+  nome: Cutting
+  inicio_m: 1950
+  fim_m: 2085
+  ultrapassagem: true
+  sentido: esquerda
 - n: 5
-  nome: McPhillamy Park
-  inicio_m: 2750
-  fim_m: 2950
+  nome: Quarry
+  inicio_m: 2085
+  fim_m: 2245
+  sentido: direita
 - n: 6
-  nome: Skyline
-  inicio_m: 3100
-  fim_m: 3160
-  ultrapassagem: true
+  nome: Quarry
+  inicio_m: 2245
+  fim_m: 2405
+  sentido: direita
 - n: 7
-  nome: Esses
-  inicio_m: 3230
-  fim_m: 3310
+  nome: Curva 7
+  inicio_m: 2425
+  fim_m: 2565
+  sentido: esquerda
 - n: 8
-  nome: Dipper
-  inicio_m: 3360
-  fim_m: 3450
+  nome: Curva 8
+  inicio_m: 2565
+  fim_m: 2680
+  sentido: esquerda
 - n: 9
-  nome: Forrest's Elbow
-  inicio_m: 3690
-  fim_m: 3800
-  ultrapassagem: true
+  nome: Curva 9
+  inicio_m: 2680
+  fim_m: 2815
+  sentido: esquerda
 - n: 10
-  nome: Chase
-  inicio_m: 5030
-  fim_m: 5510
-  ultrapassagem: true
+  nome: McPhillamy Park
+  inicio_m: 2885
+  fim_m: 3160
+  sentido: esquerda
 - n: 11
-  nome: Murray's
-  inicio_m: 5880
-  fim_m: 5970
+  nome: Skyline
+  inicio_m: 3185
+  fim_m: 3345
   ultrapassagem: true
+  sentido: direita
+- n: 12
+  nome: Esses
+  inicio_m: 3345
+  fim_m: 3425
+  sentido: esquerda
+- n: 13
+  nome: Esses
+  inicio_m: 3425
+  fim_m: 3505
+  sentido: direita
+- n: 14
+  nome: Dipper
+  inicio_m: 3505
+  fim_m: 3565
+  sentido: esquerda
+- n: 15
+  nome: Curva 15
+  inicio_m: 3565
+  fim_m: 3645
+  sentido: direita
+- n: 16
+  nome: Curva 16
+  inicio_m: 3645
+  fim_m: 3725
+  sentido: esquerda
+- n: 17
+  nome: Curva 17
+  inicio_m: 3725
+  fim_m: 3845
+  sentido: direita
+- n: 18
+  nome: Forrest's Elbow
+  inicio_m: 3845
+  fim_m: 4025
+  ultrapassagem: true
+  sentido: esquerda
+- n: 19
+  nome: Curva 19
+  inicio_m: 4075
+  fim_m: 4195
+  sentido: esquerda
+- n: 20
+  nome: Chase
+  inicio_m: 5135
+  fim_m: 5325
+  ultrapassagem: true
+  sentido: direita
+- n: 21
+  nome: Chase
+  inicio_m: 5445
+  fim_m: 5575
+  ultrapassagem: true
+  sentido: esquerda
+- n: 22
+  nome: Chase
+  inicio_m: 5575
+  fim_m: 5725
+  ultrapassagem: true
+  sentido: direita
+- n: 23
+  nome: Murray's
+  inicio_m: 6025
+  fim_m: 6155
+  ultrapassagem: true
+  sentido: esquerda
