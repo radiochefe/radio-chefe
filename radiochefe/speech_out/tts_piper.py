@@ -20,7 +20,7 @@ PASTA_CACHE = Path("data/tts_cache")
 PASTA_ESPEAK_ASCII = Path("C:/ProgramData/radiochefe/espeak-ng-data")
 
 
-VARIACAO = {"en_US-kristin-medium": (0.5, 0.333), "pt_BR-dii-medium": (0.5, 0.333)}
+VARIACAO = {"en_US-kristin-medium": (0.5, 0.333)}
 
 RITMO = {"en_US-ryan-medium": 0.85, "pt_BR-miro-medium": 0.95}
 
@@ -33,7 +33,6 @@ CHIADO = {"pt_BR-miro-medium": (
 
 SONS_PT = {"sêifiti car": (r"sˈeifˌitʃi k[ˈˌ]?aɾ", "sˈeɪfti kˈɑːɹ"), "setápi": (r"s[ˈˌ]?et[ˈˌ]?api", "sˈɛtɐp"),
            "istópi en gôu": (r"[ˈˌ]?ist[ˈˌ]?ɔpiʲ? [ˈˌ]?\S+ ɡ[ˈˌ]?o[uʊ]", "stˈɑːp ænd ɡˈoʊ")}
-SONS_DA_VOZ = {"pt_BR-dii-medium": {"box": (r"b([ˈˌ]?)ɔks", r"b\1ɑks")}}
 
 JANELA, PASSO = 1024, 256
 FORCA, PISO = 1.2, 0.3
@@ -86,7 +85,7 @@ def vozes_instaladas() -> list[str]:
 
 
 def sons_da_voz(voz: str) -> dict[str, tuple[str, str]]:
-    return {**SONS_PT, **SONS_DA_VOZ.get(voz, {})} if voz.startswith("pt_BR-") else {}
+    return SONS_PT if voz.startswith("pt_BR-") else {}
 
 
 class _Voz(PiperVoice):

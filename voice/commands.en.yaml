@@ -56,7 +56,7 @@ comandos:
 
   pneus:
     descricao: Tyre temperature and wear, and how many laps they last
-    exemplo: "Tyres in the window, at eighty-two percent life. They'll easily make the stop."
+    exemplo: "Tyres in the window, fronts at eighty degrees, rears at seventy-six, with eighty-two percent life. They'll easily make the stop."
     frases: [tyres, tires, tyre, tire, rubber, tyre temps, tire temps, tyre temperature, tire temperature, wear,
              tyre wear, tire wear, how are the tyres, how are the tires, tyre life, tire life,
              will the tyres last, will the tires last, tyres to the end, tires to the end]
@@ -67,8 +67,8 @@ comandos:
     frases: [perfect lap, ideal lap, best sectors, sum of sectors, ideal time, theoretical best]
 
   consistencia:
-    descricao: How much your laps are varying
-    exemplo: "Very consistent: your laps vary by only two tenths. Keep it up."
+    descricao: How much your clean laps change from one to the next
+    exemplo: "Very consistent: over your last six clean laps you change by only two tenths on average from one to the next. Keep it up."
     frases: [consistency, consistent, am i consistent, how consistent, lap variation, how consistent am i]
 
   melhorar:
@@ -79,20 +79,15 @@ comandos:
              where do i make mistakes, give me a tip, tip, any tips, where can i gain time, where to gain time,
              coaching, help me improve]
 
-  modo_delta:
-    descricao: Turns the gap to your best lap at every sector on/off
-    exemplo: "Delta mode on: every sector I'll tell you the gap to your best lap."
-    frases: [delta mode, delta, delta on, delta off, turn on delta, turn off delta, sector delta]
-
   volta_guiada:
-    descricao: A lap calling out the name of every corner (to check the track map)
+    descricao: A lap calling out the name of every corner (the other calls keep coming)
     exemplo: "Guided lap of Interlagos: it starts next time across the line."
     frases: [guided lap, corner names, name the corners, call the corners, call out the corners, guide me,
              track walk, reconnaissance lap, track guide, corners of the track]
 
   freios:
-    descricao: Brake temperature
-    exemplo: "Brakes: fronts four hundred and ten degrees, rears three hundred and twenty. Peak on the last lap, six hundred degrees: normal."
+    descricao: Brake temperature, how they arrive at the braking zones and what to change in the setup
+    exemplo: "Brakes: fronts four hundred and ten degrees, rears three hundred and twenty. They're cold braking into the Senna S, about one hundred and forty degrees. In the setup, close the brake ducts a little. Just be careful, that heats the tyres too."
     frases: [brakes, brake, brake temps, brake temperature, how are the brakes, discs]
 
   pressao:

@@ -1,7 +1,7 @@
 track_id: Daytona:Daytona_Road_Course
 circuito: Daytona
 fonte: 'crewchief; nomes (2026-12-07): RaceControl e iRacing; a Ferradura Oeste é a 5, a outra curva lenta para a direita
-  do miolo; posições conferidas com os carros das gravações (2026-12-08)'
+  do miolo; posições conferidas com os carros das gravações (2026-12-08); Bus Stop é 8 a 11, mapa mandado pelo piloto (2026-12-08)'
 comprimento_m: 5800
 curvas:
 - n: 1
@@ -42,12 +42,31 @@ curvas:
   ultrapassagem: true
 - n: 8
   nome: Bus Stop
-  inicio_m: 3735
-  fim_m: 4115
+  inicio_m: 3750
+  fim_m: 3855
   ultrapassagem: true
+  sentido: esquerda
+- n: 9
+  nome: Bus Stop
+  inicio_m: 3855
+  fim_m: 3935
+  ultrapassagem: true
+  sentido: direita
+- n: 10
+  nome: Bus Stop
+  inicio_m: 3935
+  fim_m: 3995
+  ultrapassagem: true
+  sentido: direita
+- n: 11
+  nome: Bus Stop
+  inicio_m: 3995
+  fim_m: 4140
+  ultrapassagem: true
+  sentido: esquerda
 - n: 12
   nome: Curva 3 e 4 do oval
   nome_en: NASCAR Turns 3 and 4
-  inicio_m: 4135
+  inicio_m: 4145
   fim_m: 5100
   ultrapassagem: true

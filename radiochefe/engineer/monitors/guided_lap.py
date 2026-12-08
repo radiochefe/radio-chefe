@@ -17,6 +17,9 @@ CHARS_PER_S = 14.0
 TTS_DELAY_S = 0.4
 PROFILE_NEAR_BEST = 1.04
 MIN_LAP_S = 15.0
+ESPERA_S = 5.0
+GUARDA = ("tempos.", "pneus.", "combustivel.", "curvas.consistencia")
+GUARDA_S = 20.0
 LEAD_EXTRA_S = 0.7
 CHAIN_S = 2.0
 LONG_STRAIGHT_M = 450.0
@@ -68,6 +71,7 @@ class GuidedLapMonitor(Monitor):
     def reset(self) -> None:
         self.armed = False
         self.active = False
+        self.radio_ocupado = False
         self.queue: list[Group] = []
         self.prev: Group | None = None
         self.last_laps: int | None = None
@@ -254,11 +258,29 @@ class GuidedLapMonitor(Monitor):
                 self.queue = self.script(ctx, track)
             self.prev = None
 
-        if self.active and self.queue:
+        if self.active and self.queue and not self.radio_ocupado:
             msg = self._next(ctx)
             if msg is not None:
                 out.append(msg)
         return out
+
+    def cabe(self, ctx: RaceContext, m: Message, now: float) -> bool:
+        if not self.active or m.priority is Priority.EMERGENCIA or m.key.startswith("resposta."):
+            return True
+        alta = m.priority is Priority.ALTA
+        if alta and (now - m.created >= ESPERA_S or m.expires_at - now < ESPERA_S):
+            return True
+        f, p = ctx.frame, ctx.player
+        if not self.queue or f is None or p is None or p.lap_distance is None or not f.session.track_length:
+            return True
+        g = self.queue[0]
+        ate = ((g.inicio - p.lap_distance) % f.session.track_length) / max(f.car.speed, 10.0)
+        return dur_s(m.text) + dur_s(g.short) + LEAD_EXTRA_S <= ate
+
+    def guardar(self, fila: list[Message], now: float) -> None:
+        for m in fila if self.active else ():
+            if m.key.startswith(GUARDA) and m.is_valid(now):
+                m.ttl = max(m.ttl, now - m.created + GUARDA_S)
 
     def _next(self, ctx: RaceContext) -> Message | None:
         f, p = ctx.frame, ctx.player

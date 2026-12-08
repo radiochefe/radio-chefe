@@ -204,7 +204,7 @@ def trocar_linha(texto: str, chave: str, valor) -> str:
     return texto[:m.start()] + linha + texto[m.end():]
 
 
-ORDEM_VOZES = ("pt_BR-cadu-medium", "pt_BR-faber-medium", "pt_BR-miro-medium", "pt_BR-dii-medium",
+ORDEM_VOZES = ("pt_BR-cadu-medium", "pt_BR-faber-medium", "pt_BR-miro-medium", "pt_BR-helena-medium",
                "en_GB-northern_english_male-medium", "en_US-hfc_male-medium", "en_US-joe-medium", "en_US-ryan-medium",
                "en_GB-cori-medium", "en_US-kristin-medium")
 

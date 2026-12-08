@@ -31,7 +31,7 @@ Ele acompanha a sua corrida e fala só o que importa, na hora certa. Em portugu�
 | | |
 |---|---|
 | ⛽ **Combustível** | Quanto sobrou, quanto gasta por volta, se chega no fim e quantos litros pôr no box. |
-| 🛞 **Pneus e freios** | Temperatura, desgaste e quanto tempo o pneu ainda aguenta. |
+| 🛞 **Pneus e freios** | Temperatura, desgaste, quanto tempo o pneu ainda aguenta e se o freio chega frio na freada. |
 | 🏁 **Rivais** | Quem está chegando, quem parou, quem abandonou. No multiclasse, avisa dos carros mais rápidos vindo. |
 | 🔧 **Box e estratégia** | Quando parar, onde você volta, contagem até a entrada do box e o limite de velocidade. |
 | 🚩 **Bandeiras e punições** | Amarela com o local, azul, drive-through e aviso de limite de pista. |
@@ -110,7 +110,7 @@ Windows 11 or 10, 64-bit · [Website](https://radiochefe.github.io)
 | | |
 |---|---|
 | ⛽ **Fuel** | How much is left, how much you burn per lap, whether you make the finish and how many litres to add. |
-| 🛞 **Tyres and brakes** | Temperature, wear and how long the tyres will last. |
+| 🛞 **Tyres and brakes** | Temperature, wear, how long the tyres will last and whether the brakes reach the corner cold. |
 | 🏁 **Rivals** | Who is closing in, who pitted, who retired. In multiclass, it warns you about faster cars coming through. |
 | 🔧 **Pit and strategy** | When to stop, where you rejoin, the countdown to the pit entry and the speed limit. |
 | 🚩 **Flags and penalties** | Yellow with the location, blue, drive-through and track limit warnings. |

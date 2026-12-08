@@ -43,7 +43,7 @@ pneu_furado_fim:
 
 pneu_furado:
   - "Puncture, {pneu}! Box this lap."
-  - "{nome_}puncture on the {pneu}. Box, box!"
+  - "{nome_}puncture on the {pneu}. Box this lap."
 
 dano_impacto:
   - "About the damage: {analise}"

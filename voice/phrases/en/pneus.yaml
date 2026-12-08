@@ -13,6 +13,13 @@ pneus_frios_molhado:
 pneus_no_ponto_molhado:
   - "Tyres are up to temperature."
 
+pneus_esfriaram:
+  - "Tyres are cold, losing grip. Push a little more to bring the temperature up."
+  - "{nome_}the tyres are cold. Careful under braking until they're back in the window."
+
+pneus_abaixo_do_ponto:
+  - "Tyres a little below the window for two laps. You can push harder."
+
 relargada_pneus_frios:
   - "Cold tyres after the safety car: careful on the first braking zones."
   - "{nome_}tyres and brakes cooled down behind the safety car, take it easy on the restart."
@@ -54,11 +61,18 @@ pneus_vao_ate_o_fim:
   - "{nome_}tyres are good, they'll make the flag."
 
 freios_quentes:
-  - "{lado} brakes heating up, peak {graus} degrees. Ease off a little under braking."
+  - "{lado} brakes heating up, peak {graus} degrees. Ease off a little under braking and, in the setup, open the ducts a little."
   - "{nome_}{lado} brakes are hot. Brake a little earlier, not so hard."
 
 freios_superaquecendo:
-  - "{lado} brakes overheating, {graus} degrees! Ease off under braking."
+  - "{lado} brakes overheating, {graus} degrees! Ease off under braking. In the setup, open the brake ducts."
+
+freios_chegam_frios:
+  - "Brakes are cold {onde}, about {graus} degrees: slow to bite and easier to lock. {duto}"
+  - "{nome_}the brakes cool too much on the straight, about {graus} degrees {onde}. {duto}"
+
+freios_chegam_quentes:
+  - "Brakes are too hot {onde}, about {graus} degrees: they aren't cooling on the straight. Ease off under braking. {duto}"
 
 freios_frios:
   - "Brakes too cold, careful under braking."

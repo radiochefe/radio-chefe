@@ -92,8 +92,8 @@ parada:
       taxa_abastecimento: 12.0
 
 freios:
-  ferro:   {frio: 150, quente: 850, superaquecido: 950}
-  carbono: {frio: 400, quente: 1200, superaquecido: 1500}
+  ferro:   {frio: 150, quente: 850, superaquecido: 950, chegada_fria: 160, chegada_quente: 600}
+  carbono: {frio: 400, quente: 1200, superaquecido: 1500, chegada_fria: 150, chegada_quente: 800}
 tipos_de_freio:
   carbono: [formula, prototipo]
 

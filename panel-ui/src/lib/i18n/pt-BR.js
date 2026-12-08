@@ -41,7 +41,7 @@ export default {
   "bv.voz.cadu": "grave e calmo",
   "bv.voz.faber": "firme, de rádio",
   "bv.voz.miro": "grave",
-  "bv.voz.dii": "feminina",
+  "bv.voz.helena": "feminina",
   "bv.chamar.titulo": "Como você quer me chamar?",
   "bv.chamar.texto": "Escolha a forma que preferir. Dá para mudar depois em Configurações.",
   "bv.chamar.voz": "Pela voz",

@@ -53,7 +53,8 @@ esperar_call: true            # false = não espera os amigos/narração (só es
 """
 
 
-VOZES_QUE_SAIRAM = {"pt_BR-jeff-medium": "pt_BR-cadu-medium", "en_US-norman-medium": "en_US-hfc_male-medium"}
+VOZES_QUE_SAIRAM = {"pt_BR-jeff-medium": "pt_BR-cadu-medium", "en_US-norman-medium": "en_US-hfc_male-medium",
+                    "pt_BR-dii-medium": "pt_BR-helena-medium"}
 
 
 class Settings(BaseModel):

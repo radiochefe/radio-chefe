@@ -37,7 +37,8 @@ Os arquivos das vozes vão sem nenhuma alteração. O ritmo e a limpeza do chiad
 | Voz | Idioma | Licença | Origem |
 |---|---|---|---|
 | Cadu, Faber | pt-BR | a do `MODEL_CARD` de cada uma | https://huggingface.co/rhasspy/piper-voices |
-| Miro, Dii | pt-BR | **CC BY-NC-ND 4.0** | Phoonnx: https://huggingface.co/Phoonnx/pipertts_pt-BR_miro e https://huggingface.co/Phoonnx/pipertts_pt-BR_dii |
+| Miro | pt-BR | **CC BY-NC-ND 4.0** | Phoonnx: https://huggingface.co/Phoonnx/pipertts_pt-BR_miro |
+| Helena | pt-BR | MIT | https://huggingface.co/brunodbarros/piper-tts-pt_BR-helena-medium |
 | HFC (`hfc_male`) | en-US | **CC BY-NC-SA 4.0** | https://huggingface.co/rhasspy/piper-voices (gravações Hi-Fi-CAPTAIN) |
 | Ryan | en-US | **CC BY-NC-SA 4.0** | https://huggingface.co/rhasspy/piper-voices (gravações RyanSpeech) |
 | Joe | en-US | a do `MODEL_CARD` dela | https://huggingface.co/rhasspy/piper-voices |
@@ -45,8 +46,8 @@ Os arquivos das vozes vão sem nenhuma alteração. O ritmo e a limpeza do chiad
 | British (`northern_english_male`) | en-GB | CC BY-SA 4.0 | https://huggingface.co/rhasspy/piper-voices |
 | Cori | en-GB | CC BY 4.0 | https://huggingface.co/rhasspy/piper-voices |
 
-As licenças "NC" (Miro, Dii, HFC e Ryan) só permitem uso **não comercial**. O Rádio Chefe é grátis e pode levá-las; quem
-for vender um programa feito a partir dele precisa tirar essas quatro vozes. A licença MIT do código não vale para elas.
+As licenças "NC" (Miro, HFC e Ryan) só permitem uso **não comercial**. O Rádio Chefe é grátis e pode levá-las; quem
+for vender um programa feito a partir dele precisa tirar essas três vozes. A licença MIT do código não vale para elas.
 Textos: https://creativecommons.org/licenses/by-nc-nd/4.0/ e https://creativecommons.org/licenses/by-nc-sa/4.0/
 
 Sobre o Piper (GPL-3.0): o Rádio Chefe usa o Piper como biblioteca e vai distribuído junto com ele. O código do

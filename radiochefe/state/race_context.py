@@ -76,6 +76,20 @@ PACE_LAPS = 5
 PACE_OUTLIER = 1.04
 
 
+RAIO_GIRO2 = 1.7
+RODANDO_RAD_S = 1.0
+PONTA_M = 1.2
+
+
+def _tranco(a: tuple, b: tuple, rodando: bool) -> tuple[float, float, float, float]:
+    (t0, _v0, (x0, f0), rumo0, giro0), (t1, _v1, (x1, f1), rumo1, giro1) = a, b
+    if rodando and rumo0 is not None and rumo1 is not None:
+        ang = rumo1 - rumo0
+        x1, f1 = x1 * math.cos(ang) - f1 * math.sin(ang), x1 * math.sin(ang) + f1 * math.cos(ang)
+    giro = giro1 - giro0 if rodando and giro0 is not None and giro1 is not None else 0.0
+    return t1 - t0, x1 - x0, f1 - f0, giro
+
+
 def pace_of(times: list[float]) -> float | None:
     vals = [t for t in times if t and t > 0][-PACE_LAPS:]
     if not vals:
@@ -648,7 +662,7 @@ class RaceContext:
         self.prev = f
         if prev is None or prev.player is None:
             self.fuel_at_lap_start = f.car.fuel_l
-            self._speed_hist.append((t, f.car.speed, f.car.local_velocity))
+            self._guardar_velocidade(f, t)
             self._track_damage(f, t)
             return out
 
@@ -681,7 +695,7 @@ class RaceContext:
         self._box(f, prev, out)
 
         self._learn_fuel_distance(f)
-        self._speed_hist.append((t, f.car.speed, f.car.local_velocity))
+        self._guardar_velocidade(f, t)
         out.extend(self._track_damage(f, t))
 
         if f.in_car:
@@ -1051,25 +1065,27 @@ class RaceContext:
         if all(x[2] is not None for x in h[-5:]):
             best = None
             ult = [x for x in h[-6:] if x[2] is not None]
-            passos = [(t1 - t0, b[0] - a[0], b[1] - a[1]) for (t0, _v0, a), (t1, _v1, b) in zip(ult, ult[1:], strict=False)]
-            for i, (dt, dx, df) in enumerate(passos):
+            rodando = max(abs(x[4] or 0.0) for x in ult) >= RODANDO_RAD_S
+            passos = [_tranco(a, b, rodando) for a, b in zip(ult, ult[1:], strict=False)]
+            for i, (dt, dx, df, giro) in enumerate(passos):
                 if dt <= 0 or i < len(passos) - 4:
                     continue
                 mag = (dx * dx + df * df) ** 0.5 / dt
                 if i > 0 and passos[i - 1][0] > 0:
-                    pdt, pdx, pdf = passos[i - 1]
+                    pdt, pdx, pdf, _ = passos[i - 1]
                     dx, df = dx - pdx * dt / pdt, df - pdf * dt / pdt
                 if best is None or mag > best[0]:
-                    best = (mag, dx, df)
+                    best = (mag, dx, df, giro)
             if best is None or best[0] < IMPACT_ACCEL * 3:
                 return None
-            _mag, dx, df = best
+            _mag, dx, df, giro = best
             if abs(dx) <= 1.3 * abs(df):
                 return "frente" if df < 0 else "traseira"
-            return "lateral"
+            ponta = RAIO_GIRO2 * giro / dx
+            return "lateral" if abs(ponta) < PONTA_M else "frente" if ponta > 0 else "traseira"
         if len(h) < 5:
             return None
-        (t0, v0, _), (t1, v1, _), (t2, v2, _) = h[-5], h[-3], h[-1]
+        (t0, v0), (t1, v1), (t2, v2) = h[-5][:2], h[-3][:2], h[-1][:2]
         if t1 - t0 <= 0 or t2 - t1 <= 0:
             return None
         before = (v1 - v0) / (t1 - t0)
@@ -1080,6 +1096,10 @@ class RaceContext:
         if jump > IMPACT_ACCEL:
             return "traseira"
         return None
+
+    def _guardar_velocidade(self, f: TelemetryFrame, t: float) -> None:
+        eu = next((c for c in f.cars if c.is_player), None)
+        self._speed_hist.append((t, f.car.speed, f.car.local_velocity, eu.heading if eu else None, f.car.yaw_rate))
 
     def _track_damage(self, f: TelemetryFrame, t: float) -> list[ev.Event]:
         d = f.car.damage

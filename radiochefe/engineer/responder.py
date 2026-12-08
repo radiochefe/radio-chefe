@@ -736,7 +736,13 @@ class Responder:
         g = self.e.corners.consistency_grade(self.e.ctx)
         if g is None:
             return self._say("consistencia", "consistencia_sem_dados")
-        return self._say("consistencia", f"consistencia_{g[1]}", variacao=N.segundos(g[0]))
+        c, nota = g
+        erros = ""
+        if c.erros:
+            erros = L(f" Fora {N.voltas(c.erros)} com erro, que não {'entrou' if c.erros == 1 else 'entraram'} na conta.",
+                      f" Not counting {N.voltas(c.erros)} with a mistake.")
+        return self._say("consistencia", f"consistencia_{nota}", voltas=N.extenso(c.voltas, True), erros=erros,
+                         variacao=N.segundos(c.media), faixa=N.segundos(c.faixa))
 
     def _neighbor(self, offset: int):
         ctx = self.e.ctx
@@ -1012,11 +1018,6 @@ class Responder:
         text = self.e.corners.improve_text(self.e.ctx)
         return self._say("melhorar", "rival_resposta", texto=text) if text else self._say("melhorar", "melhorar_sem_dados")
 
-    def _modo_delta(self, _i: Intent):
-        mon = self.e.corners
-        mon.delta_mode = not mon.delta_mode
-        return self._say("delta", "modo_delta_ligado" if mon.delta_mode else "modo_delta_desligado")
-
     def _volta_guiada(self, _i: Intent):
         ctx, guia = self.e.ctx, self.e.guided
         if ctx.frame is None:
@@ -1033,6 +1034,7 @@ class Responder:
         f = ctx.frame
         if f is None or not f.car.tyres or any(t.temp_c is None for t in f.car.tyres):
             return self._say("pneus", "sem_dados")
+        temps = [t.temp_c for t in f.car.tyres]
         estado_txt = {"frios": L(" ainda frios,", " still cold,"), "quentes": L(" quentes demais,", " too hot,"),
                       "esquentando": L(" passando do ponto, esquentando,", " going over the window, heating up,"),
                       "quase": L(" quase no ponto,", " nearly in the window,"),
@@ -1050,24 +1052,41 @@ class Responder:
                     else L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them."))
         elif life is not None and life < 200:
             vida = L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them.")
-        return self._say("pneus", "pneus", estado=estado_txt,
+        return self._say("pneus", "pneus", estado=estado_txt, frente=N.extenso(round((temps[0] + temps[1]) / 2)),
+                         tras=N.extenso(round((temps[2] + temps[3]) / 2)),
                          desgaste=N.extenso(max(0, round((1 - wear) * 100))), vida=vida)
 
     def _freios(self, _i: Intent):
         ctx, mon = self.e.ctx, self.e.tyres
         f = ctx.frame
-        if f is None or not f.car.brakes_temp_c:
+        if f is None or len(f.car.brakes_temp_c) < 4 or any(x is None for x in f.car.brakes_temp_c):
             return self._say("freios", "sem_dados")
         b = f.car.brakes_temp_c
-        pico = ""
-        if mon.last_lap_peaks:
-            lim, pk = mon.brake_limits(ctx), max(mon.last_lap_peaks)
-            estado = (L("superaquecendo", "overheating") if pk > lim.superaquecido else L("quentes", "hot") if pk > lim.quente
-                      else L("frios", "cold") if pk < lim.frio else L("no normal", "normal"))
-            pico = L(f" Pico na última volta, {N.extenso(round(pk))} graus: {estado}.",
-                     f" Peak on the last lap, {N.extenso(round(pk))} degrees: {estado}.")
+        lim, pk = mon.brake_limits(ctx), max((x for x in mon.last_lap_peaks or () if x is not None), default=0.0)
+        c = mon.chegada(ctx)
+        if pk > lim.quente:
+            estado = L("superaquecendo", "overheating") if pk > lim.superaquecido else L("quentes demais", "too hot")
+            analise = L(f"Pico na última volta, {N.extenso(round(pk))} graus: {estado}.",
+                        f"Peak on the last lap, {N.extenso(round(pk))} degrees: {estado}.")
+            analise += f" {mon.conselho_duto(ctx, 'quente')}"
+        elif c is None:
+            analise = L("Ainda não medi como eles chegam nas freadas: preciso de umas duas voltas.",
+                        "I haven't measured how they arrive at the braking zones yet: give me about two laps.")
+        else:
+            estado, graus, onde = c
+            g = N.extenso(round(graus, -1))
+            if estado == "boa":
+                analise = L(f"Chegam bem nas freadas, com uns {g} graus.",
+                            f"They arrive at the braking zones in good shape, about {g} degrees.")
+                if pk:
+                    analise += L(f" Pico na última volta, {N.extenso(round(pk, -1))} graus: normal.",
+                                 f" Peak on the last lap, {N.extenso(round(pk, -1))} degrees: normal.")
+            else:
+                como = L("frios", "cold") if estado == "fria" else L("quentes demais", "too hot")
+                analise = L(f"Chegam {como} {onde}, com uns {g} graus.", f"They're {como} {onde}, about {g} degrees.")
+                analise += f" {mon.conselho_duto(ctx, estado)}"
         return self._say("freios", "freios", frente=N.extenso(round((b[0] + b[1]) / 2)),
-                         tras=N.extenso(round((b[2] + b[3]) / 2)), pico=pico)
+                         tras=N.extenso(round((b[2] + b[3]) / 2)), analise=analise)
 
     def _pressao(self, _i: Intent):
         f, p = self.e.ctx.frame, self.e.ctx.player

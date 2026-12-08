@@ -78,10 +78,10 @@ tl_conta_limite:
   - "{avisos} de limite de pista, de {limite}. {resto}"
 
 pneus:
-  - "Pneus{estado} com {desgaste} por cento de vida.{vida}"
+  - "Pneus{estado} dianteiros a {frente} graus, traseiros a {tras}, com {desgaste} por cento de vida.{vida}"
 
 freios:
-  - "Freios: dianteiros {frente} graus, traseiros {tras}.{pico}"
+  - "Freios: dianteiros {frente} graus, traseiros {tras}. {analise}"
 
 pressao:
   - "Pressões a quente: {pressoes}."
@@ -154,22 +154,16 @@ volta_perfeita_sem_dados:
   - "Ainda não tenho os três setores completos."
 
 consistencia_boa:
-  - "Muito consistente: suas voltas variam só {variacao}. Continua assim."
+  - "Muito consistente: nas últimas {voltas} voltas limpas, você muda só {variacao} em média de uma para a outra.{erros} Continua assim."
 
 consistencia_media:
-  - "Consistência boa, dá para melhorar um pouco: suas voltas variam uns {variacao}."
+  - "Consistência média: nas últimas {voltas} voltas limpas, você muda {variacao} em média de uma para a outra. Da mais rápida para a mais lenta, {faixa}.{erros}"
 
 consistencia_ruim:
-  - "Ritmo irregular: suas voltas variam {variacao}. Busca regularidade."
+  - "Ritmo irregular: nas últimas {voltas} voltas limpas, você muda {variacao} em média de uma para a outra. Da mais rápida para a mais lenta, {faixa}.{erros} Busca regularidade."
 
 consistencia_sem_dados:
   - "Ainda preciso de pelo menos três voltas limpas para medir a consistência. Volta de box não conta."
-
-modo_delta_ligado:
-  - "Modo delta ligado: a cada setor eu falo a diferença para a sua melhor volta."
-
-modo_delta_desligado:
-  - "Modo delta desligado."
 
 parar_agora:
   - "{texto}"

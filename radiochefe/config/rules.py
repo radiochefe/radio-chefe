@@ -58,6 +58,8 @@ class BrakeLimits(BaseModel):
     frio: float
     quente: float
     superaquecido: float
+    chegada_fria: float = 150
+    chegada_quente: float = 600
 
 
 class MulticlassRule(BaseModel):
@@ -78,8 +80,8 @@ class GameRules(BaseModel):
     pneus: TyreRule = TyreRule()
     parada: PitStopRule = PitStopRule()
     freios: dict[str, BrakeLimits] = {
-        "ferro": BrakeLimits(frio=150, quente=850, superaquecido=950),
-        "carbono": BrakeLimits(frio=400, quente=1200, superaquecido=1500),
+        "ferro": BrakeLimits(frio=150, quente=850, superaquecido=950, chegada_fria=160, chegada_quente=600),
+        "carbono": BrakeLimits(frio=400, quente=1200, superaquecido=1500, chegada_fria=150, chegada_quente=800),
     }
     tipos_de_freio: dict[str, list[str]] = {"carbono": ["formula", "prototipo"]}
     punicao_pit_s: float = 10.0

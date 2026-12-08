@@ -1,6 +1,6 @@
 track_id: OultonPark:OultonPark_Island
 circuito: Oulton Park
-fonte: crewchief
+fonte: crewchief; números do mapa completo mandado pelo piloto (2026-12-08)
 comprimento_m: null
 alinhar: true
 curvas:
@@ -24,25 +24,25 @@ curvas:
   inicio_m: 1209
   fim_m: 1320
   ultrapassagem: true
-- n: 5
+- n: 10
   nome: Hislops
   inicio_m: 1765
   fim_m: 1900
-- n: 6
+- n: 12
   nome: Knickerbrook
   inicio_m: 1925
   fim_m: 2040
-- n: 7
+- n: 15
   nome: Druids
   inicio_m: 2535
   fim_m: 2755
   ultrapassagem: true
-- n: 8
+- n: 16
   nome: Lodge
   inicio_m: 3120
   fim_m: 3235
   ultrapassagem: true
-- n: 9
+- n: 17
   nome: Deer Leap
   inicio_m: 3325
   fim_m: 3370

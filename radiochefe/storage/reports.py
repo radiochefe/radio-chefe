@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 DB_PATH = Path("data/radiochefe.db")
 TRACE_STEP_M = 20.0
 FINO_M = 4.0
-JUNTAR_HORAS = 3.0
+JUNTAR_HORAS = 1.0
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessoes (

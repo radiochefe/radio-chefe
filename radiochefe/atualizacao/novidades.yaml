@@ -1,3 +1,12 @@
+- versao: 0.2.32
+  data: 2026-12-08
+  pt-BR:
+    - "O rádio fala sozinho quando você melhora um setor ou faz setor roxo, e avisa se os freios chegam frios ou quentes demais na freada, com o que mudar no setup."
+    - "A volta guiada não cala mais os outros avisos. E a Helena é a nova voz feminina em português, no lugar da Dii."
+  en:
+    - "The radio tells you on its own when you improve a sector or go purple, and warns you if the brakes reach the corner too cold or too hot, with what to change in the setup."
+    - "The guided lap no longer mutes the other calls. And Helena is the new female voice in Portuguese, replacing Dii."
+
 - versao: 0.2.31
   data: 2026-12-08
   pt-BR:

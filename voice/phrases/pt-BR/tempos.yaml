@@ -8,9 +8,16 @@ melhor_volta_pessoal:
   - "{nome_}baixou {ganho}: {tempo}."
   - "Volta pessoal, {tempo}. {ganho} mais rápido."
 
+setor_roxo:
+  - "Setor {setor} roxo, o melhor {de}!"
+  - "{nome_}setor {setor} roxo! {ganho} melhor que o seu."
+
 setor_melhorou:
   - "Melhorou o setor {setor}, {ganho}."
   - "{nome_}setor {setor} mais rápido, {ganho}."
+
+donos_dos_setores:
+  - "{donos} Você perde mais no setor {setor}, {perda}. {ritmo}"
 
 recorde_pessoal:
   - "Recorde pessoal aqui com este carro: {tempo}, {ganho} melhor que o antigo."

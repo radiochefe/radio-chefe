@@ -8,9 +8,16 @@ melhor_volta_pessoal:
   - "{nome_}down by {ganho}: {tempo}."
   - "Personal best, {tempo}. {ganho} quicker."
 
+setor_roxo:
+  - "Purple sector {setor}, the best {de}!"
+  - "{nome_}purple in sector {setor}! {ganho} better than your own."
+
 setor_melhorou:
   - "Sector {setor} improved, {ganho}."
   - "{nome_}sector {setor} quicker, {ganho}."
+
+donos_dos_setores:
+  - "{donos} You lose most in sector {setor}, {perda}. {ritmo}"
 
 recorde_pessoal:
   - "Personal record here with this car: {tempo}, {ganho} better than the old one."

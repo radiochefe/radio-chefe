@@ -61,7 +61,7 @@ comandos:
 
   pneus:
     descricao: Temperatura e desgaste dos pneus e quantas voltas aguentam
-    exemplo: "Pneus no ponto, com oitenta e dois por cento de vida. Chegam tranquilo até a parada."
+    exemplo: "Pneus no ponto, dianteiros a oitenta graus, traseiros a setenta e seis, com oitenta e dois por cento de vida. Chegam tranquilo até a parada."
     frases: [pneus, pneu, borracha, borrachas, temperatura dos pneus, desgaste, desgaste dos pneus,
              como estão os pneus, como tão os pneus, vida dos pneus, quanto aguenta o pneu, os pneus aguentam,
              pneu vai até o fim]
@@ -72,8 +72,8 @@ comandos:
     frases: [volta perfeita, volta ideal, melhores setores, soma dos setores, tempo ideal]
 
   consistencia:
-    descricao: Quanto as suas voltas estão variando
-    exemplo: "Muito consistente: suas voltas variam só dois décimos. Continua assim."
+    descricao: Quanto as suas voltas limpas mudam de uma para a outra
+    exemplo: "Muito consistente: nas últimas seis voltas limpas, você muda só dois décimos em média de uma para a outra. Continua assim."
     frases: [consistência, estou consistente, tô consistente, regularidade, estou regular, variação das voltas]
 
   melhorar:
@@ -86,20 +86,15 @@ comandos:
              onde ganhar tempo, onde ganho tempo, onde estou perdendo, onde eu estou perdendo, onde tô perdendo,
              onde eu tô perdendo, onde eu perco]
 
-  modo_delta:
-    descricao: Liga/desliga a diferença para a sua melhor volta a cada setor
-    exemplo: "Modo delta ligado: a cada setor eu falo a diferença para a sua melhor volta."
-    frases: [modo delta, delta, liga o delta, desliga o delta, diferença por setor]
-
   volta_guiada:
-    descricao: Uma volta falando o nome de cada curva (para conferir o mapa da pista)
+    descricao: Uma volta falando o nome de cada curva (os outros avisos continuam)
     exemplo: "Volta guiada em Interlagos: começa na próxima passagem pela linha."
     frases: [volta guiada, volta narrada, nome das curvas, nomes das curvas, fala as curvas, fala o nome das curvas,
              me guia, guia a volta, volta de reconhecimento, curvas da pista]
 
   freios:
-    descricao: Temperatura dos freios
-    exemplo: "Freios: dianteiros quatrocentos e dez graus, traseiros trezentos e vinte. Pico na última volta, seiscentos graus: no normal."
+    descricao: Temperatura dos freios, como eles chegam nas freadas e o que mudar no setup
+    exemplo: "Freios: dianteiros quatrocentos e dez graus, traseiros trezentos e vinte. Chegam frios na freada do S do Senna, com uns cento e quarenta graus. No setup, fecha um pouco o duto de freio. Só cuidado que isso esquenta o pneu também."
     frases: [freios, freio, temperatura dos freios, como estão os freios, como tão os freios, disco, discos]
 
   pressao:

@@ -78,10 +78,10 @@ tl_conta_limite:
   - "{avisos} for track limits, out of {limite}. {resto}"
 
 pneus:
-  - "Tyres{estado} at {desgaste} percent life.{vida}"
+  - "Tyres{estado} fronts at {frente} degrees, rears at {tras}, with {desgaste} percent life.{vida}"
 
 freios:
-  - "Brakes: fronts {frente} degrees, rears {tras}.{pico}"
+  - "Brakes: fronts {frente} degrees, rears {tras}. {analise}"
 
 pressao:
   - "Hot pressures: {pressoes}."
@@ -154,22 +154,16 @@ volta_perfeita_sem_dados:
   - "I don't have all three sectors yet."
 
 consistencia_boa:
-  - "Very consistent: your laps vary by only {variacao}. Keep it up."
+  - "Very consistent: over your last {voltas} clean laps you change by only {variacao} on average from one to the next.{erros} Keep it up."
 
 consistencia_media:
-  - "Good consistency, room to improve a bit: your laps vary by about {variacao}."
+  - "Average consistency: over your last {voltas} clean laps you change by {variacao} on average from one to the next. Fastest to slowest, {faixa}.{erros}"
 
 consistencia_ruim:
-  - "Inconsistent pace: your laps vary by {variacao}. Look for consistency."
+  - "Inconsistent pace: over your last {voltas} clean laps you change by {variacao} on average from one to the next. Fastest to slowest, {faixa}.{erros} Look for consistency."
 
 consistencia_sem_dados:
   - "I still need at least three clean laps to measure consistency. In and out laps don't count."
-
-modo_delta_ligado:
-  - "Delta mode on: every sector I'll tell you the gap to your best lap."
-
-modo_delta_desligado:
-  - "Delta mode off."
 
 parar_agora:
   - "{texto}"

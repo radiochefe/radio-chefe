@@ -23,12 +23,6 @@ ritmo_irregular:
 ritmo_consistente:
   - "Very consistent laps, only {variacao} apart. Nice."
 
-delta_setor:
-  - "{delta}"
-
-delta_volta:
-  - "{tempo}, {delta}."
-
 guia_freada_reta:
   - "Heavy braking at the end of the straight: {curva}{lado_}."
   - "Now the heavy braking {de_curva}, end of the straight."

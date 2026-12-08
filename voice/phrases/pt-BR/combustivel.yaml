@@ -94,5 +94,5 @@ voltas_restantes:
   - "Tanque para {voltas}, {nome}."
 
 acabando:
-  - "Combustível acabando! Box, box."
+  - "Combustível acabando! Box nessa volta."
   - "{nome_}combustível no fim, entra no box!"

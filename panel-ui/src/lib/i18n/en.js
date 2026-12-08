@@ -40,7 +40,7 @@ export default {
   "bv.voz.cadu": "deep and calm",
   "bv.voz.faber": "firm, radio style",
   "bv.voz.miro": "deep",
-  "bv.voz.dii": "female",
+  "bv.voz.helena": "female",
   "bv.chamar.titulo": "How do you want to call me?",
   "bv.chamar.texto": "Pick the way you prefer. You can change it later in Settings.",
   "bv.chamar.voz": "By voice",

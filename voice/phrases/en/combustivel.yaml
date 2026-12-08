@@ -94,5 +94,5 @@ voltas_restantes:
   - "Tank good for {voltas}, {nome}."
 
 acabando:
-  - "Fuel running out! Box, box."
+  - "Fuel running out! Box this lap."
   - "{nome_}fuel's nearly gone, box now!"

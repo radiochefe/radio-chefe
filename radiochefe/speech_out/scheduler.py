@@ -85,6 +85,8 @@ class Scheduler:
         return True
 
     def preempts(self, m: Message, playing: Message | None) -> bool:
+        if m.key.startswith("guia."):
+            return False
         if m.priority is Priority.EMERGENCIA:
             return playing is None or playing.priority is not Priority.EMERGENCIA
         return (m.fura_fila and m.priority <= Priority.ALTA and playing is not None

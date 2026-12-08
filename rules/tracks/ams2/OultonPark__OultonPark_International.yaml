@@ -1,6 +1,6 @@
 track_id: OultonPark:OultonPark_International
 circuito: Oulton Park
-fonte: crewchief
+fonte: crewchief; números do mapa completo mandado pelo piloto (2026-12-08)
 comprimento_m: null
 alinhar: true
 curvas:
@@ -19,7 +19,7 @@ curvas:
   fim_m: 845
   ultrapassagem: true
 - n: 4
-  nome: Lakeside
+  nome: Island Bend
   inicio_m: 1240
   fim_m: 1490
   ultrapassagem: true
@@ -28,25 +28,25 @@ curvas:
   inicio_m: 1525
   fim_m: 1720
   ultrapassagem: true
-- n: 6
+- n: 7
   nome: Brittens
   inicio_m: 1920
   fim_m: 2120
-- n: 7
+- n: 12
   nome: Knickerbrook
   inicio_m: 2675
   fim_m: 2790
-- n: 8
+- n: 15
   nome: Druids
   inicio_m: 3285
   fim_m: 3505
   ultrapassagem: true
-- n: 9
+- n: 16
   nome: Lodge
   inicio_m: 3870
   fim_m: 3985
   ultrapassagem: true
-- n: 10
+- n: 17
   nome: Deer Leap
   inicio_m: 4075
   fim_m: 4120

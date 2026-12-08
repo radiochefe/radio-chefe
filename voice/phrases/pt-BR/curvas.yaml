@@ -23,12 +23,6 @@ ritmo_irregular:
 ritmo_consistente:
   - "Voltas muito consistentes, variando só {variacao}. Boa."
 
-delta_setor:
-  - "{delta}"
-
-delta_volta:
-  - "{tempo}, {delta}."
-
 guia_freada_reta:
   - "Freada forte no fim da reta: {curva}{lado_}."
   - "Agora a freada forte {de_curva}, no fim da reta."

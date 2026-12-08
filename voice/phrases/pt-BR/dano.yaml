@@ -43,7 +43,7 @@ pneu_furado_fim:
 
 pneu_furado:
   - "Pneu furado, {pneu}! Box nessa volta."
-  - "{nome_}furou o pneu {pneu}. Box, box!"
+  - "{nome_}furou o pneu {pneu}. Box nessa volta."
 
 dano_impacto:
   - "Sobre o dano: {analise}"

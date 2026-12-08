@@ -69,6 +69,7 @@ class Engine:
         self.tyres = TyresBrakesMonitor(self.phrases, rules)
         self.guided = GuidedLapMonitor(self.phrases, rules.jogo)
         self.corners = CornersMonitor(self.phrases, self.guided.track)
+        self.tyres.trechos = self.corners.segments
         self.mapper = TrackMapperMonitor(self.phrases, rules.jogo, on_mapped=lambda t: self.guided.forget_track(t.track_id))
         self.pit_assist = PitAssistMonitor(self.phrases, self.fuel, rules.parada, rules.tipos_de_carro)
         self.pit_assist.tyre_limit = rules.pneus.desgaste_limite
@@ -272,6 +273,9 @@ class Engine:
         else:
             self.watching_end_t = None
         watching = self.watching
+        tocando = self.speaker.playing or self.speaker.preparando
+        self.guided.radio_ocupado = (self.speaker.busy(frame.t) and tocando is not None
+                                     and not tocando.key.startswith("guia."))
         for mon in self.monitors:
             try:
                 for msg in mon.on_tick(self.ctx, events):
@@ -380,8 +384,9 @@ class Engine:
         urgent = [m for m in self.scheduler.queue if m.priority is Priority.EMERGENCIA]
         if busy:
             playing = self.speaker.playing
-            cortam = urgent + [m for m in self.scheduler.queue if m.fura_fila and m.priority is not Priority.EMERGENCIA
-                               and m.level <= self.level]
+            cortam = [m for m in urgent if not m.key.startswith("guia.")]
+            cortam += [m for m in self.scheduler.queue if m.fura_fila and m.priority is not Priority.EMERGENCIA
+                       and m.level <= self.level]
             if cortam and playing is not None and self.scheduler.preempts(cortam[0], playing):
                 if self.speaker.remaining(now) <= EMERGENCY_WAITS_S:
                     return None
@@ -401,7 +406,13 @@ class Engine:
         elif not urgent and now - self.last_speech_end < PAUSE_BETWEEN_S:
             return None
         n_dropped = len(self.scheduler.dropped)
-        allow = (lambda m: m.priority is Priority.EMERGENCIA or m.key.startswith("guia.")) if self.guided.active else None
+        allow = None
+        if self.guided.active:
+            self.guided.guardar(self.scheduler.queue, now)
+            emergencia = any(m.priority is Priority.EMERGENCIA and not m.key.startswith("guia.") for m in self.scheduler.queue)
+
+            def allow(m: Message) -> bool:
+                return not emergencia if m.key.startswith("guia.") else self.guided.cabe(ctx, m, now)
         msg = self.scheduler.next_message(speak_ctx, allow)
         for m, why in self.scheduler.dropped[n_dropped:]:
             self.live.write("descartou", m.text, motivo=why, chave=m.key)

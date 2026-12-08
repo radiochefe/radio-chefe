@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import math
 import statistics
 from collections import deque
+from typing import NamedTuple
 
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.idioma import L
@@ -29,13 +29,22 @@ EXIT_ZONE_M = 120.0
 SLIP_REPEAT_S = 20.0
 HABIT_LAPS = 3
 CONSIST_LAPS = 6
-CONSIST_GOOD_PCT = 1.0
-CONSIST_BAD_PCT = 1.75
+CONSIST_GOOD_PCT = 0.5
+CONSIST_BAD_PCT = 1.5
 CONSIST_LAPS_LONG = 10
 CONSIST_LONG_LAPS, CONSIST_LONG_S = 25, 2400.0
-CONSIST_ALWAYS_GOOD_S = 0.3
+CONSIST_ALWAYS_GOOD_S = 0.5
 CONSIST_OUTLIER = 1.015
+CONSIST_OUTLIER_LONG = 1.01
 CONSIST_REPEAT_LAPS = 8
+
+
+class Consistencia(NamedTuple):
+    media: float
+    faixa: float
+    voltas: int
+    erros: int
+    ritmo: float
 
 
 class CornersMonitor(Monitor):
@@ -45,7 +54,6 @@ class CornersMonitor(Monitor):
         super().__init__(phrases)
         self.track_provider = track_provider
         self.radius: list[deque[float]] = [deque(maxlen=300) for _ in range(4)]
-        self.delta_mode = False
         self.reset()
 
     def reset(self) -> None:
@@ -61,8 +69,6 @@ class CornersMonitor(Monitor):
         self.slip_history: deque[set[str]] = deque(maxlen=HABIT_LAPS)
         self.habit_said: set[str] = set()
         self.consist_said_lap = -99
-        self.prev_sector: int | None = None
-        self.lap_sectors: list[float | None] = [None, None, None]
 
     def segments(self, ctx: RaceContext) -> list[tuple[str, float, float]]:
         track = self.track_provider(ctx) if self.track_provider else None
@@ -118,7 +124,6 @@ class CornersMonitor(Monitor):
             self._corner_times(f, segs, length, green)
         if f.in_car and p.pit_mode is PitMode.NONE and green:
             out.append(self._slips(ctx, segs, length, t))
-        out.append(self._delta(ctx))
         for e in events:
             if isinstance(e, ev.LapCompleted):
                 out.extend(self._lap(ctx, e))
@@ -212,11 +217,6 @@ class CornersMonitor(Monitor):
                 break
         out.append(self._battle(ctx, e))
         out.append(self._consistency(ctx, e))
-        if self.delta_mode and e.time and e.valid and not e.pit:
-            older = [lap.time for lap in ctx.laps if lap.time and lap.valid and not lap.pit and lap.number != e.number]
-            if older:
-                out.append(self.msg(ctx, "delta", "delta_volta", Priority.ALTA, level=1, ttl=8,
-                                    tempo=N.tempo_volta(e.time), delta=self.delta_text(e.time - min(older))))
         return out
 
     def _battle(self, ctx: RaceContext, e: ev.LapCompleted) -> Message | None:
@@ -370,29 +370,22 @@ class CornersMonitor(Monitor):
                               f"his sector {N.extenso(s)} is {N.segundos(d)} better"))
         return ", ".join(partes) + "."
 
-    def consistency(self, ctx: RaceContext) -> float | None:
-        long_race = self._long_race(ctx)
-        window = CONSIST_LAPS_LONG if long_race else CONSIST_LAPS
+    def consistency(self, ctx: RaceContext) -> Consistencia | None:
+        longa = self._long_race(ctx)
+        window = CONSIST_LAPS_LONG if longa else CONSIST_LAPS
         laps = [lap.time for lap in ctx.laps
                 if lap.time and lap.valid and not lap.pit and lap.green and not lap.first][-window:]
         if len(laps) < 3:
             return None
         mid = statistics.median(laps)
-        slow = sorted((x for x in laps if x > mid * CONSIST_OUTLIER), reverse=True)[:max(1, len(laps) // 3)]
-        for x in slow:
-            laps.remove(x)
-        if len(laps) < 3:
+        lentas = [x for x in laps if x > mid * (CONSIST_OUTLIER_LONG if longa else CONSIST_OUTLIER)]
+        boas = list(laps)
+        for x in sorted(lentas, reverse=True)[:max(1, len(laps) // 3)]:
+            boas.remove(x)
+        if len(boas) < 3:
             return None
-        xs = list(range(len(laps)))
-        slope, icpt = statistics.linear_regression(xs, laps)
-        resid = [y - (slope * x + icpt) for x, y in zip(xs, laps, strict=True)]
-        rms = math.sqrt(sum(r * r for r in resid) / len(resid))
-        sd = min(statistics.pstdev(laps), rms)
-        if long_race and len(resid) >= 6:
-            m = statistics.median(resid)
-            robust = 1.4826 * statistics.median(abs(r - m) for r in resid)
-            sd = min(sd, max(robust, 0.5 * rms))
-        return sd
+        media = statistics.fmean(abs(b - a) for a, b in zip(boas, boas[1:], strict=False))
+        return Consistencia(media, max(boas) - min(boas), len(boas), len(laps) - len(boas), mid)
 
     @staticmethod
     def _long_race(ctx: RaceContext) -> bool:
@@ -401,15 +394,14 @@ class CornersMonitor(Monitor):
             return False
         return (s.laps_total or 0) >= CONSIST_LONG_LAPS or (s.time_total or 0) >= CONSIST_LONG_S
 
-    def consistency_grade(self, ctx: RaceContext) -> tuple[float, str] | None:
-        sd = self.consistency(ctx)
-        times = [lap.time for lap in ctx.laps if lap.time and lap.valid and not lap.pit]
-        if sd is None or not times:
+    def consistency_grade(self, ctx: RaceContext) -> tuple[Consistencia, str] | None:
+        c = self.consistency(ctx)
+        if c is None:
             return None
-        pct = 100 * sd / statistics.median(times)
-        if sd <= CONSIST_ALWAYS_GOOD_S:
-            return sd, "boa"
-        return sd, "boa" if pct <= CONSIST_GOOD_PCT else "media" if pct <= CONSIST_BAD_PCT else "ruim"
+        pct = 100 * c.media / c.ritmo
+        if c.media > CONSIST_ALWAYS_GOOD_S and pct > CONSIST_GOOD_PCT:
+            return c, "media" if pct <= CONSIST_BAD_PCT else "ruim"
+        return c, "boa" if c.erros < 2 else "media"
 
     def _consistency(self, ctx: RaceContext, e: ev.LapCompleted) -> Message | None:
         if ctx.frame.session.kind is not SessionKind.RACE or e.number - self.consist_said_lap < CONSIST_REPEAT_LAPS:
@@ -417,11 +409,10 @@ class CornersMonitor(Monitor):
         g = self.consistency_grade(ctx)
         if g is None or g[1] == "media":
             return None
-        sd = g[0]
         self.consist_said_lap = e.number
         frase = "irregular" if g[1] == "ruim" else "consistente"
         return self.msg(ctx, "consistencia", f"ritmo_{frase}", Priority.NORMAL, level=3, ttl=30,
-                        variacao=N.segundos(sd))
+                        variacao=N.segundos(g[0].media))
 
     def ideal_lap(self, ctx: RaceContext) -> float | None:
         laps = [lap for lap in ctx.laps if lap.valid and not lap.pit and len(lap.sectors) >= 3 and all(lap.sectors[:3])]
@@ -432,35 +423,3 @@ class CornersMonitor(Monitor):
         if len(best) >= 3 and all(best[:3]) and p.best_lap and sum(best[:3]) <= p.best_lap + 0.01:
             return sum(best[:3])
         return None
-
-    def _best_lap_sectors(self, ctx: RaceContext) -> list[float] | None:
-        laps = [lap for lap in ctx.laps if lap.time and lap.valid and not lap.pit and len(lap.sectors) >= 3
-                and all(lap.sectors[:3])]
-        if not laps:
-            return None
-        return list(min(laps, key=lambda lap: lap.time).sectors[:3])
-
-    def _delta(self, ctx: RaceContext) -> Message | None:
-        p = ctx.player
-        sector, prev = p.sector, self.prev_sector
-        self.prev_sector = sector
-        if not self.delta_mode or sector is None or prev is None or sector == prev or not p.current_sectors:
-            return None
-        done = prev - 1
-        if not 0 <= done < 3:
-            return None
-        self.lap_sectors[done] = p.current_sectors[done] if done < len(p.current_sectors) else None
-        best = self._best_lap_sectors(ctx)
-        if done == 2 or best is None or any(self.lap_sectors[i] is None for i in range(done + 1)):
-            if done == 2:
-                self.lap_sectors = [None, None, None]
-            return None
-        delta = sum(self.lap_sectors[: done + 1]) - sum(best[: done + 1])
-        return self.msg(ctx, "delta", "delta_setor", Priority.ALTA, level=1, ttl=6, delta=self.delta_text(delta))
-
-    @staticmethod
-    def delta_text(delta: float) -> str:
-        if abs(delta) < 0.05:
-            return L("igual à melhor", "same as your best")
-        return L(f"{'mais' if delta > 0 else 'menos'} {N.segundos(delta)}",
-                 f"{'plus' if delta > 0 else 'minus'} {N.segundos(delta)}")
