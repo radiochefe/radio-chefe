@@ -1,15 +1,16 @@
 <script>
 
-  import EnviarPista from "./EnviarPista.svelte";
   import Icon from "./Icon.svelte";
+  import Tracado from "./Tracado.svelte";
+  import * as F from "./fmt.js";
   import { api } from "./api.svelte.js";
   import { t, lingua } from "./i18n.svelte.js";
 
+  let { ir } = $props();
   let dados = $state(window.__sino || { itens: [], nao_lidas: 0 });
   let aberto = $state(false);
   let naoLidasAoAbrir = $state(new Set());
   let instalando = $state(false);
-  let enviar = $state(null);
   let caixa;
   let listaEl = $state(null);
 
@@ -29,6 +30,7 @@
   async function alternar() {
     aberto = !aberto;
     if (!aberto) return;
+    await carregar();
     naoLidasAoAbrir = new Set(dados.itens.filter((i) => !i.lida).map((i) => i.id));
     if (naoLidasAoAbrir.size) {
       if (window.__sino) dados = { ...dados, nao_lidas: 0, itens: dados.itens.map((i) => ({ ...i, lida: true })) };
@@ -97,10 +99,15 @@
             </div>
             {#if i.tipo === "pistas"}
               <p>{t(i.pistas.length === 1 ? "sino.pistas1" : "sino.pistas", { n: i.pistas.length })}</p>
-              <div class="escolha">
-                <button class="btn mini" onclick={() => { enviar = i.pistas; aberto = false; }}>{t("sino.pistas_ver")}</button>
-                <button class="btn mini fantasma" onclick={(e) => { e.stopPropagation(); semPistas(); }}>{t("sino.pistas_nao")}</button>
-              </div>
+
+              {#each i.pistas as p (p.pista_id)}
+                <div class="nova-pista">
+                  <Tracado pontos={p.contorno} tamanho={34} grosso={5} />
+                  <b>{F.pista(p.pista)}</b>
+                  <button class="btn mini primario chama" onclick={() => { aberto = false; ir("pista", { id: p.pista_id }); }}>{t("sino.pistas_ver")}</button>
+                </div>
+              {/each}
+              <button class="btn mini fantasma" onclick={(e) => { e.stopPropagation(); semPistas(); }}>{t("sino.pistas_nao")}</button>
             {:else if i.textos.length > 1}
               <ul>{#each i.textos as tx}<li>{tx}</li>{/each}</ul>
             {:else}
@@ -119,10 +126,10 @@
   {/if}
 </div>
 
-{#if enviar}<EnviarPista pistas={enviar} fechar={() => { enviar = null; carregar(); }} />{/if}
-
 <style>
-  .escolha { display: flex; gap: 6px; margin-top: 8px; }
+  .nova-pista { display: flex; align-items: center; gap: 10px; margin: 10px 6px 12px 0; font-size: 13px; }
+  .nova-pista b { flex: 1; min-width: 0; }
+  .nova-pista .btn { flex: none; }
   .sino { position: relative; flex: none; }
   .botao { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px;
            cursor: pointer; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary); }

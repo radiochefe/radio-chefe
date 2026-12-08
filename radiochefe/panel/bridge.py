@@ -24,6 +24,7 @@ AO_VIVO = Path("data/logs/ao_vivo.jsonl")
 SAIDA_RADIO = Path("data/logs/radio_saida.log")
 RAIZ = Path.cwd() if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]
 AVISO_PISTAS, AVISO_PISTAS_NAO = "pistas:novas", "pistas:nao"
+EMENDA_M, EMENDA_LADO_M = 300.0, 15.0
 VOLTAR_BYTES = 400_000
 
 
@@ -35,6 +36,35 @@ def sem_ponto_solto(tr: dict) -> dict:
             vazio = [None] * (i + 1)
             return {**tr, "x": vazio + tr["x"][i + 1:], "z": vazio + tr["z"][i + 1:]}
     return tr
+
+
+def emendar(tr: dict) -> dict:
+    idx = [i for i, (x, z) in enumerate(zip(tr.get("x", []), tr.get("z", []), strict=False)) if x is not None and z is not None]
+    n = int(EMENDA_M / TRACE_STEP_M)
+    if len(idx) < 4 * n:
+        return tr
+    xs, zs, ds = list(tr["x"]), list(tr["z"]), tr.get("d") or range(len(tr["x"]))
+    fim, ini = idx[-1], idx[0]
+
+    def rumo(a: int, b: int) -> tuple[float, float]:
+        dx, dz = xs[b] - xs[a], zs[b] - zs[a]
+        m = math.hypot(dx, dz) or 1.0
+        return dx / m, dz / m
+    (ax, az), (bx, bz) = rumo(idx[-6], fim), rumo(ini, idx[5])
+    ux, uz = ax + bx, az + bz
+    m = math.hypot(ux, uz) or 1.0
+    ux, uz = ux / m, uz / m
+    vao = (xs[ini] - xs[fim]) * ux + (zs[ini] - zs[fim]) * uz
+    mx, mz = xs[ini] - bx * vao / 2 - xs[fim] - ax * vao / 2, zs[ini] - bz * vao / 2 - zs[fim] - az * vao / 2
+    lado = mz * ux - mx * uz
+    if not 0 <= vao <= 100 or abs(lado) > EMENDA_LADO_M:
+        return tr
+    for pontas, base, sinal in ((idx[-n:], fim, 1), (idx[:n], ini, -1)):
+        for i in pontas:
+            longe = min(abs(ds[i] - ds[base]) * TRACE_STEP_M / EMENDA_M, 1.0)
+            k = sinal * lado / 2 * (1 + math.cos(math.pi * longe)) / 2
+            xs[i], zs[i] = round(xs[i] - uz * k, 2), round(zs[i] + ux * k, 2)
+    return {**tr, "x": xs, "z": zs}
 
 
 def domingo(d: date) -> date:
@@ -667,6 +697,12 @@ class Bridge:
             f"WHERE s.pista_id = ? AND v.valida = 1 AND v.pit = 0 AND v.tempo > 0{extra} ORDER BY v.tempo LIMIT ?",
             (*args, int(limite)))
 
+    def carros_para_comparar(self, pista_id: str) -> list[dict]:
+        return self._q("SELECT s.carro, MIN(v.tempo) AS melhor FROM voltas v JOIN sessoes s ON s.id = v.sessao "
+                       "JOIN tracados t ON t.sessao = v.sessao AND t.n = v.n "
+                       "WHERE s.pista_id = ? AND v.valida = 1 AND v.pit = 0 AND v.tempo > 0 AND s.carro <> '' "
+                       "GROUP BY s.carro ORDER BY s.carro COLLATE NOCASE", (pista_id,))
+
     def _aprendido(self) -> dict:
         try:
             return json.loads((self.aprendido / "ams2" / "paradas.json").read_text(encoding="utf-8"))
@@ -684,7 +720,7 @@ class Bridge:
             r = self._q("SELECT t.dados FROM tracados t JOIN sessoes s ON s.id = t.sessao LEFT JOIN voltas v "
                         "ON v.sessao = t.sessao AND v.n = t.n WHERE s.pista_id = ? "
                         "ORDER BY COALESCE(v.pit, 1), COALESCE(v.tempo, 1e9) LIMIT 1", (pista_id,))
-        return sem_ponto_solto(json.loads(r[0]["dados"])) if r else None
+        return emendar(sem_ponto_solto(json.loads(r[0]["dados"]))) if r else None
 
     def _curvas(self, pista_id: str) -> list[dict]:
         if pista_id not in self._curvas_cache:

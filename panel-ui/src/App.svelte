@@ -94,7 +94,7 @@
       <div class="marca">
         <Logo tamanho={34} noAr={radio.ligado} />
         <div class="nome">{t("app.nome")}</div>
-        <Sininho />
+        <Sininho {ir} />
         <button class="tema" onclick={trocarTema} title={tema === "claro" ? t("app.tema_escuro") : t("app.tema_claro")}
           aria-label={tema === "claro" ? t("app.tema_escuro") : t("app.tema_claro")}>
           <Icon nome={tema === "claro" ? "lua" : "sol"} tamanho={16} /></button>

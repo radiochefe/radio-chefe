@@ -130,6 +130,20 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
 .btn.grande { padding: 12px 22px; font-size: 15px; border-radius: 11px; }
 .btn.mini { padding: 3px 9px; font-size: 12px; border-radius: 7px; }
 
+@property --giro { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.btn.chama { position: relative; animation: acende 1.6s ease-in-out infinite; }
+.btn.chama::before { content: ""; position: absolute; inset: -5px; padding: 2px; border-radius: 12px; pointer-events: none;
+  background: conic-gradient(from var(--giro), color-mix(in srgb, #ff3b3f 25%, transparent) 0 55%, #ff3b3f 85%, #ffb3b5 98%, transparent);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: corre 2.2s linear infinite; }
+.btn.chama:disabled { animation: none; }
+.btn.chama:disabled::before { display: none; }
+@keyframes corre { to { --giro: 360deg; } }
+@keyframes acende { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 63, 0); } 50% { box-shadow: 0 0 18px 5px rgba(255, 59, 63, 0.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .btn.chama, .btn.chama::before { animation: none; }
+  .btn.chama::before { background: #ff3b3f; }
+}
+
 .vazio { color: var(--text-muted); padding: 34px; text-align: center; }
 
 .cabeca { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 18px; }

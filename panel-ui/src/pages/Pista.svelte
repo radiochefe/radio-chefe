@@ -36,8 +36,17 @@
           <span><span class="muted">{t("pis.total_voltas")}</span> <b class="digitos">{p.voltas}</b></span>
           {#if p.km}<span><span class="muted">{t("pis.km")}</span> <b class="digitos">{F.numero(p.km)} km</b></span>{/if}
         </div>
-        <button class="btn primario" onclick={() => ir("corridas", { filtro: { pista_id: p.pista_id } })}>
-          <Icon nome="historico" tamanho={15} />{t(p.salas === 1 ? "pis.historico1" : "pis.historico", { n: p.salas })}</button>
+        <div class="botoes">
+          <button class="btn primario" onclick={() => ir("corridas", { filtro: { pista_id: p.pista_id } })}>
+            <Icon nome="historico" tamanho={15} />{t(p.salas === 1 ? "pis.historico1" : "pis.historico", { n: p.salas })}</button>
+
+          {#if p.envio === "enviada"}
+            <span class="muted enviada"><Icon nome="check" tamanho={14} />{t("env.enviada")}</span>
+          {:else if p.envio}
+            <button class="btn primario chama" title={t("env.dica")} onclick={() => (enviar = true)}>
+              <Icon nome="enviar" tamanho={15} />{t(p.envio === "guardada" ? "env.guardada" : "env.botao")}</button>
+          {/if}
+        </div>
       </div>
     </div>
 
@@ -61,15 +70,7 @@
 
     {#if p.mapa}
       <div class="card" style="margin-top: 14px">
-        <div class="cab-mapa">
-          <h2><Icon nome="volta" tamanho={14} />{t("mc.titulo")}</h2>
-          {#if p.envio === "enviada"}
-            <span class="muted enviada"><Icon nome="check" tamanho={12} />{t("env.enviada")}</span>
-          {:else if p.envio}
-            <button class="btn mini primario" title={t("env.dica")} onclick={() => (enviar = true)}>
-              <Icon nome="enviar" tamanho={12} />{t(p.envio === "guardada" ? "env.guardada" : "env.botao")}</button>
-          {/if}
-        </div>
+        <h2><Icon nome="volta" tamanho={14} />{t("mc.titulo")}</h2>
         <MapaCurvas mapa={p.mapa} {setores} tempos={p.melhor_tracado?.valida ? p.melhor_tracado.setores : null} />
       </div>
     {/if}
@@ -77,13 +78,13 @@
 </div>
 
 {#if enviar}
-  <EnviarPista pistas={[{ pista_id: p.pista_id, pista: p.pista, comprimento: p.comprimento, curvas: p.mapa.curvas.length, contorno: p.contorno }]}
-    enviou={(_, situacao) => (p.envio = situacao)} fechar={() => (enviar = false)} />
+  <EnviarPista pista={{ pista_id: p.pista_id, pista: p.pista, comprimento: p.comprimento, curvas: p.mapa.curvas.length, contorno: p.contorno }}
+    enviou={(situacao) => (p.envio = situacao)} fechar={() => (enviar = false)} />
 {/if}
 
 <style>
-  .cab-mapa { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .enviada { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; }
+  .botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+  .enviada { display: inline-flex; gap: 5px; align-items: center; font-size: 13px; }
   .topo { display: flex; gap: 30px; align-items: center; margin: 14px 0 14px; padding: 22px 28px; border-radius: var(--radius);
           border: 1px solid var(--border);
           background: var(--surface-1); }

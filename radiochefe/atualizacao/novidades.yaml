@@ -1,3 +1,16 @@
+- versao: 0.2.28
+  data: 2026-12-07
+  pt-BR:
+    - "Pistas: anel externo de Brasília e mais nomes de curva em 11 traçados, como Spa, Daytona, Montreal e Adelaide."
+    - "Comandos de voz: toque em Ouvir exemplo para escutar o que o rádio responde em cada um."
+    - "Comparar voltas: agora dá para escolher o carro e ver as melhores voltas dele."
+    - "Pista nova para enviar: o sininho mostra qual é e leva você até ela."
+  en:
+    - "Tracks: Brasilia outer ring and more corner names on 11 layouts, including Spa, Daytona, Montreal and Adelaide."
+    - "Voice commands: press Hear an example to listen to what the radio answers for each one."
+    - "Compare laps: you can now pick the car and see its best laps."
+    - "New track to send: the bell shows which one it is and takes you there."
+
 - versao: 0.2.27
   data: 2026-12-07
   pt-BR:

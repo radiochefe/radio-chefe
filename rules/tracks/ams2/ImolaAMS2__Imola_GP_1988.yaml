@@ -1,6 +1,6 @@
 track_id: ImolaAMS2:Imola_GP_1988
 circuito: Ímola
-fonte: crewchief
+fonte: crewchief; a antiga curva 6 é a segunda parte da Acque Minerali, que era uma chicane (Wikipédia, 2026-12-07)
 comprimento_m: null
 curvas:
 - n: 1
@@ -25,7 +25,7 @@ curvas:
   inicio_m: 2530
   fim_m: 2660
 - n: 6
-  nome: Curva 6
+  nome: Acque Minerali
   inicio_m: 2665
   fim_m: 2785
 - n: 7

@@ -1,7 +1,9 @@
 <script>
 
   import { api } from "../lib/api.svelte.js";
+  import Icon from "../lib/Icon.svelte";
   import { radio } from "../lib/radio.svelte.js";
+  import { simples } from "../lib/calculos.js";
   import { t } from "../lib/i18n.svelte.js";
 
   let dados = $state(null);
@@ -25,9 +27,12 @@
         || c.frases.some((f) => f.toLowerCase().includes(b))));
   });
 
+  const achado = $derived((resultado?.comando && dados?.comandos.find((c) => c.nome === resultado.comando)) || null);
+  const dita = (f) => !f.includes("{") && ` ${simples(teste)} `.includes(` ${simples(f)} `);
+
   const secoes = $derived.by(() => {
     if (!dados) return [];
-    return dados.grupos.map((g) => [g, lista.filter((c) => c.grupo === g)]).filter(([, itens]) => itens.length);
+    return dados.grupos.map((g) => [g, lista.filter((c) => c.grupo === g && c.nome !== achado?.nome)]).filter(([, itens]) => itens.length);
   });
 
   function avisar(texto) {
@@ -94,18 +99,58 @@
     avisar(nome ? t("cmd.voltou") : t("cmd.voltaram"));
   }
 
+  let ouvindo = $state("");
+  async function ouvir(c) {
+    ouvindo = c.nome;
+    const r = await api("falar", c.exemplo).catch(() => null);
+    if (!r?.ok) avisar(r?.erro || t("cmd.sem_voz"));
+  }
+
   let timerTeste;
   $effect(() => {
     const frase = teste;
+    dados;
     clearTimeout(timerTeste);
     if (!frase.trim()) { resultado = null; return; }
-    timerTeste = setTimeout(() => api("comando_testar", frase).then((r) => (resultado = r)), 250);
+    timerTeste = setTimeout(() => api("comando_testar", frase).then((r) => { if (frase === teste) resultado = r; }), 250);
   });
 
   const mostrar = (f) => f.replace("{litros}", "{n}");
   const maiusculas = (s) => s.split(" ").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ");
   const editados = $derived(dados ? dados.comandos.filter((c) => c.editado).length : 0);
 </script>
+{#snippet cartao(c)}
+  <div class="card comando" class:achado={c.nome === achado?.nome}>
+    <div class="topo">
+      <h3>{c.titulo}</h3>
+      {#if c.editado}<span class="badge warning">{t("cmd.editado")}</span>
+        <button class="link" onclick={() => restaurar(c.nome)}>{t("cmd.restaurar")}</button>{/if}
+    </div>
+    <div class="muted desc">{c.descricao}</div>
+    {#if c.exemplo}
+      <div class="exemplo">
+        <button class="btn mini" onclick={() => ouvir(c)} title={t("cmd.ouvir_dica")}><Icon nome="microfone" tamanho={13} />{t("cmd.ouvir")}</button>
+        {#if ouvindo === c.nome}<span>“{c.exemplo}”</span>{/if}
+      </div>
+    {/if}
+    <div class="frases">
+      {#each c.frases as f}
+        <span class="frase" class:acesa={c.nome === achado?.nome && dita(f)}>{#each mostrar(f).split(/\{n\}|\{piloto\}/) as parte, i}{#if i}<span class="num-ph">{t(f.includes("{piloto}") ? "cmd.piloto" : "cmd.numero")}</span>{/if}{parte}{/each}
+          <button aria-label={t("cmd.tirar", { frase: f })} onclick={() => tirar(c, f)}>✕</button></span>
+      {/each}
+    </div>
+    <form class="adicionar" onsubmit={(e) => { e.preventDefault(); adicionar(c); }}>
+      <input type="text" placeholder={t("cmd.nova")} bind:value={novas[c.nome]}
+        oninput={() => (msgs = { ...msgs, [c.nome]: null })} />
+      <button class="btn" type="submit">{t("cmd.adicionar")}</button>
+    </form>
+    {#if msgs[c.nome]}
+      {#each msgs[c.nome].erros as e}<div class="msg erro">{e}</div>{/each}
+      {#each msgs[c.nome].avisos as a}<div class="msg atencao">{a}</div>{/each}
+    {/if}
+  </div>
+{/snippet}
+
 <div class="tela">
 
 <div class="cabeca">
@@ -136,6 +181,13 @@
   {/if}
 </div>
 
+{#if achado}
+  <section class="secao subiu">
+    <h2 class="secao-titulo"><span>{t("cmd.achado")}</span><span class="muted conta">{achado.grupo}</span></h2>
+    {#key achado.nome}{@render cartao(achado)}{/key}
+  </section>
+{/if}
+
 <div class="filtros">
   <input type="text" placeholder={t("cmd.procurar")} bind:value={busca} />
   <div class="abas">
@@ -154,29 +206,7 @@
   <h2 class="secao-titulo"><span>{g}</span><span class="muted conta">{t(itens.length === 1 ? "cmd.n_comando" : "cmd.n_comandos", { n: itens.length })}</span></h2>
   <div class="cartoes">
     {#each itens as c (c.nome)}
-      <div class="card comando">
-        <div class="topo">
-          <h3>{c.titulo}</h3>
-          {#if c.editado}<span class="badge warning">{t("cmd.editado")}</span>
-            <button class="link" onclick={() => restaurar(c.nome)}>{t("cmd.restaurar")}</button>{/if}
-        </div>
-        <div class="muted desc">{c.descricao}</div>
-        <div class="frases">
-          {#each c.frases as f}
-            <span class="frase">{#each mostrar(f).split(/\{n\}|\{piloto\}/) as parte, i}{#if i}<span class="num-ph">{t(f.includes("{piloto}") ? "cmd.piloto" : "cmd.numero")}</span>{/if}{parte}{/each}
-              <button aria-label={t("cmd.tirar", { frase: f })} onclick={() => tirar(c, f)}>✕</button></span>
-          {/each}
-        </div>
-        <form class="adicionar" onsubmit={(e) => { e.preventDefault(); adicionar(c); }}>
-          <input type="text" placeholder={t("cmd.nova")} bind:value={novas[c.nome]}
-            oninput={() => (msgs = { ...msgs, [c.nome]: null })} />
-          <button class="btn" type="submit">{t("cmd.adicionar")}</button>
-        </form>
-        {#if msgs[c.nome]}
-          {#each msgs[c.nome].erros as e}<div class="msg erro">{e}</div>{/each}
-          {#each msgs[c.nome].avisos as a}<div class="msg atencao">{a}</div>{/each}
-        {/if}
-      </div>
+      {@render cartao(c)}
     {/each}
   </div>
   </section>
@@ -215,6 +245,14 @@
                  color: var(--text-secondary); }
   .abas button.ativa { background: var(--surface-2); color: var(--text-primary); border-color: var(--text-muted); }
   .secao { margin-bottom: 26px; }
+  .exemplo { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; font-size: 13px; line-height: 1.45; }
+  .exemplo .btn { flex: none; }
+  .exemplo .btn :global(.icone) { color: var(--brand); }
+  .comando.achado { border-color: color-mix(in srgb, var(--good) 60%, transparent); animation: sobe 0.28s ease-out;
+                    box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 14%, transparent); }
+  .frase.acesa { border-color: var(--good); color: var(--good-text); font-weight: 600; }
+  @keyframes sobe { from { opacity: 0; transform: translateY(18px); } }
+  @media (prefers-reduced-motion: reduce) { .comando.achado { animation: none; } }
   .secao-titulo { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 12px; font-size: 17px; font-weight: 650;
                   padding-bottom: 8px; border-bottom: 1px solid var(--border); }
   .secao-titulo .conta { font-size: 12px; font-weight: 400; }

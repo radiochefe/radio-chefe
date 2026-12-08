@@ -1,6 +1,6 @@
 track_id: Long_Beach:Long_Beach
 circuito: Long Beach
-fonte: crewchief
+fonte: 'crewchief; conferida (2026-12-07): só o grampo da 11 tem nome (IndyCar, Wikipédia)'
 comprimento_m: null
 curvas:
 - n: 1
@@ -47,6 +47,7 @@ curvas:
   inicio_m: 2640
   fim_m: 2775
 - n: 11
-  nome: Curva 11
+  nome: Grampo
+  nome_en: Hairpin
   inicio_m: 2775
   fim_m: 2865

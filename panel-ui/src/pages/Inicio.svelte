@@ -3,6 +3,7 @@
   import { api } from "../lib/api.svelte.js";
   import SessaoLinha from "../lib/SessaoLinha.svelte";
   import Icon from "../lib/Icon.svelte";
+  import * as F from "../lib/fmt.js";
   import { t } from "../lib/i18n.svelte.js";
 
   let { ir } = $props();
@@ -12,6 +13,10 @@
   api("perfil").then((p) => (nome = p.nome)).catch(() => {});
 
 </script>
+
+{#snippet porcento(n, total, texto)}
+  {#if total}<span class="pct" title={t(texto, { pct: F.pct(n, total) })}>{F.pct(n, total)}</span>{/if}
+{/snippet}
 
 <div class="tela">
   <div class="cabeca">
@@ -34,19 +39,19 @@
     {@const media = (v) => (v == null ? "—" : "P" + Math.round(v))}
 
     <div class="tiles perfil quatro">
-      <div class="tile"><div class="label"><Icon nome="trofeu" tamanho={13} />{t("ini.vitorias")}</div><div class="value">{e.vitorias}</div>
+      <div class="tile"><div class="label"><Icon nome="trofeu" tamanho={13} />{t("ini.vitorias")}</div><div class="value">{e.vitorias}{@render porcento(e.vitorias, e.corridas, "est.das_corridas")}</div>
         <div class="sub">{t("ini.vitorias_sub")}</div></div>
-      <div class="tile"><div class="label"><Icon nome="podio" tamanho={13} />{t("ini.podios")}</div><div class="value">{e.podios}</div>
+      <div class="tile"><div class="label"><Icon nome="podio" tamanho={13} />{t("ini.podios")}</div><div class="value">{e.podios}{@render porcento(e.podios, e.corridas, "est.das_corridas")}</div>
         <div class="sub">{t("ini.podios_sub")}</div></div>
-      <div class="tile"><div class="label"><Icon nome="podio" tamanho={13} />Top 5</div><div class="value">{e.top5}</div>
+      <div class="tile"><div class="label"><Icon nome="podio" tamanho={13} />Top 5</div><div class="value">{e.top5}{@render porcento(e.top5, e.corridas, "est.das_corridas")}</div>
         <div class="sub">{t("ini.top5_sub")}</div></div>
       <div class="tile"><div class="label"><Icon nome="corridas" tamanho={13} />{t("ini.resultado")}</div><div class="value">{media(e.media_chegada)}</div>
         <div class="sub">{t("ini.resultado_sub")}</div></div>
     </div>
     <div class="tiles perfil quatro">
-      <div class="tile"><div class="label"><Icon nome="relogio" tamanho={13} />Poles</div><div class="value">{e.poles}</div>
+      <div class="tile"><div class="label"><Icon nome="relogio" tamanho={13} />Poles</div><div class="value">{e.poles}{@render porcento(e.poles, e.qualis, "est.das_qualis")}</div>
         <div class="sub">{t("ini.poles_sub")}</div></div>
-      <div class="tile"><div class="label"><Icon nome="raio" tamanho={13} />{t("ini.vmr")}</div><div class="value">{e.voltas_rapidas}</div>
+      <div class="tile"><div class="label"><Icon nome="raio" tamanho={13} />{t("ini.vmr")}</div><div class="value">{e.voltas_rapidas}{@render porcento(e.voltas_rapidas, e.corridas, "est.das_corridas")}</div>
         <div class="sub">{t("ini.vmr_sub")}</div></div>
       <div class="tile"><div class="label"><Icon nome="seta_cima" tamanho={13} />{t("ini.ganhas")}</div><div class="value">{sinal(e.ganho_medio)}</div>
         <div class="sub">{t("ini.ganhas_sub")}</div></div>
@@ -69,6 +74,7 @@
 </div>
 
 <style>
+  .pct { margin-left: 9px; font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); }
   .tiles.quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .tiles.quatro + .tiles.quatro { margin-top: 12px; }
   .tiles.quatro + .tiles.quatro .value { color: var(--text-primary); }

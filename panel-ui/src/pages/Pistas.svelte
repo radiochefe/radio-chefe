@@ -4,14 +4,15 @@
   import Icon from "../lib/Icon.svelte";
   import Tracado from "../lib/Tracado.svelte";
   import { t } from "../lib/i18n.svelte.js";
-  import { ordenarPistas } from "../lib/calculos.js";
+  import { ordenarPistas, procurarPistas } from "../lib/calculos.js";
 
   let { ir } = $props();
   let pistas = $state(null);
   api("pistas").then((p) => (pistas = p));
 
   let ordem = $state("recentes");
-  const lista = $derived(ordenarPistas(pistas || [], ordem));
+  let texto = $state("");
+  const lista = $derived(procurarPistas(ordenarPistas(pistas || [], ordem), texto, (p) => F.pista(p.pista)));
 </script>
 
 <div class="tela">
@@ -26,7 +27,10 @@
       <select bind:value={ordem} aria-label={t("pis.ordem")}>
         {#each ["recentes", "mais", "menos"] as o}<option value={o}>{t(`pis.ordem.${o}`)}</option>{/each}
       </select>
+      <input class="busca" type="text" placeholder={t("pis.procurar")} aria-label={t("pis.procurar")} bind:value={texto} />
+      {#if texto}<button class="btn" onclick={() => (texto = "")}>{t("hist.limpar")}</button>{/if}
     </div>
+    {#if !lista.length}<div class="card vazio">{t("pis.nenhuma")}</div>{/if}
     <div class="cartoes">
       {#each lista as p (p.pista_id)}
         <div class="card pista">
@@ -45,6 +49,7 @@
 </div>
 
 <style>
+  .busca { min-width: 260px; }
   .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
   .pista { display: flex; gap: 18px; align-items: center; padding: 16px 18px; }
   .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; align-items: flex-start; }

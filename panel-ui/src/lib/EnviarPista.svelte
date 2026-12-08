@@ -6,13 +6,11 @@
   import { api } from "./api.svelte.js";
   import { t } from "./i18n.svelte.js";
 
-  let { pistas, fechar, enviou = () => {} } = $props();
-
-  let lista = $state(pistas.map((p) => ({ ...p, vai: true, nomes: "", situacao: null })));
+  let { pista, fechar, enviou = () => {} } = $props();
+  let nomes = $state("");
+  let acabou = $state(false);
   let enviando = $state(false);
   let erro = $state("");
-  const marcadas = $derived(lista.filter((p) => p.vai && p.situacao !== "enviada"));
-  const acabou = $derived(lista.some((p) => p.situacao === "enviada") && !marcadas.length);
 
   function portal(node) {
     document.body.appendChild(node);
@@ -23,12 +21,11 @@
   async function enviar() {
     enviando = true;
     erro = "";
-    for (const p of [...marcadas]) {
-      let r = null;
-      try { r = await api("pista_enviar", p.pista_id, p.nomes); } catch {  }
-      if (r?.situacao) { p.situacao = r.situacao; enviou(p.pista_id, r.situacao); }
-      if (r?.situacao !== "enviada") { erro = r?.erro || t("env.falhou"); break; }
-    }
+    let r = null;
+    try { r = await api("pista_enviar", pista.pista_id, nomes); } catch {  }
+    if (r?.situacao) enviou(r.situacao);
+    if (r?.situacao === "enviada") acabou = true;
+    else erro = r?.erro || t("env.falhou");
     enviando = false;
   }
   const sair = () => { if (!enviando) fechar(); };
@@ -46,24 +43,16 @@
         <button class="btn primario" onclick={sair}>{t("env.fechar")}</button>
       </div>
     {:else}
-      <h2 id="env-titulo">{t(lista.length === 1 ? "env.titulo1" : "env.titulo")}</h2>
+      <h2 id="env-titulo">{t("env.titulo")}</h2>
       <p>{t("env.para")}</p>
 
-      <div class="pistas">
-        {#each lista as p (p.pista_id)}
-          <div class="pista" class:fora={!p.vai}>
-            <label class="linha">
-              {#if lista.length > 1}<input type="checkbox" bind:checked={p.vai} disabled={enviando || p.situacao === "enviada"} />{/if}
-              <Tracado pontos={p.contorno} tamanho={46} grosso={4} />
-              <span class="nome"><b>{F.pista(p.pista)}</b>
-                <span class="muted">{p.comprimento ? `${(p.comprimento / 1000).toFixed(2)} km · ` : ""}{t("env.curvas", { n: p.curvas })}</span></span>
-              {#if p.situacao === "enviada"}<span class="ok"><Icon nome="check" tamanho={14} /></span>{/if}
-            </label>
-            {#if p.vai && p.situacao !== "enviada"}
-              <input type="text" maxlength="1500" bind:value={p.nomes} disabled={enviando} placeholder={t("env.nomes")} aria-label={t("env.nomes")} />
-            {/if}
-          </div>
-        {/each}
+      <div class="pista">
+        <div class="linha">
+          <Tracado pontos={pista.contorno} tamanho={46} grosso={4} />
+          <span class="nome"><b>{F.pista(pista.pista)}</b>
+            <span class="muted">{pista.comprimento ? `${(pista.comprimento / 1000).toFixed(2)} km · ` : ""}{t("env.curvas", { n: pista.curvas })}</span></span>
+        </div>
+        <input type="text" maxlength="1500" bind:value={nomes} disabled={enviando} placeholder={t("env.nomes")} aria-label={t("env.nomes")} />
       </div>
 
       <div class="colunas">
@@ -76,7 +65,7 @@
       {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
       <div class="botoes">
         <button class="btn" disabled={enviando} onclick={sair}>{t("env.cancelar")}</button>
-        <button class="btn primario" disabled={enviando || !marcadas.length} onclick={enviar}>
+        <button class="btn primario chama" disabled={enviando} onclick={enviar}>
           <Icon nome="enviar" tamanho={14} />{enviando ? t("env.enviando") : t("env.enviar")}</button>
       </div>
     {/if}
@@ -88,9 +77,7 @@
   .dialogo { width: min(540px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 22px 26px; outline: none; }
   :global(:root) .dialogo.card h2#env-titulo { color: var(--text-primary); font-size: 17px; text-transform: none; letter-spacing: 0; margin: 0 0 6px; }
   p { line-height: 1.5; margin: 0 0 14px; color: var(--text-secondary); }
-  .pistas { display: flex; flex-direction: column; gap: 8px; max-height: 270px; overflow-y: auto; }
   .pista { border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; }
-  .pista.fora { opacity: 0.55; }
   .linha { display: flex; align-items: center; gap: 12px; }
   .nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .nome .muted { font-size: 12.5px; }
@@ -102,7 +89,7 @@
   li :global(svg) { flex: none; margin-top: 2px; }
   .ok { color: var(--good-text); display: inline-flex; }
   .erro { color: var(--critical-text); font-size: 13px; }
-  .botoes { display: flex; justify-content: flex-end; gap: 8px; }
+  .botoes { display: flex; justify-content: flex-end; gap: 14px; padding: 5px; }
   .fim { text-align: center; padding: 10px 0 4px; }
   .fim h2 { justify-content: center; }
   .feito { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; margin-bottom: 10px;

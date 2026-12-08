@@ -11,6 +11,8 @@
   let dados = $state([]);
   let pistas = $state([]);
   let pistaEscolhida = $state("");
+  let carros = $state([]);
+  let carroEscolhido = $state("");
   let sugestoes = $state([]);
 
   api("filtros").then((o) => (pistas = o.pistas));
@@ -25,7 +27,20 @@
   });
 
   $effect(() => {
-    if (pistaEscolhida) api("melhores_voltas", pistaEscolhida, null, 12).then((l) => (sugestoes = l));
+    const pista = pistaEscolhida;
+    carros = [];
+    if (pista) api("carros_para_comparar", pista).then((l) => {
+      if (pista !== pistaEscolhida) return;
+      carros = l;
+      if (!l.some((c) => c.carro === carroEscolhido)) carroEscolhido = "";
+    });
+  });
+
+  $effect(() => {
+    const [pista, carro] = [pistaEscolhida, carroEscolhido];
+    if (pista) api("melhores_voltas", pista, carro || null, 12).then((l) => {
+      if (pista === pistaEscolhida && carro === carroEscolhido) sugestoes = l;
+    });
   });
 
   function pistasDe(r) {
@@ -197,6 +212,12 @@
       <option value="">{t("cmp.escolha_pista")}</option>
       {#each pistas as p}<option value={p.pista_id}>{F.pista(p.pista)}</option>{/each}
     </select>
+    {#if pistaEscolhida && carros.length}
+      <select class="carro" bind:value={carroEscolhido} aria-label={t("tab.carro")}>
+        <option value="">{t("hist.todos_carros")}</option>
+        {#each carros as c}<option value={c.carro}>{c.carro} · {F.tempo(c.melhor)}</option>{/each}
+      </select>
+    {/if}
     {#if comparacao.voltas.length}<button class="btn" onclick={() => (comparacao.voltas = [])}>{t("hist.limpar")}</button>{/if}
   </div>
   {#if pistaEscolhida && sugestoes.length}

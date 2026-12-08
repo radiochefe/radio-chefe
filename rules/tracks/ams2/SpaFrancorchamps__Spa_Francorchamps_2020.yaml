@@ -1,6 +1,6 @@
 track_id: SpaFrancorchamps:Spa_Francorchamps_2020
 circuito: Spa-Francorchamps
-fonte: crewchief
+fonte: crewchief; nomes e números conferidos (2026-12-07) com formula1.com, spa-francorchamps.be e a nossa Spa 2022
 comprimento_m: null
 curvas:
 - n: 1
@@ -26,43 +26,43 @@ curvas:
   inicio_m: 2370
   fim_m: 2530
   ultrapassagem: true
-- n: 6
-  nome: Curva 9
+- n: 7
+  nome: Malmedy
   inicio_m: 2600
   fim_m: 2700
   ultrapassagem: true
-- n: 7
+- n: 8
   nome: Bruxelles
   inicio_m: 2940
   fim_m: 3150
   ultrapassagem: true
-- n: 8
-  nome: Curva 11
+- n: 9
+  nome: Speaker's Corner
   inicio_m: 3230
   fim_m: 3367
   ultrapassagem: true
-- n: 9
+- n: 10
   nome: Pouhon
   inicio_m: 3700
   fim_m: 4140
-- n: 10
-  nome: Curva 13
+- n: 12
+  nome: Fagnes
   inicio_m: 4425
   fim_m: 4560
-- n: 11
-  nome: Campus
+- n: 13
+  nome: Fagnes
   inicio_m: 4588
   fim_m: 4730
-- n: 12
+- n: 15
   nome: Stavelot
   inicio_m: 4850
   fim_m: 5240
   ultrapassagem: true
-- n: 13
+- n: 16
   nome: Blanchimont
   inicio_m: 6070
   fim_m: 6230
-- n: 14
+- n: 18
   nome: Bus Stop
   inicio_m: 6670
   fim_m: 6800

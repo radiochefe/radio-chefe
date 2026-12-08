@@ -1,15 +1,18 @@
 track_id: Montreal:Modern
 circuito: Montreal
-fonte: crewchief
+fonte: crewchief; conferida (2026-12-07) com a Wikipédia; a 8 vinha com o trecho errado (2025 a 2995 m) e foi acertada pela
+  Historic
 comprimento_m: null
 curvas:
 - n: 1
-  nome: Curva 1
+  nome: Senna
+  nome_en: Senna S
   inicio_m: 190
   fim_m: 280
   ultrapassagem: true
 - n: 2
   nome: Senna
+  nome_en: Senna S
   inicio_m: 290
   fim_m: 420
 - n: 3
@@ -35,20 +38,20 @@ curvas:
   inicio_m: 1281
   fim_m: 1420
 - n: 8
+  nome: Curva 8
+  inicio_m: 1950
+  fim_m: 2020
+- n: 9
   nome: Curva 9
   inicio_m: 2021
   fim_m: 2120
-- n: 9
-  nome: Curva 8
-  inicio_m: 2025
-  fim_m: 2995
 - n: 10
   nome: Grampo
   nome_en: Hairpin
   inicio_m: 2600
   fim_m: 2765
   ultrapassagem: true
-- n: 11
+- n: 13
   nome: Muro dos Campeões
   nome_en: Wall of Champions
   inicio_m: 3840

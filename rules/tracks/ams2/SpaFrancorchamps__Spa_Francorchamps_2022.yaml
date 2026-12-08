@@ -13,67 +13,67 @@ curvas:
   inicio_m: 950
   fim_m: 1120
   sentido: direita
-- n: 3
+- n: 5
   nome: Les Combes
   inicio_m: 2220
   fim_m: 2360
   sentido: direita
-- n: 4
+- n: 6
   nome: Les Combes
   inicio_m: 2340
   fim_m: 2465
   sentido: esquerda
-- n: 5
+- n: 7
   nome: Malmedy
   inicio_m: 2450
   fim_m: 2635
   sentido: direita
-- n: 6
+- n: 8
   nome: Bruxelles
   inicio_m: 2810
   fim_m: 3090
   sentido: direita
-- n: 7
-  nome: Curva 9
+- n: 9
+  nome: Speaker's Corner
   inicio_m: 3080
   fim_m: 3275
   sentido: esquerda
-- n: 8
+- n: 10
   nome: Pouhon
   inicio_m: 3600
   fim_m: 4090
   sentido: esquerda
-- n: 9
+- n: 12
   nome: Fagnes
   inicio_m: 4290
   fim_m: 4480
   sentido: direita
-- n: 10
+- n: 13
   nome: Fagnes
   inicio_m: 4465
   fim_m: 4700
   sentido: esquerda
-- n: 11
+- n: 14
   nome: Campus
   inicio_m: 4710
   fim_m: 4935
   sentido: direita
-- n: 12
+- n: 15
   nome: Stavelot
   inicio_m: 4950
   fim_m: 5245
   sentido: direita
-- n: 13
+- n: 16
   nome: Blanchimont
   inicio_m: 5960
   fim_m: 6175
   sentido: esquerda
-- n: 14
+- n: 18
   nome: Bus Stop
   inicio_m: 6560
   fim_m: 6665
   sentido: direita
-- n: 15
+- n: 19
   nome: Bus Stop
   inicio_m: 6645
   fim_m: 6770

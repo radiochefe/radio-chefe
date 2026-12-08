@@ -20,7 +20,6 @@
     api("estatisticas", { ...filtro }).then((r) => { if (n === pedido) e = r; });
   });
 
-  const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "—");
   const sinal = (v) => (v == null ? "—" : (Math.round(v) > 0 ? "+" : "") + Math.round(v));
   const media = (v) => (v == null ? "—" : "P" + Math.round(v));
 
@@ -54,7 +53,6 @@
     const [a, b] = [serie[0].de, serie.at(-1).ate];
     return e.periodo === "semana" && a.slice(0, 7) !== b.slice(0, 7) ? t("est.nota_vira", { a: mesDe(a), b: mesDe(b) }) : "";
   });
-  const verSemana = (s) => { filtro.ref = s.de; filtro.periodo = "semana"; };
 
   const opCorridas = $derived(serie.length ? {
     grid: grade({ top: 34 }), tooltip: tooltip({ trigger: "axis" }), legend: legenda(),
@@ -144,10 +142,10 @@
       {#each anos as a}<option value={a}>{a}</option>{/each}
     </select>
     <button class="seta" onclick={() => andar(1)} disabled={!pode(1)} aria-label={t("est.proximo")}>›</button>
-    {#if filtro.periodo !== "ano"}
+    {#if filtro.periodo === "semana"}
       <div class="semanas">
         {#each P.semanasDoMes(ref) as s, i}
-          <button class:ativa={filtro.periodo === "semana" && s.de <= ref && ref <= s.ate} disabled={s.de > e.hoje} onclick={() => verSemana(s)}>
+          <button class:ativa={s.de <= ref && ref <= s.ate} disabled={s.de > e.hoje} onclick={() => (filtro.ref = s.de)}>
             {t("est.semana_n", { n: i + 1 })}<small>{faixa(inteira(s))}</small></button>
         {/each}
       </div>
@@ -160,13 +158,13 @@
     <div class="tile"><div class="label"><Icon nome="bandeira" tamanho={13} />{t("est.corridas")}</div><div class="value">{e.corridas}</div>
       <div class="sub">{t(e.abandonos === 1 ? "est.abandono" : "est.abandonos", { n: e.abandonos })}</div></div>
     <div class="tile"><div class="label"><Icon nome="trofeu" tamanho={13} />{t("ini.vitorias")}</div><div class="value">{e.vitorias}</div>
-      <div class="sub">{t("est.das_terminadas", { pct: pct(e.vitorias, e.terminadas) })}</div></div>
+      <div class="sub">{t("est.das_corridas", { pct: F.pct(e.vitorias, e.corridas) })}</div></div>
     <div class="tile"><div class="label"><Icon nome="podio" tamanho={13} />{t("ini.podios")}</div><div class="value">{e.podios}</div>
-      <div class="sub">{t("est.das_terminadas", { pct: pct(e.podios, e.terminadas) })}</div></div>
+      <div class="sub">{t("est.das_corridas", { pct: F.pct(e.podios, e.corridas) })}</div></div>
     <div class="tile"><div class="label"><Icon nome="relogio" tamanho={13} />Poles</div><div class="value">{e.poles}</div>
-      <div class="sub">{t("est.das_qualis", { pct: pct(e.poles, e.qualis) })}</div></div>
+      <div class="sub">{t("est.das_qualis", { pct: F.pct(e.poles, e.qualis) })}</div></div>
     <div class="tile"><div class="label"><Icon nome="raio" tamanho={13} />{t("ini.vmr")}</div><div class="value">{e.voltas_rapidas}</div>
-      <div class="sub">{t("est.das_corridas", { pct: pct(e.voltas_rapidas, e.corridas) })}</div></div>
+      <div class="sub">{t("est.das_corridas", { pct: F.pct(e.voltas_rapidas, e.corridas) })}</div></div>
     <div class="tile"><div class="label"><Icon nome="volante" tamanho={13} />{t("ini.quali")}</div><div class="value">{media(e.media_quali)}</div>
       <div class="sub">{t(e.qualis === 1 ? "ini.quali_sub1" : "ini.quali_sub", { n: e.qualis })}</div></div>
     <div class="tile"><div class="label"><Icon nome="corridas" tamanho={13} />{t("ini.resultado")}</div><div class="value">{media(e.media_chegada)}</div>

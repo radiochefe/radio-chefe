@@ -3,65 +3,77 @@ ativacao: ["radio chef"]
 comandos:
   combustivel:
     descricao: How much fuel there is, how many laps it lasts and how much is needed to finish
+    exemplo: "We have twenty-six litres, using two point one litres a lap: good for almost twelve laps, with twenty laps to go. Not enough: box at the end of lap eighteen, put in twenty litres."
     frases: [fuel, gas, petrol, tank, consumption, fuel level, how much fuel, how much fuel is left,
              fuel left, how many litres, how many liters, litres, liters, how is the fuel, how's the fuel,
              fuel check, do we make it, will the fuel last, enough fuel, fuel to the end]
 
   estrategia:
     descricao: Whether you need to stop, when and how much to put in
+    exemplo: "Twenty laps to go and the fuel won't make it: one more stop, box at the end of lap eighteen, put in twenty litres, with margin."
     frases: [strategy, do i need to stop, do i need to pit, when do i stop, when do i pit, when should i pit,
              when should i stop, pit stop, pit stops, how many stops, box, when is the box, pit, plan,
              what's the plan, what is the plan, pit window, stop plan]
 
   tempo:
     descricao: How long until the end (laps or minutes)
+    exemplo: "Thirty-six minutes to go, about twenty laps."
     frases: [time, laps, time left, laps left, how many laps, how many laps left, laps to go, how long,
              how long to go, how much time, how much time left, remaining time, remaining laps, when does it end,
              last lap, time remaining]
 
   track_limits:
     descricao: How many track limits warnings you have
+    exemplo: "Two warnings for track limits, out of three. You can still take one without a penalty."
     frases: [track limits, track limit, limits, warnings, warning, how many warnings, cuts, track cuts,
              cut, strikes, how many strikes, penalties, penalty, off track, how many cuts]
 
   regras:
     descricao: What it read on the session settings screen (mandatory stop, tyres, pit, limits)
+    exemplo: "There's a mandatory pit stop, changing at least four tyres. Refuelling allowed. Limit of three track limits warnings. Pit speed eighty. Rolling start, with a formation lap."
     frases: [rules, session rules, race rules, settings, race settings, mandatory stop, mandatory pit,
              mandatory tyres, mandatory tires, tyre change, tire change, pit speed, pit limit, refuelling,
              refueling, can we refuel]
 
   dano:
     descricao: Where the damage is, how bad and whether it is costing time
+    exemplo: "Damage: bodywork slightly damaged. Top speed five kilometres an hour lower."
     frases: [damage, car damage, damage report, how is the car, how's the car, car, crash, broken, wing,
              front wing, rear wing, suspension, engine, brake damage, bodywork, nose, is the car okay]
 
   tempo_volta:
     descricao: Your last lap, your best and the best of the race
+    exemplo: "Last lap one, thirty-one, four. Your best, one, thirty, three, the fastest in class: two tenths ahead of the second best, set by P six."
     frases: [lap, lap time, lap times, best lap, my best lap, fastest lap, my lap, my lap time, how was the lap,
              how was my lap, my time, last lap time]
 
   ritmo:
     descricao: Your average pace compared with the rivals and where you finish at that pace
+    exemplo: "Your pace, one, thirty-one, four. The car behind, five seconds away, is three tenths slower, you're pulling away. At this pace, we finish P four in class."
     frases: [pace, my pace, average pace, my average pace, how is the pace, how's the pace, how is my pace,
              how's my pace, rivals pace, race pace, compare pace, am i fast, am i quick, am i slow, prediction,
              where will i finish, where do i finish, finishing position, predicted position]
 
   pneus:
     descricao: Tyre temperature and wear, and how many laps they last
+    exemplo: "Tyres in the window, at eighty-two percent life. They'll easily make the stop."
     frases: [tyres, tires, tyre, tire, rubber, tyre temps, tire temps, tyre temperature, tire temperature, wear,
              tyre wear, tire wear, how are the tyres, how are the tires, tyre life, tire life,
              will the tyres last, will the tires last, tyres to the end, tires to the end]
 
   volta_perfeita:
     descricao: Your ideal lap adding up your best sectors
+    exemplo: "Your perfect lap, adding up your best sectors, is one, thirty, one, two tenths under your best lap."
     frases: [perfect lap, ideal lap, best sectors, sum of sectors, ideal time, theoretical best]
 
   consistencia:
     descricao: How much your laps are varying
+    exemplo: "Very consistent: your laps vary by only two tenths. Keep it up."
     frases: [consistency, consistent, am i consistent, how consistent, lap variation, how consistent am i]
 
   melhorar:
     descricao: Where you can improve - where you lose time to the fastest in class, where you make mistakes and lock up
+    exemplo: "Where you make the most mistakes is at Turn 4: your times there vary by six tenths from lap to lap."
     frases: [where can i improve, where to improve, where do i improve, what can i improve, how can i improve,
              where am i losing time, where do i lose time, where am i slow, where am i making mistakes,
              where do i make mistakes, give me a tip, tip, any tips, where can i gain time, where to gain time,
@@ -69,23 +81,28 @@ comandos:
 
   modo_delta:
     descricao: Turns the gap to your best lap at every sector on/off
+    exemplo: "Delta mode on: every sector I'll tell you the gap to your best lap."
     frases: [delta mode, delta, delta on, delta off, turn on delta, turn off delta, sector delta]
 
   volta_guiada:
     descricao: A lap calling out the name of every corner (to check the track map)
+    exemplo: "Guided lap of Interlagos: it starts next time across the line."
     frases: [guided lap, corner names, name the corners, call the corners, call out the corners, guide me,
              track walk, reconnaissance lap, track guide, corners of the track]
 
   freios:
     descricao: Brake temperature
+    exemplo: "Brakes: fronts four hundred and ten degrees, rears three hundred and twenty. Peak on the last lap, six hundred degrees: normal."
     frases: [brakes, brake, brake temps, brake temperature, how are the brakes, discs]
 
   pressao:
     descricao: Tyre pressures (hot)
+    exemplo: "Hot pressures: fronts twenty-seven and a half psi, rears twenty-eight psi."
     frases: [pressure, pressures, tyre pressure, tire pressure, tyre pressures, tire pressures, how many psi]
 
   clima:
     descricao: Track and air temperature, and whether it is raining
+    exemplo: "Track forty-five degrees, air twenty-seven. The track is two degrees cooler than at the start. No rain."
     frases: [temperature, track temp, track temperature, air temp, air temperature, weather, asphalt,
              rain, is it going to rain, will it rain, is it raining, how is the track, how's the track,
              track hot, track cold, forecast, weather forecast, rain forecast, is it cooling down,
@@ -93,58 +110,69 @@ comandos:
 
   visao_geral:
     descricao: Quick race update
+    exemplo: "Overall, P nine of thirty. In the GT3 class, P four of twelve. Thirty-six minutes to go. Fuel won't make it: box at the end of lap eighteen."
     frases: [overview, how are we doing, how are we, update, summary, report, status, situation, position,
              what position, where am i, what position am i, what's my position, give me an update]
 
   classe_frente:
     descricao: Which class the car just ahead is (multiclass)
+    exemplo: "Ahead, three tenths: a Hypercar, faster than us, driven by Driver One."
     frases: [class ahead, car ahead, which car is ahead, what car is ahead, what car is that ahead,
              who is ahead, who's ahead, who is in front, who's in front, car in front, what car is in front,
              which class is ahead, in front of me, car in front of me, who is in front of me]
 
   classe_tras:
     descricao: Which class the car just behind is (multiclass)
+    exemplo: "Behind, one second: a Hypercar, faster than us, driven by Driver Two."
     frases: [class behind, car behind, which car is behind, what car is behind, what car is that behind,
              who is behind, who's behind, car behind me, what car is behind me, who is behind me,
              which class is behind, behind me]
 
   rival_frente:
     descricao: Your class's position rival ahead (skips other classes and backmarkers), pace and prediction
+    exemplo: "Your rival ahead is Driver One, P three in class, two seconds away, is three tenths slower: you catch him in seven laps. You're faster at Turn 7; he gains at Turn 4."
     frases: [rival ahead, rival in front, opponent ahead, my rival, next rival, who is my rival, who am i chasing,
              who's my rival, the guy ahead]
 
   rival_tras:
     descricao: Your class's position rival behind, pace and whether he catches you
+    exemplo: "Your rival behind is Driver Two, P five in class, five seconds away, is three tenths slower, you're pulling away."
     frases: [rival behind, opponent behind, who is chasing me, who's chasing me, who's behind me,
              the guy behind, is he catching me]
 
   parar_agora:
     descricao: If you stop now, how much the stop costs and where you rejoin
+    exemplo: "The stop costs about thirty-five seconds: twenty in the pit lane and fifteen stationary. If you stop now, you rejoin in P eight in class, behind Driver Three by four seconds."
     frases: [if i stop now, if i pit now, where do i rejoin, where would i rejoin, position after the stop,
              if i box now, where do i come out, what if i pit now, what if i stop now]
 
   opcoes_estrategia:
     descricao: Race strategy options (stop now/undercut vs. follow the plan) and the virtual position
+    exemplo: "Normal plan: stop on lap eighteen. Option one, undercut: we can already stop this lap. Stopping now, you rejoin in P eight in class, behind Driver Three by four seconds. Option two, overcut, stop as late as possible: new tyres for the end and a chance of catching a safety car."
     frases: [strategy options, strategy option, options, what are the options, give me the options,
              what if i stop earlier, stop earlier, pit earlier, pit early, other strategy, undercut,
              under cut, over cut, stop later, pit later, stay out, stay out longer, extend the stint]
 
   posicao_virtual:
     descricao: Your position taking into account the stops the others still have to make
+    exemplo: "On track we're P four in class; virtually, P two, counting our stop and those of the cars that haven't stopped yet."
     frases: [virtual position, virtually, where am i virtually, what's the virtual position, real position]
 
   rivais_pararam:
     descricao: Which cars of your class ahead of you (and just behind) have already pitted and who hasn't
+    exemplo: "Of the three ahead of you, one has stopped. Still to stop: Driver One, Driver Two."
     frases: [have the rivals stopped, have the rivals pitted, who has pitted, who has stopped, who still has to stop,
              who hasn't stopped, who hasn't pitted, who's pitted, have they stopped, have they pitted]
 
   lider:
     descricao: Who leads (your class) and how far away
+    exemplo: "Driver One leads the class, twelve seconds ahead of you. You're two tenths a lap faster than him."
     frases: [leader, who is the leader, who's the leader, who is leading, who's leading, where is the leader,
              gap to the leader, gap to leader, how far is the leader]
 
   piloto_info:
     descricao: 'A driver by name (or position): where he is, his pace against yours and whether he has stopped'
+    exemplo: "Driver Two, P five, five point two seconds behind you. His average pace is worse than yours, about three tenths a lap slower. He hasn't stopped yet."
     frases: ["information about {piloto}", "information on {piloto}", "info on {piloto}", "info about {piloto}",
              "tell me about {piloto}", "how is {piloto}", "how's {piloto}", "what about {piloto}", "where is {piloto}",
              "where's {piloto}", "pace of {piloto}", "gap to {piloto}", "has {piloto} stopped", "has {piloto} pitted",
@@ -155,35 +183,43 @@ comandos:
 
   repete:
     descricao: Repeats the last message
+    exemplo: "I repeat the last thing I said. For example: box at the end of this lap."
     frases: [repeat, repeat that, say again, say that again, again, come again, what was that, pardon,
              didn't get that, one more time]
 
   volume_mais:
     descricao: Turns the voice volume up
+    exemplo: "Volume up."
     frases: [volume up, louder, turn it up, speak up, more volume, turn up the volume]
 
   volume_menos:
     descricao: Turns the voice volume down
+    exemplo: "Volume down."
     frases: [volume down, quieter, turn it down, lower the volume, less volume, turn down the volume]
 
   nivel_silencio:
     descricao: Only talks for emergencies. Said while he is talking, it only makes him stop (doesn't change the mode).
+    exemplo: "Okay, quiet mode: emergencies only. Say Radio Chef, normal, to go back."
     frases: [silence, quiet, be quiet, quiet mode, silent mode, shut up]
     sempre_ativo: true
 
   nivel_necessario:
     descricao: Essentials only
+    exemplo: "Okay, essentials only."
     frases: [essentials only, talk less, only the important stuff, less talking, essential only, just the essentials]
 
   nivel_normal:
     descricao: Normal talk level
+    exemplo: "Okay, normal level."
     frases: [normal, back to normal, normal mode, normal level, you can talk]
 
   nivel_fala_mais:
     descricao: More detail
+    exemplo: "Okay, I'll talk more."
     frases: [talk more, speak more, more details, more detail, tell me more, more information, more info]
 
   parar_fala:
     descricao: Stops talking right away
+    exemplo: "This one has no answer: I stop talking right away."
     frases: [stop, stop talking, enough, okay, ok, got it, i know, copy, copy that, understood, alright, cancel]
     sempre_ativo: true

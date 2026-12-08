@@ -146,6 +146,7 @@ class Comandos:
             out.append({
                 "nome": nome, "titulo": titulo(nome), "grupo": grupo(nome),
                 "descricao": str(spec.get("descricao") or cs.commands[nome].description),
+                "exemplo": str(spec.get("exemplo") or ""),
                 "frases": frases, "padrao": [str(f) for f in spec.get("frases") or []],
                 "editado": nome in meus and "frases" in (meus.get(nome) or {}),
                 "sempre_ativo": cs.commands[nome].always_on,

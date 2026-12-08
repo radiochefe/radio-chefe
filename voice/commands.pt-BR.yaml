@@ -3,24 +3,28 @@ ativacao: ["rádio chefe"]
 comandos:
   combustivel:
     descricao: Quanto tem, quantas voltas dá e quanto precisa para terminar
+    exemplo: "Temos vinte e seis litros, gastando dois vírgula um litros por volta: dá para quase doze voltas, e faltam vinte voltas. Não chega: box no fim da volta dezoito, coloca vinte litros."
     frases: [combustível, gasolina, tanque, consumo, quanto combustível, quanto de gasolina, litros,
              quantos litros, quanto tem no tanque, como está o combustível, como tá o combustível,
              nível do tanque, abastecimento, vai dar, dá até o fim, chega até o fim]
 
   estrategia:
     descricao: Se precisa parar, quando e quanto colocar
+    exemplo: "Faltam vinte voltas e o combustível não chega: mais uma parada, box no fim da volta dezoito, coloca vinte litros, já com margem."
     frases: [estratégia, preciso parar, vou parar, tenho que parar, quando paro, quando eu paro, quando parar,
              parar quando, quando devo parar, parada,
              paradas, quantas paradas, box, quando é o box, pit, pit stop, plano, qual o plano]
 
   tempo:
     descricao: Quanto falta para o fim (voltas ou minutos)
+    exemplo: "Faltam trinta e seis minutos, umas vinte voltas."
     frases: [tempo, voltas, quanto falta, quantas voltas, quantas voltas faltam, falta quanto, quanto tempo,
              quanto tempo falta, cronômetro, relógio, tempo restante, voltas restantes, quando acaba,
              última volta, falta muito]
 
   track_limits:
     descricao: Quantos avisos de limite de pista você já tomou
+    exemplo: "Dois avisos de limite de pista, de três. Ainda pode tomar um sem punição."
     frases: [limite de pista, limites de pista, limite, limites, track, corte de pista, cortes de pista,
              cortei a pista, corte, cortes, avisos, aviso, quantos avisos, advertência, advertências,
              punição, punições, saída de pista, saídas de pista, quantos cortes, fora da pista,
@@ -28,24 +32,28 @@ comandos:
 
   regras:
     descricao: O que ele leu na tela de configuração da sessão (parada obrigatória, pneus, pit, limites)
+    exemplo: "Tem parada obrigatória no box, trocando no mínimo quatro pneus. Pode reabastecer. Limite de três avisos de pista. Pit a oitenta. Largada em movimento, com volta de apresentação."
     frases: [regras, regras da sessão, regras da corrida, configuração, configuração da corrida,
              parada obrigatória, pit obrigatório, pneus obrigatórios, troca obrigatória, quantos pneus,
              velocidade do pit, limite do pit, reabastecimento, pode abastecer]
 
   dano:
     descricao: Onde está o dano, quanto e se está custando tempo
+    exemplo: "Dano: carroceria levemente danificada. Velocidade final cinco quilômetros por hora mais baixa."
     frases: [dano, danos, dano do carro, danos do carro, avaria, avarias, estrago, como está o carro,
              como tá o carro, carro, batida, bati, quebrou, quebrado, asa, asa dianteira, asa traseira,
              suspensão, motor, freio quebrado, dano no freio, carroceria, bico]
 
   tempo_volta:
     descricao: Sua última volta, a melhor e a melhor da corrida
+    exemplo: "Última volta um, trinta e um, quatro. Sua melhor, um, trinta, três, a mais rápida da classe: dois décimos na frente da segunda melhor, do pê seis."
     frases: [volta, melhor volta, minha melhor volta, volta mais rápida, minha volta, tempo de volta,
              tempos de volta, como foi a volta, como foi minha volta, meu tempo, volta mais,
              última volta minha, tempo da volta]
 
   ritmo:
     descricao: Seu ritmo médio comparado com os rivais e em que posição termina nesse ritmo
+    exemplo: "Seu ritmo, um, trinta e um, quatro. O de trás, a cinco segundos, anda três décimos mais lento, você vai abrindo. Nesse ritmo, terminamos em pê quatro na classe."
     frases: [ritmo, meu ritmo, ritmo médio, meu ritmo médio, como está o ritmo, como tá o ritmo,
              como está meu ritmo, ritmo dos rivais, ritmo de corrida, comparar ritmo, compara o ritmo,
              estou rápido, tô rápido, estou lento, tô lento, previsão, vou terminar em que posição,
@@ -53,20 +61,24 @@ comandos:
 
   pneus:
     descricao: Temperatura e desgaste dos pneus e quantas voltas aguentam
+    exemplo: "Pneus no ponto, com oitenta e dois por cento de vida. Chegam tranquilo até a parada."
     frases: [pneus, pneu, borracha, borrachas, temperatura dos pneus, desgaste, desgaste dos pneus,
              como estão os pneus, como tão os pneus, vida dos pneus, quanto aguenta o pneu, os pneus aguentam,
              pneu vai até o fim]
 
   volta_perfeita:
     descricao: Sua volta ideal somando os melhores setores
+    exemplo: "Sua volta perfeita, somando os melhores setores, é um, trinta, um, dois décimos abaixo da sua melhor volta."
     frases: [volta perfeita, volta ideal, melhores setores, soma dos setores, tempo ideal]
 
   consistencia:
     descricao: Quanto as suas voltas estão variando
+    exemplo: "Muito consistente: suas voltas variam só dois décimos. Continua assim."
     frases: [consistência, estou consistente, tô consistente, regularidade, estou regular, variação das voltas]
 
   melhorar:
     descricao: Onde você pode melhorar - onde perde tempo para o mais rápido da classe, onde erra e onde trava roda
+    exemplo: "Onde você mais erra é na Curva 4: suas passagens variam seis décimos de uma volta para outra."
     frases: [onde posso melhorar, onde eu posso melhorar, onde melhorar, melhora onde, melhorar onde, onde melhoro,
              onde eu melhoro, onde estou errando, onde eu estou errando, onde tô errando, onde eu tô errando,
              onde eu erro, onde erro, onde estou perdendo tempo, onde eu perco tempo, onde perco tempo, onde perco,
@@ -76,23 +88,28 @@ comandos:
 
   modo_delta:
     descricao: Liga/desliga a diferença para a sua melhor volta a cada setor
+    exemplo: "Modo delta ligado: a cada setor eu falo a diferença para a sua melhor volta."
     frases: [modo delta, delta, liga o delta, desliga o delta, diferença por setor]
 
   volta_guiada:
     descricao: Uma volta falando o nome de cada curva (para conferir o mapa da pista)
+    exemplo: "Volta guiada em Interlagos: começa na próxima passagem pela linha."
     frases: [volta guiada, volta narrada, nome das curvas, nomes das curvas, fala as curvas, fala o nome das curvas,
              me guia, guia a volta, volta de reconhecimento, curvas da pista]
 
   freios:
     descricao: Temperatura dos freios
+    exemplo: "Freios: dianteiros quatrocentos e dez graus, traseiros trezentos e vinte. Pico na última volta, seiscentos graus: no normal."
     frases: [freios, freio, temperatura dos freios, como estão os freios, como tão os freios, disco, discos]
 
   pressao:
     descricao: Pressão dos pneus (a quente)
+    exemplo: "Pressões a quente: dianteiras vinte e sete libras e meia, traseiras vinte e oito libras."
     frases: [pressão, pressões, pressão dos pneus, calibragem, quantas libras]
 
   clima:
     descricao: Temperatura da pista e do ar, e se está chovendo
+    exemplo: "Pista a quarenta e cinco graus, ar a vinte e sete. A pista caiu dois graus desde a largada. Sem chuva."
     frases: [temperatura, temperatura da pista, temperatura do ar, temperatura do asfalto, clima, asfalto,
              chuva, vai chover, está chovendo, tá chovendo, como está a pista, como tá a pista, pista quente,
              pista fria, calor, frio, previsão do tempo, previsão de clima, previsão do clima, previsão de chuva,
@@ -100,11 +117,13 @@ comandos:
 
   visao_geral:
     descricao: Boletim rápido da corrida
+    exemplo: "No geral, pê nove de trinta. Na classe GT3, pê quatro de doze. Faltam trinta e seis minutos. Combustível não chega: box no fim da volta dezoito."
     frases: [visão geral, geral, como estamos, como está, como tá, resumo, boletim, situação, posição,
              qual a posição, onde estou, em que posição estou, me atualiza, atualização]
 
   classe_frente:
     descricao: De que classe é o carro logo à frente (multiclasse)
+    exemplo: "À frente, a três décimos: um Hypercar, mais rápido que nós, com Piloto Um."
     frases: [classe da frente, qual a classe da frente, que carro é esse da frente, carro da frente,
              quem está na frente, quem é o da frente, que carro está na frente, que carro é esse na frente,
              que carro é esse da minha frente, que carro é esse aí na frente, que carro é o da frente,
@@ -114,6 +133,7 @@ comandos:
 
   classe_tras:
     descricao: De que classe é o carro logo atrás (multiclasse)
+    exemplo: "Atrás, a um segundo: um Hypercar, mais rápido que nós, com Piloto Dois."
     frases: [classe de trás, qual a classe de trás, que carro é esse de trás, carro de trás,
              quem está atrás, quem é o de trás, que carro está atrás, que carro é esse atrás,
              que carro é esse atrás de mim, que carro é o de trás, carro atrás de mim, carro atrás,
@@ -121,21 +141,25 @@ comandos:
 
   rival_frente:
     descricao: O rival de posição da sua classe à frente (pula outras classes e retardatários), ritmo e previsão
+    exemplo: "Seu rival à frente é Piloto Um, pê três da classe, a dois segundos, anda três décimos mais lento: alcança em sete voltas. Você é mais rápido na Curva 7; ele ganha na Curva 4."
     frases: [rival à frente, rival da frente, adversário à frente, adversário da frente, carro à frente,
              meu rival, próximo rival, quem é meu rival, quem eu estou caçando, rival na frente]
 
   rival_tras:
     descricao: O rival de posição da sua classe atrás, ritmo e se ele chega em você
+    exemplo: "Seu rival atrás é Piloto Dois, pê cinco da classe, a cinco segundos, anda três décimos mais lento, você vai abrindo."
     frases: [rival atrás, rival de trás, adversário atrás, adversário de trás, rival na cola,
              quem vem atrás de mim, quem está me caçando]
 
   parar_agora:
     descricao: Se parar agora, quanto a parada custa e em que posição você volta
+    exemplo: "A parada custa uns trinta e cinco segundos: vinte no pit lane e quinze parado. Se parar agora, você volta em pê oito da classe, atrás de Piloto Três por quatro segundos."
     frases: [se eu parar agora, se parar agora, onde eu volto, onde eu volto do box, posição na saída,
              se eu for pro box, se eu for para o box, onde volto, em que posição eu volto]
 
   opcoes_estrategia:
     descricao: Opções de estratégia na corrida (parar agora/undercut x seguir o plano) e a posição virtual
+    exemplo: "Plano normal: parar na volta dezoito. Opção um, undercut: já dá para parar nesta volta. Parando agora, você volta em pê oito da classe, atrás de Piloto Três por quatro segundos. Opção dois, overcut, parar o mais tarde possível: pneu novo para o final e chance de pegar um safety car."
     frases: [opções de estratégia, opção de estratégia, opções estratégia, opção estratégia, e se eu parar antes, parar antes, adiantar a parada,
              antecipar a parada, parar mais cedo, quais as opções, me dá as opções, outra estratégia,
              under kate, under cate, under carte, under quete, anda kate, andar kate, anda cate, anda quete,
@@ -145,21 +169,25 @@ comandos:
 
   posicao_virtual:
     descricao: A posição descontando as paradas que os outros ainda vão fazer
+    exemplo: "Na pista somos pê quatro na classe; virtualmente, pê dois, contando a nossa parada e a de quem ainda não parou."
     frases: [posição virtual, virtualmente, onde estou virtualmente, qual a posição virtual, posição real]
 
   rivais_pararam:
     descricao: Quem da sua classe na sua frente (e logo atrás) já parou no box e quem ainda falta
+    exemplo: "Dos três da sua frente, um já parou. Ainda falta parar: Piloto Um, Piloto Dois."
     frases: [rivais já pararam, os rivais já pararam, rivais na frente já pararam, os da frente já pararam,
              quem já parou, quem falta parar, quem ainda não parou, quem já foi pro box, quem já foi para o box,
              já pararam, eles já pararam]
 
   lider:
     descricao: Quem lidera (a sua classe) e a que distância
+    exemplo: "Piloto Um lidera a classe, doze segundos na sua frente. Você anda dois décimos por volta mais rápido que ele."
     frases: [líder, quem é o líder, quem lidera, quem está liderando, onde está o líder,
              distância para o líder, diferença para o líder, quanto para o líder]
 
   piloto_info:
     descricao: 'Um piloto pelo nome (ou pela posição): onde está, ritmo comparado com o seu e se já parou'
+    exemplo: "Piloto Dois, pê cinco, a cinco segundos e dois décimos atrás de você. O ritmo médio é pior que o seu, cerca de três décimos mais lento por volta. Ainda não parou."
     frases: ["informações sobre {piloto}", "informações sobre o {piloto}", "informações do {piloto}",
              "informações da {piloto}", "informações de {piloto}", "informação sobre {piloto}", "informação do {piloto}",
              "informações {piloto}", "info do {piloto}", "dados do {piloto}", "fala do {piloto}", "fala sobre {piloto}",
@@ -173,37 +201,45 @@ comandos:
 
   repete:
     descricao: Repete a última mensagem
+    exemplo: "Repito a última coisa que falei. Por exemplo: box no fim desta volta."
     frases: [repete, repetir, repita, de novo, fala de novo, repete aí, não entendi, como é, o quê,
              fala outra vez, outra vez]
 
   volume_mais:
     descricao: Aumenta o volume da voz
+    exemplo: "Volume mais alto."
     frases: [volume mais, mais alto, aumenta o volume, aumenta, sobe o volume, fala mais alto, volume alto]
 
   volume_menos:
     descricao: Diminui o volume da voz
+    exemplo: "Volume mais baixo."
     frases: [volume menos, mais baixo, abaixa o volume, abaixa, diminui o volume, diminui, fala mais baixo,
              volume baixo]
 
   nivel_silencio:
     descricao: Só fala emergências. Dito enquanto ele fala, só faz ele calar (não muda o modo).
+    exemplo: "Ok, modo silêncio: só emergências. Diga Rádio Chefe, normal, para voltar."
     frases: [silêncio, fica quieto, quieto, fica calado, calado, modo silêncio]
     sempre_ativo: true
 
   nivel_necessario:
     descricao: Só o necessário
+    exemplo: "Ok, só o necessário."
     frases: [só o necessário, fala menos, só o importante, menos conversa, só o essencial]
 
   nivel_normal:
     descricao: Nível de fala normal
+    exemplo: "Ok, nível normal."
     frases: [normal, volta ao normal, pode falar, modo normal, nível normal]
 
   nivel_fala_mais:
     descricao: Mais detalhes
+    exemplo: "Ok, vou falar mais."
     frases: [fala mais, mais detalhes, me conta mais, detalha, quero mais informação, mais informação]
 
   parar_fala:
     descricao: Para de falar na hora
+    exemplo: "Esse não tem resposta: eu paro de falar na hora."
     frases: [para, parar, chega, cala a boca, já entendi, entendi, já sei, beleza, pode parar, para de falar,
              parar de falar, ok, tá bom, está bom]
     sempre_ativo: true

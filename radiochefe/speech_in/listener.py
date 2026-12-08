@@ -108,10 +108,10 @@ class VoiceListener:
     RELOAD_CHECK_S = 2.0
 
     def _commands_mtime(self) -> float | None:
-        from radiochefe.speech_in.commands import USUARIO
+        from radiochefe import idioma
 
         try:
-            return USUARIO.stat().st_mtime
+            return idioma.arquivo_comandos_usuario().stat().st_mtime
         except OSError:
             return None
 

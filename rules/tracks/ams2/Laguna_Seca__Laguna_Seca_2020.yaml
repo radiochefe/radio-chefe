@@ -1,6 +1,6 @@
 track_id: Laguna_Seca:Laguna_Seca_2020
 circuito: Laguna Seca
-fonte: crewchief
+fonte: 'crewchief; conferida (2026-12-07): só a 2, a 8 e a 9 têm nome (Wikipédia, Goodwood)'
 comprimento_m: null
 curvas:
 - n: 1
@@ -30,21 +30,21 @@ curvas:
   nome: Curva 6
   inicio_m: 1910
   fim_m: 2000
-- n: 7
+- n: 8
   nome: Corkscrew
   inicio_m: 2420
   fim_m: 2530
   ultrapassagem: true
-- n: 8
+- n: 9
   nome: Curva Rainey
   nome_en: Rainey Curve
   inicio_m: 2640
   fim_m: 2820
-- n: 9
+- n: 10
   nome: Curva 10
   inicio_m: 2930
   fim_m: 3030
-- n: 10
+- n: 11
   nome: Curva 11
   inicio_m: 3230
   fim_m: 3310

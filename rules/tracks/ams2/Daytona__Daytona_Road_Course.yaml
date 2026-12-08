@@ -1,6 +1,7 @@
 track_id: Daytona:Daytona_Road_Course
 circuito: Daytona
-fonte: crewchief
+fonte: 'crewchief; nomes (2026-12-07): RaceControl e iRacing; a Ferradura Oeste é a 5, a outra curva lenta para a direita
+  do miolo'
 comprimento_m: 5800
 curvas:
 - n: 1
@@ -13,8 +14,8 @@ curvas:
   inicio_m: 565
   fim_m: 745
 - n: 3
-  nome: Ferradura
-  nome_en: Horseshoe
+  nome: Ferradura Internacional
+  nome_en: International Horseshoe
   inicio_m: 870
   fim_m: 1055
   ultrapassagem: true
@@ -24,7 +25,8 @@ curvas:
   fim_m: 1525
   ultrapassagem: true
 - n: 5
-  nome: Curva 5
+  nome: Ferradura Oeste
+  nome_en: West Horseshoe
   inicio_m: 1620
   fim_m: 1875
   ultrapassagem: true
@@ -33,7 +35,8 @@ curvas:
   inicio_m: 2080
   fim_m: 2250
 - n: 7
-  nome: Curva 7
+  nome: Curva 1 e 2 do oval
+  nome_en: NASCAR Turns 1 and 2
   inicio_m: 2330
   fim_m: 3240
   ultrapassagem: true
@@ -42,8 +45,9 @@ curvas:
   inicio_m: 3735
   fim_m: 4115
   ultrapassagem: true
-- n: 9
-  nome: Curva 12
+- n: 12
+  nome: Curva 3 e 4 do oval
+  nome_en: NASCAR Turns 3 and 4
   inicio_m: 4135
   fim_m: 5100
   ultrapassagem: true
