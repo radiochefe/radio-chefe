@@ -1,3 +1,10 @@
+- versao: 0.2.35
+  data: 2026-12-09
+  pt-BR:
+    - "Nos detalhes de cada pista, o seu resultado médio nas corridas dela."
+  en:
+    - "Each track's details show your average result in races there."
+
 - versao: 0.2.34
   data: 2026-12-09
   pt-BR:

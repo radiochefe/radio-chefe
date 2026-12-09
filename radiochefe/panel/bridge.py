@@ -859,6 +859,7 @@ class Bridge:
                 "carros": sorted(carros.values(), key=lambda c: c["melhor"] or 1e9),
                 "salas": len(salas), "voltas": voltas, "ultima": sessoes[0]["inicio"],
                 "km": round(voltas * comprimento / 1000, 1) if comprimento else None,
+                "media_chegada": self.estatisticas({"pista_id": pista_id})["media_chegada"],
                 "melhor_tracado": melhor_tracado, "mapa": self._mapa(pista_id),
                 "envio": self._envio(pista_id)}
 
