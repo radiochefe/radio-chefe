@@ -76,6 +76,7 @@ PACE_LAPS = 5
 PACE_OUTLIER = 1.04
 
 
+DT_APAGA_S = 5.0
 RAIO_GIRO2 = 1.7
 RODANDO_RAD_S = 1.0
 PONTA_M = 1.2
@@ -206,6 +207,7 @@ class RaceContext:
         self._dt_active = False
         self._dt_suspended = False
         self._dt_check_at: float | None = None
+        self._saiu_do_pit_t: float | None = None
         self.dt_received_lap: int | None = None
         self._stopped_t: float | None = None
         self._straight_since: float | None = None
@@ -816,8 +818,10 @@ class RaceContext:
             self._dt_active = True
         elif not dt and self._dt_active:
             self._dt_active, self._dt_suspended, self._dt_check_at = False, True, None
+        if p.pit_mode is PitMode.NONE and pp.pit_mode is not PitMode.NONE:
+            self._saiu_do_pit_t = t
         if self._dt_suspended and self._dt_check_at is None and p.pit_mode is PitMode.NONE \
-                and pp.pit_mode is not PitMode.NONE:
+                and self._saiu_do_pit_t is not None and t - self._saiu_do_pit_t <= DT_APAGA_S:
             self._dt_check_at = t + 2.0
         if self._dt_suspended and self._dt_check_at is not None and t >= self._dt_check_at:
             self._dt_suspended, self._dt_check_at = False, None

@@ -13,6 +13,13 @@ parada_obrigatoria_falta:
 parada_obrigatoria_ultima:
   - "Last chance for the mandatory stop: box this lap!"
 
+parada_obrigatoria_cumprida:
+  - "Mandatory stop done{pneus}."
+  - "{nome_}that's the mandatory stop done{pneus}."
+
+parada_obrigatoria_faltou_pneu:
+  - "Heads up: the mandatory stop doesn't count yet. I saw {vi}, and the rule asks for {regra}."
+
 entrada_box_limitador:
   - "Pit entry coming up. Limiter."
   - "Get the limiter ready, pit entry."

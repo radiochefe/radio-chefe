@@ -492,6 +492,8 @@ class Responder:
             return self._say("tempo_volta", "sem_dados")
         validas = [lap.time for lap in ctx.laps if lap.time and lap.valid and not lap.pit]
         ultima = p.last_lap
+        if ultima and p.best_lap and abs(ultima - p.best_lap) < 0.002:
+            validas.append(ultima)
         if not ultima and not validas:
             return self._say("tempo_volta", "volta_sem_tempo")
         melhor = min(validas) if validas else p.best_lap

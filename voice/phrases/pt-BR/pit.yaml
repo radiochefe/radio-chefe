@@ -13,6 +13,13 @@ parada_obrigatoria_falta:
 parada_obrigatoria_ultima:
   - "Última chance para a parada obrigatória: box nessa volta!"
 
+parada_obrigatoria_cumprida:
+  - "Parada obrigatória cumprida{pneus}."
+  - "{nome_}parada obrigatória feita{pneus}."
+
+parada_obrigatoria_faltou_pneu:
+  - "Atenção: a obrigatória ainda não valeu. Contei {vi}, e a regra pede {regra}."
+
 entrada_box_limitador:
   - "Entrada do box chegando. Limitador."
   - "Prepara o limitador, entrada do box."

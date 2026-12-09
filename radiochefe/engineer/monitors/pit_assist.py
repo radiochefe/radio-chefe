@@ -20,6 +20,8 @@ COUNT_MIN_S = 3.5
 COUNT_AUDIO_LEAD_S = 0.2
 FIRST_BOXES = 3
 REQUEST_REPEAT_S = 30.0
+DESGASTE_PARA_CONTAR = 0.01
+PE_NO_LIMITADOR = 0.5
 SPEEDING_MARGIN_KMH = 3.0
 SPEEDING_SAY_AFTER_S = 2.0
 COUNT_WORDS = {5: "cinco", 4: "quatro", 3: "três", 2: "dois", 1: "um", 0: "agora!"}
@@ -40,6 +42,7 @@ class PitAssistMonitor(Monitor):
         self.lane_guess = False
         self.prev_pit: PitMode = PitMode.NONE
         self.mandatory_warned = 0
+        self.obrigatoria_dita = False
         self.speeding_t: float | None = None
         self.speeding_max = 0.0
         self.speeding_said = False
@@ -277,11 +280,27 @@ class PitAssistMonitor(Monitor):
         return Message(key="pit.contagem", text=L(COUNT_WORDS[n], COUNT_WORDS_EN[n]), priority=Priority.EMERGENCIA, level=2,
                        created=t, ttl=0.8, radio_fx=False)
 
+    def _obrigatoria(self, ctx: RaceContext) -> Message | None:
+        r = ctx.session_rules
+        if not r.mandatory_pit or self.obrigatoria_dita or ctx.joined_late or ctx.frame.session.kind is not SessionKind.RACE:
+            return None
+        n = max(ctx.tyre_stops, default=0)
+        if r.min_tyres and n < r.min_tyres:
+            if max((w or 0.0 for w in ctx._pit_wear_in or ()), default=0.0) < DESGASTE_PARA_CONTAR:
+                return None
+            vi = (N.quantidade(n, L("pneu trocado", "tyre changed"), L("pneus trocados", "tyres changed")) if n
+                  else L("nenhum pneu trocado", "no tyres changed"))
+            return self.msg(ctx, "obrigatoria", "parada_obrigatoria_faltou_pneu", Priority.ALTA, level=1, ttl=60, vi=vi,
+                            regra=N.extenso(r.min_tyres))
+        self.obrigatoria_dita = True
+        pneus = (", " + N.quantidade(n, L("pneu trocado", "tyre changed"), L("pneus trocados", "tyres changed"))) if n else ""
+        return self.msg(ctx, "obrigatoria", "parada_obrigatoria_cumprida", Priority.NORMAL, level=2, ttl=150, pneus=pneus)
+
     def _speeding(self, ctx: RaceContext, t: float) -> Message | None:
         f = ctx.frame
         kmh = f.car.speed * 3.6
         pista = f.session.track_id
-        if f.car.pit_limiter and ctx.player.pit_mode is not PitMode.NONE and kmh > 30:
+        if f.car.pit_limiter and ctx.player.pit_mode is not PitMode.NONE and kmh > 30 and f.car.foot >= PE_NO_LIMITADOR:
             if self.limiter_fast_t is None or abs(kmh - self.limiter_fast_v) > 2.0:
                 self.limiter_fast_t, self.limiter_fast_v = t, kmh
             elif t - self.limiter_fast_t >= 1.5:
@@ -367,6 +386,8 @@ class PitAssistMonitor(Monitor):
                 self.mandatory_warned = 1
                 out.append(self.msg(ctx, "obrigatoria", "parada_obrigatoria_falta", Priority.ALTA, level=1, ttl=40,
                                     voltas=N.voltas(remaining)))
+        if any(isinstance(e, ev.PitExited) and e.stopped_time is not None for e in events):
+            out.append(self._obrigatoria(ctx))
         if not car.pit_requested:
             self.approach_warned = False
         self.was_requested = car.pit_requested

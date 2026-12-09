@@ -13,6 +13,7 @@ MIN_LAP = 3
 MIN_PB_GAIN = 0.05
 MIN_SECTOR_GAIN = 0.10
 MIN_SECTOR_QUALI = 0.03
+GANHO_MAX = 0.10
 DONOS_VOLTA, DONOS_CADA = 5, 8
 DONOS_FIM = 2.0
 LENTO_S, LENTO = 0.5, 0.005
@@ -191,7 +192,7 @@ class LapTimesMonitor(Monitor):
             de = (L("da classe", "in class") if da_classe else L("da corrida", "of the race") if corrida
                   else L("da sessão", "of the session"))
             m = self.msg(ctx, "setor", "setor_roxo", prio, level=2, ttl=ttl, setor=n, de=de, ganho=N.segundos(ganho))
-        elif ganho >= (MIN_SECTOR_GAIN if corrida else MIN_SECTOR_QUALI):
+        elif (MIN_SECTOR_GAIN if corrida else MIN_SECTOR_QUALI) <= ganho <= GANHO_MAX * meus[k]:
             m = self.msg(ctx, "setor", "setor_melhorou", prio, level=3, ttl=ttl, setor=n, ganho=N.segundos(ganho))
         else:
             return None
@@ -204,7 +205,7 @@ class LapTimesMonitor(Monitor):
         if not ref or not self.s1:
             return ""
         ganho = ref[0] + ref[1] - self.s1 - s2
-        if ganho < MIN_SECTOR_QUALI:
+        if not MIN_SECTOR_QUALI <= ganho <= GANHO_MAX * (ref[0] + ref[1]):
             return ""
         return L(f" Na volta, {N.segundos(ganho)} abaixo da sua melhor.",
                  f" On the lap, {N.segundos(ganho)} quicker than your best.")
