@@ -28,10 +28,6 @@ export function limitesSetores(mapa, setores) {
   return [[0, d1], [d1, d2], [d2, fim]];
 }
 
-export function deltaAcumulado(ref, mapa) {
-  return [...mapa.entries()].filter(([d]) => ref.has(d)).map(([d, p]) => [d * PASSO_M, p.t - ref.get(d).t]);
-}
-
 export function ritmoMedio(voltas) {
   if (voltas.length < 2) return null;
   const boas = voltas.filter((v) => !v.pit && !v.primeira);

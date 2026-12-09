@@ -293,7 +293,7 @@ class Bridge:
             from radiochefe import idioma as _idioma
 
             try:
-                janela.set_title(_idioma.nome_programa())
+                janela.set_title(_idioma.titulo_janela())
             except Exception as e:  # noqa: BLE001 - o título é só enfeite
                 log.debug("título da janela: %s", e)
         return r

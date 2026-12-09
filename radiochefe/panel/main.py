@@ -68,7 +68,7 @@ def main() -> int:
 
     _idioma_do_navegador(idioma.L("pt-BR", "en-US"))
     fechar_uma_vez()
-    janela = webview.create_window(idioma.nome_programa(), url=PAGINA.resolve().as_uri(), js_api=bridge,
+    janela = webview.create_window(idioma.titulo_janela(), url=PAGINA.resolve().as_uri(), js_api=bridge,
                                    width=1360, height=860, min_size=(980, 640), background_color=FUNDOS[tema])
     bridge._janela = janela
 

@@ -49,3 +49,9 @@ def prefixo_voz() -> str:
 
 def nome_programa() -> str:
     return L("Rádio Chefe", "Radio Chef")
+
+
+def titulo_janela() -> str:
+    from radiochefe import __version__
+
+    return f"{nome_programa()} {__version__}"

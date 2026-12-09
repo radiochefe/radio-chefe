@@ -320,6 +320,7 @@ def convert(sm: SharedMemory, t: float) -> TelemetryFrame | None:
         gear=int(sm.mGear),
         throttle=float(sm.mThrottle),
         throttle_pedal=float(sm.mUnfilteredThrottle),
+        lap_time=float(sm.mCurrentTime) if sm.mCurrentTime >= 0 else None,
         brake=float(sm.mBrake),
         clutch=float(sm.mClutch),
         steering=float(sm.mSteering),

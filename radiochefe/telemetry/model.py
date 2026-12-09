@@ -188,6 +188,7 @@ class PlayerTelemetry:
     abs_setting: int | None = None
     last_collision_magnitude: float | None = None
     odometer_km: float | None = None
+    lap_time: float | None = None
 
     @property
     def foot(self) -> float:

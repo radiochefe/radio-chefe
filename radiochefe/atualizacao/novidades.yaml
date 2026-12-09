@@ -1,3 +1,10 @@
+- versao: 0.2.34
+  data: 2026-12-09
+  pt-BR:
+    - "Comparar voltas mostra quanto você ganhou ou perdeu em cada curva, com o total da volta."
+  en:
+    - "Compare laps shows how much you gained or lost in each corner, with the whole-lap total."
+
 - versao: 0.2.33
   data: 2026-12-08
   pt-BR:
