@@ -55,8 +55,8 @@ comandos:
              where will i finish, where do i finish, finishing position, predicted position]
 
   pneus:
-    descricao: Tyre temperature and wear, and how many laps they last
-    exemplo: "Tyres in the window, fronts at eighty degrees, rears at seventy-six, with eighty-two percent life. They'll easily make the stop."
+    descricao: Tyre temperature and wear, and how many laps they last; in practice, test day and time trial, the camber too
+    exemplo: "Tyres in the window, fronts at eighty degrees, rears at seventy-six, with ninety-five percent life. On the front left, the tyre is working too much on the inside: take off a little negative camber."
     frases: [tyres, tires, tyre, tire, rubber, tyre temps, tire temps, tyre temperature, tire temperature, wear,
              tyre wear, tire wear, how are the tyres, how are the tires, tyre life, tire life,
              will the tyres last, will the tires last, tyres to the end, tires to the end]
@@ -99,11 +99,6 @@ comandos:
     descricao: Camber and pressure tips from the tyre temperatures (best in practice, test day and time trial)
     exemplo: "On the front left, the tyre is working too much on the inside: take off a little negative camber. On the rears, the tyre is barely using the inside: add a little more negative camber. It's normal for the right-side tyres to work harder here, the track turns mostly left. That's why each side gets its own setting."
     frases: [setup, car setup, how is the setup, setup tips, what should i change on the car]
-
-  cambagem:
-    descricao: Just the camber on each tyre, from the inside and outside temperatures (best in practice, test day and time trial)
-    exemplo: "On the front left, the tyre is working too much on the inside: take off a little negative camber. On the rears, the tyre is barely using the inside: add a little more negative camber."
-    frases: [camber, how is the camber, how's the camber, camber check]
 
   clima:
     descricao: Track and air temperature, and whether it is raining

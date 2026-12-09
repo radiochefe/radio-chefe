@@ -1054,6 +1054,7 @@ class Responder:
                     else L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them."))
         elif life is not None and life < 200:
             vida = L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them.")
+        vida += self._cambagem_dos_pneus()
         return self._say("pneus", "pneus", estado=estado_txt, frente=N.extenso(round((temps[0] + temps[1]) / 2)),
                          tras=N.extenso(round((temps[2] + temps[3]) / 2)),
                          desgaste=N.extenso(max(0, round((1 - wear) * 100))), vida=vida)
@@ -1107,13 +1108,17 @@ class Responder:
             return self._say("acerto", "acerto", texto=mon.falta_para_setup())
         return self._say("acerto", "acerto", texto=txt)
 
-    def _cambagem(self, _i: Intent):
-        mon = self.e.tyres
+    def _cambagem_dos_pneus(self) -> str:
+        mon, f = self.e.tyres, self.e.ctx.frame
+        if f is None or f.session.kind not in (SessionKind.PRACTICE, SessionKind.TIME_ATTACK) or mon.setup_travado:
+            return ""
         txt = mon.analise_setup(so="cambagem")
         if txt is None:
-            mon.setup_pedido = "cambagem"
-            return self._say("cambagem", "acerto", texto=mon.falta_para_setup())
-        return self._say("cambagem", "acerto", texto=txt)
+            if mon.setup_pedido is None:
+                mon.setup_pedido = "cambagem"
+            falta = mon.falta_para_setup()
+            txt = L("Cambagem: ", "Camber: ") + falta[0].lower() + falta[1:]
+        return f" {txt}"
 
     def _clima(self, _i: Intent):
         ctx = self.e.ctx

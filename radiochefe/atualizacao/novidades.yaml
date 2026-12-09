@@ -1,3 +1,10 @@
+- versao: 0.2.39
+  data: 2026-12-09
+  pt-BR:
+    - "A cambagem agora vem quando você pergunta dos pneus (\"pneus\", \"como estão os pneus\"), no treino, dia de teste e time trial. O comando \"cambagem\" saiu: o reconhecedor de voz não conhece essa palavra."
+  en:
+    - "Camber now comes with the tyre answer (\"tyres\", \"how are the tyres\") in practice, test day and time trial. The separate \"camber\" command is gone."
+
 - versao: 0.2.38
   data: 2026-12-09
   pt-BR:
