@@ -161,6 +161,11 @@
 
   const relogio = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   const naComparacao = (n) => comparacao.voltas.some((v) => v[0] === id && v[1] === n);
+
+  function alternarComparacao(n) {
+    if (naComparacao(n)) comparacao.voltas = comparacao.voltas.filter((v) => !(v[0] === id && v[1] === n));
+    else comparar(id, n);
+  }
 </script>
 <div class="tela">
 
@@ -280,13 +285,17 @@
               {#if v.dano && !(i && voltasVis[i - 1].dano)}<span class="badge critical">{t("cor.batida")}</span>{/if}
               {#if v.n === melhorN}<span class="badge good">{t("av.melhor")}</span>{/if}
             </td>
-            <td>{#if !outro && d.tracados.includes(v.n)}<button class="btn mini" title={t("cor.comparar_ir_dica")}
-              onclick={() => { comparar(id, v.n); ir("comparar"); }}>{t("cor.comparar_ir")}</button>{/if}</td>
+            <td>{#if !outro && d.tracados.includes(v.n)}<button class="btn mini" class:escolhida={naComparacao(v.n)}
+              title={naComparacao(v.n) ? t("cor.comparar_tirar_dica") : t("cor.comparar_ir_dica")}
+              onclick={() => alternarComparacao(v.n)}>{naComparacao(v.n) ? `✓ ${t("cor.comparar_ir")}` : t("cor.comparar_ir")}</button>{/if}</td>
           </tr>
         {/each}
       </tbody>
     </table>
         </div>
+        {#if !outro && comparacao.voltas.length}
+          <div class="abrir-comparacao"><button class="btn" onclick={() => ir("comparar")}>{t("cor.abrir_comparacao", { n: comparacao.voltas.length })}</button></div>
+        {/if}
         {#if voltasVis.length > LIMITE_VOLTAS}
           <button class="btn mini expandir" onclick={() => (voltasAbertas = !voltasAbertas)}>
             {voltasAbertas ? `${t("comum.menos")} ▲` : `${t("comum.mais", { n: voltasVis.length - LIMITE_VOLTAS })} ▼`}
@@ -389,4 +398,6 @@
   .rolagem { overflow-x: auto; }
   .rolagem th, .rolagem td { text-align: center; }
   .expandir { display: block; margin: 10px auto 2px; }
+  .abrir-comparacao { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .btn.mini.escolhida { color: #fff; background: var(--brand); border-color: var(--brand); }
 </style>

@@ -1,3 +1,10 @@
+- versao: 0.2.42
+  data: 2026-12-09
+  pt-BR:
+    - "Na tabela de voltas, \"comparar\" só marca a volta (clique de novo para tirar): marque quantas quiser e abra pelo botão \"Abrir a comparação\"."
+  en:
+    - "In the lap table, \"compare\" just marks the lap (click again to remove it): mark as many as you like and open them with \"Open the comparison\"."
+
 - versao: 0.2.41
   data: 2026-12-09
   pt-BR:
