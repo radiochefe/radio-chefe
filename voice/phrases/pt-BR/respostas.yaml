@@ -83,6 +83,12 @@ pneus:
 freios:
   - "Freios: dianteiros {frente} graus, traseiros {tras}. {analise}"
 
+acerto:
+  - "{texto}"
+
+acerto_sem_voltas:
+  - "Ainda não dá para dizer: preciso de duas voltas boas, com o pneu quente, desde a saída do box."
+
 pressao:
   - "Pressões a quente: {pressoes}."
 

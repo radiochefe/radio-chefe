@@ -1099,6 +1099,12 @@ class Responder:
             return self._say("pressao", "sem_dados")
         return self._say("pressao", "pressao", pressoes=self.e.tyres.pressures_text([t.pressure_kpa for t in f.car.tyres]))
 
+    def _acerto(self, _i: Intent):
+        txt = self.e.tyres.analise_setup()
+        if txt is None:
+            return self._say("acerto", "acerto_sem_voltas")
+        return self._say("acerto", "acerto", texto=txt)
+
     def _clima(self, _i: Intent):
         ctx = self.e.ctx
         f = ctx.frame

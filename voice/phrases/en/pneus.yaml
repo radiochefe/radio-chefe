@@ -79,3 +79,6 @@ freios_frios:
 
 pressoes_no_box:
   - "Hot pressures on the last lap: {pressoes}."
+
+setup_dica:
+  - "{texto}"

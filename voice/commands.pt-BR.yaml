@@ -102,6 +102,12 @@ comandos:
     exemplo: "Pressões a quente: dianteiras vinte e sete libras e meia, traseiras vinte e oito libras."
     frases: [pressão, pressões, pressão dos pneus, calibragem, quantas libras]
 
+  acerto:
+    descricao: Dica de cambagem e pressão pela temperatura dos pneus (melhor no treino, teste e time trial)
+    exemplo: "No dianteiro esquerdo, o pneu trabalha demais pelo lado de dentro: tira um pouco de cambagem negativa. Nos traseiros, o pneu trabalha pouco pelo lado de dentro: põe um pouco mais de cambagem negativa. Normal os pneus da direita trabalharem mais aqui, a pista vira mais para a esquerda. Por isso o acerto fica diferente de um lado e do outro."
+    frases: [acerto, acerto do carro, como está o acerto, como tá o acerto, dica de acerto, dicas de acerto,
+             ajuste do carro, regulagem, o que eu mudo no carro, o que eu mexo no carro]
+
   clima:
     descricao: Temperatura da pista e do ar, e se está chovendo
     exemplo: "Pista a quarenta e cinco graus, ar a vinte e sete. A pista caiu dois graus desde a largada. Sem chuva. A chuva deve chegar nos próximos minutos."

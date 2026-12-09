@@ -1,3 +1,10 @@
+- versao: 0.2.37
+  data: 2026-12-09
+  pt-BR:
+    - "Dica de acerto no treino, no dia de teste e no time trial: pela temperatura de dentro, do meio e de fora de cada pneu, o rádio diz se a cambagem e a pressão estão boas, roda por roda. Fala quando você volta ao box ou à garagem, ou pergunte: \"acerto do carro\"."
+  en:
+    - "Setup tips in practice, test day and time trial: from the inside, middle and outside temperature of each tyre, the radio tells you whether camber and pressures are right, wheel by wheel. It speaks when you return to the pits or garage, or ask: \"setup\"."
+
 - versao: 0.2.36
   data: 2026-12-09
   pt-BR:

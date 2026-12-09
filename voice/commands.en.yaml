@@ -95,6 +95,11 @@ comandos:
     exemplo: "Hot pressures: fronts twenty-seven and a half psi, rears twenty-eight psi."
     frases: [pressure, pressures, tyre pressure, tire pressure, tyre pressures, tire pressures, how many psi]
 
+  acerto:
+    descricao: Camber and pressure tips from the tyre temperatures (best in practice, test day and time trial)
+    exemplo: "On the front left, the tyre is working too much on the inside: take off a little negative camber. On the rears, the tyre is barely using the inside: add a little more negative camber. It's normal for the right-side tyres to work harder here, the track turns mostly left. That's why each side gets its own setting."
+    frases: [setup, car setup, how is the setup, setup tips, camber, what should i change on the car]
+
   clima:
     descricao: Track and air temperature, and whether it is raining
     exemplo: "Track forty-five degrees, air twenty-seven. The track is two degrees cooler than at the start. No rain. Rain should arrive in the next few minutes."

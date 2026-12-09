@@ -83,6 +83,12 @@ pneus:
 freios:
   - "Brakes: fronts {frente} degrees, rears {tras}. {analise}"
 
+acerto:
+  - "{texto}"
+
+acerto_sem_voltas:
+  - "Can't tell yet: I need two good laps with warm tyres since you left the pits."
+
 pressao:
   - "Hot pressures: {pressoes}."
 

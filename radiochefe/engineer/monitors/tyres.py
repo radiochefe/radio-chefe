@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from radiochefe.config.rules import GameRules
+from radiochefe.engineer import setup_pneus as SP
 from radiochefe.engineer.car_parts import CORNERS_M, car_type
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.engineer.monitors.weather import CHUVA_PASSOU_C, CHUVA_QUENTE_C, media_de_chuva, pneu_de_chuva
@@ -33,6 +34,9 @@ CHUVA_MIN = 0.02
 COR_FRIA, COR_NO_PONTO, COR_QUENTE, COR_TORRANDO = 165.0, 140.0, 75.0, 35.0
 COR_ESQUENTANDO = 100.0
 AMARELO_S = 20.0
+SETUP_SESSOES = (SessionKind.PRACTICE, SessionKind.TIME_ATTACK)
+SETUP_VOLTAS_TA = 4
+SETUP_GUARDA = 6
 COR_VALE_S = 10.0
 COR_MIN_LEITURAS = 8
 FRIO_S = 40.0
@@ -106,6 +110,10 @@ class TyresBrakesMonitor(Monitor):
         self._freio_antes: tuple[float, float] | None = None
         self.voltas_fora = 0
         self.chegada_dita: set[str] = set()
+        self._imo = [[0.0, 0.0, 0.0] for _ in range(4)]
+        self._imo_n = 0
+        self.setup_voltas: list[list[tuple[float, float, float]]] = []
+        self.setup_dito = False
 
     def _receber_cor(self, t: float, conta: bool) -> None:
         nova, self.cor_nova = self.cor_nova, None
@@ -273,6 +281,10 @@ class TyresBrakesMonitor(Monitor):
             self.freadas, self.voltas_fora = [], 0
             if f.session.kind is not SessionKind.RACE:
                 self.chegada_dita = set()
+            self.setup_voltas, self.setup_dito = [], False
+        elif (self.prev_pit is PitMode.NONE and p.pit_mode is not PitMode.NONE
+              and f.session.kind in SETUP_SESSOES and not self.setup_dito):
+            out.append(self._setup_no_box(ctx))
         self.prev_pit = p.pit_mode
 
         if on_track and car.speed > 15 and green and all(x is not None for x in temps):
@@ -282,6 +294,12 @@ class TyresBrakesMonitor(Monitor):
                            for pk, b in zip(self._peaks, car.brakes_temp_c, strict=False)]
             self._pressures = [ty.pressure_kpa for ty in car.tyres] if all(ty.pressure_kpa for ty in car.tyres) \
                 else self._pressures
+            if all(None not in (ty.temp_inner_c, ty.temp_mid_c, ty.temp_outer_c) for ty in car.tyres):
+                for soma, ty in zip(self._imo, car.tyres, strict=False):
+                    soma[0] += ty.temp_inner_c  # type: ignore[operator]
+                    soma[1] += ty.temp_mid_c  # type: ignore[operator]
+                    soma[2] += ty.temp_outer_c  # type: ignore[operator]
+                self._imo_n += 1
 
         self._chegada(ctx, on_track and green)
         cores, molhada = self.cores(ctx), self.sem_referencia(ctx)
@@ -413,6 +431,27 @@ class TyresBrakesMonitor(Monitor):
         rate = (g0 - g1) / (t1 - t0)
         return rate > 0 and (gap - ponto) / rate <= WARM_SOON_S
 
+    def analise_setup(self, todos: bool = True) -> str | None:
+        if len(self.setup_voltas) < SP.VOLTAS_MIN:
+            return None
+        conselhos = SP.analisar(self.setup_voltas)
+        if not conselhos:
+            return L("Cambagem e pressão dentro do normal nas suas voltas boas.",
+                     "Camber and pressures look right on your good laps.")
+        falar = conselhos[:3] if todos else conselhos[:1]
+        txt = " ".join(SP.texto(c) for c in falar)
+        txt += SP.explicacao_lado(SP.lado_mais_quente(self.setup_voltas), conselhos)
+        if len(conselhos) > len(falar):
+            txt += L(" Tem mais ajuste: pergunta o acerto do carro que eu falo.", " There's more: ask me about the setup.")
+        return txt
+
+    def _setup_no_box(self, ctx: RaceContext) -> Message | None:
+        txt = self.analise_setup(todos=False)
+        if txt is None:
+            return None
+        self.setup_dito = True
+        return self.msg(ctx, "setup", "setup_dica", Priority.NORMAL, level=3, ttl=40, texto=txt)
+
     def last_lap_pressures(self) -> list[float] | None:
         return self._pressures
 
@@ -438,6 +477,8 @@ class TyresBrakesMonitor(Monitor):
         self._cor_n, self._cor_quente = 0, [0] * 4
         self.voltas_fora = 0 if e.pit else self.voltas_fora + 1
         self.last_lap_temps, self.last_lap_peaks = temps, peaks
+        imo = [tuple(x / self._imo_n for x in s) for s in self._imo] if self._imo_n >= MIN_SAMPLES_LAP else None
+        self._imo, self._imo_n = [[0.0, 0.0, 0.0] for _ in range(4)], 0
         if e.pit or not e.green or temps is None:
             return out
         self.laps_on_track += 1
@@ -457,6 +498,14 @@ class TyresBrakesMonitor(Monitor):
                 ctx.save_learned()
         else:
             base_before = self.baseline(ctx)
+
+        ritmo = min((lap.time for lap in ctx.laps if lap.time and not lap.pit and lap.green), default=None)
+        if (seca and imo is not None and e.time and ritmo and e.time <= ritmo * GOOD_LAP_PCT and not e.first
+                and self.warm_watch_t is None and not pneu_de_chuva(p.tyre_compound)):
+            self.setup_voltas = [*self.setup_voltas, imo][-SETUP_GUARDA:]   # type: ignore[list-item]
+            if (f.session.kind is SessionKind.TIME_ATTACK and not self.setup_dito
+                    and len(self.setup_voltas) >= SETUP_VOLTAS_TA and SP.analisar(self.setup_voltas)):
+                out.append(self._setup_no_box(ctx))
 
         over: list[float] | None = None
         if cor_n >= COR_MIN_LEITURAS:
