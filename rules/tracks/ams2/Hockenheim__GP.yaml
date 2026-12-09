@@ -1,6 +1,6 @@
 track_id: Hockenheim:GP
 circuito: Hockenheim
-fonte: auto; números da F1 (17 curvas) e nomes do mapa da Wikipédia (2026-12-08); a 11 é quase reta e ficou de fora
+fonte: mapa numerado da Wikipédia que o piloto mandou (16 curvas, 2026-12-09); a F1 conta 17, com uma quase reta a mais
 comprimento_m: 4541
 curvas:
 - n: 1
@@ -10,18 +10,18 @@ curvas:
   sentido: direita
 - n: 2
   nome: Curva 2
-  inicio_m: 770
-  fim_m: 925
+  inicio_m: 760
+  fim_m: 870
   sentido: direita
 - n: 3
   nome: Curva 3
-  inicio_m: 910
-  fim_m: 1065
-  sentido: esquerda
+  inicio_m: 870
+  fim_m: 935
+  sentido: direita
 - n: 4
   nome: Curva 4
-  inicio_m: 1170
-  fim_m: 1390
+  inicio_m: 935
+  fim_m: 1080
   sentido: esquerda
 - n: 5
   nome: Parabolika
@@ -41,44 +41,44 @@ curvas:
 - n: 8
   nome: Mercedes
   inicio_m: 2745
-  fim_m: 2925
+  fim_m: 2895
   sentido: esquerda
 - n: 9
   nome: Curva 9
-  inicio_m: 2910
-  fim_m: 3000
+  inicio_m: 2895
+  fim_m: 2945
   sentido: direita
 - n: 10
   nome: Curva 10
-  inicio_m: 3000
-  fim_m: 3090
+  inicio_m: 3010
+  fim_m: 3105
   sentido: direita
-- n: 12
+- n: 11
   nome: Mobil 1
   inicio_m: 3325
   fim_m: 3575
   sentido: direita
-- n: 13
+- n: 12
   nome: Sachs
   inicio_m: 3680
   fim_m: 3870
   sentido: esquerda
-- n: 14
-  nome: Curva 14
+- n: 13
+  nome: Curva 13
   inicio_m: 3870
   fim_m: 3975
   sentido: esquerda
-- n: 15
-  nome: Curva 15
+- n: 14
+  nome: Curva 14
   inicio_m: 3975
   fim_m: 4065
   sentido: direita
-- n: 16
-  nome: Südkurve
+- n: 15
+  nome: Curva 15
   inicio_m: 4065
   fim_m: 4185
   sentido: direita
-- n: 17
+- n: 16
   nome: Südkurve
   inicio_m: 4185
   fim_m: 4390
