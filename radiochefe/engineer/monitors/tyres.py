@@ -37,6 +37,7 @@ AMARELO_S = 20.0
 SETUP_SESSOES = (SessionKind.PRACTICE, SessionKind.TIME_ATTACK)
 SETUP_VOLTAS_TA = 4
 SETUP_GUARDA = 6
+SETUP_SEGUIU_C = 1.5
 COR_VALE_S = 10.0
 COR_MIN_LEITURAS = 8
 FRIO_S = 40.0
@@ -114,6 +115,11 @@ class TyresBrakesMonitor(Monitor):
         self._imo_n = 0
         self.setup_voltas: list[list[tuple[float, float, float]]] = []
         self.setup_dito = False
+        self.setup_antes: list[tuple[float, float, float]] | None = None
+        self.setup_travado = False
+        self.setup_passou_box = False
+        self.setup_conselho: SP.Conselho | None = None
+        self.setup_pedido: str | None = None
 
     def _receber_cor(self, t: float, conta: bool) -> None:
         nova, self.cor_nova = self.cor_nova, None
@@ -282,8 +288,9 @@ class TyresBrakesMonitor(Monitor):
             if f.session.kind is not SessionKind.RACE:
                 self.chegada_dita = set()
             self.setup_voltas, self.setup_dito = [], False
+            self.setup_passou_box = self.setup_antes is not None
         elif (self.prev_pit is PitMode.NONE and p.pit_mode is not PitMode.NONE
-              and f.session.kind in SETUP_SESSOES and not self.setup_dito):
+              and f.session.kind in SETUP_SESSOES and not self.setup_dito and not self.setup_travado):
             out.append(self._setup_no_box(ctx))
         self.prev_pit = p.pit_mode
 
@@ -431,11 +438,13 @@ class TyresBrakesMonitor(Monitor):
         rate = (g0 - g1) / (t1 - t0)
         return rate > 0 and (gap - ponto) / rate <= WARM_SOON_S
 
-    def analise_setup(self, todos: bool = True) -> str | None:
+    def analise_setup(self, todos: bool = True, so: str | None = None) -> str | None:
         if len(self.setup_voltas) < SP.VOLTAS_MIN:
             return None
-        conselhos = SP.analisar(self.setup_voltas)
+        conselhos = [c for c in SP.analisar(self.setup_voltas) if so is None or c.tipo == so]
         if not conselhos:
+            if so == "cambagem":
+                return L("Cambagem boa nos quatro pneus.", "Camber looks right on all four tyres.")
             return L("Cambagem e pressão dentro do normal nas suas voltas boas.",
                      "Camber and pressures look right on your good laps.")
         falar = conselhos[:3] if todos else conselhos[:1]
@@ -445,11 +454,40 @@ class TyresBrakesMonitor(Monitor):
             txt += L(" Tem mais ajuste: pergunta o acerto do carro que eu falo.", " There's more: ask me about the setup.")
         return txt
 
+    def falta_para_setup(self) -> str:
+        falta = SP.VOLTAS_MIN - len(self.setup_voltas)
+        if self.warm_watch_t is not None:
+            return L(f"Primeiro esquenta os pneus, depois mais {N.extenso(falta, feminino=True)} voltas no ritmo e eu te digo.",
+                     f"Get the tyres warm first, then {N.extenso(falta)} more laps at pace and I'll tell you.")
+        if falta == 1:
+            return L("Dá mais uma volta no ritmo que eu te digo.", "Give me one more lap at pace and I'll tell you.")
+        return L(f"Dá mais {N.extenso(falta, feminino=True)} voltas no ritmo, com o pneu quente, que eu te digo.",
+                 f"Give me {N.extenso(falta)} more laps at pace with warm tyres and I'll tell you.")
+
+    def _mexeu_no_carro(self, ctx: RaceContext) -> None:
+        c, antes = self.setup_conselho, self.setup_antes
+        if c is None or antes is None or not self.setup_passou_box or len(self.setup_voltas) < SP.VOLTAS_MIN:
+            return
+        agora = SP.media_das_voltas(self.setup_voltas)
+        def quanto(r: int) -> float:
+            a, b = agora[r], antes[r]
+            if c.tipo == "cambagem":
+                return (a[0] - a[2]) - (b[0] - b[2])
+            return (a[1] - (a[0] + a[2]) / 2) - (b[1] - (b[0] + b[2]) / 2)
+        para_baixo = c.sentido in ("menos", "tirar")
+        seguiu = any((quanto(r) <= -SETUP_SEGUIU_C) if para_baixo else (quanto(r) >= SETUP_SEGUIU_C) for r in c.rodas)
+        self.setup_travado = not seguiu
+        self.setup_antes, self.setup_conselho, self.setup_passou_box = None, None, False
+
     def _setup_no_box(self, ctx: RaceContext) -> Message | None:
         txt = self.analise_setup(todos=False)
         if txt is None:
             return None
         self.setup_dito = True
+        conselhos = SP.analisar(self.setup_voltas)
+        if conselhos:
+            self.setup_antes, self.setup_conselho = SP.media_das_voltas(self.setup_voltas), conselhos[0]
+            self.setup_passou_box = False
         return self.msg(ctx, "setup", "setup_dica", Priority.NORMAL, level=3, ttl=40, texto=txt)
 
     def last_lap_pressures(self) -> list[float] | None:
@@ -503,6 +541,12 @@ class TyresBrakesMonitor(Monitor):
         if (seca and imo is not None and e.time and ritmo and e.time <= ritmo * GOOD_LAP_PCT and not e.first
                 and self.warm_watch_t is None and not pneu_de_chuva(p.tyre_compound)):
             self.setup_voltas = [*self.setup_voltas, imo][-SETUP_GUARDA:]   # type: ignore[list-item]
+            self._mexeu_no_carro(ctx)
+            if self.setup_pedido and len(self.setup_voltas) >= SP.VOLTAS_MIN:
+                so = "cambagem" if self.setup_pedido == "cambagem" else None
+                self.setup_pedido = None
+                out.append(self.msg(ctx, "setup", "setup_dica", Priority.ALTA, level=1, ttl=40,
+                                    texto=self.analise_setup(so=so)))
             if (f.session.kind is SessionKind.TIME_ATTACK and not self.setup_dito
                     and len(self.setup_voltas) >= SETUP_VOLTAS_TA and SP.analisar(self.setup_voltas)):
                 out.append(self._setup_no_box(ctx))

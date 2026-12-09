@@ -98,7 +98,12 @@ comandos:
   acerto:
     descricao: Camber and pressure tips from the tyre temperatures (best in practice, test day and time trial)
     exemplo: "On the front left, the tyre is working too much on the inside: take off a little negative camber. On the rears, the tyre is barely using the inside: add a little more negative camber. It's normal for the right-side tyres to work harder here, the track turns mostly left. That's why each side gets its own setting."
-    frases: [setup, car setup, how is the setup, setup tips, camber, what should i change on the car]
+    frases: [setup, car setup, how is the setup, setup tips, what should i change on the car]
+
+  cambagem:
+    descricao: Just the camber on each tyre, from the inside and outside temperatures (best in practice, test day and time trial)
+    exemplo: "On the front left, the tyre is working too much on the inside: take off a little negative camber. On the rears, the tyre is barely using the inside: add a little more negative camber."
+    frases: [camber, how is the camber, how's the camber, camber check]
 
   clima:
     descricao: Track and air temperature, and whether it is raining

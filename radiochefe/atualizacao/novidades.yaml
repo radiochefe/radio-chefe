@@ -1,3 +1,12 @@
+- versao: 0.2.38
+  data: 2026-12-09
+  pt-BR:
+    - "Pergunte \"cambagem\" para saber só da cambagem de cada pneu. Perguntou antes da hora? Ele diz quantas voltas faltam e fala sozinho quando souber."
+    - "Dica de acerto sem insistir: se você volta do box sem mudar o carro (setup travado ou só quer andar), o rádio para de falar disso na sessão. Perguntando, ele responde."
+  en:
+    - "Ask \"camber\" for just the camber on each tyre. Asked too early? It tells you how many laps it needs and speaks up once it knows."
+    - "Setup tips without nagging: if you come back from the pits with the car unchanged (locked setup or you just want to drive), the radio stops mentioning it for that session. Ask and it still answers."
+
 - versao: 0.2.37
   data: 2026-12-09
   pt-BR:

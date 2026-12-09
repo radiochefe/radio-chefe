@@ -1100,10 +1100,20 @@ class Responder:
         return self._say("pressao", "pressao", pressoes=self.e.tyres.pressures_text([t.pressure_kpa for t in f.car.tyres]))
 
     def _acerto(self, _i: Intent):
-        txt = self.e.tyres.analise_setup()
+        mon = self.e.tyres
+        txt = mon.analise_setup()
         if txt is None:
-            return self._say("acerto", "acerto_sem_voltas")
+            mon.setup_pedido = "acerto"
+            return self._say("acerto", "acerto", texto=mon.falta_para_setup())
         return self._say("acerto", "acerto", texto=txt)
+
+    def _cambagem(self, _i: Intent):
+        mon = self.e.tyres
+        txt = mon.analise_setup(so="cambagem")
+        if txt is None:
+            mon.setup_pedido = "cambagem"
+            return self._say("cambagem", "acerto", texto=mon.falta_para_setup())
+        return self._say("cambagem", "acerto", texto=txt)
 
     def _clima(self, _i: Intent):
         ctx = self.e.ctx
