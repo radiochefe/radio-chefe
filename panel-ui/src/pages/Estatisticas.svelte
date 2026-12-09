@@ -7,10 +7,11 @@
   import * as P from "../lib/periodo.js";
   import { t, lingua } from "../lib/i18n.svelte.js";
 
-  let { ir } = $props();
+  let { ir, inicial = {}, guardar = () => {} } = $props();
   let opcoes = $state({ pistas: [], carros: [] });
 
-  let filtro = $state({ pista_id: "", carro: "", periodo: "", ref: "" });
+  let filtro = $state({ pista_id: "", carro: "", periodo: "", ref: "", ...(inicial.filtro || {}) });
+  $effect(() => guardar({ filtro: { ...filtro } }));
   let e = $state(null);
 
   api("filtros").then((o) => (opcoes = o));

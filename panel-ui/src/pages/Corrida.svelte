@@ -8,17 +8,17 @@
   import { t } from "../lib/i18n.svelte.js";
   import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo } from "../lib/calculos.js";
 
-  let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }) } = $props();
+  let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
   let voltaMapa = $state(null);
-  let aba = $state(null);
+  let aba = $state(inicial.aba ?? null);
   let tracado = $state(null);
-  let falasFiltro = $state("todas");
+  let falasFiltro = $state(inicial.falasFiltro ?? "todas");
 
   const LIMITE_VOLTAS = 10;
-  let voltasAbertas = $state(false);
+  let voltasAbertas = $state(inicial.voltasAbertas ?? false);
 
-  let piloto = $state("");
+  let piloto = $state(inicial.piloto ?? "");
   const linhaPiloto = $derived(piloto && d ? d.classificacao?.find((l) => l.nome === piloto && !l.voce) ?? null : null);
   const outro = $derived(!!linhaPiloto);
   const voltasVis = $derived.by(() => {
@@ -33,8 +33,9 @@
 
   api("corrida", id).then((r) => {
     d = r;
-    if (r) voltaMapa = melhorComTracado(r.voltas, r.tracados);
+    if (r) voltaMapa = r.tracados.includes(inicial.voltaMapa) ? inicial.voltaMapa : melhorComTracado(r.voltas, r.tracados);
   });
+  $effect(() => guardar({ aba, voltaMapa, falasFiltro, voltasAbertas, piloto }));
 
   $effect(() => {
     if (voltaMapa != null) api("tracado", id, voltaMapa).then((t) => (tracado = t));
@@ -279,7 +280,8 @@
               {#if v.dano && !(i && voltasVis[i - 1].dano)}<span class="badge critical">{t("cor.batida")}</span>{/if}
               {#if v.n === melhorN}<span class="badge good">{t("av.melhor")}</span>{/if}
             </td>
-            <td>{#if !outro && d.tracados.includes(v.n)}<button class="btn mini" onclick={() => (voltaMapa = v.n)}>{t("cor.mapa")}</button>{/if}</td>
+            <td>{#if !outro && d.tracados.includes(v.n)}<button class="btn mini" title={t("cor.comparar_ir_dica")}
+              onclick={() => { comparar(id, v.n); ir("comparar"); }}>{t("cor.comparar_ir")}</button>{/if}</td>
           </tr>
         {/each}
       </tbody>

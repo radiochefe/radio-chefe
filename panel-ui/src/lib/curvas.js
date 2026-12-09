@@ -46,6 +46,12 @@ export function semPontoMorto(marchas) {
   }
   const primeira = out.find((x) => x > 0);
   for (let i = 0; i < out.length && out[i] === 0 && primeira != null; i++) out[i] = primeira;
+
+  for (let i = 1; i < out.length - 1; i++) {
+    const a = out[i - 1], g = out[i], b = out[i + 1];
+    if (g <= 0 || a <= 0 || b <= 0 || (g >= Math.min(a, b) && g <= Math.max(a, b))) continue;
+    if (Math.abs(g - a) >= 2 || Math.abs(g - b) >= 2) out[i] = a;
+  }
   return out;
 }
 

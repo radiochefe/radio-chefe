@@ -10,12 +10,12 @@
   import MiniMapa from "../lib/MiniMapa.svelte";
   import { temposDasVoltas, trechosDaVolta, diferencas, escala, relogio } from "../lib/porcurva.js";
 
-  let { ir } = $props();
+  let { ir, inicial = {}, guardar = () => {} } = $props();
   let dados = $state([]);
   let pistas = $state([]);
-  let pistaEscolhida = $state("");
+  let pistaEscolhida = $state(inicial.pistaEscolhida ?? "");
   let carros = $state([]);
-  let carroEscolhido = $state("");
+  let carroEscolhido = $state(inicial.carroEscolhido ?? "");
   let sugestoes = $state([]);
 
   let escolhendo = $state(!comparacao.voltas.length);
@@ -72,8 +72,8 @@
   const grupos = $derived(gruposDeCurvas(dados[0]?.curvas));
   const voltas = $derived(dados.map((x) => pontosDaVolta(x.tracado)));
   const fimDaVolta = $derived(Math.max(0, ...voltas.map((v) => v[v.length - 1]?.m || 0)));
-  let janela = $state(null);
-  let escolhida = $state(null);
+  let janela = $state(inicial.janela ?? null);
+  let escolhida = $state(inicial.escolhida ?? null);
   let largura = $state(1000);
   const pistaAtual = $derived(dados[0]?.pista_id);
   $effect(() => {
@@ -164,7 +164,7 @@
   const VAO = 52;
   const alturaPedais = $derived(dados.length * (FAIXA + VAO) + 46);
 
-  let ordemPedais = $state("comparacao");
+  let ordemPedais = $state(inicial.ordemPedais ?? "comparacao");
   const ordem = $derived.by(() => {
     const idx = dados.map((_, i) => i);
     if (ordemPedais === "comparacao") return idx;
@@ -200,7 +200,8 @@
     ? dados.map((x, i) => ({ x, i })).filter(({ x }) => x.tempo > 0 && x.pista_id === dados[0].pista_id) : []);
   const trechos = $derived(grupos.length && comTempo.length > 1 ? trechosDaVolta(grupos, voltas[0], fimDaVolta) : []);
   const tempos = $derived(trechos.length ? temposDasVoltas(comTempo.map(({ x }) => x), fimDaVolta) : []);
-  let outra = $state(1);
+  let outra = $state(inicial.outra ?? 1);
+  $effect(() => guardar({ pistaEscolhida, carroEscolhido, janela: janela && [...janela], escolhida, ordemPedais, outra }));
   const vendo = $derived(outra < comTempo.length ? outra : 1);
   const nomeTrecho = (x) => (x.curva == null ? t("cmp.reta_inicial") : nomeCurva(grupos[x.curva], ingles));
   const barras = $derived.by(() => {
@@ -331,7 +332,6 @@
 {/if}
 {#if barras}
   <div class="card porcurva" style="margin-top: 14px"><h2>{t("cmp.por_curva")}</h2>
-    {#if mapaVisto}<div class="minimapa" class:embaixo={mapaVisto.i < barras.linhas.length / 2}><MiniMapa tracado={dados[0].tracado} de={mapaVisto.m0} ate={mapaVisto.m1} titulo={mapaVisto.nome} /></div>{/if}
     {#if comTempo.length > 2}
       <div class="curvas" role="group" aria-label={t("cmp.por_curva")}>
         {#each comTempo.slice(1) as { x, i }, k (x.sessao + x.n)}
@@ -343,7 +343,7 @@
     <p class="resumo">{barras.resumo}</p>
     <div class="muted cores"><span><i class="ganhou"></i>{t("cmp.ganhou")}</span><span><i class="perdeu"></i>{t("cmp.perdeu")}</span></div>
     {#snippet barra(l, classe)}
-      <div class="barra {classe}">{#if l.m0 != null}<button class="nome" class:fixo={mapaFixo === l} title={t("cmp.ver_no_mapa")}
+      <div class="barra {classe}">{#if l.m0 != null}<button class="nome" class:fixo={mapaFixo === l}
           onmouseenter={() => (mapaSobre = l)} onmouseleave={() => (mapaSobre = null)} onfocus={() => (mapaSobre = l)}
           onblur={() => (mapaSobre = null)} onclick={() => (mapaFixo = mapaFixo === l ? null : l)}>{l.nome}</button>
         {:else}<span class="nome">{l.nome}</span>{/if}
@@ -351,8 +351,15 @@
           <b style="left:{barras.zero}%"></b></span>
         <span class="valor">{l.texto}</span></div>
     {/snippet}
-    {#each barras.linhas as l, i (i)}{@render barra(l, l === barras.pior && l.v >= 0.005 ? "pior" : "")}{/each}
-    {@render barra(barras.total, "total")}
+
+    <div class="corpo">
+      <div class="linhas">
+        {#each barras.linhas as l, i (i)}{@render barra(l, l === barras.pior && l.v >= 0.005 ? "pior" : "")}{/each}
+        {@render barra(barras.total, "total")}
+      </div>
+      <div class="minimapa"><MiniMapa tracado={dados[0].tracado} de={mapaVisto?.m0 ?? 0} ate={mapaVisto?.m1 ?? 0}
+        titulo={mapaVisto?.nome ?? t("cmp.mapa_dica")} apagado={!mapaVisto} /></div>
+    </div>
     {#if barras.aprox}<div class="muted setores" style="margin: 8px 0 0">{t("cmp.aproximado")}</div>{/if}
   </div>
 {/if}
@@ -384,10 +391,9 @@
   .porcurva i.perdeu { background: var(--critical); }
   .barra { display: grid; grid-template-columns: 170px minmax(0, 1fr) 84px; gap: 12px; align-items: center; height: 28px; font-size: 13px; }
   .barra:hover { background: var(--surface-2); }
-  .porcurva { position: relative; }
-  .minimapa { position: absolute; top: 12px; right: 14px; z-index: 5; }
-  .minimapa.embaixo { top: auto; bottom: 12px; }
-  button.nome { background: none; border: 0; padding: 0; font: inherit; cursor: help; text-decoration: underline dotted;
+  .corpo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; }
+  .minimapa { position: sticky; top: 12px; }
+  button.nome { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline dotted;
                 text-underline-offset: 3px; text-decoration-color: var(--text-muted); }
   button.nome:hover, button.nome.fixo { color: var(--brand); text-decoration-color: var(--brand); }
   .barra .nome { text-align: right; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

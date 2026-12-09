@@ -2,7 +2,7 @@
 
   import { PASSO_M } from "./calculos.js";
 
-  let { tracado, de = 0, ate = 0, titulo = "", lado = 190 } = $props();
+  let { tracado, de = 0, ate = 0, titulo = "", lado = 190, apagado = false } = $props();
 
   const pontos = $derived.by(() => {
     if (!tracado?.d?.length) return [];
@@ -22,7 +22,7 @@
     const margem = 12, k = (lado - 2 * margem) / maior;
     const dx = (lado - 2 * margem - (Math.max(...xs) - x0) * k) / 2, dy = (lado - 2 * margem - (y1 - Math.min(...ys)) * k) / 2;
     const xy = (p) => `${((p.x - x0) * k + margem + dx).toFixed(1)},${((y1 - p.y) * k + margem + dy).toFixed(1)}`;
-    const trecho = pontos.filter((p) => p.m >= de && p.m <= ate);
+    const trecho = ate > de ? pontos.filter((p) => p.m >= de && p.m <= ate) : [];
     return { pista: pontos.map(xy).join(" "), trecho: trecho.map(xy).join(" "), largada: xy(pontos[0]),
       comeco: trecho.length ? xy(trecho[0]) : null };
   });
@@ -30,7 +30,7 @@
 
 {#if desenho}
   <div class="mini" role="img" aria-label={titulo}>
-    {#if titulo}<div class="titulo">{titulo}</div>{/if}
+    {#if titulo}<div class="titulo" class:apagado>{titulo}</div>{/if}
     <svg width={lado} height={lado} viewBox="0 0 {lado} {lado}">
       <polyline points={desenho.pista} class="pista" />
       {#if desenho.trecho}<polyline points={desenho.trecho} class="trecho" />{/if}
@@ -42,7 +42,8 @@
 
 <style>
   .mini { background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: 10px; padding: 8px;
-          box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35); pointer-events: none; }
+          pointer-events: none; }
+  .titulo.apagado { font-weight: 400; color: var(--text-muted); }
   .titulo { font-size: 12.5px; font-weight: 600; color: var(--text-primary); margin: 0 2px 4px; max-width: 190px; }
   svg { display: block; }
   .pista { fill: none; stroke: var(--text-muted); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; opacity: 0.55; }

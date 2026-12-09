@@ -49,17 +49,51 @@
     if (!p.boas_vindas_feita && window.__boasVindas === undefined) { boasVindas = true; escolherIdioma = true; }
   }).catch(() => {});
 
+  const memoria = {};
+  const ultimaDaSecao = {};
+  const secaoDe = (p) => (p === "corrida" ? "corridas" : p === "pista" ? "pistas" : p);
+  $effect(() => {
+    memoria[rota.pagina] = rota;
+    ultimaDaSecao[secaoDe(rota.pagina)] = rota.pagina;
+  });
+  const principal = () => document.querySelector("main");
+  function sair() {
+    if (principal()) rota.rolagem = principal().scrollTop;
+  }
+  let rolando = 0;
+  function rolarPara(y) {
+    const n = ++rolando;
+    let tentativas = 0;
+    const passo = () => {
+      const m = principal();
+      if (n !== rolando || !m) return;
+      m.scrollTo(0, y || 0);
+      if (Math.abs(m.scrollTop - (y || 0)) > 2 && ++tentativas < 25) setTimeout(passo, 80);
+    };
+    requestAnimationFrame(passo);
+  }
+  function mudar(nova) {
+    if (nova === rota) return false;
+    sair();
+    rota = nova;
+    rolarPara(nova.rolagem);
+    return true;
+  }
   function ir(pagina, params = {}) {
-    historico.push(rota);
-    futuro = [];
-    rota = { pagina, params };
-    document.querySelector("main")?.scrollTo(0, 0);
+    const lembrada = !Object.keys(params).length && memoria[pagina];
+    const anterior = rota;
+    if (mudar(lembrada || { pagina, params })) { historico.push(anterior); futuro = []; }
+  }
+  function abrirMenu(id) {
+
+    const destino = ativo(id) ? id : ultimaDaSecao[id] || id;
+    ir(destino);
   }
   function voltar() {
-    if (historico.length) { futuro.push(rota); rota = historico.pop(); }
+    if (historico.length) { const anterior = rota; mudar(historico.pop()); futuro.push(anterior); }
   }
   function avancar() {
-    if (futuro.length) { historico.push(rota); rota = futuro.pop(); }
+    if (futuro.length) { const anterior = rota; mudar(futuro.pop()); historico.push(anterior); }
   }
 
   let primeira = true;
@@ -125,7 +159,7 @@
       {#each menu as [secao, itens]}
         <div class="secao">{t(`menu.${secao}`)}</div>
         {#each itens as [id, icone]}
-          <button class="item" class:ativo={ativo(id)} onclick={() => ir(id)}>
+          <button class="item" class:ativo={ativo(id)} onclick={() => abrirMenu(id)}>
             <Icon nome={icone} tamanho={17} />
             <span>{t(`menu.${id}`)}</span>
             {#if id === "comparar" && comparacao.voltas.length}<span class="contador">{comparacao.voltas.length}</span>{/if}
@@ -149,11 +183,12 @@
 
         <Corridas {ir} filtroInicial={rota.params.filtro} guardar={(f) => (rota.params.filtro = f)} />
       {:else if rota.pagina === "corrida"}
-        {#key rota.params.id}<Corrida id={rota.params.id} {ir} {voltar} trocar={(id) => (rota = { pagina: "corrida", params: { id } })} />{/key}
+        {#key rota.params.id}<Corrida id={rota.params.id} {ir} {voltar} trocar={(id) => (rota = { pagina: "corrida", params: { id } })}
+          inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />{/key}
       {:else if rota.pagina === "comparar"}
-        <Comparar {ir} />
+        <Comparar {ir} inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />
       {:else if rota.pagina === "comandos"}
-        <Comandos />
+        <Comandos inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />
       {:else if rota.pagina === "configuracoes"}
         <Configuracoes rever={() => { escolherIdioma = true; boasVindas = true; }} />
       {:else if rota.pagina === "feedback"}
@@ -163,9 +198,9 @@
       {:else if rota.pagina === "pista"}
         {#key rota.params.id}<Pista id={rota.params.id} {ir} {voltar} />{/key}
       {:else if rota.pagina === "pistas"}
-        <Pistas {ir} />
+        <Pistas {ir} inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />
       {:else if rota.pagina === "estatisticas"}
-        <Estatisticas {ir} />
+        <Estatisticas {ir} inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />
       {/if}
       {/key}
     </main>

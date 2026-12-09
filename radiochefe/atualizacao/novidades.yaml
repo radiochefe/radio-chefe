@@ -1,3 +1,12 @@
+- versao: 0.2.41
+  data: 2026-12-09
+  pt-BR:
+    - "Cada tela lembra onde você parou: filtros, a corrida aberta, o gráfico escolhido e a rolagem. Vale pelo menu e pelo botão de voltar do mouse."
+    - "Na tabela de voltas, o botão \"comparar\" leva a volta direto para Comparar voltas."
+  en:
+    - "Every screen remembers where you left off: filters, the open race, the chosen chart and the scroll. Works from the menu and the mouse back button."
+    - "In the lap table, the \"compare\" button takes the lap straight to Compare laps."
+
 - versao: 0.2.40
   data: 2026-12-09
   pt-BR:

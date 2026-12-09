@@ -6,12 +6,13 @@
   import { t } from "../lib/i18n.svelte.js";
   import { ordenarPistas, procurarPistas } from "../lib/calculos.js";
 
-  let { ir } = $props();
+  let { ir, inicial = {}, guardar = () => {} } = $props();
   let pistas = $state(null);
   api("pistas").then((p) => (pistas = p));
 
-  let ordem = $state("recentes");
-  let texto = $state("");
+  let ordem = $state(inicial.ordem ?? "recentes");
+  let texto = $state(inicial.texto ?? "");
+  $effect(() => guardar({ ordem, texto }));
   const lista = $derived(procurarPistas(ordenarPistas(pistas || [], ordem), texto, (p) => F.pista(p.pista)));
 </script>
 

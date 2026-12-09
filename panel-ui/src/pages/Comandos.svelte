@@ -7,9 +7,11 @@
   import { simples } from "../lib/calculos.js";
   import { t } from "../lib/i18n.svelte.js";
 
+  let { inicial = {}, guardar = () => {} } = $props();
   let dados = $state(null);
-  let busca = $state("");
-  let grupo = $state("");
+  let busca = $state(inicial.busca ?? "");
+  let grupo = $state(inicial.grupo ?? "");
+  $effect(() => guardar({ busca, grupo }));
   let novas = $state({});
   let msgs = $state({});
   let conflito = $state(null);
