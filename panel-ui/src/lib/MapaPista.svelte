@@ -3,6 +3,7 @@
   import Chart from "./Chart.svelte";
   import { C, VELOCIDADE, tooltip, fonte } from "./theme.js";
   import { t } from "./i18n.svelte.js";
+  import { semPontoMorto } from "./curvas.js";
 
   let { tracado, setores = null, altura = 420 } = $props();
 
@@ -25,11 +26,12 @@
   const option = $derived.by(() => {
     if (!tracado) return null;
     const pts = [];
+    const marcha = semPontoMorto(tracado.m || []);
     for (let i = 0; i < tracado.d.length; i++) {
 
       const x = tracado.mx ? tracado.mx[i] : tracado.x[i], y = tracado.my ? tracado.my[i] : tracado.z[i];
       if (x == null || y == null) continue;
-      pts.push([x, y, tracado.v[i], tracado.d[i] * 20, tracado.m[i]]);
+      pts.push([x, y, tracado.v[i], tracado.d[i] * 20, marcha[i]]);
     }
     if (!pts.length) return null;
 

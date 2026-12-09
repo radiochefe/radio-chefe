@@ -1,3 +1,12 @@
+- versao: 0.2.40
+  data: 2026-12-09
+  pt-BR:
+    - "Comparar voltas: no \"tempo em cada curva\", passe o mouse no nome da curva e veja onde ela fica num mapinha da pista (clique para deixar fixo)."
+    - "Acelerador e freio: escolha a ordem das voltas, a mais rápida ou a mais lenta em cima."
+  en:
+    - "Compare laps: in \"time in each corner\", hover a corner's name to see where it is on a small track map (click to keep it)."
+    - "Throttle and brake: choose the lap order, fastest or slowest on top."
+
 - versao: 0.2.39
   data: 2026-12-09
   pt-BR:

@@ -7,6 +7,7 @@
   import { tempoAcumulado, limitesSetores } from "../lib/calculos.js";
   import { gruposDeCurvas, numeros, nomeCurva, lugar, pontosDaVolta, deVoltaAntiga, pontoEm, naCurva } from "../lib/curvas.js";
 
+  import MiniMapa from "../lib/MiniMapa.svelte";
   import { temposDasVoltas, trechosDaVolta, diferencas, escala, relogio } from "../lib/porcurva.js";
 
   let { ir } = $props();
@@ -162,19 +163,29 @@
   const FAIXA = $derived(dados.length > 1 ? 130 : 230);
   const VAO = 52;
   const alturaPedais = $derived(dados.length * (FAIXA + VAO) + 46);
+
+  let ordemPedais = $state("comparacao");
+  const ordem = $derived.by(() => {
+    const idx = dados.map((_, i) => i);
+    if (ordemPedais === "comparacao") return idx;
+    const s = ordemPedais === "rapida" ? 1 : -1;
+    const tem = (i) => dados[i].tempo > 0;
+    return idx.sort((a, b) => (tem(b) - tem(a)) || s * (dados[a].tempo - dados[b].tempo) || a - b);
+  });
   const opPedais = $derived.by(() => {
     if (!dados.length) return null;
-    const todos = dados.map((_, i) => i);
+    const todos = dados.map((_, k) => k);
     const ultimo = dados.length - 1;
-    const pedal = (i, campo, nomeP, c, extra = {}) => ({
-      name: nomeP, type: "line", showSymbol: false, xAxisIndex: i, yAxisIndex: i, lineStyle: { width: 2.2, color: c },
-      itemStyle: { color: c }, areaStyle: { color: c, opacity: 0.1 }, data: voltas[i].map((p) => [p.m, p[campo] * 100]), ...extra });
+    const pedal = (k, campo, nomeP, c, extra = {}) => ({
+      name: nomeP, type: "line", showSymbol: false, xAxisIndex: k, yAxisIndex: k, lineStyle: { width: 2.2, color: c },
+      itemStyle: { color: c }, areaStyle: { color: c, opacity: 0.1 },
+      data: voltas[ordem[k]].map((p) => [p.m, p[campo] * 100]), ...extra });
     return {
       animation: false, tooltip: tooltip({ trigger: "axis", formatter: noPonto }),
       legend: legenda({ data: [t("cmp.acelerador"), t("cmp.freio")], selectedMode: false, right: 18 }),
       axisPointer: { link: [{ xAxisIndex: "all" }] },
-      title: dados.map((x, i) => ({ text: nome(x), left: 46, top: 2 + i * (FAIXA + VAO),
-        textStyle: { color: dados.length > 1 ? cor(i) : C.text2, fontSize: 12, fontWeight: 600, ...fonte } })),
+      title: todos.map((k) => ({ text: nome(dados[ordem[k]]), left: 46, top: 2 + k * (FAIXA + VAO),
+        textStyle: { color: dados.length > 1 ? cor(ordem[k]) : C.text2, fontSize: 12, fontWeight: 600, ...fonte } })),
       grid: todos.map((i) => grade({ top: VAO - 4 + i * (FAIXA + VAO), height: FAIXA, bottom: undefined })),
       xAxis: todos.map((i) => eixoMetros({ gridIndex: i, ...(i === ultimo ? {} : { name: "", axisLabel: { show: false } }) })),
       yAxis: todos.map((i) => eixoY({ type: "value", gridIndex: i, min: 0, max: 100, interval: 50,
@@ -207,7 +218,7 @@
       return { nome, v, w, de: v < 0 ? zero - w : zero, cortada: Math.abs(v) > max * 1.001,
         texto: `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(casas)} s` };
     };
-    const linhas = trechos.map((tr, i) => linha(nomeTrecho(tr), valores[i], 2));
+    const linhas = trechos.map((tr, i) => ({ ...linha(nomeTrecho(tr), valores[i], 2), m0: tr.de, m1: tr.ate, i }));
     const pior = linhas.reduce((a, b) => (b.v > a.v ? b : a)), melhor = linhas.reduce((a, b) => (b.v < a.v ? b : a));
     const frases = [t("cmp.contra", { n: x.n, t: F.tempo(x.tempo), n0: ref.n, t0: F.tempo(ref.tempo) })];
     if (pior.v >= 0.005) frases.push(t("cmp.mais_perdeu", { curva: pior.nome, s: pior.texto }));
@@ -219,6 +230,9 @@
   const analise = $derived(escolhida == null ? [] : dados.map((x, i) => ({ x, r: naCurva(voltas[i], grupos, escolhida) })));
   const temAntiga = $derived(dados.some((x) => deVoltaAntiga(x.tracado)));
   const freada = (m) => (m == null ? t("cmp.nao_freou") : m >= 0 ? t("cmp.antes", { m: Math.round(m) }) : t("cmp.dentro", { m: Math.round(-m) }));
+
+  let mapaSobre = $state(null), mapaFixo = $state(null);
+  const mapaVisto = $derived(mapaSobre ?? mapaFixo);
 
   function tirar(i) {
     comparacao.voltas = comparacao.voltas.filter((_, k) => k !== i);
@@ -305,11 +319,19 @@
   {/if}
   <div class="card" style="margin-top: 14px" bind:clientWidth={largura}><h2>{t("cmp.velocidade")}</h2>
     <Chart option={opVel} height={260 + topo(dados.length)} onzoom={zoomDoMouse} /></div>
-  <div class="card" style="margin-top: 14px"><h2>{t("cmp.pedais")}</h2>
+  <div class="card" style="margin-top: 14px" data-ordem={ordem.map((i) => dados[i].tempo).join(" ")}><div class="titulo-ordem"><h2>{t("cmp.pedais")}</h2>
+    {#if dados.length > 1}
+      <select bind:value={ordemPedais} aria-label={t("cmp.ordem")}>
+        <option value="comparacao">{t("cmp.ordem_comparacao")}</option>
+        <option value="rapida">{t("cmp.ordem_rapida")}</option>
+        <option value="lenta">{t("cmp.ordem_lenta")}</option>
+      </select>
+    {/if}</div>
     <Chart option={opPedais} height={alturaPedais} onzoom={zoomDoMouse} /></div>
 {/if}
 {#if barras}
   <div class="card porcurva" style="margin-top: 14px"><h2>{t("cmp.por_curva")}</h2>
+    {#if mapaVisto}<div class="minimapa" class:embaixo={mapaVisto.i < barras.linhas.length / 2}><MiniMapa tracado={dados[0].tracado} de={mapaVisto.m0} ate={mapaVisto.m1} titulo={mapaVisto.nome} /></div>{/if}
     {#if comTempo.length > 2}
       <div class="curvas" role="group" aria-label={t("cmp.por_curva")}>
         {#each comTempo.slice(1) as { x, i }, k (x.sessao + x.n)}
@@ -321,7 +343,10 @@
     <p class="resumo">{barras.resumo}</p>
     <div class="muted cores"><span><i class="ganhou"></i>{t("cmp.ganhou")}</span><span><i class="perdeu"></i>{t("cmp.perdeu")}</span></div>
     {#snippet barra(l, classe)}
-      <div class="barra {classe}"><span class="nome" title={l.nome}>{l.nome}</span>
+      <div class="barra {classe}">{#if l.m0 != null}<button class="nome" class:fixo={mapaFixo === l} title={t("cmp.ver_no_mapa")}
+          onmouseenter={() => (mapaSobre = l)} onmouseleave={() => (mapaSobre = null)} onfocus={() => (mapaSobre = l)}
+          onblur={() => (mapaSobre = null)} onclick={() => (mapaFixo = mapaFixo === l ? null : l)}>{l.nome}</button>
+        {:else}<span class="nome">{l.nome}</span>{/if}
         <span class="trilho"><i class={l.v < 0 ? "ganhou" : "perdeu"} class:cortada={l.cortada} style="left:{l.de}%;width:{l.w}%"></i>
           <b style="left:{barras.zero}%"></b></span>
         <span class="valor">{l.texto}</span></div>
@@ -335,6 +360,9 @@
 
 <style>
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .titulo-ordem { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .titulo-ordem h2 { margin-bottom: 0; }
+  .titulo-ordem select { width: auto; }
   .acoes { display: flex; gap: 8px; margin-top: 12px; }
   .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border);
           border-radius: 999px; padding: 4px 6px 4px 10px; }
@@ -356,6 +384,12 @@
   .porcurva i.perdeu { background: var(--critical); }
   .barra { display: grid; grid-template-columns: 170px minmax(0, 1fr) 84px; gap: 12px; align-items: center; height: 28px; font-size: 13px; }
   .barra:hover { background: var(--surface-2); }
+  .porcurva { position: relative; }
+  .minimapa { position: absolute; top: 12px; right: 14px; z-index: 5; }
+  .minimapa.embaixo { top: auto; bottom: 12px; }
+  button.nome { background: none; border: 0; padding: 0; font: inherit; cursor: help; text-decoration: underline dotted;
+                text-underline-offset: 3px; text-decoration-color: var(--text-muted); }
+  button.nome:hover, button.nome.fixo { color: var(--brand); text-decoration-color: var(--brand); }
   .barra .nome { text-align: right; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .barra .valor { font-family: var(--num); font-variant-numeric: tabular-nums; }
   .trilho { position: relative; height: 100%; }

@@ -32,8 +32,21 @@ export function lugar(grupos, m) {
 
 export function pontosDaVolta(tr) {
   const fino = (tr.fd || []).length > tr.d.length;
-  const [d, v, a, f, g] = fino ? [tr.fd, tr.fv, tr.fa, tr.ff, tr.fm] : [tr.d, tr.v, tr.a, tr.f, tr.m];
+  const [d, v, a, f, g0] = fino ? [tr.fd, tr.fv, tr.fa, tr.ff, tr.fm] : [tr.d, tr.v, tr.a, tr.f, tr.m];
+  const g = semPontoMorto(g0 || []);
   return d.map((x, i) => ({ m: fino ? x : x * PASSO_M, v: v[i], a: a[i], f: f[i], g: g[i] }));
+}
+
+export function semPontoMorto(marchas) {
+  const out = [...marchas];
+  let antes = null;
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] === 0 && antes != null) out[i] = antes;
+    else if (out[i] > 0) antes = out[i];
+  }
+  const primeira = out.find((x) => x > 0);
+  for (let i = 0; i < out.length && out[i] === 0 && primeira != null; i++) out[i] = primeira;
+  return out;
 }
 
 export const deVoltaAntiga = (tr) => !((tr.fd || []).length > tr.d.length);
