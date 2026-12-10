@@ -68,6 +68,18 @@ Cada corrida fica guardada no seu PC, com classificação, gráficos, setores e 
 </tr>
 </table>
 
+### Segurança e privacidade
+
+- **Nada sai do seu PC**: sem conta, sem nuvem, sem propaganda, sem rastreamento.
+- **Microfone**: os comandos de voz são entendidos no seu PC, sem internet. O áudio **nunca é gravado** nem enviado.
+- **Tela do jogo**: só o texto das regras e dos avisos é lido, pelo OCR do próprio Windows. A **imagem nunca é salva**.
+- **Jogo**: só lê a telemetria. Não mexe no jogo, não simula tecla, não clica por você.
+- **Internet**, só para três coisas: buscar a atualização (assinada digitalmente e conferida antes de instalar) e mandar um feedback ou o mapa de uma pista nova, **só quando você clica em Enviar**.
+- **Não pede administrador** e **não abre porta de rede**.
+- Cada versão passa por testes automáticos de segurança, e o código está todo aqui para quem quiser conferir.
+
+Tudo o que ele acessa, o que vai em cada envio e como conferir o download: [Segurança e privacidade](SECURITY.md).
+
 ### Como começar
 
 1. **[Baixe o instalador](https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe)**, clique no arquivo baixado e instale. Não precisa ser administrador.
@@ -82,10 +94,6 @@ Cada corrida fica guardada no seu PC, com classificação, gráficos, setores e 
 - Windows 11 ou 10, **64 bits**
 - Automobilista 2
 - Headset com microfone (recomendado: assim o microfone não ouve o jogo nem os amigos)
-
-### Privacidade
-
-Nada sai do seu PC: sem conta, sem nuvem, sem rastreamento. A internet só é usada para buscar atualizações e para mandar um feedback ou o mapa de uma pista nova, se você quiser. Tudo o que ele acessa e como isso é conferido: [Segurança e privacidade](SECURITY.md).
 
 ### Feito com
 
@@ -122,7 +130,17 @@ Say **"Radio Chef"** or press a wheel button and ask: *"Fuel"*, *"How many laps 
 
 **Requirements:** Windows 11 or 10, 64-bit · Automobilista 2 · a headset with a microphone is recommended.
 
-**Privacy:** nothing leaves your PC. No account, no cloud, no tracking. Internet is only used to check for updates and to send feedback or a new track map if you choose to. Everything it accesses and how that is checked: [Security and privacy](SECURITY.md#english).
+**Security and privacy:**
+
+- **Nothing leaves your PC**: no account, no cloud, no ads, no tracking.
+- **Microphone**: voice commands are understood on your PC, offline. Audio is **never recorded** or sent.
+- **Game screen**: only the text of the rules and warnings is read, with Windows' own OCR. The **image is never saved**.
+- **Game**: it only reads the telemetry. It doesn't change the game, press keys or click for you.
+- **Internet**, for three things only: checking for updates (digitally signed and verified before installing), and sending feedback or a new track map, **only when you click Send**.
+- **No administrator rights** and **no network ports opened**.
+- Every version goes through automated security tests, and all the code is here for anyone to check.
+
+Everything it accesses, what each submission contains and how to verify the download: [Security and privacy](SECURITY.md#english).
 
 **Built with** Python, Piper, Vosk, Silero VAD, ONNX Runtime, pywebview, Svelte, Apache ECharts and Windows OCR. Inspired by [Crew Chief](https://thecrewchief.org) (MIT). Made in Brazil, by sim racers.
 
