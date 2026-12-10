@@ -1,3 +1,10 @@
+- versao: 0.2.43
+  data: 2026-12-09
+  pt-BR:
+    - "Time trial: depois de rodar, o rádio não confunde mais o carro fantasma com um carro chegando atrás."
+  en:
+    - "Time trial: after a spin, the radio no longer mistakes the ghost car for a car coming up behind."
+
 - versao: 0.2.42
   data: 2026-12-09
   pt-BR:

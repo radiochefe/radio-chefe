@@ -177,7 +177,7 @@ class RejoinMonitor(Monitor):
             since = ctx.seconds_since_race_start()
             if since is None or (since < START_QUIET_S and not self.rodou):
                 return []
-        if len(field.competitors(f)) < 2:
+        if len(field.competitors(f)) < 2 or f.session.kind is SessionKind.TIME_ATTACK:
             return []
         if self.active_since is None:
             if not self.rodou and not self.in_trouble(ctx):
