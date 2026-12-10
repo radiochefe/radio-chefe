@@ -357,6 +357,7 @@ export default {
   "mp.rapido": "fast",
   "mp.devagar": "slow",
   "mp.da_linha": "{m} m from the line",
+  "mp.sem_dado": "No data here (the game stopped sending it for a moment)",
   "mp.marcha": "gear {n}",
   "mp.sem": "No trace for this lap.",
 

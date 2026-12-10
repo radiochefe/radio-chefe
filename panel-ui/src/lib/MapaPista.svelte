@@ -3,7 +3,7 @@
   import Chart from "./Chart.svelte";
   import { C, VELOCIDADE, tooltip, fonte } from "./theme.js";
   import { t } from "./i18n.svelte.js";
-  import { semPontoMorto } from "./curvas.js";
+  import { semPontoMorto, preencherBuracos } from "./curvas.js";
 
   let { tracado, setores = null, altura = 420 } = $props();
 
@@ -25,7 +25,7 @@
 
   const option = $derived.by(() => {
     if (!tracado) return null;
-    const pts = [];
+    let pts = [];
     const marcha = semPontoMorto(tracado.m || []);
     for (let i = 0; i < tracado.d.length; i++) {
 
@@ -34,6 +34,7 @@
       pts.push([x, y, tracado.v[i], tracado.d[i] * 20, marcha[i]]);
     }
     if (!pts.length) return null;
+    pts = preencherBuracos(pts);
 
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
 
@@ -62,6 +63,7 @@
       tooltip: tooltip({
         trigger: "item",
         formatter: (p) => p.componentType === "markPoint" ? p.name
+          : p.value[5] ? `${t("mp.da_linha", { m: Math.round(p.value[3]) })}<br>${t("mp.sem_dado")}`
           : `${t("mp.da_linha", { m: Math.round(p.value[3]) })}<br><b>${Math.round(p.value[2])} km/h</b> · ${t("mp.marcha", { n: p.value[4] })}`,
       }),
       series: [

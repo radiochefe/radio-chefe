@@ -55,6 +55,12 @@ def resumo(msg: Message) -> str:
     return " ".join((chave or frases)[:2])
 
 
+def _voltas_faltando(restante: float) -> int:
+    return max(math.ceil(restante - FIM_DE_VOLTA), 1)
+
+
+FIM_DE_VOLTA = 0.2
+
 class Responder:
     def __init__(self, engine: Engine) -> None:
         self.e = engine
@@ -253,6 +259,8 @@ class Responder:
             if use:
                 if self.e.ctx.frame.session.test_day:
                     return self._say("estrategia", "estrategia_teste", voltas=N.voltas(fuel / use))
+                if self.e.ctx.session_rules.duration:
+                    return self._say("estrategia", "estrategia_sem_ritmo", voltas=N.voltas(fuel / use))
                 return self._say("estrategia", "estrategia_treino", voltas=N.voltas(fuel / use))
             return self._say("estrategia", "estrategia_treino_sem_consumo")
         if not use or self.e.ctx.laps_remaining() is None:
@@ -326,7 +334,7 @@ class Responder:
         if ctx.leader_target_laps is not None and remaining is not None and not s.time_remaining:
             if remaining <= 1.0:
                 return self._say("tempo", "tempo_ultima")
-            return self._say("tempo", "tempo_acabou", voltas=N.quantidade(math.ceil(remaining), L("volta", "lap"),
+            return self._say("tempo", "tempo_acabou", voltas=N.quantidade(_voltas_faltando(remaining), L("volta", "lap"),
                                                                           L("voltas", "laps"), True))
         if s.time_remaining is not None:
             minutos = N.minutos(s.time_remaining) if s.time_remaining >= 60 else L("menos de um minuto", "less than a minute")
@@ -335,7 +343,7 @@ class Responder:
                     else L(f" mais {N.voltas(extra)}", f" plus {N.voltas(extra)}"))
             if remaining:
                 return self._say("tempo", "tempo_minutos", minutos=minutos, mais=mais,
-                                 voltas=N.voltas(math.ceil(remaining)))
+                                 voltas=N.voltas(_voltas_faltando(remaining)))
             return self._say("tempo", "tempo_minutos_sem_voltas", minutos=minutos, mais=mais)
         return self._say("tempo", "tempo_sem")
 

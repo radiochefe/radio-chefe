@@ -43,6 +43,9 @@ estrategia_dano:
 estrategia_treino:
   - "We're not in the race yet: the fuel is good for {voltas}. For the race plan I need the race length; leave the rules screen open for a few seconds."
 
+estrategia_sem_ritmo:
+  - "We're not in the race yet: the fuel is good for {voltas}. For the race plan I need one full lap from you here in this car, to know the pace."
+
 estrategia_teste:
   - "Test day, no race to plan for. The fuel is good for {voltas}."
 

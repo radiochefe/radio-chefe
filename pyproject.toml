@@ -1,6 +1,6 @@
 [project]
 name = "radiochefe"
-version = "0.2.44"
+version = "0.2.45"
 description = "Engenheiro de corrida por voz para o Automobilista 2 (offline e gratuito)"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

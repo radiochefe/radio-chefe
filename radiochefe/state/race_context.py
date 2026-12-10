@@ -116,6 +116,7 @@ class RaceContext:
         self.track_limit_max: float | None = None
         self.pit_entry_by_track: dict[str, float] = {}
         self.reference_by_track_car: dict[tuple[str, str], dict[str, float]] = {}
+        self.ritmo_by_track_car: dict[tuple[str, str], float] = {}
         from radiochefe.vision.session_rules import SessionRules
 
         self.session_rules = SessionRules()
@@ -1314,6 +1315,9 @@ class RaceContext:
 
     def _update_reference(self, f: TelemetryFrame, rec: LapRecord) -> None:
         p = f.player
+        if p and rec.time and not rec.pit and not rec.first:
+            chave = (f.session.track_id, p.car_name)
+            self.ritmo_by_track_car[chave] = min(self.ritmo_by_track_car.get(chave, 1e9), rec.time)
         if f.session.kind is SessionKind.RACE or not p or rec.pit or rec.damaged or not rec.valid:
             return
         ref = self.reference_by_track_car.setdefault((f.session.track_id, p.car_name), {})

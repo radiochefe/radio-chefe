@@ -358,6 +358,7 @@ export default {
   "mp.rapido": "rápido",
   "mp.devagar": "devagar",
   "mp.da_linha": "{m} m da linha",
+  "mp.sem_dado": "Sem dado aqui (o jogo parou de mandar por um instante)",
   "mp.marcha": "{n}ª marcha",
   "mp.sem": "Sem o traçado desta volta.",
 

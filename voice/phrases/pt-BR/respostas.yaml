@@ -43,6 +43,9 @@ estrategia_dano:
 estrategia_treino:
   - "Ainda não estamos na corrida: o combustível dá para {voltas}. Para o plano da corrida eu preciso da duração da prova; deixa a tela das regras aberta uns segundos."
 
+estrategia_sem_ritmo:
+  - "Ainda não estamos na corrida: o combustível dá para {voltas}. Para o plano da corrida eu preciso de uma volta inteira sua aqui com este carro, para saber o ritmo."
+
 estrategia_teste:
   - "Dia de teste, sem corrida para planejar. O combustível dá para {voltas}."
 

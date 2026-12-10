@@ -1,3 +1,10 @@
+- versao: 0.2.45
+  data: 2026-12-10
+  pt-BR:
+    - "A estratégia antes da largada sai mesmo quando a sua volta da classificação foi invalidada."
+  en:
+    - "The pre-race strategy now works even when your qualifying lap was invalidated."
+
 - versao: 0.2.44
   data: 2026-12-10
   pt-BR:

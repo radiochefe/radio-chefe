@@ -840,7 +840,8 @@ class StrategyMonitor(Monitor):
             return None
         use = self.fuel.per_lap(ctx)
         ref = ctx.reference() or {}
-        best = ref.get("best_lap") or p.best_lap or ctx.fastest_lap_time()
+        best = (ref.get("best_lap") or p.best_lap or ctx.fastest_lap_time()
+                or ctx.ritmo_by_track_car.get((f.session.track_id, p.car_name)))
         cap = f.car.fuel_capacity_l
         if not use or not best or not cap:
             return None

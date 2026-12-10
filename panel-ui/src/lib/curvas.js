@@ -55,6 +55,22 @@ export function semPontoMorto(marchas) {
   return out;
 }
 
+export function preencherBuracos(pts, passo = 20, max = 400) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if (a && b[3] - a[3] > passo * 1.5 && b[3] - a[3] <= max) {
+      const n = Math.round((b[3] - a[3]) / passo);
+      for (let k = 1; k < n; k++) {
+        const r = k / n;
+        out.push([a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r, a[2] + (b[2] - a[2]) * r, a[3] + (b[3] - a[3]) * r, a[4], true]);
+      }
+    }
+    out.push(b);
+  }
+  return out;
+}
+
 export const deVoltaAntiga = (tr) => !((tr.fd || []).length > tr.d.length);
 
 export function pontoEm(pontos, m) {

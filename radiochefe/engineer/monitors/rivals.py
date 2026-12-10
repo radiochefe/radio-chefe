@@ -10,6 +10,7 @@ from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import CarState, CarStatus, PitMode, SessionKind, SessionPhase
 
 UNDERCUT_BEHIND_S = 5.5
+WAS_AHEAD_S = 6.0
 UNDERCUT_PACE = 1.005
 BATTLE_NEAR_S = 2.0
 BATTLE_MIN_S = 60.0
@@ -59,6 +60,7 @@ class RivalsMonitor(Monitor):
         self.battle_t: float | None = None
         self.prev_front: int | None = None
         self.prev_back: int | None = None
+        self.front_t: dict[int, float] = {}
         self.leader_idx: int | None = None
         self.lead_candidate: tuple[int, float] | None = None
         self.lead_msg_t = -1e9
@@ -108,6 +110,8 @@ class RivalsMonitor(Monitor):
         front_before = self.prev_front
         fr, bk = ctx.class_neighbor(-1), ctx.class_neighbor(+1)
         self.prev_front, self.prev_back = (fr.index if fr else None), (bk.index if bk else None)
+        if fr is not None:
+            self.front_t[fr.index] = t
         if green and not f.flags.full_course_yellow:
             out.append(self._lead(ctx, t, started))
             out.append(self._fastest(ctx, t))
@@ -176,9 +180,10 @@ class RivalsMonitor(Monitor):
         lead = field.class_leader(ctx.frame, c.car_class)
         _ahead, behind = ctx.gaps()
         front, back = ctx.class_neighbor(-1), ctx.class_neighbor(+1)
-        if lead is not None and lead.index == c.index:
+        era_frente = t - self.front_t.get(c.index, -1e9) <= WAS_AHEAD_S
+        if lead is not None and (lead.index == c.index or (self.leader_idx == c.index and era_frente)):
             frase = "lider_box"
-        elif (front is not None and front.index == c.index) or self.prev_front == c.index:
+        elif (front is not None and front.index == c.index) or self.prev_front == c.index or era_frente:
             frase = "frente_box"
         elif (((back is not None and back.index == c.index) or self.prev_back == c.index)
               and (behind if back is not None and back.index == c.index else self._track_gap(ctx, c) or 99)
