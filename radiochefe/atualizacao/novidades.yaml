@@ -1,3 +1,12 @@
+- versao: 0.2.44
+  data: 2026-12-10
+  pt-BR:
+    - "Nürburgring Nordschleife (traçado das 24 horas) mapeado: o rádio chama cada trecho pelo nome, de Hatzenbach ao Karussell."
+    - "Carros com problema lá longe viram um aviso só (\"dois carros com problema lá na frente\"); perto, o aviso continua na hora."
+  en:
+    - "Nürburgring Nordschleife (24 Hours layout) mapped: the radio calls each section by name, from Hatzenbach to the Karussell."
+    - "Cars in trouble far ahead now come as a single warning (\"two cars in trouble up ahead\"); close by, the warning is still instant."
+
 - versao: 0.2.43
   data: 2026-12-09
   pt-BR:

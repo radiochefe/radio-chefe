@@ -4,8 +4,10 @@ import math
 from collections import deque
 
 from radiochefe.engineer.monitor_base import Monitor
+from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
+from radiochefe.state import field
 from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import CarStatus, Flag, PitMode, SessionKind, SessionPhase
 
@@ -41,6 +43,10 @@ PIT_MERGE_REPEAT_S = 10.0
 PIT_MERGE_LOOK_S = 7.0
 PIT_MOVING_MIN = 15.0
 MY_EXIT_GRACE_S = 8.0
+PERTO_S = 4.0
+JUNTAR_S = 2.0
+LONGE_ENTRE_S = 10.0
+SEMPRE_NA_HORA = ("contramao", "parado_pista")
 
 
 SEVERITY = {"lento": 1, "voltando": 1, "fora": 2, "parado_fora": 2, "rodou": 3, "parado_pista": 4, "contramao": 4}
@@ -80,6 +86,8 @@ class HazardMonitor(Monitor):
         self.warned_t: dict[int, tuple[float, str]] = {}
         self.last_warn_t = -1e9
         self.last_warn_kind = ""
+        self.longe_desde: float | None = None
+        self.last_far_t = -1e9
         self.pit_warned: set[int] = set()
         self.prev_pit: dict[int, PitMode] = {}
         self.exited_t: dict[int, float] = {}
@@ -168,7 +176,7 @@ class HazardMonitor(Monitor):
         look = max(LOOK_AHEAD_MIN_M, f.car.speed * LOOK_AHEAD_S)
         candidates = []
         for c in f.cars:
-            if c.is_player or c.lap_distance is None or c.speed is None:
+            if c.is_player or c.speed is None or not field.distancia_confiavel(c):
                 continue
             prev_pit = self.prev_pit.get(c.index, c.pit_mode)
             self.prev_pit[c.index] = c.pit_mode
@@ -214,24 +222,57 @@ class HazardMonitor(Monitor):
                 candidates.append((ahead, c, kind))
 
         if candidates and f.flags.player not in (Flag.YELLOW, Flag.DOUBLE_YELLOW):
-            ahead, c, kind = min(candidates, key=lambda x: (-SEVERITY[x[2]], x[0]))
-            last_t, last_kind = self.warned_t.get(c.index, (-1e9, ""))
-            worse = bool(last_kind) and SEVERITY[kind] > SEVERITY[last_kind] and t - last_t > 1.0
-            if worse and kind == self.last_warn_kind and t - self.last_warn_t <= REPEAT_ANY_S:
-                worse = False
-                self.warned_t[c.index] = (t, kind)
-            if (t - last_t > REPEAT_SAME_CAR_S and t - self.last_warn_t > REPEAT_ANY_S) or worse:
-                self.warned_t[c.index] = (t, kind)
-                self.last_warn_t, self.last_warn_kind = t, kind
-                eta = ahead / max(f.car.speed, 10.0)
-                prio = Priority.EMERGENCIA if eta < 6.0 or kind in ("contramao", "parado_pista") else Priority.ALTA
-                m = self.msg(ctx, "frente", f"perigo_{kind}", prio, level=1, ttl=4)
-                if m is not None:
-                    m.still_valid = lambda i=c.index: self._ainda_a_frente(ctx, i)
-                out.append(m)
+            out.append(self._avisar(ctx, t, candidates))
+        else:
+            self.longe_desde = None
         out.append(self._pit_merge(ctx, t))
         out.append(self._my_pit_exit(ctx, t))
         return out
+
+    def _avisar(self, ctx: RaceContext, t: float, candidates: list) -> Message | None:
+        f = ctx.frame
+        speed = max(f.car.speed, 10.0)
+        perto = [x for x in candidates if x[0] / speed <= PERTO_S or x[2] in SEMPRE_NA_HORA]
+        if not perto:
+            novos = [x for x in candidates if t - self.warned_t.get(x[1].index, (-1e9, ""))[0] > REPEAT_SAME_CAR_S]
+            if not novos:
+                return None
+            if self.longe_desde is None:
+                self.longe_desde = t
+            if t - self.longe_desde < JUNTAR_S or t - self.last_far_t < LONGE_ENTRE_S or t - self.last_warn_t <= REPEAT_ANY_S:
+                return None
+            self.longe_desde = None
+            if len({x[1].index for x in novos}) > 1:
+                self.last_far_t = self.last_warn_t = t
+                self.last_warn_kind = "varios"
+                for _a, c, k in novos:
+                    self.warned_t[c.index] = (t, k)
+                indices = [x[1].index for x in novos]
+                m = self.msg(ctx, "frente", "perigo_varios", Priority.ALTA, level=1, ttl=5, n=N.extenso(len(indices)))
+                if m is not None:
+                    m.still_valid = lambda ii=indices: any(self._ainda_a_frente(ctx, i) for i in ii)
+                return m
+            candidates = novos
+        else:
+            candidates = perto
+        ahead, c, kind = min(candidates, key=lambda x: (-SEVERITY[x[2]], x[0]))
+        last_t, last_kind = self.warned_t.get(c.index, (-1e9, ""))
+        worse = bool(last_kind) and SEVERITY[kind] > SEVERITY[last_kind] and t - last_t > 1.0
+        if worse and kind == self.last_warn_kind and t - self.last_warn_t <= REPEAT_ANY_S:
+            worse = False
+            self.warned_t[c.index] = (t, kind)
+        if (t - last_t > REPEAT_SAME_CAR_S and t - self.last_warn_t > REPEAT_ANY_S) or worse:
+            self.warned_t[c.index] = (t, kind)
+            self.last_warn_t, self.last_warn_kind = t, kind
+            eta = ahead / speed
+            if eta > PERTO_S and kind not in SEMPRE_NA_HORA:
+                self.last_far_t = t
+            prio = Priority.EMERGENCIA if eta < 6.0 or kind in ("contramao", "parado_pista") else Priority.ALTA
+            m = self.msg(ctx, "frente", f"perigo_{kind}", prio, level=1, ttl=4)
+            if m is not None:
+                m.still_valid = lambda i=c.index: self._ainda_a_frente(ctx, i)
+            return m
+        return None
 
     @staticmethod
     def _ainda_a_frente(ctx: RaceContext, index: int) -> bool:

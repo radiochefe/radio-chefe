@@ -2,6 +2,10 @@ perigo_rodou:
   - "Careful, car spun ahead!"
   - "Car spinning up ahead, careful!"
 
+perigo_varios:
+  - "{n} cars in trouble up ahead, careful!"
+  - "Careful, {n} cars spun up ahead!"
+
 perigo_lento:
   - "Slow car ahead."
   - "Heads up, slow car ahead."

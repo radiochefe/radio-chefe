@@ -50,6 +50,7 @@ class PracticeQualiMonitor(Monitor):
         self.invalid_pending: float | None = None
         self.invalid_late = False
         self.invalid_laps: set[int] = set()
+        self.box_lap: int | None = None
         self.late_lap: int | None = None
         self.cross_t: float | None = None
         self.last_laps: int | None = None
@@ -141,8 +142,11 @@ class PracticeQualiMonitor(Monitor):
         self.last_laps = p.laps_completed
         lap = p.laps_completed + 1
         invalid = bool(p.lap_invalid)
+        if p.pit_mode is not PitMode.NONE:
+            self.box_lap = p.laps_completed
+        saida_do_box = self.box_lap == p.laps_completed
         if invalid and not self.invalid_prev and lap not in self.invalid_laps and p.pit_mode is PitMode.NONE \
-                and f.in_car and self.chequered_t is None:
+                and f.in_car and self.chequered_t is None and not saida_do_box:
             length = f.session.track_length
             self.invalid_pending = t
             self.invalid_late = bool(length and p.lap_distance is not None

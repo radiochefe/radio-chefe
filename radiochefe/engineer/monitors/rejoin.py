@@ -139,7 +139,7 @@ class RejoinMonitor(Monitor):
         length, mine = f.session.track_length, f.car.speed
         out = []
         for c in field.competitors(f):
-            if c.is_player or c.lap_distance is None or c.pit_mode is not PitMode.NONE or not field.running(c):
+            if c.is_player or not field.distancia_confiavel(c) or c.pit_mode is not PitMode.NONE or not field.running(c):
                 continue
             d = (p.lap_distance - c.lap_distance) % length
             closing = (c.speed or 0.0) - mine

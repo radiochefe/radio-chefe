@@ -2,6 +2,10 @@ perigo_rodou:
   - "Cuidado, carro rodou à frente!"
   - "Carro rodando lá na frente, cuidado!"
 
+perigo_varios:
+  - "{n} carros com problema lá na frente, cuidado!"
+  - "Cuidado, {n} carros rodaram lá na frente!"
+
 perigo_lento:
   - "Carro lento à frente."
   - "Atenção, carro lento à frente."

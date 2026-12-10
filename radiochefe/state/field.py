@@ -52,6 +52,10 @@ def class_leader(f: TelemetryFrame | None, cls: str) -> CarState | None:
     return cars[0] if cars else None
 
 
+def distancia_confiavel(c: CarState) -> bool:
+    return c.lap_distance is not None and not (c.lap_distance == 0.0 and (c.speed or 0.0) > 5.0)
+
+
 def running(c: CarState) -> bool:
     return c.status not in (CarStatus.DNF, CarStatus.DQ, CarStatus.FINISHED)
 

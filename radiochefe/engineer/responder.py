@@ -176,6 +176,9 @@ class Responder:
         return f.car.fuel_l, use, is_race
 
     def _combustivel(self, _i: Intent):
+        f = self.e.ctx.frame
+        if f is not None and f.session.kind is SessionKind.TIME_ATTACK:
+            return self._say("combustivel", "combustivel_time_trial")
         st = self._fuel_state()
         if st is None:
             return self._say("combustivel", "sem_dados")

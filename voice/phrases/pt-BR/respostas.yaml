@@ -1,6 +1,9 @@
 sem_dados:
   - "Ainda não tenho dados do carro."
 
+combustivel_time_trial:
+  - "No time trial o combustível é fixo e não acaba. Pode andar à vontade."
+
 combustivel_chega:
   - "{mapa}Temos {litros}, gastando {consumo} por volta. {Faltam}: chega até o fim com {sobra} de sobra."
   - "{mapa}{litros} no tanque, média de {consumo} por volta. {Faltam} e dá até a bandeirada, sobrando {sobra}."

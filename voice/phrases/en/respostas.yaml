@@ -1,6 +1,9 @@
 sem_dados:
   - "No car data yet."
 
+combustivel_time_trial:
+  - "In time trial the fuel is fixed and never runs out. Drive as much as you like."
+
 combustivel_chega:
   - "{mapa}We have {litros}, using {consumo} a lap. {Faltam}: we make the end with {sobra} to spare."
   - "{mapa}{litros} in the tank, averaging {consumo} a lap. {Faltam} and it's enough for the flag, with {sobra} to spare."

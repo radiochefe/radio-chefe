@@ -268,6 +268,8 @@ class FuelMonitor(Monitor):
         f = ctx.frame
         if f is None or f.car.fuel_l is None or ctx.over or ctx.player is None:
             return []
+        if f.session.kind is SessionKind.TIME_ATTACK:
+            return []
         fuel = f.car.fuel_l
         self.watch_map(ctx)
         aviso_mapa, self._map_msg = self._map_msg, None
