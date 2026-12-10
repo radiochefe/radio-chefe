@@ -4,7 +4,7 @@ import { simples } from "./calculos.js";
 
 const texto = (o) => (typeof o === "string" ? o : o.texto);
 
-export function sugerir(digitado, opcoes, recentes = [], max = 8) {
+export function sugerir(digitado, opcoes, recentes = [], max = 10) {
   const d = simples(digitado || "").trim();
   const vistos = new Set();
   const unico = (o) => {
@@ -13,13 +13,15 @@ export function sugerir(digitado, opcoes, recentes = [], max = 8) {
     vistos.add(k);
     return true;
   };
-  if (!d) return recentes.filter(unico).slice(0, max).map((r) => ({ texto: r, recente: true }));
+  if (!d) return [];
   const comeca = (s) => s.startsWith(d) || s.split(/[\s\-–·,()]+/).some((w) => w.startsWith(d));
   const doHistorico = recentes.filter((r) => comeca(simples(r))).map((r) => ({ texto: r, recente: true }));
   const todas = opcoes.map((o) => (typeof o === "string" ? { texto: o } : o));
   const primeiro = todas.filter((o) => comeca(simples(o.texto)));
   const contem = todas.filter((o) => !comeca(simples(o.texto)) && simples(o.texto).includes(d));
-  return [...doHistorico, ...primeiro, ...contem].filter(unico).slice(0, max);
+
+  const pelaChave = todas.filter((o) => o.chaves && comeca(simples(o.chaves)));
+  return [...doHistorico, ...primeiro, ...contem, ...pelaChave].filter(unico).slice(0, max);
 }
 
 const CHAVE = (campo) => `rc.buscas.${campo}`;

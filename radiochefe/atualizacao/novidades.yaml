@@ -1,3 +1,10 @@
+- versao: 0.2.47
+  data: 2026-12-10
+  pt-BR:
+    - "No Histórico dá para procurar pelo tipo de carro (\"protótipo\", \"fórmula\"), e o feedback não perde o que você escreveu se trocar de tela."
+  en:
+    - "In History you can search by car type (\"prototype\", \"formula\"), and feedback keeps what you wrote if you switch screens."
+
 - versao: 0.2.46
   data: 2026-12-10
   pt-BR:

@@ -191,6 +191,29 @@ def mapa_xy(pista_id: str, xs: list, zs: list) -> tuple[list, list]:
             my.append(round(x * s + z * c, 1))
     return mx, my
 
+_NOMES_CATEGORIA = {
+    "formula": "formula formulas", "prototipo": "prototipo prototipos prototype prototypes",
+    "gt": "gt gts", "carro": "turismo e outros touring and others", "caminhao": "caminhao caminhoes truck trucks",
+}
+_PISTA_EN = (("Histórica", "Historic"), ("Anel Externo", "Outer Ring"), ("(sem chicane)", "(no chicane)"))
+
+
+def _sem_acento(s: str) -> str:
+    import unicodedata
+
+    s = unicodedata.normalize("NFD", s or "")
+    return "".join(c for c in s if not unicodedata.combining(c)).lower().replace("_", " ")
+
+
+def _bate_busca(texto: str, g: dict, categoria: str) -> bool:
+    pista = g.get("pista") or ""
+    en = pista
+    for de, para in _PISTA_EN:
+        en = en.replace(de, para)
+    alvo = _sem_acento(f"{pista} {en} {g.get('carro') or ''} {g.get('classe') or ''} {_NOMES_CATEGORIA.get(categoria, '')}")
+    return all(w in alvo for w in _sem_acento(texto).split())
+
+
 class Bridge:
     def __init__(self, db_path: Path = DB_PATH, aprendido: Path = APRENDIDO, ao_vivo: Path = AO_VIVO,
                  run: Path = control.RUN) -> None:
@@ -639,10 +662,8 @@ class Bridge:
                 continue
             if f.get("carro") and g["carro"] != f["carro"]:
                 continue
-            if f.get("texto"):
-                t = f["texto"].lower()
-                if t not in f"{g['pista']} {g['carro']} {g['classe']}".lower():
-                    continue
+            if f.get("texto") and not _bate_busca(f["texto"], g, self._categoria(g.get("classe"), g.get("carro"))):
+                continue
             out.append(g)
         return out
 

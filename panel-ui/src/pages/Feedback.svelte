@@ -7,10 +7,12 @@
   import { reduzirImagem, IMAGENS_MAX } from "../lib/imagens.js";
 
   let info = $state(null);
-  let tipo = $state("erro");
-  let mensagem = $state("");
-  let contato = $state("");
-  let diag = $state(true);
+
+  let { inicial = {}, guardar = () => {} } = $props();
+  let tipo = $state(inicial.tipo ?? "erro");
+  let mensagem = $state(inicial.mensagem ?? "");
+  let contato = $state(inicial.contato ?? "");
+  let diag = $state(inicial.diag ?? true);
   let verDiag = $state(false);
   let resultado = $state(null);
   let enviando = $state(false);
@@ -19,7 +21,8 @@
   let textoDiag = $state("");
   let verTodas = $state(false);
 
-  let imagens = $state([]);
+  let imagens = $state(inicial.imagens ?? []);
+  $effect(() => guardar({ tipo, mensagem, contato, diag, imagens: [...imagens] }));
   let erroImagem = $state("");
   let arrastando = $state(false);
   let seletor;

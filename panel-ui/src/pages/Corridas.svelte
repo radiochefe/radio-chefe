@@ -16,8 +16,9 @@
   }
   let lista = $state(null);
 
-  const opcoesBusca = $derived([...opcoes.pistas.map((p) => F.pista(p.pista)), ...opcoes.carros.map((c) => c.carro),
-                                ...opcoes.categorias.map((c) => t(`hist.cat.${c}`))]);
+  const opcoesBusca = $derived([...opcoes.categorias.map((c) => t(`hist.cat.${c}`)),
+                                ...opcoes.pistas.map((p) => F.pista(p.pista)),
+                                ...opcoes.carros.map((c) => ({ texto: c.carro, chaves: t(`hist.cat.${c.categoria}`) }))]);
 
   api("filtros").then((o) => (opcoes = o));
 

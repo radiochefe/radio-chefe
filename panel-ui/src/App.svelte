@@ -192,7 +192,7 @@
       {:else if rota.pagina === "configuracoes"}
         <Configuracoes rever={() => { escolherIdioma = true; boasVindas = true; }} />
       {:else if rota.pagina === "feedback"}
-        <Feedback />
+        <Feedback inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />
       {:else if rota.pagina === "tutorial"}
         <Tutorial />
       {:else if rota.pagina === "pista"}
