@@ -4,6 +4,7 @@
   import Icon from "../lib/Icon.svelte";
   import { t } from "../lib/i18n.svelte.js";
   import { data, tipo as nomeTipo, pista, pos, soTempo } from "../lib/fmt.js";
+  import { reduzirImagem, IMAGENS_MAX } from "../lib/imagens.js";
 
   let info = $state(null);
   let tipo = $state("erro");
@@ -17,6 +18,37 @@
   let escolhidas = $state([]);
   let textoDiag = $state("");
   let verTodas = $state(false);
+
+  let imagens = $state([]);
+  let erroImagem = $state("");
+  let arrastando = $state(false);
+  let seletor;
+
+  async function juntar(arquivos) {
+    erroImagem = "";
+    for (const arq of arquivos) {
+      if (!arq.type?.startsWith("image/")) continue;
+      if (imagens.length >= IMAGENS_MAX) { erroImagem = t("fb.imagens_max", { n: IMAGENS_MAX }); break; }
+      try {
+        imagens = [...imagens, await reduzirImagem(arq)];
+      } catch {
+        erroImagem = t("fb.imagem_erro");
+      }
+    }
+  }
+
+  function colar(e) {
+    const arquivos = [...(e.clipboardData?.items || [])].filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
+    if (!arquivos.length) return;
+    e.preventDefault();
+    juntar(arquivos);
+  }
+
+  function soltar(e) {
+    e.preventDefault();
+    arrastando = false;
+    juntar([...(e.dataTransfer?.files || [])]);
+  }
 
   api("feedback_info").then((i) => {
     info = i;
@@ -38,9 +70,10 @@
 
   async function enviar() {
     enviando = true;
-    resultado = await api("feedback_enviar", tipo, mensagem, contato, diag, escolhidas);
+    resultado = await api("feedback_enviar", tipo, mensagem, contato, diag, escolhidas,
+                          imagens.map(({ tipo: tp, dados }) => ({ tipo: tp, dados })));
     enviando = false;
-    if (resultado.ok && !resultado.falhou) mensagem = "";
+    if (resultado.ok && !resultado.falhou) { mensagem = ""; imagens = []; }
     if (info && resultado.pendentes !== undefined) info.pendentes = resultado.pendentes;
   }
 
@@ -53,6 +86,8 @@
   }
 </script>
 
+<svelte:window onpaste={colar} />
+
 <div class="tela">
   <div class="cabeca">
     <div>
@@ -62,7 +97,8 @@
   </div>
 
   <div class="grade">
-    <div class="card">
+    <div class="card" class:arrastando role="region" aria-label={t("fb.mensagem")}
+         ondragover={(e) => { e.preventDefault(); arrastando = true; }} ondragleave={() => (arrastando = false)} ondrop={soltar}>
       <h2><Icon nome="feedback" tamanho={14} />{t("fb.mensagem")}</h2>
       <div class="tipos">
         {#each TIPOS as [id, icone]}
@@ -70,6 +106,22 @@
         {/each}
       </div>
       <textarea placeholder={t(`fb.dica.${tipo}`)} bind:value={mensagem} rows="7"></textarea>
+      <div class="imagens">
+        {#each imagens as im, i (im.url)}
+          <div class="mini">
+            <img src={im.url} alt={t("fb.imagem_n", { n: i + 1 })} />
+            <button class="tirar" title={t("fb.imagem_tirar")} aria-label={t("fb.imagem_tirar")}
+                    onclick={() => (imagens = imagens.filter((_, k) => k !== i))}><Icon nome="fechar" tamanho={12} /></button>
+          </div>
+        {/each}
+        {#if imagens.length < IMAGENS_MAX}
+          <button class="btn anexar" onclick={() => seletor.click()}><Icon nome="imagem" tamanho={15} />{t("fb.anexar")}</button>
+        {/if}
+        <input type="file" accept="image/png,image/jpeg,image/webp,image/bmp" multiple hidden bind:this={seletor}
+               onchange={(e) => { juntar([...e.target.files]); e.target.value = ""; }} />
+      </div>
+      <div class="muted pequeno dica-img">{imagens.length ? t("fb.imagem_aviso") : t("fb.imagens_dica", { n: IMAGENS_MAX })}</div>
+      {#if erroImagem}<div class="aviso pequeno">{erroImagem}</div>{/if}
       <input type="text" placeholder={t("fb.contato")} bind:value={contato} />
       <label class="check"><input type="checkbox" bind:checked={diag} /> {t("fb.diag")}
         <button class="link" onclick={() => (verDiag = !verDiag)}>{verDiag ? t("fb.esconder") : t("fb.ver")}</button></label>
@@ -155,6 +207,14 @@
   .onde { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pos { text-align: right; font-variant-numeric: tabular-nums; }
   .pequeno { font-size: 12px; }
+  .card.arrastando { outline: 2px dashed var(--brand); outline-offset: 4px; }
+  .imagens { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .mini { position: relative; width: 104px; height: 66px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-strong); }
+  .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tirar { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+           background: rgba(0, 0, 0, .65); color: #fff; border: 0; cursor: pointer; padding: 0; }
+  .anexar { display: inline-flex; gap: 7px; align-items: center; }
+  .dica-img { margin: 6px 0 10px; }
   .acoes { display: flex; gap: 14px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
   .ok { display: inline-flex; gap: 6px; align-items: center; color: var(--good-text); }
   .erro { color: var(--critical); }

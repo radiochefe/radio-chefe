@@ -2,6 +2,7 @@
   import { api, comparacao, comparar } from "../lib/api.svelte.js";
   import * as F from "../lib/fmt.js";
   import Chart from "../lib/Chart.svelte";
+  import CampoBusca from "../lib/CampoBusca.svelte";
   import { C, eixoX, eixoY, tooltip, grade, legenda, fonte } from "../lib/theme.js";
   import { t, lingua } from "../lib/i18n.svelte.js";
   import { tempoAcumulado, limitesSetores } from "../lib/calculos.js";
@@ -268,6 +269,11 @@
       <option value="">{t("cmp.escolha_pista")}</option>
       {#each pistas as p}<option value={p.pista_id}>{F.pista(p.pista)}</option>{/each}
     </select>
+
+    <CampoBusca opcoes={pistas.map((p) => ({ texto: F.pista(p.pista), valor: p.pista_id }))} campo="comparar_pista"
+                placeholder={t("pis.procurar")} largura="220px" limparAoEscolher
+                aoEscolher={(o) => { if (o.valor) { pistaEscolhida = o.valor; carroEscolhido = ""; }
+                                     else { const p = pistas.find((x) => F.pista(x.pista) === o.texto); if (p) { pistaEscolhida = p.pista_id; carroEscolhido = ""; } } }} />
     {#if pistaEscolhida && carros.length}
       <select class="carro" bind:value={carroEscolhido} aria-label={t("tab.carro")}>
         <option value="">{t("hist.todos_carros")}</option>

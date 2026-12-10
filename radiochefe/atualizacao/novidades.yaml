@@ -1,3 +1,12 @@
+- versao: 0.2.46
+  data: 2026-12-10
+  pt-BR:
+    - "Feedback com imagem: recorte a tela (Windows+Shift+S) e cole com Ctrl+V, ou anexe/arraste até 3 imagens."
+    - "Os campos de busca sugerem enquanto você digita (pista, carro, comando) e lembram suas últimas buscas."
+  en:
+    - "Feedback with images: snip the screen (Windows+Shift+S) and paste with Ctrl+V, or attach/drag up to 3 images."
+    - "Search boxes now suggest as you type (track, car, command) and remember your recent searches."
+
 - versao: 0.2.45
   data: 2026-12-10
   pt-BR:

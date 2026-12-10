@@ -355,10 +355,11 @@ class Bridge:
         return feedback.diagnostico(self.ao_vivo_path, sessoes=sessoes, db=self.db_path)[:feedback.DIAG_MAX]
 
     def feedback_enviar(self, tipo: str, mensagem: str, contato: str = "", com_diagnostico: bool = True,
-                        sessoes: list | None = None) -> dict:
+                        sessoes: list | None = None, imagens: list | None = None) -> dict:
         from radiochefe.panel import feedback
 
-        return feedback.enviar(tipo, mensagem, contato, com_diagnostico, sessoes, self.ao_vivo_path, self.db_path)
+        return feedback.enviar(tipo, mensagem, contato, com_diagnostico, sessoes, self.ao_vivo_path, self.db_path,
+                               imagens=imagens)
 
     def feedback_reenviar(self) -> dict:
         from radiochefe.panel import feedback

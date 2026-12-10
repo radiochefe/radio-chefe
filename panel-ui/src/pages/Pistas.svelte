@@ -3,6 +3,7 @@
   import * as F from "../lib/fmt.js";
   import Icon from "../lib/Icon.svelte";
   import Tracado from "../lib/Tracado.svelte";
+  import CampoBusca from "../lib/CampoBusca.svelte";
   import { t } from "../lib/i18n.svelte.js";
   import { ordenarPistas, procurarPistas } from "../lib/calculos.js";
 
@@ -28,7 +29,7 @@
       <select bind:value={ordem} aria-label={t("pis.ordem")}>
         {#each ["recentes", "mais", "menos"] as o}<option value={o}>{t(`pis.ordem.${o}`)}</option>{/each}
       </select>
-      <input class="busca" type="text" placeholder={t("pis.procurar")} aria-label={t("pis.procurar")} bind:value={texto} />
+      <CampoBusca bind:value={texto} opcoes={(pistas || []).map((p) => F.pista(p.pista))} campo="pistas" placeholder={t("pis.procurar")} largura="260px" />
       {#if texto}<button class="btn" onclick={() => (texto = "")}>{t("hist.limpar")}</button>{/if}
     </div>
     {#if !lista.length}<div class="card vazio">{t("pis.nenhuma")}</div>{/if}
@@ -50,7 +51,6 @@
 </div>
 
 <style>
-  .busca { min-width: 260px; }
   .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
   .pista { display: flex; gap: 18px; align-items: center; padding: 16px 18px; }
   .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; align-items: flex-start; }

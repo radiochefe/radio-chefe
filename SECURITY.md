@@ -29,7 +29,8 @@ Só três coisas, e nenhuma leva seus dados de corrida:
    só avisa que tem versão nova).
 2. **Feedback**, só quando você clica em **Enviar**. Vai o que você escreveu, o contato (se você quiser pôr), a versão
    e o idioma. O diagnóstico técnico só vai se você marcar a caixinha, e você vê antes o que vai. Ele sai **limpo**: sem a
-   pasta do seu usuário do Windows e sem e-mail. O envio passa por um serviço intermediário que abre um chamado para o
+   pasta do seu usuário do Windows e sem e-mail. **Imagens** só vão se você colar ou anexar (até 3, reduzidas antes),
+   e você vê a miniatura de cada uma antes de enviar. O envio passa por um serviço intermediário que abre um chamado para o
    desenvolvedor; o programa não guarda senha nem chave de nada.
 3. **Mapa de uma pista nova**, só quando você clica em **Enviar esta pista**. Vai o desenho da pista, as curvas e os
    nomes que você escrever. Não vai nome, contato, tempo de volta, carro nem corrida.
@@ -101,7 +102,8 @@ Only three things, and none of them carries your race data:
    you a new version is out).
 2. **Feedback**, only when you click **Send**. It sends what you wrote, your contact (if you add one), version and
    language. The technical diagnostics only go if you tick the box, and you see beforehand what goes. They go **cleaned**:
-   no Windows user folder and no e-mail. Sending goes through an intermediary service that opens a ticket for the
+   no Windows user folder and no e-mail. **Images** only go if you paste or attach them (up to 3, shrunk first), and
+   you see a thumbnail of each one before sending. Sending goes through an intermediary service that opens a ticket for the
    developer; the program holds no password or key.
 3. **A new track map**, only when you click **Send this track**. It sends the track outline, the corners and the names
    you type. No name, contact, lap time, car or race.

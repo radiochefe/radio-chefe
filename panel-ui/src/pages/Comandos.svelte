@@ -3,6 +3,7 @@
   import { onDestroy } from "svelte";
   import { api } from "../lib/api.svelte.js";
   import Icon from "../lib/Icon.svelte";
+  import CampoBusca from "../lib/CampoBusca.svelte";
   import { radio } from "../lib/radio.svelte.js";
   import { simples } from "../lib/calculos.js";
   import { t } from "../lib/i18n.svelte.js";
@@ -21,6 +22,8 @@
   let confirmarTudo = $state(false);
 
   api("comandos").then((d) => (dados = d));
+
+  const opcoesBusca = $derived(dados ? [...dados.comandos.map((c) => c.titulo), ...dados.comandos.flatMap((c) => c.frases)] : []);
 
   const lista = $derived.by(() => {
     if (!dados) return [];
@@ -219,7 +222,7 @@
 {/if}
 
 <div class="filtros">
-  <input type="text" placeholder={t("cmd.procurar")} bind:value={busca} />
+  <CampoBusca bind:value={busca} opcoes={opcoesBusca} campo="comandos" placeholder={t("cmd.procurar")} largura="100%" />
   <div class="abas">
     <button class:ativa={!grupo} onclick={() => (grupo = "")}>{t("cmd.todos")}</button>
     {#each (dados?.grupos || []).filter((g) => dados.comandos.some((c) => c.grupo === g)) as g}

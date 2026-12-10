@@ -2,6 +2,7 @@
   import { api } from "../lib/api.svelte.js";
   import * as F from "../lib/fmt.js";
   import SessaoLinha from "../lib/SessaoLinha.svelte";
+  import CampoBusca from "../lib/CampoBusca.svelte";
   import { t } from "../lib/i18n.svelte.js";
 
   let { ir, filtroInicial = null, guardar = () => {} } = $props();
@@ -14,6 +15,9 @@
     if (filtro.carro && !carrosDoTipo.some((c) => c.carro === filtro.carro)) filtro.carro = "";
   }
   let lista = $state(null);
+
+  const opcoesBusca = $derived([...opcoes.pistas.map((p) => F.pista(p.pista)), ...opcoes.carros.map((c) => c.carro),
+                                ...opcoes.categorias.map((c) => t(`hist.cat.${c}`))]);
 
   api("filtros").then((o) => (opcoes = o));
 
@@ -47,7 +51,7 @@
     <option value="">{t("hist.todos_carros")}</option>
     {#each carrosDoTipo as c}<option value={c.carro}>{c.carro}</option>{/each}
   </select>
-  <input class="busca" type="text" placeholder={t("hist.procurar")} bind:value={filtro.texto} />
+  <CampoBusca bind:value={filtro.texto} opcoes={opcoesBusca} campo="historico" placeholder={t("hist.procurar")} largura="260px" />
   {#if filtro.tipo || filtro.pista_id || filtro.categoria || filtro.carro || filtro.texto}
     <button class="btn" onclick={() => (filtro = { ...VAZIO })}>{t("hist.limpar")}</button>
   {/if}
@@ -75,5 +79,4 @@
   th.centro { text-align: center; padding-left: 40px; padding-right: 40px; }
   .total { margin-bottom: 8px; }
 
-  .busca { min-width: 260px; }
 </style>
