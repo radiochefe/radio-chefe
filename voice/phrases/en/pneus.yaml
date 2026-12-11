@@ -61,11 +61,11 @@ pneus_vao_ate_o_fim:
   - "{nome_}tyres are good, they'll make the flag."
 
 freios_quentes:
-  - "{lado} brakes heating up, peak {graus} degrees. Ease off a little under braking and, in the setup, open the ducts a little."
+  - "{lado} brakes heating up, peak {graus} degrees. Ease off a little under braking. {duto}"
   - "{nome_}{lado} brakes are hot. Brake a little earlier, not so hard."
 
 freios_superaquecendo:
-  - "{lado} brakes overheating, {graus} degrees! Ease off under braking. In the setup, open the brake ducts."
+  - "{lado} brakes overheating, {graus} degrees! Ease off under braking. {duto}"
 
 freios_chegam_frios:
   - "Brakes are cold {onde}, about {graus} degrees: slow to bite and easier to lock. {duto}"

@@ -38,7 +38,7 @@ from radiochefe.speech_out.speaker import Speaker
 from radiochefe.state import events as ev
 from radiochefe.state import field
 from radiochefe.state.race_context import RaceContext
-from radiochefe.telemetry.model import SessionPhase, TelemetryFrame
+from radiochefe.telemetry.model import PitMode, SessionPhase, TelemetryFrame
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +50,9 @@ MAX_RETRIES = 2
 DELIVERED_AT = 0.8
 DELIVERED_SHORT_AT, SHORT_CHARS = 0.5, 45
 PAUSE_BETWEEN_S = 0.8
+SO_NA_PISTA = ("bandeiras.amarela", "bandeiras.azul", "azul.", "perigo.frente", "perigo.atras", "multiclasse.",
+               "curvas.", "tempos.", "clima.", "pneus.temp", "treino.volta")
+SO_NA_PISTA_SAINDO = ("multiclasse.", "curvas.", "tempos.", "clima.", "treino.volta")
 STOP_WINDOW_S = 4.0
 EMERGENCY_WAITS_S = 1.5
 
@@ -413,6 +416,13 @@ class Engine:
 
             def allow(m: Message) -> bool:
                 return not emergencia if m.key.startswith("guia.") else self.guided.cabe(ctx, m, now)
+        no_box = ctx.player.pit_mode if ctx.player is not None else PitMode.NONE
+        if no_box in (PitMode.STOPPED, PitMode.GARAGE, PitMode.EXITING):
+            antes = allow
+
+            def allow(m: Message) -> bool:
+                bloqueia = SO_NA_PISTA if no_box is not PitMode.EXITING else SO_NA_PISTA_SAINDO
+                return not m.key.startswith(bloqueia) and (antes is None or antes(m))
         msg = self.scheduler.next_message(speak_ctx, allow)
         for m, why in self.scheduler.dropped[n_dropped:]:
             self.live.write("descartou", m.text, motivo=why, chave=m.key)

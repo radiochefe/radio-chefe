@@ -51,6 +51,12 @@ apresentacao_fila:
   - "On the formation lap, don't pass the car ahead. If you do by mistake, give it straight back: five seconds ahead is a fifteen second penalty."
   - "{nome_}no overtaking on the formation lap. If you pass, hand it back quickly: five seconds ahead costs you fifteen."
 
+largada_movimento_lider:
+  - "{nome_}you're leading the rolling start: {limite} kilometres an hour max until the line. More than {segundos} seconds over is a penalty."
+largada_movimento_fila:
+  - "Rolling start: no overtaking until the line. If you pass by mistake, give it straight back."
+  - "{nome_}on the rolling start, hold your place in the queue until the green. If you pass, hand it back quickly."
+
 apresentacao_passou:
   - "Give the place back now, or it's a penalty!"
 

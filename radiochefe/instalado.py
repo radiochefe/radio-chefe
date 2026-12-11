@@ -15,6 +15,18 @@ def instalado() -> bool:
     return bool(getattr(sys, "frozen", False))
 
 
+def da_loja() -> bool:
+    if sys.platform != "win32" or not instalado():
+        return False
+    try:
+        import ctypes
+
+        tamanho = ctypes.c_uint32(0)
+        return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(tamanho), None) == 122
+    except Exception:  # noqa: BLE001 - na dúvida, é o instalado de sempre
+        return False
+
+
 def pasta_programa() -> Path:
     return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
 

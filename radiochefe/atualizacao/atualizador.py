@@ -89,8 +89,13 @@ class Atualizador:
                  versao: str = __version__, novidades: Path = NOVIDADES,
                  abrir: Callable = abrir_url, instalar_com: Callable[[Path], None] = rodar_instalador,
                  agora: Callable[[], float] = time.time,
-                 modelos: Callable[[], str | None] | None = None) -> None:
+                 modelos: Callable[[], str | None] | None = None, loja: bool | None = None) -> None:
         self.pasta = pasta
+        if loja is None:
+            from radiochefe.instalado import da_loja
+
+            loja = da_loja()
+        self.loja = loja
         self.repositorio = repositorio
         self.chave = chave if chave is not None else CHAVE_PUBLICA
         self.versao = versao
@@ -294,6 +299,8 @@ class Atualizador:
 
     def ciclo(self, automatico: bool = True, beta: bool = False, em_sessao: Callable[[], bool] = lambda: False,
               forcar: bool = False, ao_abrir: bool = False) -> None:
+        if self.loja:
+            return
         dados = self._ler()
         if not forcar and self._agora() - dados.get("ultima_busca", 0) < (AO_ABRIR if ao_abrir else INTERVALO):
             return
@@ -335,11 +342,13 @@ class Atualizador:
         self.situacao = "parado"
 
     def pode_instalar(self, radio_ligado: bool) -> bool:
+        if self.loja:
+            return False
         pendente = self._ler().get("pendente")
         return bool(pendente) and not radio_ligado and mais_nova(pendente["versao"], self.versao)
 
     def instalar(self, radio_ligado: bool) -> bool:
-        if radio_ligado:
+        if radio_ligado or self.loja:
             return False
         dados = self._ler()
         pendente = dados.get("pendente")
@@ -365,6 +374,8 @@ class Atualizador:
         return True
 
     def ao_abrir(self, radio_ligado: bool) -> bool:
+        if self.loja:
+            return False
         dados = self._ler()
         inst = dados.get("instalando")
         if inst:

@@ -1,3 +1,10 @@
+- versao: 0.2.48
+  data: 2026-12-11
+  pt-BR:
+    - "Parado no box, o rádio só fala do box e dos rivais; e não manda mais mexer no setup na quali e na corrida."
+  en:
+    - "While stopped in the pits the radio only talks about the stop and your rivals, and no more setup advice in qualifying or the race."
+
 - versao: 0.2.47
   data: 2026-12-10
   pt-BR:

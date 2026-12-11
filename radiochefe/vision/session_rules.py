@@ -192,12 +192,33 @@ def race_column(lines: list[OcrLine]) -> list[OcrLine]:
                      key=lambda t: t[1].x)
     corridas = [i for i, (nome, _) in enumerate(titulos) if nome.startswith("corrida")]
     if not corridas:
-        return lines
+        return _coluna_pelos_campos(lines)
     i = corridas[0]
     ini = titulos[i][1].x - COLUMN_MARGIN
     fim = titulos[i + 1][1].x - COLUMN_MARGIN if i + 1 < len(titulos) else float("inf")
     topo = min(ln.y for _, ln in titulos) - 10
     return [ln for ln in lines if ini <= ln.x < fim and ln.y >= topo]
+
+
+SO_DA_CORRIDA = {"rolling_start", "formation_lap", "mandatory_pit", "scheduled_sc", "min_tyres"}
+COLUNA_MIN_DX = 150
+
+
+def _coluna_pelos_campos(lines: list[OcrLine]) -> list[OcrLine]:
+    rotulos = [(m[0], ln) for ln in lines if (m := _match_label(ln.text))]
+    inicios = sorted(ln.x for nome, ln in rotulos if nome == "duration")
+    colunas: list[float] = []
+    for x in inicios:
+        if not colunas or x - colunas[-1] > COLUNA_MIN_DX:
+            colunas.append(x)
+    corrida = [ln.x for nome, ln in rotulos if nome in SO_DA_CORRIDA]
+    if len(colunas) < 2 or not corrida:
+        return lines
+    xc = min(corrida)
+    i = max((k for k, x in enumerate(colunas) if x - COLUMN_MARGIN <= xc), default=0)
+    ini = colunas[i] - COLUMN_MARGIN
+    fim = colunas[i + 1] - COLUMN_MARGIN if i + 1 < len(colunas) else float("inf")
+    return [ln for ln in lines if ini <= ln.x < fim]
 
 
 def parse(lines: list[OcrLine]) -> SessionRules:

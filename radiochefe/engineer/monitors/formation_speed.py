@@ -13,6 +13,7 @@ DEPOIS_DO_BRIEFING_S = 6.0
 PASSOU_S = 0.5
 NA_FRENTE_MAX_S = 5.0
 PUNICAO_S = 15.0
+PUNIDO_CERTO_S = 10.0
 PUNICAO_VELOCIDADE_S = 5.0
 PASSADO_MIN_KMH = 30.0
 
@@ -69,7 +70,7 @@ class FormationSpeedMonitor(Monitor):
             return None
         if self.passou_desde is None:
             self.passou_desde = t
-        if not self.punido and t - self.passou_desde > NA_FRENTE_MAX_S:
+        if not self.punido and t - self.passou_desde > PUNIDO_CERTO_S:
             self.punido = True
             ctx.time_penalty_s += PUNICAO_S
             return self.msg(ctx, "punido_passou", "apresentacao_punido_passou", Priority.ALTA, level=1, ttl=20,
@@ -105,7 +106,9 @@ class FormationSpeedMonitor(Monitor):
         if f.t - self.andando_desde < DEPOIS_DO_BRIEFING_S:
             return None
         self.lembrou = True
+        sem_volta = ctx.session_rules.formation_lap is False
         if p.position == 1:
-            return self.msg(ctx, "lider", "apresentacao_lider", Priority.ALTA, level=1, ttl=30,
+            return self.msg(ctx, "lider", "largada_movimento_lider" if sem_volta else "apresentacao_lider", Priority.ALTA, level=1, ttl=30,
                             limite=N.extenso(int(self.limite_kmh)), segundos=N.extenso(int(self.limite_s)))
-        return self.msg(ctx, "fila", "apresentacao_fila", Priority.ALTA, level=2, ttl=30)
+        return self.msg(ctx, "fila", "largada_movimento_fila" if sem_volta else "apresentacao_fila", Priority.ALTA,
+                        level=2, ttl=30)

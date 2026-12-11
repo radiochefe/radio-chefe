@@ -66,4 +66,5 @@ class Phrases:
             log.error("Frase '%s' com valor faltando ou chave errada (%s): %s", chave, e, variacoes[idx])
             return None
         texto = _SENTENCE.sub(lambda m: m.group(1) + m.group(2).upper(), texto)
+        texto = " ".join(texto.split())
         return texto[0].upper() + texto[1:] if texto else texto

@@ -885,6 +885,14 @@ class StrategyMonitor(Monitor):
         fuel_stops = math.ceil(max(need - cap, 0.0) / cap) if need > cap else 0
         stops = max(fuel_stops, 1 if mandatory else 0)
         if stops == 0:
+            if rules.mandatory_pit is None:
+                aviso = L(" Só que ainda não li na tela se tem parada obrigatória: se tiver, para na metade da prova.",
+                          " But I haven't read on screen yet whether there's a mandatory stop: if there is, stop at"
+                          " half distance.")
+                self._short = L(f"Estratégia: pelo combustível dá sem parar, larga com {larga} litros.",
+                                f"Strategy: fuel-wise it's no stop, start with {larga} litres.") + aviso
+                return head + L(f" Pelo combustível dá sem parar: larga com {larga} litros.",
+                                f" Fuel-wise we can do it without stopping: start with {larga} litres.") + aviso
             self._short = L(f"Estratégia: sem parar, larga com {larga} litros.", f"Strategy: no stop, start with {larga} litres.")
             return head + L(f" Dá sem parar: larga com {larga} litros.",
                             f" We can do it without stopping: start with {larga} litres.")

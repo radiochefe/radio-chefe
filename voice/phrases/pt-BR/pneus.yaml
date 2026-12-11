@@ -61,11 +61,11 @@ pneus_vao_ate_o_fim:
   - "{nome_}pneus bem, vão até a bandeirada."
 
 freios_quentes:
-  - "Freios {lado} esquentando, pico de {graus} graus. Alivia um pouco nas freadas e, no setup, abre um pouco o duto."
+  - "Freios {lado} esquentando, pico de {graus} graus. Alivia um pouco nas freadas. {duto}"
   - "{nome_}freios {lado} quentes. Freia um pouco antes, sem pisar tão forte."
 
 freios_superaquecendo:
-  - "Freios {lado} superaquecendo, {graus} graus! Alivia nas freadas. No setup, abre o duto de freio."
+  - "Freios {lado} superaquecendo, {graus} graus! Alivia nas freadas. {duto}"
 
 freios_chegam_frios:
   - "Freio chegando frio {onde}, uns {graus} graus: demora a pegar e trava mais fácil. {duto}"

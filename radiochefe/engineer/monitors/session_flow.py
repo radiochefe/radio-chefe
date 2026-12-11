@@ -100,8 +100,9 @@ class SessionFlowMonitor(Monitor):
                 else:
                     atras = L(" Atrás de você larga um carro de outra classe: cuidado na primeira curva.",
                               " A car from another class starts behind you: careful into the first corner.")
-            return self.msg(ctx, "briefing", "briefing_apresentacao", Priority.ALTA, level=2, ttl=40,
-                            longa=longa, atras=atras)
+            frase = ("briefing_largada_movimento" if ctx.session_rules.formation_lap is False
+                     else "briefing_apresentacao")
+            return self.msg(ctx, "briefing", frase, Priority.ALTA, level=2, ttl=40, longa=longa, atras=atras)
         return None
 
     def _leader_last_lap(self, ctx: RaceContext) -> Message | None:

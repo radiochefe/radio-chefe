@@ -30,6 +30,7 @@ _NUMEROS_EN = ["one", "two", "three", "four", "five", "six", "seven", "eight", "
 _NUM_EN = {w: i for i, w in enumerate(_NUMEROS_EN, 1)} | {"to": 2, "too": 2, "for": 4}
 
 
+NOME_CURTO = 6
 WAKE_MAX_ANTES = 1
 
 _ENCHIMENTO = {"o", "a", "os", "as", "e", "ai", "ae", "me", "da", "de", "do", "na", "no", "pra", "por", "favor",
@@ -228,6 +229,8 @@ class CommandSet:
                 else:
                     ok = f" {antes} ".endswith(f" {pre} " if pre else " ") and f" {depois} ".startswith(
                         f" {post} " if post else " ")
+                if ok and parcial and not self._sem_enchimento(f"{pre} {post}") and len(normalize(falado).replace(" ", "")) < NOME_CURTO:
+                    continue
                 if ok:
                     return Intent(name, text, pilotos=list(self.pilotos[falado]))
         return None

@@ -10,13 +10,17 @@ briefing_apresentacao:
   - "{nome_}formation lap: get heat into the tyres and brakes for turn one. {longa}Clean start, no contact, don't overdo it into the first corner.{atras}"
   - "Formation lap. Tyres and brakes up to temperature, weave and brake hard. {longa}Get a clean start and survive turn one.{atras}"
 
+briefing_largada_movimento:
+  - "Rolling start, no formation lap: tyres and brakes are still cold. {longa}Hold your place in the queue until the green and get a clean start.{atras}"
+  - "Rolling start. There's no formation lap, so cold tyres and brakes into the first braking zone. {longa}Get a clean start and survive turn one.{atras}"
+
 vai_comecar:
   - "Here we go. Have a good race."
   - "{nome_}lights coming. Good start."
   - "Here we go, focus. Have a good race."
 
 largada_lancada:
-  - "Here we go. End of the formation lap: hold your place in the queue and get ready for the start."
+  - "Here we go. Hold your place in the queue and get ready for the start."
   - "{nome_}here we go. Rolling start coming: stay in line, eyes on the car ahead."
 
 largada_lancada_pole:

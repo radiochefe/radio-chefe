@@ -412,6 +412,8 @@ class TyresBrakesMonitor(Monitor):
         return "quente" if quentes else "fria", graus, onde
 
     def conselho_duto(self, ctx: RaceContext, estado: str) -> str:
+        if ctx.frame is None or ctx.frame.session.kind not in SETUP_SESSOES:
+            return ""
         if estado == "quente":
             return L("No setup, abre um pouco o duto de freio.", "In the setup, open the brake ducts a little.")
         if self.temp_state(ctx) in ("quentes", "esquentando"):
@@ -581,7 +583,7 @@ class TyresBrakesMonitor(Monitor):
                 frase = "freios_superaquecendo" if cooking else "freios_quentes"
                 out.append(self.msg(ctx, "freio", frase, Priority.ALTA if cooking else Priority.NORMAL,
                                     level=2 if cooking else 3, ttl=30, lado=lado,
-                                    graus=N.extenso(round(max(peaks)))))
+                                    graus=N.extenso(round(max(peaks))), duto=self.conselho_duto(ctx, "quente")))
             elif (chegada := self._aviso_chegada(ctx)) is not None:
                 self.brake_said_lap = e.number
                 out.append(chegada)

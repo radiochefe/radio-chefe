@@ -1082,7 +1082,7 @@ class Responder:
             estado = L("superaquecendo", "overheating") if pk > lim.superaquecido else L("quentes demais", "too hot")
             analise = L(f"Pico na última volta, {N.extenso(round(pk))} graus: {estado}.",
                         f"Peak on the last lap, {N.extenso(round(pk))} degrees: {estado}.")
-            analise += f" {mon.conselho_duto(ctx, 'quente')}"
+            analise = f"{analise} {mon.conselho_duto(ctx, 'quente')}".strip()
         elif c is None:
             analise = L("Ainda não medi como eles chegam nas freadas: preciso de umas duas voltas.",
                         "I haven't measured how they arrive at the braking zones yet: give me about two laps.")
@@ -1098,7 +1098,7 @@ class Responder:
             else:
                 como = L("frios", "cold") if estado == "fria" else L("quentes demais", "too hot")
                 analise = L(f"Chegam {como} {onde}, com uns {g} graus.", f"They're {como} {onde}, about {g} degrees.")
-                analise += f" {mon.conselho_duto(ctx, estado)}"
+                analise = f"{analise} {mon.conselho_duto(ctx, estado)}".strip()
         return self._say("freios", "freios", frente=N.extenso(round((b[0] + b[1]) / 2)),
                          tras=N.extenso(round((b[2] + b[3]) / 2)), analise=analise)
 

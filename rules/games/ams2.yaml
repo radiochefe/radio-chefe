@@ -115,6 +115,9 @@ nomes_de_classe:
   F-Ultimate_Gen1: Fórmula Ultimate
   F-Ultimate_Gen2: Fórmula Ultimate
   F-V10_Gen3: Fórmula V10
+  StockCarV8 2024: Stock Car
+  StockCarV8 2023: Stock Car
+  StockCarV8: Stock Car
 multiclasse:
   aviso_mais_rapido_s: 20.0
   aviso_mais_lento_s: 15.0

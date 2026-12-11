@@ -83,4 +83,5 @@ def class_label(cls: str, names: dict[str, str] | None = None) -> str:
         return names[cls]
     label = re.sub(r"_?Gen\d+$", "", cls or "", flags=re.IGNORECASE)
     label = re.sub(r"_(LD|HD)$", "", label)
+    label = re.sub(r"[\s_-]*(19|20)\d\d$", "", label)
     return label.replace("_", " ").replace("-", " ").strip() or L("outra classe", "another class")

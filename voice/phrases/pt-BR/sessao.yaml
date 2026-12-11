@@ -10,13 +10,17 @@ briefing_apresentacao:
   - "Volta de apresentação: esquenta os pneus e os freios para a primeira curva. {longa}Largada limpa, sem toques, sem forçar demais na primeira curva.{atras}"
   - "Volta de apresentação. Pneus e freios na temperatura, zigue-zague e freadas firmes. {longa}Larga limpo e sobrevive à primeira curva.{atras}"
 
+briefing_largada_movimento:
+  - "Largada em movimento, sem volta de apresentação: pneus e freios ainda frios. {longa}Fica no seu lugar na fila até o verde e larga limpo.{atras}"
+  - "Largada em movimento. Não tem apresentação, então pneu e freio frios na primeira freada. {longa}Larga limpo e sobrevive à primeira curva.{atras}"
+
 vai_comecar:
   - "Vai começar. Boa corrida."
   - "{nome_}luzes chegando. Boa largada."
   - "Vamos lá, concentração. Boa corrida."
 
 largada_lancada:
-  - "Vai começar. Fim da volta de apresentação: atenção na fila e prepara a largada."
+  - "Vai começar. Atenção na fila e prepara a largada."
   - "{nome_}vai começar. Largada lançada chegando: fica no seu lugar na fila, olho no carro da frente."
 
 largada_lancada_pole:
