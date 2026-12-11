@@ -84,6 +84,10 @@ def rodar_instalador(arquivo: Path) -> None:
     subprocess.Popen([str(arquivo), *ARGS_INSTALADOR], creationflags=flags, close_fds=True)
 
 
+_GRAVANDO = threading.Lock()
+GRAVAR_TENTATIVAS = 5
+
+
 class Atualizador:
     def __init__(self, pasta: Path = PASTA, repositorio: str = REPOSITORIO, chave: bytes | None = None,
                  versao: str = __version__, novidades: Path = NOVIDADES,
@@ -123,8 +127,16 @@ class Atualizador:
     def _gravar(self, dados: dict) -> None:
         self.pasta.mkdir(parents=True, exist_ok=True)
         tmp = self._arq.with_suffix(".tmp")
-        tmp.write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
-        tmp.replace(self._arq)
+        with _GRAVANDO:
+            for tentativa in range(GRAVAR_TENTATIVAS):
+                try:
+                    tmp.write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
+                    tmp.replace(self._arq)
+                    return
+                except PermissionError:
+                    if tentativa == GRAVAR_TENTATIVAS - 1:
+                        raise
+                    time.sleep(0.2 * (tentativa + 1))
 
     def _avisar(self, dados: dict, chave: str, **vars) -> None:
         vars.setdefault("atual", self.versao)

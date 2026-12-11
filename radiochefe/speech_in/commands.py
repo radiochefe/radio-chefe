@@ -229,7 +229,8 @@ class CommandSet:
                 else:
                     ok = f" {antes} ".endswith(f" {pre} " if pre else " ") and f" {depois} ".startswith(
                         f" {post} " if post else " ")
-                if ok and parcial and not self._sem_enchimento(f"{pre} {post}") and len(normalize(falado).replace(" ", "")) < NOME_CURTO:
+                curto = len(normalize(falado).replace(" ", "")) < NOME_CURTO
+                if ok and parcial and curto and not self._sem_enchimento(f"{pre} {post}"):
                     continue
                 if ok:
                     return Intent(name, text, pilotos=list(self.pilotos[falado]))

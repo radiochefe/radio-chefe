@@ -1,3 +1,10 @@
+- versao: 0.2.49
+  data: 2026-12-11
+  pt-BR:
+    - "Segurança: o programa agora roda no Python 3.14, com as correções de segurança mais recentes (OpenSSL 3.5)."
+  en:
+    - "Security: the program now runs on Python 3.14, with the latest security fixes (OpenSSL 3.5)."
+
 - versao: 0.2.48
   data: 2026-12-11
   pt-BR:

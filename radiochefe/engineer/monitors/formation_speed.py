@@ -108,7 +108,8 @@ class FormationSpeedMonitor(Monitor):
         self.lembrou = True
         sem_volta = ctx.session_rules.formation_lap is False
         if p.position == 1:
-            return self.msg(ctx, "lider", "largada_movimento_lider" if sem_volta else "apresentacao_lider", Priority.ALTA, level=1, ttl=30,
+            frase = "largada_movimento_lider" if sem_volta else "apresentacao_lider"
+            return self.msg(ctx, "lider", frase, Priority.ALTA, level=1, ttl=30,
                             limite=N.extenso(int(self.limite_kmh)), segundos=N.extenso(int(self.limite_s)))
         return self.msg(ctx, "fila", "largada_movimento_fila" if sem_volta else "apresentacao_fila", Priority.ALTA,
                         level=2, ttl=30)
