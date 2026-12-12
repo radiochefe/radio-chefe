@@ -57,7 +57,7 @@
   .pos.forte { color: var(--text-primary); font-weight: 700; }
   .pos.aband { font-size: 11px; color: var(--critical-text); }
   .largou { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
-  .centro { text-align: center; padding-left: 40px; padding-right: 40px; }
+  .centro { text-align: center; padding-left: clamp(10px, 3vw - 8px, 40px); padding-right: clamp(10px, 3vw - 8px, 40px); }
 
   .resultado { position: relative; display: inline-flex; align-items: center; }
 </style>

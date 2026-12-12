@@ -64,20 +64,21 @@
   {:else if !lista.length}
     <div class="vazio">{t("hist.nenhuma")}</div>
   {:else}
-    <table>
+    <div class="rola-x"><table>
       <thead><tr><th>{t("tab.quando")}</th><th>{t("tab.pista")}</th><th>{t("tab.carro")}</th><th>{t("tab.sessoes")}</th><th class="centro">{t("tab.ganho")}</th><th class="num">{t("tab.melhor_volta")}</th></tr></thead>
       <tbody>
         {#each lista as s (s.id)}
           <SessaoLinha {s} onclick={() => ir("corrida", { id: s.id })} />
         {/each}
       </tbody>
-    </table>
+    </table></div>
   {/if}
 </div>
 </div>
 
 <style>
-  th.centro { text-align: center; padding-left: 40px; padding-right: 40px; }
+  th.centro { text-align: center; padding-left: clamp(10px, 3vw - 8px, 40px); padding-right: clamp(10px, 3vw - 8px, 40px); }
+  .rola-x { overflow-x: auto; }
   .total { margin-bottom: 8px; }
 
 </style>

@@ -61,14 +61,14 @@
 
     <div class="card" style="margin-top: 16px">
       <h2><Icon nome="corridas" tamanho={14} />{t("ini.ultimas")}</h2>
-      <table>
+      <div class="rola-x"><table>
         <thead><tr><th>{t("tab.quando")}</th><th>{t("tab.pista")}</th><th>{t("tab.carro")}</th><th>{t("tab.sessoes")}</th><th class="centro">{t("tab.ganho")}</th><th class="num">{t("tab.melhor_volta")}</th></tr></thead>
         <tbody>
           {#each dados.ultimas as s (s.id)}
             <SessaoLinha {s} onclick={() => ir("corrida", { id: s.id })} />
           {/each}
         </tbody>
-      </table>
+      </table></div>
     </div>
   {/if}
 </div>
@@ -79,5 +79,7 @@
   .tiles.quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .tiles.quatro + .tiles.quatro { margin-top: 12px; }
   .tiles.quatro + .tiles.quatro .value { color: var(--text-primary); }
-  th.centro { text-align: center; padding-left: 40px; padding-right: 40px; }
+
+  th.centro { text-align: center; padding-left: clamp(10px, 3vw - 8px, 40px); padding-right: clamp(10px, 3vw - 8px, 40px); }
+  .rola-x { overflow-x: auto; }
 </style>
