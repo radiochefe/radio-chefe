@@ -24,6 +24,15 @@ export function sugerir(digitado, opcoes, recentes = [], max = 10) {
   return [...doHistorico, ...primeiro, ...contem, ...pelaChave].filter(unico).slice(0, max);
 }
 
+export function resolver(o, opcoes) {
+  if (o && o.valor !== undefined) return o;
+  const todas = opcoes.map((x) => (typeof x === "string" ? { texto: x } : x));
+  const d = simples(o?.texto || "");
+  if (!d) return null;
+  const primeira = sugerir(d, todas)[0];
+  return todas.find((x) => simples(x.texto) === d) || (primeira && todas.find((x) => x.texto === primeira.texto)) || null;
+}
+
 const CHAVE = (campo) => `rc.buscas.${campo}`;
 
 export function recentes(campo) {

@@ -31,7 +31,19 @@
     if (comparacao.voltas.length > 1) escolhendo = false;
   }
 
-  api("filtros").then((o) => (pistas = o.pistas));
+  let todosCarros = $state([]);
+  api("filtros").then((o) => { pistas = o.pistas; todosCarros = o.carros.map((c) => c.carro); });
+
+  let pistasDoCarro = $state(null);
+  $effect(() => {
+    const carro = carroEscolhido;
+    pistasDoCarro = null;
+    if (carro) api("corridas", { carro }).then((l) => {
+      if (carro === carroEscolhido) pistasDoCarro = new Set(l.map((s) => s.pista_id));
+    });
+  });
+  const pistasVisiveis = $derived(pistasDoCarro ? pistas.filter((p) => pistasDoCarro.has(p.pista_id) || p.pista_id === pistaEscolhida) : pistas);
+  const opcoesCarro = $derived(pistaEscolhida ? carros.map((c) => ({ carro: c.carro, melhor: c.melhor })) : todosCarros.map((carro) => ({ carro })));
 
   $effect(() => {
     const v = comparacao.voltas.map((x) => [...x]);
@@ -48,7 +60,7 @@
     if (pista) api("carros_para_comparar", pista).then((l) => {
       if (pista !== pistaEscolhida) return;
       carros = l;
-      if (!l.some((c) => c.carro === carroEscolhido)) carroEscolhido = "";
+      if (carroEscolhido && !l.some((c) => c.carro === carroEscolhido)) carroEscolhido = "";
     });
   });
 
@@ -201,14 +213,34 @@
     ? dados.map((x, i) => ({ x, i })).filter(({ x }) => x.tempo > 0 && x.pista_id === dados[0].pista_id) : []);
   const trechos = $derived(grupos.length && comTempo.length > 1 ? trechosDaVolta(grupos, voltas[0], fimDaVolta) : []);
   const tempos = $derived(trechos.length ? temposDasVoltas(comTempo.map(({ x }) => x), fimDaVolta) : []);
-  let outra = $state(inicial.outra ?? 1);
-  $effect(() => guardar({ pistaEscolhida, carroEscolhido, janela: janela && [...janela], escolhida, ordemPedais, outra }));
-  const vendo = $derived(outra < comTempo.length ? outra : 1);
+
+  const chave = (x) => `${x.sessao}:${x.n}`;
+  let ladoA = $state(inicial.ladoA ?? null), ladoB = $state(inicial.ladoB ?? null);
+  $effect(() => guardar({ pistaEscolhida, carroEscolhido, janela: janela && [...janela], escolhida, ordemPedais, ladoA, ladoB }));
+  const iA = $derived(Math.max(0, comTempo.findIndex(({ x }) => chave(x) === ladoA)));
+  const iB = $derived.by(() => {
+    const k = comTempo.findIndex(({ x }) => chave(x) === ladoB);
+    return k >= 0 && k !== iA ? k : comTempo.findIndex((_, j) => j !== iA);
+  });
+  const banco = $derived(comTempo.filter((_, j) => j !== iA && j !== iB));
+  function colocar(lado, k) {
+    const [a, b] = [chave(comTempo[iA].x), chave(comTempo[iB].x)];
+    if (lado === "A") { if (k === b) [ladoA, ladoB] = [b, a]; else [ladoA, ladoB] = [k, b]; }
+    else if (k === a) [ladoA, ladoB] = [b, a]; else [ladoA, ladoB] = [a, k];
+  }
+  const inverter = () => colocar("A", chave(comTempo[iB].x));
+  let arrastando = $state(null), sobre = $state(null);
+  function soltar(lado, e) {
+    e.preventDefault();
+    const k = e.dataTransfer?.getData("text/plain") || arrastando;
+    if (k) colocar(lado, k);
+    arrastando = sobre = null;
+  }
   const nomeTrecho = (x) => (x.curva == null ? t("cmp.reta_inicial") : nomeCurva(grupos[x.curva], ingles));
   const barras = $derived.by(() => {
     if (!tempos.length) return null;
-    const x = comTempo[vendo].x, ref = comTempo[0].x;
-    const valores = diferencas(tempos[0], tempos[vendo], trechos);
+    const x = comTempo[iB].x, ref = comTempo[iA].x;
+    const valores = diferencas(tempos[iA], tempos[iB], trechos);
     const total = x.tempo - ref.tempo;
     const max = escala(valores, total);
     const cabe = (v) => Math.min(Math.abs(v), max);
@@ -222,7 +254,7 @@
     };
     const linhas = trechos.map((tr, i) => ({ ...linha(nomeTrecho(tr), valores[i], 2), m0: tr.de, m1: tr.ate, i }));
     const pior = linhas.reduce((a, b) => (b.v > a.v ? b : a)), melhor = linhas.reduce((a, b) => (b.v < a.v ? b : a));
-    const frases = [t("cmp.contra", { n: x.n, t: F.tempo(x.tempo), n0: ref.n, t0: F.tempo(ref.tempo) })];
+    const frases = [];
     if (pior.v >= 0.005) frases.push(t("cmp.mais_perdeu", { curva: pior.nome, s: pior.texto }));
     if (melhor.v <= -0.005) frases.push(t("cmp.mais_ganhou", { curva: melhor.nome, s: melhor.texto }));
     const aprox = !relogio(x, fimDaVolta) || !relogio(ref, fimDaVolta);
@@ -267,19 +299,17 @@
   <div class="filtros" style="margin-top: 12px; margin-bottom: 0">
     <select bind:value={pistaEscolhida} aria-label={t("tab.pista")}>
       <option value="">{t("cmp.escolha_pista")}</option>
-      {#each pistas as p}<option value={p.pista_id}>{F.pista(p.pista)}</option>{/each}
+      {#each pistasVisiveis as p}<option value={p.pista_id}>{F.pista(p.pista)}</option>{/each}
     </select>
 
-    <CampoBusca opcoes={pistas.map((p) => ({ texto: F.pista(p.pista), valor: p.pista_id }))} campo="comparar_pista"
+    <CampoBusca opcoes={pistasVisiveis.map((p) => ({ texto: F.pista(p.pista), valor: p.pista_id }))} campo="comparar_pista"
                 placeholder={t("pis.procurar")} largura="220px" limparAoEscolher
-                aoEscolher={(o) => { if (o.valor) { pistaEscolhida = o.valor; carroEscolhido = ""; }
-                                     else { const p = pistas.find((x) => F.pista(x.pista) === o.texto); if (p) { pistaEscolhida = p.pista_id; carroEscolhido = ""; } } }} />
-    {#if pistaEscolhida && carros.length}
-      <select class="carro" bind:value={carroEscolhido} aria-label={t("tab.carro")}>
-        <option value="">{t("hist.todos_carros")}</option>
-        {#each carros as c}<option value={c.carro}>{c.carro} · {F.tempo(c.melhor)}</option>{/each}
-      </select>
-    {/if}
+                aoEscolher={(o) => { if (o.valor) pistaEscolhida = o.valor; }} />
+
+    <select class="carro" bind:value={carroEscolhido} aria-label={t("tab.carro")}>
+      <option value="">{t("hist.todos_carros")}</option>
+      {#each opcoesCarro as c}<option value={c.carro}>{c.carro}{c.melhor ? ` · ${F.tempo(c.melhor)}` : ""}</option>{/each}
+    </select>
   </div>
   {#if pistaEscolhida && sugestoes.length}
     <table style="margin-top: 10px">
@@ -338,15 +368,44 @@
 {/if}
 {#if barras}
   <div class="card porcurva" style="margin-top: 14px"><h2>{t("cmp.por_curva")}</h2>
-    {#if comTempo.length > 2}
-      <div class="curvas" role="group" aria-label={t("cmp.por_curva")}>
-        {#each comTempo.slice(1) as { x, i }, k (x.sessao + x.n)}
-          <button class:ativa={vendo === k + 1} aria-pressed={vendo === k + 1} onclick={() => (outra = k + 1)}>
-            <span class="bolinha" style="background:{cor(i)}"></span>{t("cor.volta_n", { n: x.n })} · {F.tempo(x.tempo)}</button>
+    {#snippet lutador(lado, j)}
+      {@const { x, i } = comTempo[j]}
+      <div class="lutador lado{lado}" class:sobre={sobre === lado} role="group" aria-label={t(lado === "A" ? "cmp.lado_a" : "cmp.lado_b")}
+           draggable="true" ondragstart={(e) => { arrastando = chave(x); e.dataTransfer.setData("text/plain", chave(x)); }}
+           ondragend={() => (arrastando = sobre = null)} ondragover={(e) => { e.preventDefault(); sobre = lado; }}
+           ondragleave={() => (sobre = null)} ondrop={(e) => soltar(lado, e)} style="--cor:{cor(i)}">
+        <span class="papel">{t(lado === "A" ? "cmp.lado_a" : "cmp.lado_b")}</span>
+        <span class="volta">{t("cor.volta_n", { n: x.n })}</span>
+        <span class="tempo">{F.tempo(x.tempo)}</span>
+        <span class="detalhe">{F.carroCurto(x.carro)} · {F.dia(x.inicio)}</span>
+        {#if comTempo.length > 2}
+          <select aria-label={t("cmp.trocar_por")} value="" onchange={(e) => { colocar(lado, e.currentTarget.value); e.currentTarget.value = ""; }}>
+            <option value="">{t("cmp.trocar_por")}</option>
+            {#each comTempo as o, k (chave(o.x))}{#if k !== iA && k !== iB}<option value={chave(o.x)}>{t("cor.volta_n", { n: o.x.n })} · {F.tempo(o.x.tempo)}</option>{/if}{/each}
+          </select>
+        {/if}
+      </div>
+    {/snippet}
+    <div class="versus">
+      {@render lutador("A", iA)}
+      <div class="vs"><span>VS</span><button class="btn inverter" onclick={inverter} title={t("cmp.inverter")}>⇄ {t("cmp.inverter")}</button></div>
+      {@render lutador("B", iB)}
+    </div>
+    {#if banco.length}
+      <div class="banco"><span class="muted">{t("cmp.banco")}</span>
+        {#each banco as { x, i } (chave(x))}
+          <span class="reserva" draggable="true" role="listitem" style="--cor:{cor(i)}"
+                ondragstart={(e) => { arrastando = chave(x); e.dataTransfer.setData("text/plain", chave(x)); }}
+                ondragend={() => (arrastando = sobre = null)}>
+            <button class="lado" onclick={() => colocar("A", chave(x))} title={t("cmp.por_na_esquerda")} aria-label={t("cmp.por_na_esquerda")}>◀</button>
+            <span class="bolinha" style="background:{cor(i)}"></span>{t("cor.volta_n", { n: x.n })} · {F.tempo(x.tempo)}
+            <button class="lado" onclick={() => colocar("B", chave(x))} title={t("cmp.por_na_direita")} aria-label={t("cmp.por_na_direita")}>▶</button>
+          </span>
         {/each}
       </div>
     {/if}
-    <p class="resumo">{barras.resumo}</p>
+    <p class="explica muted">{t("cmp.explica_barras", { b: comTempo[iB].x.n, a: comTempo[iA].x.n })}</p>
+    {#if barras.resumo}<p class="resumo">{barras.resumo}</p>{/if}
     <div class="muted cores"><span><i class="ganhou"></i>{t("cmp.ganhou")}</span><span><i class="perdeu"></i>{t("cmp.perdeu")}</span></div>
     {#snippet barra(l, classe)}
       <div class="barra {classe}">{#if l.m0 != null}<button class="nome" class:fixo={mapaFixo === l}
@@ -416,4 +475,27 @@
   .barra.total { margin-top: 6px; padding-top: 6px; height: 40px; border-top: 1px solid var(--border-strong); font-size: 14px; }
   .barra.total .nome, .barra.total .valor { font-weight: 700; color: var(--text-primary); }
   .btn.mini { padding: 2px 8px; font-size: 12px; }
+
+  .versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: stretch; margin: 6px 0 10px; }
+  .lutador { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 12px; cursor: grab;
+             background: linear-gradient(var(--dir, 90deg), color-mix(in srgb, var(--cor) 22%, transparent), var(--surface-2) 70%);
+             border: 1px solid var(--border); border-left: 4px solid var(--cor); transition: transform .12s, border-color .12s; }
+  .lutador.ladoB { --dir: 270deg; text-align: right; border-left: 1px solid var(--border); border-right: 4px solid var(--cor); align-items: flex-end; }
+  .lutador.sobre { border-color: var(--brand); transform: scale(1.02); box-shadow: 0 0 0 2px var(--brand); }
+  .lutador .papel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+  .lutador .volta { font-size: 20px; font-weight: 800; color: var(--text-primary); }
+  .lutador .tempo { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 700; color: var(--cor); }
+  .lutador .detalhe { font-size: 12px; color: var(--text-secondary); }
+  .lutador select { margin-top: 8px; width: auto; font-size: 12px; padding: 3px 6px; }
+  .btn.inverter { padding: 3px 10px; font-size: 12px; }
+  .vs { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .vs span { font-size: 30px; font-weight: 900; font-style: italic; letter-spacing: .02em; color: var(--brand);
+             text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  .banco { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .reserva { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 999px; cursor: grab;
+             background: var(--surface-2); border: 1px solid var(--border); }
+  .reserva .bolinha { display: inline-block; }
+  .reserva .lado { background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 11px; padding: 2px 5px; }
+  .reserva .lado:hover { color: var(--brand); }
+  .explica { font-size: 12.5px; margin: 0 0 4px; }
 </style>

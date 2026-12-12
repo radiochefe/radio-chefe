@@ -1,3 +1,10 @@
+- versao: 0.2.50
+  data: 2026-12-12
+  pt-BR:
+    - "Comparar voltas: a busca de pista funciona com Enter e com a busca recente, filtro de carro ao lado da pista e o tempo em cada curva virou um 'Volta X VS Volta Y': dá para inverter os lados e arrastar outra volta para a batalha."
+  en:
+    - "Compare laps: track search works with Enter and recent searches, a car filter next to the track, and time in each corner is now a 'Lap X VS Lap Y' showdown: swap sides or drag another lap into the fight."
+
 - versao: 0.2.49
   data: 2026-12-11
   pt-BR:

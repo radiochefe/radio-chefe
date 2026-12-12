@@ -1,6 +1,6 @@
 <script>
 
-  import { sugerir, recentes, lembrar } from "./sugestoes.js";
+  import { sugerir, recentes, lembrar, resolver } from "./sugestoes.js";
 
   let { value = $bindable(""), opcoes = [], campo = "", placeholder = "", rotulo = placeholder, classe = "", largura = "",
         aoEscolher = null, limparAoEscolher = false } = $props();
@@ -13,10 +13,12 @@
   const lista = $derived(aberto ? sugerir(value, opcoes, lembradas) : []);
 
   function escolher(o) {
-    lembrar(campo, o.texto);
+    const certa = aoEscolher ? resolver(o, opcoes) : o;
+    if (aoEscolher && !certa) { aberto = false; return; }
+    lembrar(campo, certa.texto);
     lembradas = recentes(campo);
-    if (aoEscolher) aoEscolher(o);
-    value = limparAoEscolher ? "" : o.texto;
+    if (aoEscolher) aoEscolher(certa);
+    value = limparAoEscolher ? "" : certa.texto;
     aberto = false;
     marcada = -1;
   }
@@ -31,7 +33,7 @@
       marcada = marcada <= 0 ? lista.length - 1 : marcada - 1;
     } else if (e.key === "Enter") {
       if (marcada >= 0 && lista[marcada]) escolher(lista[marcada]);
-      else if (lista.length && aoEscolher && limparAoEscolher) escolher(lista[0]);
+      else if (aoEscolher && value.trim()) escolher({ texto: value });
       else { lembrar(campo, value); lembradas = recentes(campo); aberto = false; }
     } else if (e.key === "Escape") {
       aberto = false;

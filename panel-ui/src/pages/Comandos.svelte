@@ -27,10 +27,10 @@
 
   const lista = $derived.by(() => {
     if (!dados) return [];
-    const b = busca.trim().toLowerCase();
+    const b = simples(busca);
     return dados.comandos.filter((c) => (!grupo || c.grupo === grupo)
-      && (!b || c.titulo.toLowerCase().includes(b) || c.descricao.toLowerCase().includes(b)
-        || c.frases.some((f) => f.toLowerCase().includes(b))));
+      && (!b || simples(c.titulo).includes(b) || simples(c.descricao).includes(b)
+        || c.frases.some((f) => simples(f).includes(b))));
   });
 
   const achado = $derived((resultado?.comando && dados?.comandos.find((c) => c.nome === resultado.comando)) || null);
