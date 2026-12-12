@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 
 DB_PATH = Path("data/radiochefe.db")
 TRACE_STEP_M = 20.0
+SOBRA_PONTOS = 3
 FINO_M = 4.0
 JUNTAR_HORAS = 1.0
 
@@ -361,7 +362,7 @@ class ReportWriter:
         tr = s.tracados.setdefault(lap, {k: [] for k in ("d", "v", "a", "f", "m", "x", "z", "fd", "fv", "fa", "ff", "fm", "ft")})
         foot = self._pe_sem_pausa(f, p.lap_distance, s, tr)
         b = int(p.lap_distance // TRACE_STEP_M)
-        if tr["d"] and b < tr["d"][-1] - 20:
+        if tr["d"] and (b < tr["d"][-1] - 20 or (b < tr["d"][-1] and len(tr["d"]) <= SOBRA_PONTOS)):
             for k in tr:
                 tr[k].clear()
         if not tr["fd"] or p.lap_distance - tr["fd"][-1] >= FINO_M:

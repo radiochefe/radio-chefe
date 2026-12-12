@@ -268,6 +268,9 @@
   let mapaSobre = $state(null), mapaFixo = $state(null);
   const mapaVisto = $derived(mapaSobre ?? mapaFixo);
 
+  const tracadoMapa = $derived(dados.length ? dados.map((x) => x.tracado)
+    .reduce((a, b) => ((b.d?.[0] ?? 99) < (a.d?.[0] ?? 99) || ((b.d?.[0] ?? 99) === (a.d?.[0] ?? 99) && (b.d?.length || 0) > (a.d?.length || 0)) ? b : a)) : null);
+
   function tirar(i) {
     comparacao.voltas = comparacao.voltas.filter((_, k) => k !== i);
   }
@@ -422,7 +425,7 @@
         {#each barras.linhas as l, i (i)}{@render barra(l, l === barras.pior && l.v >= 0.005 ? "pior" : "")}{/each}
         {@render barra(barras.total, "total")}
       </div>
-      <div class="minimapa"><MiniMapa tracado={dados[0].tracado} de={mapaVisto?.m0 ?? 0} ate={mapaVisto?.m1 ?? 0}
+      <div class="minimapa"><MiniMapa tracado={tracadoMapa} de={mapaVisto?.m0 ?? 0} ate={mapaVisto?.m1 ?? 0}
         titulo={mapaVisto?.nome ?? t("cmp.mapa_dica")} apagado={!mapaVisto} /></div>
     </div>
     {#if barras.aprox}<div class="muted setores" style="margin: 8px 0 0">{t("cmp.aproximado")}</div>{/if}

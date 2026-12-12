@@ -29,6 +29,21 @@ EMENDA_M, EMENDA_LADO_M = 300.0, 15.0
 VOLTAR_BYTES = 400_000
 
 
+PARADO_KMH = 5.0
+ANDANDO_KMH = 50.0
+
+
+def sem_sobra_da_sessao(tr: dict) -> dict:
+    out = dict(tr)
+    for chaves, vel in ((("d", "v", "a", "f", "m", "x", "z"), "v"), (("fd", "fv", "fa", "ff", "fm", "ft"), "fv")):
+        v = tr.get(vel) or []
+        if len(v) > 2 and v[0] is not None and v[1] is not None and v[0] < PARADO_KMH and v[1] > ANDANDO_KMH:
+            for k in chaves:
+                if k in out and isinstance(out[k], list):
+                    out[k] = out[k][1:]
+    return out
+
+
 def sem_ponto_solto(tr: dict) -> dict:
     pts = [(i, d, x, z) for i, (d, x, z) in enumerate(zip(tr.get("d", []), tr.get("x", []), tr.get("z", []), strict=False))
            if x is not None and z is not None]
@@ -693,7 +708,7 @@ class Bridge:
                     "WHERE t.sessao = ? AND t.n = ?", (sid, int(n)))
         if not r:
             return None
-        tr = sem_ponto_solto(json.loads(r[0]["dados"]))
+        tr = sem_ponto_solto(sem_sobra_da_sessao(json.loads(r[0]["dados"])))
         tr["mx"], tr["my"] = mapa_xy(r[0]["pista_id"], tr.get("x", []), tr.get("z", []))
         tr["caixa"] = self._caixa_da_sessao(sid, r[0]["pista_id"])
         return tr
@@ -704,7 +719,7 @@ class Bridge:
             return cache[sid]
         limites = []
         for row in self._q("SELECT dados FROM tracados WHERE sessao = ?", (sid,)):
-            t = sem_ponto_solto(json.loads(row["dados"]))
+            t = sem_ponto_solto(sem_sobra_da_sessao(json.loads(row["dados"])))
             mx, my = mapa_xy(pista_id, t.get("x", []), t.get("z", []))
             xs, ys = [v for v in mx if v is not None], [v for v in my if v is not None]
             if len(xs) > 50:
@@ -757,12 +772,14 @@ class Bridge:
     def _melhor_tracado(self, pista_id: str) -> dict | None:
         r = self._q("SELECT t.dados FROM tracados t JOIN sessoes s ON s.id = t.sessao JOIN voltas v ON v.sessao = t.sessao "
                     "AND v.n = t.n WHERE s.pista_id = ? AND v.valida = 1 AND v.pit = 0 AND v.tempo > 0 "
-                    "ORDER BY v.tempo LIMIT 1", (pista_id,))
+                    "ORDER BY v.tempo LIMIT 8", (pista_id,))
+        inteiras = [x for x in r if (sem_sobra_da_sessao(json.loads(x["dados"])).get("d") or [99])[0] <= 1]
+        r = inteiras[:1] or r[:1]
         if not r:
             r = self._q("SELECT t.dados FROM tracados t JOIN sessoes s ON s.id = t.sessao LEFT JOIN voltas v "
                         "ON v.sessao = t.sessao AND v.n = t.n WHERE s.pista_id = ? "
                         "ORDER BY COALESCE(v.pit, 1), COALESCE(v.tempo, 1e9) LIMIT 1", (pista_id,))
-        return emendar(sem_ponto_solto(json.loads(r[0]["dados"]))) if r else None
+        return emendar(sem_ponto_solto(sem_sobra_da_sessao(json.loads(r[0]["dados"])))) if r else None
 
     def _curvas(self, pista_id: str) -> list[dict]:
         if pista_id not in self._curvas_cache:

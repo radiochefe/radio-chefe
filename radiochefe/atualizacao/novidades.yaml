@@ -1,3 +1,10 @@
+- versao: 0.2.51
+  data: 2026-12-12
+  pt-BR:
+    - "Comparar voltas: o mapinha da pista não fica mais com um buraco na reta dos boxes."
+  en:
+    - "Compare laps: the small track map no longer has a gap on the pit straight."
+
 - versao: 0.2.50
   data: 2026-12-12
   pt-BR:
