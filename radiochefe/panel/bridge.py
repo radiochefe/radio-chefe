@@ -233,6 +233,7 @@ class Bridge:
     def __init__(self, db_path: Path = DB_PATH, aprendido: Path = APRENDIDO, ao_vivo: Path = AO_VIVO,
                  run: Path = control.RUN) -> None:
         self.db_path = db_path
+        self._piscados: set[str] = set()
         self.aprendido = aprendido
         self.ao_vivo_path = ao_vivo
         self.run = run
@@ -484,10 +485,20 @@ class Bridge:
             r = self._atualizador().notificacoes(self._cfg().atuais().idioma)
             r["pode_instalar"] = self._atualizador().pode_instalar(control.running_pid(self.run) is not None)
             self._avisar_pistas(r)
+            self._piscar_se_novidade(r)
             return r
         except Exception:  # noqa: BLE001 - o sininho nunca derruba o painel
             log.exception("Erro no sininho")
             return {"itens": [], "nao_lidas": 0}
+
+    def _piscar_se_novidade(self, r: dict) -> None:
+        novos = {str(i["id"]) for i in r.get("itens", []) if not i.get("lida")} - self._piscados
+        if not novos or self._em_sessao():
+            return
+        self._piscados |= novos
+        from radiochefe.panel.janela import piscar
+
+        piscar(getattr(getattr(self, "_janela", None), "_rc_hwnd", None))
 
     def _avisar_pistas(self, r: dict) -> None:
         if self._em_sessao():
@@ -510,6 +521,27 @@ class Bridge:
 
     def atualizacao_confirmar(self) -> dict:
         self._atualizador().confirmar()
+        return {"ok": True}
+
+    def atualizacao_verificar(self) -> dict:
+        atu = self._atualizador()
+        if atu.loja:
+            return {"ok": False, "motivo": "loja"}
+        if self._em_sessao():
+            return {"ok": False, "motivo": "sessao"}
+        if atu.situacao in ("procurando", "baixando"):
+            return {"ok": True}
+        c = self._cfg().atuais()
+        atu.situacao, atu.encontrada = "procurando", None
+
+        def procurar() -> None:
+            try:
+                atu.ciclo(automatico=c.atualizar_automatico, beta=c.canal_beta, em_sessao=self._em_sessao, forcar=True)
+            finally:
+                if atu.situacao == "procurando":
+                    atu.situacao = "parado"
+
+        __import__("threading").Thread(target=procurar, daemon=True, name="atualizacao-botao").start()
         return {"ok": True}
 
     def atualizacao_instalar(self) -> dict:

@@ -346,6 +346,8 @@ def convert(sm: SharedMemory, t: float) -> TelemetryFrame | None:
         abs_setting=sm.mAntiLockSetting if sm.mAntiLockSetting >= 0 else None,
         last_collision_magnitude=float(sm.mLastOpponentCollisionMagnitude),
         odometer_km=pos_or_none(sm.mOdometerKM),
+        split_ahead_s=pos_or_none(sm.mSplitTimeAhead),
+        split_behind_s=pos_or_none(sm.mSplitTimeBehind),
     )
 
     yellow = E.enum_or_raw(E.YellowFlagState, sm.mYellowFlagState)

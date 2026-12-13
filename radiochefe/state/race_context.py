@@ -311,6 +311,19 @@ class RaceContext:
             ahead = segundos(front.laps_completed * length + front.lap_distance - my)
         if back is not None and back.lap_distance is not None:
             behind = segundos(my - back.laps_completed * length - back.lap_distance)
+        jogo, volta = f.car, (voltas[len(voltas) // 2] if voltas else 60.0)
+
+        def do_jogo(medido: float | None, conta: float | None, viz: CarState, lado: int) -> float | None:
+            if medido is None or conta is None or viz.position != p.position + lado:
+                return conta
+            if p.pit_mode is not PitMode.NONE or viz.pit_mode is not PitMode.NONE or abs(medido - conta) > volta / 2:
+                return conta
+            return medido
+
+        if front is not None:
+            ahead = do_jogo(jogo.split_ahead_s, ahead, front, -1)
+        if back is not None:
+            behind = do_jogo(jogo.split_behind_s, behind, back, +1)
         return ahead, behind
 
     def class_position(self, car: CarState | None = None) -> int | None:

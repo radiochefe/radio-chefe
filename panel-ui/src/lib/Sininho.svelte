@@ -43,6 +43,30 @@
     try { const r = await api("atualizacao_instalar"); if (!r?.ok) instalando = false; } catch { instalando = false; }
   }
 
+  let verificando = $state(false);
+  let resultado = $state("");
+  async function verificar() {
+    verificando = true;
+    resultado = "";
+    try {
+      const r = await api("atualizacao_verificar");
+      if (!r?.ok) { resultado = t(r?.motivo === "sessao" ? "sino.ver_sessao" : "sino.ver_loja"); return; }
+      const ate = Date.now() + 30 * 60_000;
+      do {
+        await new Promise((ok) => setTimeout(ok, 1500));
+        dados = await api("notificacoes");
+      } while (["procurando", "baixando"].includes(dados.situacao) && Date.now() < ate);
+      resultado = dados.situacao === "erro" ? t("sino.ver_erro")
+        : dados.pendente ? t("sino.ver_baixada", { v: dados.pendente })
+        : dados.encontrada ? t("sino.ver_disponivel", { v: dados.encontrada })
+        : t("sino.ver_em_dia");
+    } catch {
+      resultado = t("sino.ver_erro");
+    } finally {
+      verificando = false;
+    }
+  }
+
   async function semPistas() {
     try { dados = await api("notificacoes_lidas", ["pistas:nao"]); } catch {  }
   }
@@ -121,6 +145,14 @@
 
       <div class="rodape muted">
         {dados.versao ? t("sino.rodape", { v: dados.versao }) + " " : ""}{t("sino.auto")}
+        {#if !dados.loja}
+          <div class="procurar">
+            <button class="btn mini" disabled={verificando} onclick={(e) => { e.stopPropagation(); verificar(); }}>
+              {verificando ? t(dados.situacao === "baixando" ? "sino.baixando" : "sino.verificando") : t("sino.verificar")}
+            </button>
+            {#if resultado}<span class="resultado" role="status">{resultado}</span>{/if}
+          </div>
+        {/if}
       </div>
     </div>
   {/if}
@@ -159,5 +191,7 @@
   .item p, .item ul { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-primary); }
   .item ul { padding-left: 17px; display: flex; flex-direction: column; gap: 4px; }
   .vazio { padding: 14px 10px; font-size: 13px; }
+  .procurar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .resultado { color: var(--text-primary); }
   .rodape { padding: 9px 14px 11px; font-size: 11.5px; border-top: 1px solid var(--border); background: var(--surface-2); }
 </style>

@@ -59,6 +59,25 @@ def icone() -> Path | None:
 APP_ID = "MarcelocAraujo.RadioChefe.Painel"
 
 
+def piscar(hwnd: int | None) -> bool:
+    if sys.platform != "win32" or not hwnd:
+        return False
+    try:
+        from ctypes import wintypes
+
+        class FLASHWINFO(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.UINT), ("hwnd", wintypes.HWND), ("dwFlags", wintypes.DWORD),
+                        ("uCount", wintypes.UINT), ("dwTimeout", wintypes.DWORD)]
+
+        flashw_tray, flashw_timernofg = 0x2, 0xC
+        info = FLASHWINFO(ctypes.sizeof(FLASHWINFO), hwnd, flashw_tray | flashw_timernofg, 0, 0)
+        ctypes.windll.user32.FlashWindowEx(ctypes.byref(info))
+        return True
+    except Exception:  # noqa: BLE001 - visual: nunca derruba o painel
+        log.exception("Não consegui piscar o ícone na barra de tarefas")
+        return False
+
+
 def app_id() -> bool:
     if sys.platform != "win32":
         return False
@@ -72,6 +91,7 @@ def ajustar(janela, tema: str = "escuro") -> None:
     try:
         form = janela.native
         hwnd = int(form.Handle.ToInt64())
+        janela._rc_hwnd = hwnd
         pintar_barra(hwnd, tema)
         ico = icone()
         if ico is not None:

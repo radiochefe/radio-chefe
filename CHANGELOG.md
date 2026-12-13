@@ -1,0 +1,310 @@
+# Novidades / Changelog
+
+O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
+
+## 0.2.53 (2026-12-13)
+
+- Distância para o carro da frente e o de trás agora pelo cronômetro do jogo: o mesmo número da tela.
+- Sininho: botão Procurar atualização, e o ícone pisca na barra de tarefas quando chega aviso novo.
+- *Gap to the car ahead and behind now from the game's own timing: the same number as on screen.*
+- *Bell: Check for updates button, and the taskbar icon flashes when there's a new notice.*
+
+## 0.2.52 (2026-12-12)
+
+- Perfil e Histórico: a lista de corridas cabe inteira numa janela menor, sem rolar para o lado.
+- *Profile and History: the race list fits in a smaller window, no sideways scrolling.*
+
+## 0.2.51 (2026-12-12)
+
+- Comparar voltas: o mapinha da pista não fica mais com um buraco na reta dos boxes.
+- *Compare laps: the small track map no longer has a gap on the pit straight.*
+
+## 0.2.50 (2026-12-12)
+
+- Comparar voltas: a busca de pista funciona com Enter e com a busca recente, filtro de carro ao lado da pista e o tempo em cada curva virou um 'Volta X VS Volta Y': dá para inverter os lados e arrastar outra volta para a batalha.
+- *Compare laps: track search works with Enter and recent searches, a car filter next to the track, and time in each corner is now a 'Lap X VS Lap Y' showdown: swap sides or drag another lap into the fight.*
+
+## 0.2.49 (2026-12-11)
+
+- Segurança: o programa agora roda no Python 3.14, com as correções de segurança mais recentes (OpenSSL 3.5).
+- *Security: the program now runs on Python 3.14, with the latest security fixes (OpenSSL 3.5).*
+
+## 0.2.48 (2026-12-11)
+
+- Parado no box, o rádio só fala do box e dos rivais; e não manda mais mexer no setup na quali e na corrida.
+- *While stopped in the pits the radio only talks about the stop and your rivals, and no more setup advice in qualifying or the race.*
+
+## 0.2.47 (2026-12-10)
+
+- No Histórico dá para procurar pelo tipo de carro ("protótipo", "fórmula"), e o feedback não perde o que você escreveu se trocar de tela.
+- *In History you can search by car type ("prototype", "formula"), and feedback keeps what you wrote if you switch screens.*
+
+## 0.2.46 (2026-12-10)
+
+- Feedback com imagem: recorte a tela (Windows+Shift+S) e cole com Ctrl+V, ou anexe/arraste até 3 imagens.
+- Os campos de busca sugerem enquanto você digita (pista, carro, comando) e lembram suas últimas buscas.
+- *Feedback with images: snip the screen (Windows+Shift+S) and paste with Ctrl+V, or attach/drag up to 3 images.*
+- *Search boxes now suggest as you type (track, car, command) and remember your recent searches.*
+
+## 0.2.45 (2026-12-10)
+
+- A estratégia antes da largada sai mesmo quando a sua volta da classificação foi invalidada.
+- *The pre-race strategy now works even when your qualifying lap was invalidated.*
+
+## 0.2.44 (2026-12-10)
+
+- Nürburgring Nordschleife (traçado das 24 horas) mapeado: o rádio chama cada trecho pelo nome, de Hatzenbach ao Karussell.
+- Carros com problema lá longe viram um aviso só ("dois carros com problema lá na frente"); perto, o aviso continua na hora.
+- *Nürburgring Nordschleife (24 Hours layout) mapped: the radio calls each section by name, from Hatzenbach to the Karussell.*
+- *Cars in trouble far ahead now come as a single warning ("two cars in trouble up ahead"); close by, the warning is still instant.*
+
+## 0.2.43 (2026-12-09)
+
+- Time trial: depois de rodar, o rádio não confunde mais o carro fantasma com um carro chegando atrás.
+- *Time trial: after a spin, the radio no longer mistakes the ghost car for a car coming up behind.*
+
+## 0.2.42 (2026-12-09)
+
+- Na tabela de voltas, "comparar" só marca a volta (clique de novo para tirar): marque quantas quiser e abra pelo botão "Abrir a comparação".
+- *In the lap table, "compare" just marks the lap (click again to remove it): mark as many as you like and open them with "Open the comparison".*
+
+## 0.2.41 (2026-12-09)
+
+- Cada tela lembra onde você parou: filtros, a corrida aberta, o gráfico escolhido e a rolagem. Vale pelo menu e pelo botão de voltar do mouse.
+- Na tabela de voltas, o botão "comparar" leva a volta direto para Comparar voltas.
+- *Every screen remembers where you left off: filters, the open race, the chosen chart and the scroll. Works from the menu and the mouse back button.*
+- *In the lap table, the "compare" button takes the lap straight to Compare laps.*
+
+## 0.2.40 (2026-12-09)
+
+- Comparar voltas: no "tempo em cada curva", passe o mouse no nome da curva e veja onde ela fica num mapinha da pista (clique para deixar fixo).
+- Acelerador e freio: escolha a ordem das voltas, a mais rápida ou a mais lenta em cima.
+- *Compare laps: in "time in each corner", hover a corner's name to see where it is on a small track map (click to keep it).*
+- *Throttle and brake: choose the lap order, fastest or slowest on top.*
+
+## 0.2.39 (2026-12-09)
+
+- A cambagem agora vem quando você pergunta dos pneus ("pneus", "como estão os pneus"), no treino, dia de teste e time trial. O comando "cambagem" saiu: o reconhecedor de voz não conhece essa palavra.
+- *Camber now comes with the tyre answer ("tyres", "how are the tyres") in practice, test day and time trial. The separate "camber" command is gone.*
+
+## 0.2.38 (2026-12-09)
+
+- Pergunte "cambagem" para saber só da cambagem de cada pneu. Perguntou antes da hora? Ele diz quantas voltas faltam e fala sozinho quando souber.
+- Dica de acerto sem insistir: se você volta do box sem mudar o carro (setup travado ou só quer andar), o rádio para de falar disso na sessão. Perguntando, ele responde.
+- *Ask "camber" for just the camber on each tyre. Asked too early? It tells you how many laps it needs and speaks up once it knows.*
+- *Setup tips without nagging: if you come back from the pits with the car unchanged (locked setup or you just want to drive), the radio stops mentioning it for that session. Ask and it still answers.*
+
+## 0.2.37 (2026-12-09)
+
+- Dica de acerto no treino, no dia de teste e no time trial: pela temperatura de dentro, do meio e de fora de cada pneu, o rádio diz se a cambagem e a pressão estão boas, roda por roda. Fala quando você volta ao box ou à garagem, ou pergunte: "acerto do carro".
+- *Setup tips in practice, test day and time trial: from the inside, middle and outside temperature of each tyre, the radio tells you whether camber and pressures are right, wheel by wheel. It speaks when you return to the pits or garage, or ask: "setup".*
+
+## 0.2.36 (2026-12-09)
+
+- Hockenheim com as curvas numeradas como no mapa oficial.
+- *Hockenheim corners numbered as on the official map.*
+
+## 0.2.35 (2026-12-09)
+
+- Nos detalhes de cada pista, o seu resultado médio nas corridas dela.
+- *Each track's details show your average result in races there.*
+
+## 0.2.34 (2026-12-09)
+
+- Comparar voltas mostra quanto você ganhou ou perdeu em cada curva, com o total da volta.
+- *Compare laps shows how much you gained or lost in each corner, with the whole-lap total.*
+
+## 0.2.33 (2026-12-08)
+
+- O rádio confirma o drive-through assim que você paga, e a parada obrigatória quando você sai do box, com quantos pneus trocou.
+- *The radio confirms the drive-through as soon as you serve it, and the mandatory stop when you leave the pits, with how many tyres you changed.*
+
+## 0.2.32 (2026-12-08)
+
+- O rádio fala sozinho quando você melhora um setor ou faz setor roxo, e avisa se os freios chegam frios ou quentes demais na freada, com o que mudar no setup.
+- A volta guiada não cala mais os outros avisos. E a Helena é a nova voz feminina em português, no lugar da Dii.
+- *The radio tells you on its own when you improve a sector or go purple, and warns you if the brakes reach the corner too cold or too hot, with what to change in the setup.*
+- *The guided lap no longer mutes the other calls. And Helena is the new female voice in Portuguese, replacing Dii.*
+
+## 0.2.31 (2026-12-08)
+
+- Pistas: curvas no lugar certo e com o número oficial em Ímola, Bathurst, Silverstone, Interlagos, Spa e outras.
+- O acelerador dos gráficos agora mostra o seu pé no pedal, sem os cortes do motor nas trocas de marcha.
+- *Tracks: corners in the right place with their official numbers at Imola, Bathurst, Silverstone, Interlagos, Spa and more.*
+- *The throttle chart now shows your foot on the pedal, without the engine cuts on gear changes.*
+
+## 0.2.30 (2026-12-08)
+
+- Vozes novas: Miro e Dii em português; HFC, Ryan, Kristin e Cori em inglês. Jeff e Norman saíram.
+- O rádio avisa quando a chuva está chegando e quando a pista está secando, e não manda mais ao box por dano no fim da corrida.
+- *New voices: HFC, Ryan, Kristin and Cori in English; Miro and Dii in Portuguese. Jeff and Norman are gone.*
+- *The radio warns you when rain is coming and when the track is drying, and no longer calls you in for damage at the end of the race.*
+
+## 0.2.29 (2026-12-08)
+
+- Comandos de voz: o exemplo falado agora tem pausa, e as palavras se pintam conforme o rádio fala.
+- A voz do Jeff ficou mais clara.
+- *Voice commands: you can now pause the spoken example, and the words light up as the radio speaks.*
+- *The Portuguese voice Jeff now sounds clearer.*
+
+## 0.2.28 (2026-12-07)
+
+- Pistas: anel externo de Brasília e mais nomes de curva em 11 traçados, como Spa, Daytona, Montreal e Adelaide.
+- Comandos de voz: toque em Ouvir exemplo para escutar o que o rádio responde em cada um.
+- Comparar voltas: agora dá para escolher o carro e ver as melhores voltas dele.
+- Pista nova para enviar: o sininho mostra qual é e leva você até ela.
+- *Tracks: Brasilia outer ring and more corner names on 11 layouts, including Spa, Daytona, Montreal and Adelaide.*
+- *Voice commands: press Hear an example to listen to what the radio answers for each one.*
+- *Compare laps: you can now pick the car and see its best laps.*
+- *New track to send: the bell shows which one it is and takes you there.*
+
+## 0.2.27 (2026-12-07)
+
+- Andou numa pista que o Rádio Chefe ainda não tem? Agora dá para enviar o mapa dela e ajudar a incluir na próxima versão.
+- *Drove a track Radio Chef does not have yet? You can now send its map and help add it to a future version.*
+
+## 0.2.26 (2026-12-07)
+
+- Pistas: nomes e números oficiais das curvas em mais 12 traçados, como Le Mans, Sebring, Kansai, Cascais, Spielberg e Guaporé.
+- No mapa da pista, clique numa curva ou num setor para destacar o trecho.
+- *Tracks: official corner names and numbers on 12 more layouts, including Le Mans, Sebring, Kansai, Cascais, Spielberg and Guapore.*
+- *On the track map, click a corner or a sector to highlight it.*
+
+## 0.2.25 (2026-12-07)
+
+- Comparar voltas: acelerador e freio num gráfico só, com o nome das curvas. Escolha uma curva para ver de perto a sua frenagem.
+- Estatísticas: escolha a semana, o mês ou o ano e todos os gráficos mudam juntos.
+- Pistas: mapa com as curvas numeradas e os nomes ao lado, e ordem pelas que você mais ou menos jogou.
+- *Compare laps: throttle and brake in a single chart, with the corner names. Pick a corner to take a close look at your braking.*
+- *Statistics: pick a week, month or year and every chart follows.*
+- *Tracks: a map with numbered corners and their names, and sorting by the ones you have driven most or least.*
+
+## 0.2.24 (2026-12-07)
+
+- Correção: a janela de erro 'master' não aparece mais ao atualizar o programa.
+- *Fix: the 'master' error window no longer shows up when the program updates.*
+
+## 0.2.23 (2026-12-07)
+
+- Armazenamento: o botão de apagar mostra o tamanho do que você marcou e muda na hora.
+- *Storage: the delete button shows the size of what you ticked and updates as you go.*
+
+## 0.2.22 (2026-12-07)
+
+- Pneus pela cor do jogo: com o painel de pneus e danos do AMS2 na tela, em qualquer canto, o rádio diz se estão frios, no ponto ou quentes, também na chuva.
+- A punição de tempo dos outros pilotos também aparece em vermelho na classificação da corrida.
+- *Tyres by the game's own colours: with the AMS2 tyre and damage display on screen, in any corner, the radio tells you if they are cold, in the window or too hot, in the rain too.*
+- *Other drivers' time penalties now show in red in the race classification as well.*
+
+## 0.2.21 (2026-12-07)
+
+- Chuva: o rádio compara o ritmo de quem já parou na sua classe com o de quem ficou na pista e diz se vale trocar de pneu ou segurar.
+- Estratégia: com uma parada só, o rádio diz em que volta parar, perto da metade da corrida.
+- A sua punição de tempo aparece em vermelho na classificação da corrida.
+- *Rain: the radio compares the pace of those in your class who have stopped with those who stayed out, and tells you whether to change tyres or hold on.*
+- *Strategy: with a single stop, the radio tells you which lap to pit on, around half distance.*
+- *Your time penalty now shows in red in the race classification.*
+
+## 0.2.20 (2026-12-06)
+
+- Treinando sozinho, o rádio compara cada volta com a sua melhor e diz em que setor você ganhou ou perdeu.
+- Pista nova com as curvas mapeadas: Santa Cruz do Sul.
+- *Practising alone, the radio compares each lap with your best and tells you which sector you gained or lost in.*
+- *New track with its corners mapped: Santa Cruz do Sul.*
+
+## 0.2.19 (2026-12-06)
+
+- Comando novo: "Rádio Chefe, informações sobre Carlos". Ele diz onde o piloto está, o ritmo comparado com o seu e se já parou. Parte do nome basta, ou peça pela posição: "informações do pê quatro".
+- *New command: "Radio Chef, information about Carlos". It tells you where that driver is, his pace against yours and whether he has stopped. Part of the name is enough, or ask by position: "information on P four".*
+
+## 0.2.18 (2026-12-06)
+
+- Na call, o rádio não fala mais por cima dos seus amigos: só o que é urgente ou essencial, ou a resposta a uma pergunta sua.
+- Histórico: time trials seguidos na mesma pista e com o mesmo carro viram um só, com todas as voltas.
+- *On a call, the radio no longer talks over your friends: only urgent or essential calls, or the answer to your question.*
+- *History: back-to-back time trials on the same track with the same car are now a single entry, with every lap.*
+
+## 0.2.17 (2026-12-06)
+
+- Estratégia de combustível no limite: o rádio diz quanto economizar por volta, acompanha e só manda parar se não der; no safety car, só sugere parar se a parada levar até o fim.
+- Atualizações procuradas a cada hora; e a corrida que ficava em "Carregando..." no histórico volta a abrir.
+- *Fuel strategy on the limit: the radio says how much to save per lap, keeps track, and only calls you in if it isn't working; under safety car it only suggests pitting if that stop gets you to the end.*
+- *Updates are checked every hour; and races stuck on "Loading..." in the history open again.*
+
+## 0.2.16 (2026-12-05)
+
+- Atualizações chegam mais rápido: o programa procura versão nova sempre que abre e a cada 3 horas.
+- *Updates arrive faster: the program checks for a new version every time it opens and every 3 hours.*
+
+## 0.2.15 (2026-12-05)
+
+- Tutorial em vídeo atualizado: sem o nome de ninguém na tela.
+- *Video tutorial updated: no one's name shows on screen anymore.*
+
+## 0.2.14 (2026-12-04)
+
+- Corrigido: com a ponte da call ligada, o rádio fechava ao ligar na versão instalada.
+- Atualizações bem menores: a partir da próxima, baixa só o programa, sem as vozes de novo.
+- *Fixed: with the call bridge on, the radio closed right after turning on in the installed version.*
+- *Much smaller updates: from the next one on, only the program is downloaded, not the voices again.*
+
+## 0.2.13 (2026-12-04)
+
+- Atualização automática mais confiável: a versão nova chega mesmo com muita gente na mesma internet.
+- *More reliable automatic updates: new versions arrive even when many people share the same internet connection.*
+
+## 0.2.12 (2026-12-04)
+
+- Feedback: escolha de qual corrida vai o diagnóstico (até 3): vai o que o rádio falou nela, os eventos e os comandos de voz.
+- *Feedback: choose which sessions the diagnostics come from (up to 3): what the radio said, the events and your voice commands.*
+
+## 0.2.11 (2026-12-04)
+
+- Primeira abertura depois de instalar: voz, configurações e comandos já funcionam de cara.
+- *First launch after installing: voice, settings and commands work right away.*
+
+## 0.2.10 (2026-12-04)
+
+- Testar vozes: clicou, ele fala na hora; clicar em outra voz corta a anterior.
+- *Voice test: click and it speaks right away; clicking another voice cuts the previous one.*
+
+## 0.2.9 (2026-12-04)
+
+- Rádio: largando na pole com largada lançada, ele lembra, depois do briefing, o limite de 120 km/h da volta de apresentação.
+- *Radio: on pole with a rolling start, it reminds you of the 120 km/h formation lap limit right after the briefing.*
+
+## 0.2.8 (2026-12-04)
+
+- Feedback: clicando em Enviar, a mensagem vai direto para quem cuida do Rádio Chefe, sem abrir o navegador.
+- *Feedback: clicking Send delivers your message straight to the people who look after Radio Chef, without opening the browser.*
+
+## 0.2.4 (2026-12-04)
+
+- Time trial: a cada volta, o rádio compara com o fantasma (quanto e em qual setor você perde).
+- *Time trial: each lap, the radio compares you with the ghost (how much and in which sector).*
+
+## 0.2.2 (2026-12-03)
+
+- Histórico: filtro Multiclasse, para ver só as corridas com mais de uma classe.
+- *History: Multiclass filter, to see only the races with more than one class.*
+
+## 0.2.1 (2026-12-03)
+
+- Novo: tutorial em vídeo em inglês.
+- Novo: os botões laterais do mouse voltam e avançam entre as telas.
+- *New: tutorial video in English.*
+- *New: the side buttons on your mouse go back and forward between screens.*
+
+## 0.2.0 (2026-12-03)
+
+- Novo: o sininho mostra o que chegou em cada versão, e o programa se atualiza sozinho.
+- Novo: na tela da corrida, os gráficos e os setores de qualquer piloto.
+- Novo: em Configurações, Armazenamento mostra quanto ocupa e limpa os meses antigos.
+- *New: the bell shows what came in each version, and the program updates itself.*
+- *New: on the race screen, the charts and sectors of any driver.*
+- *New: in Settings, Storage shows how much space is used and clears old months.*
+
+## 0.1.0 (2026-11-25)
+
+- Primeira versão de testes do Rádio Chefe.
+- *First test version of Radio Chef.*

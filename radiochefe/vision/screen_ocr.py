@@ -76,10 +76,26 @@ def capture(rect: tuple[int, int, int, int]):
     return Image.frombytes("RGB", shot.size, shot.rgb)
 
 
-async def _ocr_async(img, lang: str) -> list[OcrLine]:
+_motores: dict[str, object] = {}
+
+
+def _motor(lang: str):
+    if lang in _motores:
+        return _motores[lang]
     from winrt.windows.globalization import Language
-    from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
     from winrt.windows.media.ocr import OcrEngine
+
+    motor = OcrEngine.try_create_from_language(Language(lang)) if OcrEngine.is_language_supported(Language(lang)) else None
+    if motor is None:
+        motor = OcrEngine.try_create_from_user_profile_languages()
+        log.warning("leitor de tela sem %s neste Windows: %s", lang,
+                    f"usando {motor.recognizer_language.language_tag}" if motor is not None else "a tela do jogo não será lida")
+    _motores[lang] = motor
+    return motor
+
+
+async def _ocr_async(img, lang: str) -> list[OcrLine]:
+    from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
     from winrt.windows.storage.streams import DataWriter
 
     rgba = img.convert("RGBA")
@@ -91,7 +107,9 @@ async def _ocr_async(img, lang: str) -> list[OcrLine]:
     writer.write_bytes(bgra.tobytes())
     buf = writer.detach_buffer()
     bitmap = SoftwareBitmap.create_copy_from_buffer(buf, BitmapPixelFormat.BGRA8, img.width, img.height)
-    engine = OcrEngine.try_create_from_language(Language(lang))
+    engine = _motor(lang)
+    if engine is None:
+        return []
     result = await engine.recognize_async(bitmap)
     lines = []
     for line in result.lines:

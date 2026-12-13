@@ -112,6 +112,7 @@ class Atualizador:
         self._modelos = modelos
         self._trava = threading.Lock()
         self.situacao = "parado"
+        self.encontrada: str | None = None
 
     @property
     def _arq(self) -> Path:
@@ -176,7 +177,7 @@ class Atualizador:
         pendente = dados.get("pendente")
         return {"itens": itens, "nao_lidas": sum(not i["lida"] for i in itens), "versao": self.versao,
                 "pendente": pendente.get("versao") if pendente else None, "situacao": self.situacao,
-                "repositorio": bool(self.repositorio)}
+                "encontrada": self.encontrada, "repositorio": bool(self.repositorio), "loja": self.loja}
 
     def lidas(self) -> set[str]:
         with self._trava:
@@ -321,6 +322,7 @@ class Atualizador:
         self.situacao = "procurando"
         try:
             man = self.buscar(beta)
+            self.encontrada = str(man["versao"]) if man else None
             dados = self._ler()
             dados["ultima_busca"] = int(self._agora())
             pular = set(dados.get("pular", []))

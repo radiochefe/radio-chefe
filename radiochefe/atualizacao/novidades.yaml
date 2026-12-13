@@ -1,3 +1,19 @@
+- versao: 0.2.53
+  data: 2026-12-13
+  pt-BR:
+    - "Distância para o carro da frente e o de trás agora pelo cronômetro do jogo: o mesmo número da tela."
+    - "Sininho: botão Procurar atualização, e o ícone pisca na barra de tarefas quando chega aviso novo."
+  en:
+    - "Gap to the car ahead and behind now from the game's own timing: the same number as on screen."
+    - "Bell: Check for updates button, and the taskbar icon flashes when there's a new notice."
+
+- versao: 0.2.52
+  data: 2026-12-12
+  pt-BR:
+    - "Perfil e Histórico: a lista de corridas cabe inteira numa janela menor, sem rolar para o lado."
+  en:
+    - "Profile and History: the race list fits in a smaller window, no sideways scrolling."
+
 - versao: 0.2.51
   data: 2026-12-12
   pt-BR:
