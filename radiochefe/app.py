@@ -81,7 +81,21 @@ def ligar_ponte(settings):
     return bridge
 
 
-def ligar_escuta(settings, engine: Engine, speaker: Speaker, live: LiveLog, activity=None, bridge=None):
+PROBLEMAS_MICROFONE = {
+    "sem_microfone": lambda: L(
+        "Nenhum microfone abriu: o rádio segue falando, mas não ouve comandos. Confira se o microfone aparece no "
+        "Windows (Configurações > Sistema > Som > Entrada) e ligue o rádio de novo.",
+        "No microphone could be opened: the radio keeps talking but can't hear commands. Check the microphone shows "
+        "up in Windows (Settings > System > Sound > Input) and turn the radio on again."),
+    "silencio": lambda: L(
+        "O microfone abriu, mas não chega som nenhum. No Windows: Configurações > Privacidade e segurança > "
+        "Microfone > ligue \"Permitir que aplicativos da área de trabalho acessem o microfone\".",
+        "The microphone opened but no sound comes in. In Windows: Settings > Privacy & security > Microphone > "
+        "turn on \"Let desktop apps access your microphone\"."),
+}
+
+
+def ligar_escuta(settings,engine: Engine, speaker: Speaker, live: LiveLog, activity=None, bridge=None):
     try:
         from radiochefe.speech_in.commands import CommandSet
         from radiochefe.speech_in.listener import VoiceListener
@@ -117,6 +131,13 @@ def ligar_escuta(settings, engine: Engine, speaker: Speaker, live: LiveLog, acti
         listener.on_reload = lambda: live.write("sistema", L("Comandos de voz atualizados: já valem os novos",
                                                              "Voice commands updated: the new ones work now"))
         engine.on_pilotos = listener.set_pilotos
+
+        def problema_no_microfone(tipo: str) -> None:
+            msg = PROBLEMAS_MICROFONE[tipo]()
+            print(f"[microfone] {msg}", flush=True)
+            live.write("sistema", msg)
+
+        listener.on_problema = problema_no_microfone
         listener.start()
         botao = f" ou o botão {settings.botao_volante} do volante" if wheel else ""
         print(f"Escuta ligada: diga \"Rádio Chefe\"{botao} e o assunto (ex.: \"Rádio Chefe, combustível\").")

@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable, Iterable
 
 from radiochefe.speech_in.commands import CommandSet, Intent
-from radiochefe.speech_in.recognizer import SAMPLE_RATE, Recognizer
+from radiochefe.speech_in.recognizer import Recognizer
 
 log = logging.getLogger(__name__)
 
@@ -42,6 +42,8 @@ class VoiceListener:
         self.awake_until = 0.0
         self.escuta_parcial = False
         self.error: str | None = None
+        self.microfone: str | None = None
+        self.on_problema: Callable[[str], None] = lambda tipo: None
         self._q: queue.Queue[bytes] = queue.Queue(maxsize=50)
         self._stop = threading.Event()
         self._rec = Recognizer(["[unk]"])
@@ -194,24 +196,27 @@ class VoiceListener:
             self._last_refresh = now
             cm.refresh()
 
-    def _callback(self, indata, frames, _time, status) -> None:
+    def _entregar(self, block: bytes) -> None:
         try:
-            self._q.put_nowait(bytes(indata))
+            self._q.put_nowait(block)
         except queue.Full:
             pass
 
     def _run(self) -> None:
         import sounddevice as sd
 
+        from radiochefe.speech_in.microfone import Silencio, abrir
+
         try:
-            stream = sd.RawInputStream(samplerate=SAMPLE_RATE, blocksize=BLOCK, channels=1, dtype="int16",
-                                       device=self.device, callback=self._callback)
-            stream.start()
+            stream, rotulo = abrir(sd, self.device, self._entregar)
         except Exception as e:  # noqa: BLE001 - sem microfone o programa continua, só sem escuta
             self.error = str(e)
             log.error("Microfone indisponível (o Rádio Chefe segue falando, mas sem escutar): %s", e)
+            self.on_problema("sem_microfone")
             return
-        log.info("Escuta ligada (microfone: %s).", self.device or "padrão do Windows")
+        self.microfone = rotulo
+        log.info("Escuta ligada (microfone: %s).", rotulo)
+        silencio = Silencio()
         with stream:
             while not self._stop.is_set():
                 if self.wheel is not None and self.wheel.pressed():
@@ -225,6 +230,9 @@ class VoiceListener:
                     block = self._q.get(timeout=0.1)
                 except queue.Empty:
                     continue
+                if silencio.ver(block):
+                    log.warning("O microfone abriu, mas só chega silêncio absoluto (privacidade do Windows?).")
+                    self.on_problema("silencio")
                 if self.on_audio is not None:
                     self.on_audio(block)
                 text = self._rec.feed(block)

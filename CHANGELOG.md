@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.57 (2026-12-13)
+
+- Microfone: se o seu não abrir, o rádio tenta os outros do Windows e avisa no Ao vivo quando não está ouvindo.
+- *Microphone: if yours won't open, the radio tries the others in Windows and warns in Live when it can't hear you.*
+
 ## 0.2.56 (2026-12-13)
 
 - Em call: aviso cortado pela conversa volta só uma vez, sem ficar repetindo.

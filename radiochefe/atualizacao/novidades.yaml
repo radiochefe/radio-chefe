@@ -1,3 +1,10 @@
+- versao: 0.2.57
+  data: 2026-12-13
+  pt-BR:
+    - "Microfone: se o seu não abrir, o rádio tenta os outros do Windows e avisa no Ao vivo quando não está ouvindo."
+  en:
+    - "Microphone: if yours won't open, the radio tries the others in Windows and warns in Live when it can't hear you."
+
 - versao: 0.2.56
   data: 2026-12-13
   pt-BR:
