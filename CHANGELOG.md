@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.55 (2026-12-13)
+
+- Em call: conversa com "chefe" no meio não vira mais pergunta ao rádio. Chamando só "chefe", diga o comando sozinho logo depois.
+- *In a call: chat with "chef" in it no longer turns into a radio question. Calling just "chef", say the command on its own right after.*
+
 ## 0.2.54 (2026-12-13)
 
 - Quem bateu em mim: o rádio diz com quem foi o toque quando ele estraga o carro, e no comando "dano" (ou "quem bateu").

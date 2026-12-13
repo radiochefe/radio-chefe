@@ -30,7 +30,7 @@ class SessionFlowMonitor(Monitor):
                 frase = "largada_lancada" if e.rolling else "vai_comecar"
                 if e.rolling and ctx.player is not None and ctx.player.position == 1:
                     frase = "largada_lancada_pole"
-                out.append(self.msg(ctx, "largada", frase, Priority.ALTA, level=2, ttl=20))
+                out.append(self._antes_do_verde(ctx, self.msg(ctx, "largada", frase, Priority.ALTA, level=2, ttl=20)))
             elif isinstance(e, ev.PlayerRetired):
                 out.append(self._retired(ctx, e))
             elif isinstance(e, ev.SessionFinished) and not ctx.retired and ctx.race_start_t is not None:
@@ -102,8 +102,15 @@ class SessionFlowMonitor(Monitor):
                               " A car from another class starts behind you: careful into the first corner.")
             frase = ("briefing_largada_movimento" if ctx.session_rules.formation_lap is False
                      else "briefing_apresentacao")
-            return self.msg(ctx, "briefing", frase, Priority.ALTA, level=2, ttl=40, longa=longa, atras=atras)
+            return self._antes_do_verde(ctx, self.msg(ctx, "briefing", frase, Priority.ALTA, level=2, ttl=40,
+                                                      longa=longa, atras=atras))
         return None
+
+    @staticmethod
+    def _antes_do_verde(ctx: RaceContext, m: Message | None) -> Message | None:
+        if m is not None:
+            m.still_valid = lambda: ctx.race_start_t is None
+        return m
 
     def _leader_last_lap(self, ctx: RaceContext) -> Message | None:
         f, p = ctx.frame, ctx.player

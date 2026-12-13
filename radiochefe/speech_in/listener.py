@@ -40,6 +40,7 @@ class VoiceListener:
         self.device = device
         self.wheel = wheel
         self.awake_until = 0.0
+        self.escuta_parcial = False
         self.error: str | None = None
         self._q: queue.Queue[bytes] = queue.Queue(maxsize=50)
         self._stop = threading.Event()
@@ -136,8 +137,9 @@ class VoiceListener:
             self.on_reload()
         return True
 
-    def wake(self, now: float) -> None:
+    def wake(self, now: float, parcial: bool = False) -> None:
         self.awake_until = now + LISTEN_WINDOW_S
+        self.escuta_parcial = parcial
         self.on_listen_start()
 
     def handle_text(self, text: str, now: float) -> Intent | None:
@@ -146,9 +148,9 @@ class VoiceListener:
         if cs.has_wake(text):
             intent = self._procurar_piloto(text, cs.match(text))
             if intent is None and (not cs.chamada_parcial(text) or not cs.strip_wake(text)):
-                self.wake(now)
+                self.wake(now, parcial=cs.chamada_parcial(text))
         elif now < self.awake_until:
-            intent = self._procurar_piloto(text, cs.match(text))
+            intent = self._procurar_piloto(text, cs.match(text, estrito=self.escuta_parcial))
         elif self.is_speaking():
             intent = cs.match(text, only_always_on=True)
         self.on_heard(text, intent)

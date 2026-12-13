@@ -325,13 +325,13 @@ class CommandSet:
     def _sem_enchimento(texto: str) -> str:
         return " ".join(w for w in texto.split() if w not in _ENCHIMENTO)
 
-    def match(self, text: str, only_always_on: bool = False) -> Intent | None:
+    def match(self, text: str, only_always_on: bool = False, estrito: bool = False) -> Intent | None:
         t = f" {self.strip_wake(text)} "
         if not t.strip():
             return None
         if only_always_on and not self._curta_o_bastante(t):
             return None
-        parcial = self._chamada_parcial(normalize(text))
+        parcial = estrito or self._chamada_parcial(normalize(text))
         resto = self._sem_enchimento(t)
         if self.pilotos and not only_always_on and (achou := self._match_piloto(text, t, parcial)):
             return achou

@@ -237,6 +237,8 @@ class RaceContext:
         self._box_approach: list[tuple[float, float, float]] = []
         self._grid_apresentacao: dict[int, int] = {}
         self._grid_apresentacao_classe: int | None = None
+        self._grid_parado: dict[int, int] = {}
+        self._grid_parado_classe: int | None = None
         self.grid_positions: dict[int, int] = {}
         self._stop_fuel: list[tuple[float, float, float]] = []
         self.cars_stopped: set[int] = set()
@@ -761,6 +763,9 @@ class RaceContext:
         if (is_race_session and self.race_start_t is None and f.in_car and p.pit_mode is PitMode.NONE
                 and f.session.phase in (SessionPhase.COUNTDOWN, SessionPhase.FORMATION)):
             self._formation_m += f.car.speed * min(max(t - prev.t, 0.0), 0.5)
+            if f.car.speed < 1.0 and p.position:
+                self._grid_parado = {c.index: c.position for c in f.cars if c.position}
+                self._grid_parado_classe = field.class_position(f, p)
             if not self._grid_apresentacao and self._formation_m >= GRID_APRESENTACAO_M and p.position:
                 self._grid_apresentacao = {c.index: c.position for c in f.cars if c.position}
                 self._grid_apresentacao_classe = field.class_position(f, p)
@@ -798,9 +803,10 @@ class RaceContext:
         if f.session.phase != prev.session.phase:
             if racing and self.race_start_t is None and f.session.kind is SessionKind.RACE:
                 self.race_start_t = t
-                grid = self._grid_apresentacao
+                grid = self._grid_apresentacao or self._grid_parado
                 self.start_position = grid.get(p.index, p.position)
-                self.start_class_position = self._grid_apresentacao_classe or field.class_position(f, p)
+                self.start_class_position = (self._grid_apresentacao_classe if self._grid_apresentacao
+                                             else self._grid_parado_classe) or field.class_position(f, p)
                 self.fuel_at_race_start = f.car.fuel_l
                 self.fuel_at_lap_start = f.car.fuel_l
                 self.track_temp_at_start = f.weather.track_c

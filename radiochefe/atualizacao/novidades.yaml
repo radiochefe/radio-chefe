@@ -1,3 +1,10 @@
+- versao: 0.2.55
+  data: 2026-12-13
+  pt-BR:
+    - "Em call: conversa com \"chefe\" no meio não vira mais pergunta ao rádio. Chamando só \"chefe\", diga o comando sozinho logo depois."
+  en:
+    - "In a call: chat with \"chef\" in it no longer turns into a radio question. Calling just \"chef\", say the command on its own right after."
+
 - versao: 0.2.54
   data: 2026-12-13
   pt-BR:
