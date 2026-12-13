@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.56 (2026-12-13)
+
+- Em call: aviso cortado pela conversa volta só uma vez, sem ficar repetindo.
+- *In a call: a message cut off by the chat comes back only once, no more repeating.*
+
 ## 0.2.55 (2026-12-13)
 
 - Em call: conversa com "chefe" no meio não vira mais pergunta ao rádio. Chamando só "chefe", diga o comando sozinho logo depois.

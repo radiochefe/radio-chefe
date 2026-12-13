@@ -47,6 +47,7 @@ MONITOR_REINICIA_APOS = 50
 
 SPEAK_GRACE_S = 0.6
 MAX_RETRIES = 2
+MAX_RETRIES_CALL, CALL_RECENTE_S = 1, 300.0
 DELIVERED_AT = 0.8
 DELIVERED_SHORT_AT, SHORT_CHARS = 0.5, 45
 PAUSE_BETWEEN_S = 0.8
@@ -123,6 +124,7 @@ class Engine:
         self._spoke_over_voice = False
         self._was_busy = False
         self.last_speech_end = -1e9
+        self._call_t = -1e9
         self.in_menu = True
         self._erros: dict[str, list] = {}
         self._falhas_seguidas: dict[str, int] = {}
@@ -350,7 +352,8 @@ class Engine:
     def _requeue(self, playing: Message, now: float, played: float) -> None:
         short = len(playing.text) <= SHORT_CHARS or playing.priority >= Priority.NORMAL
         delivered = DELIVERED_SHORT_AT if short else DELIVERED_AT
-        if played >= delivered or playing.retries >= MAX_RETRIES or not playing.is_valid(now):
+        limite = MAX_RETRIES_CALL if now - self._call_t < CALL_RECENTE_S else MAX_RETRIES
+        if played >= delivered or playing.retries >= limite or not playing.is_valid(now):
             return
         self.scheduler.submit(Message(
             key=playing.key, text=playing.short_text or playing.text, priority=playing.priority, level=playing.level,
@@ -370,6 +373,9 @@ class Engine:
     def _maybe_speak(self, now: float) -> Message | None:
         ctx = self.ctx
         talking = self._talking()
+        amigos = getattr(self.voice_activity, "friends_talking", None)
+        if amigos is not None and amigos():
+            self._call_t = now
         speak_ctx = SpeakContext(
             now=now,
             level=self.level,

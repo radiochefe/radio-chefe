@@ -1,3 +1,10 @@
+- versao: 0.2.56
+  data: 2026-12-13
+  pt-BR:
+    - "Em call: aviso cortado pela conversa volta só uma vez, sem ficar repetindo."
+  en:
+    - "In a call: a message cut off by the chat comes back only once, no more repeating."
+
 - versao: 0.2.55
   data: 2026-12-13
   pt-BR:
