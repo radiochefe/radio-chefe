@@ -187,6 +187,7 @@ class PlayerTelemetry:
     tc_setting: int | None = None
     abs_setting: int | None = None
     last_collision_magnitude: float | None = None
+    last_collision_index: int | None = None
     odometer_km: float | None = None
     lap_time: float | None = None
     split_ahead_s: float | None = None

@@ -17,6 +17,17 @@ from radiochefe.telemetry.model import (
 )
 
 LAP_TIME_DELAY_S = 1.5
+CONTATO_MESMO_S = 2.0
+
+
+@dataclass
+class Contato:
+    t: float
+    t_fim: float
+    nome: str
+    volta: int
+    forca: float
+
 STRAIGHT_STEER_MAX = 0.12
 STRAIGHT_THROTTLE_MIN = 0.85
 STRAIGHT_HOLD_S = 1.0
@@ -165,6 +176,8 @@ class RaceContext:
 
     def _reset_state(self) -> None:
         self.session_key: tuple | None = None
+        self.contatos: list[Contato] = []
+        self._toque_antes: tuple | None = None
         self.prev: TelemetryFrame | None = None
         self.laps: list[LapRecord] = []
         self.race_start_t: float | None = None
@@ -684,6 +697,7 @@ class RaceContext:
 
         p, pp = f.player, prev.player
         racing = f.session.phase is SessionPhase.GREEN
+        self._track_contato(f, t)
         if self.track_limit_max is None and self.session_rules.track_limits_max:
             self.track_limit_max = self.session_rules.track_limits_max
 
@@ -1118,6 +1132,29 @@ class RaceContext:
     def _guardar_velocidade(self, f: TelemetryFrame, t: float) -> None:
         eu = next((c for c in f.cars if c.is_player), None)
         self._speed_hist.append((t, f.car.speed, f.car.local_velocity, eu.heading if eu else None, f.car.yaw_rate))
+
+    def _track_contato(self, f: TelemetryFrame, t: float) -> None:
+        c = f.car
+        chave = (c.last_collision_index, c.last_collision_magnitude)
+        if chave == self._toque_antes:
+            return
+        self._toque_antes = chave
+        forca = c.last_collision_magnitude or 0.0
+        if c.last_collision_index is None or forca <= 0.0:
+            return
+        alvo = next((x for x in f.cars if x.index == c.last_collision_index and not x.is_player), None)
+        if alvo is None or not alvo.name:
+            return
+        ult = self.contatos[-1] if self.contatos else None
+        if ult is not None and ult.nome == alvo.name and t - ult.t_fim <= CONTATO_MESMO_S:
+            ult.t_fim, ult.forca = t, max(ult.forca, forca)
+            return
+        p = f.player
+        self.contatos.append(Contato(t, t, alvo.name, (p.laps_completed + 1) if p else 0, forca))
+
+    def ultimo_contato(self, desde: float | None = None) -> Contato | None:
+        c = self.contatos[-1] if self.contatos else None
+        return c if c is not None and (desde is None or c.t_fim >= desde) else None
 
     def _track_damage(self, f: TelemetryFrame, t: float) -> list[ev.Event]:
         d = f.car.damage

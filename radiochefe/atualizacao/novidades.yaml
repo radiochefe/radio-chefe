@@ -1,3 +1,10 @@
+- versao: 0.2.54
+  data: 2026-12-13
+  pt-BR:
+    - "Quem bateu em mim: o rádio diz com quem foi o toque quando ele estraga o carro, e no comando \"dano\" (ou \"quem bateu\")."
+  en:
+    - "Who hit me: the radio says who touched you when it damages the car, and in the \"damage\" (or \"who hit me\") command."
+
 - versao: 0.2.53
   data: 2026-12-13
   pt-BR:

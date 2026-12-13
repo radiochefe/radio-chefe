@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.54 (2026-12-13)
+
+- Quem bateu em mim: o rádio diz com quem foi o toque quando ele estraga o carro, e no comando "dano" (ou "quem bateu").
+- *Who hit me: the radio says who touched you when it damages the car, and in the "damage" (or "who hit me") command.*
+
 ## 0.2.53 (2026-12-13)
 
 - Distância para o carro da frente e o de trás agora pelo cronômetro do jogo: o mesmo número da tela.

@@ -38,11 +38,12 @@ comandos:
              velocidade do pit, limite do pit, reabastecimento, pode abastecer]
 
   dano:
-    descricao: Onde está o dano, quanto e se está custando tempo
-    exemplo: "Dano: carroceria levemente danificada. Velocidade final cinco quilômetros por hora mais baixa."
+    descricao: Onde está o dano, quanto, se está custando tempo e com quem foi o último toque
+    exemplo: "Dano: carroceria levemente danificada. Velocidade final cinco quilômetros por hora mais baixa. O último toque foi com Piloto Um, na volta três."
     frases: [dano, danos, dano do carro, danos do carro, avaria, avarias, estrago, como está o carro,
              como tá o carro, carro, batida, bati, quebrou, quebrado, asa, asa dianteira, asa traseira,
-             suspensão, motor, freio quebrado, dano no freio, carroceria, bico]
+             suspensão, motor, freio quebrado, dano no freio, carroceria, bico, quem bateu, quem bateu em mim,
+             quem me bateu, quem encostou, quem me tocou, toque]
 
   tempo_volta:
     descricao: Sua última volta, a melhor e a melhor da corrida

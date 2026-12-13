@@ -36,10 +36,11 @@ comandos:
              refueling, can we refuel]
 
   dano:
-    descricao: Where the damage is, how bad and whether it is costing time
-    exemplo: "Damage: bodywork slightly damaged. Top speed five kilometres an hour lower."
+    descricao: Where the damage is, how bad, whether it is costing time and who touched you last
+    exemplo: "Damage: bodywork slightly damaged. Top speed five kilometres an hour lower. The last contact was with Driver One, on lap three."
     frases: [damage, car damage, damage report, how is the car, how's the car, car, crash, broken, wing,
-             front wing, rear wing, suspension, engine, brake damage, bodywork, nose, is the car okay]
+             front wing, rear wing, suspension, engine, brake damage, bodywork, nose, is the car okay,
+             who hit me, who touched me, contact]
 
   tempo_volta:
     descricao: Your last lap, your best and the best of the race

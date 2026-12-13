@@ -10,8 +10,10 @@ from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.speech_out.phrases import Phrases
 from radiochefe.state import events as ev
+from radiochefe.state import field
 from radiochefe.state.race_context import RaceContext
 
+CONTATO_ANTES_S = 3.0
 REPORT_DELAY_S = 2.5
 MIN_PART = 0.01
 NOTABLE_TOTAL = 0.01
@@ -65,6 +67,7 @@ class DamageMonitor(Monitor):
     def reset(self) -> None:
         self.pending_report_t: float | None = None
         self.pending_hard = False
+        self.batida_t: float | None = None
         self.evaluated_damage_lap: int | None = None
         self.last_impact: Impact | None = None
         self.severe_said = False
@@ -326,6 +329,7 @@ class DamageMonitor(Monitor):
             elif isinstance(e, ev.DamageTaken):
                 self.pending_report_t = e.t + REPORT_DELAY_S
                 self.pending_hard = self.pending_hard or e.hard
+                self.batida_t = e.t
             elif isinstance(e, ev.DamageRepaired):
                 self.evaluated_damage_lap = None
                 self.leve_dito = self.fim_dito = None
@@ -413,6 +417,12 @@ class DamageMonitor(Monitor):
                 else:
                     out.append(self.msg(ctx, "batida", "dano_tomado", Priority.NORMAL, level=3, ttl=30,
                                         relatorio=relatorio))
+        if self.batida_t is not None:
+            toque = ctx.ultimo_contato(desde=self.batida_t - CONTATO_ANTES_S)
+            nome = field.spoken_name(toque.nome) if toque is not None and toque.t <= self.batida_t + 1.0 else ""
+            for m in out:
+                if m is not None and m.key.split(".")[-1] == "batida" and nome:
+                    m.text += L(f" Foi no toque com {nome}.", f" That was contact with {nome}.")
         for m in out:
             if (m is not None and m.key.split(".")[-1] in ("batida", "grave", "furo") and m.priority <= Priority.ALTA
                     and m is not leve):
@@ -440,6 +450,15 @@ class DamageMonitor(Monitor):
         return self.msg(ctx, "impacto", "dano_impacto", Priority.BAIXA, level=4, ttl=60, analise=texto)
 
     def report(self, ctx: RaceContext) -> str:
+        texto = self._report(ctx)
+        toque = ctx.ultimo_contato()
+        if toque is not None and field.spoken_name(toque.nome):
+            nome, volta = field.spoken_name(toque.nome), N.extenso(toque.volta)
+            texto += L(f" O último toque foi com {nome}, na volta {volta}.",
+                       f" The last contact was with {nome}, on lap {volta}.")
+        return texto
+
+    def _report(self, ctx: RaceContext) -> str:
         partes = self.parts(ctx)
         if not partes:
             return L("Sem dano no carro.", "No damage on the car.")
