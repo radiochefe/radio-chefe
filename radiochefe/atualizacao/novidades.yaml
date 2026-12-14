@@ -1,3 +1,10 @@
+- versao: 0.2.58
+  data: 2026-12-14
+  pt-BR:
+    - "O rádio avisa \"Rádio Chefe ligado!\" e \"desligando!\", responde mesmo com o jogo fechado e a voz ficou mais alta."
+  en:
+    - "The radio says \"Radio Chef on!\" and \"shutting down!\", answers even with the game closed, and the voice is louder."
+
 - versao: 0.2.57
   data: 2026-12-13
   pt-BR:

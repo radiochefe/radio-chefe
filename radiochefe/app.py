@@ -333,6 +333,42 @@ def rodar_fonte(source, convert, engine: Engine, hz: int, relogio_da_fonte: bool
         return 0
 
 
+def falar_sem_jogo(engine: Engine) -> None:
+    agora = time.perf_counter()
+    try:
+        msg = engine.idle(agora)
+    except Exception:  # noqa: BLE001 - nunca derruba o rádio esperando o jogo
+        engine.registrar_erro("esperando o jogo")
+        return
+    if msg:
+        mostrar(agora, msg)
+
+
+def anunciar(engine: Engine, frase: str):
+    from radiochefe.speech_out.message import Message, Priority
+
+    texto = engine.phrases.montar(frase)
+    if not texto:
+        return None
+    return Message(key=f"sistema.{frase}", text=texto, priority=Priority.ALTA, level=1, created=time.perf_counter(),
+                   ttl=20, post_race_ok=True)
+
+
+def despedir(engine: Engine, speaker: Speaker, espera_s: float = 6.0) -> None:
+    msg = anunciar(engine, "radio_desligando")
+    if msg is None or not engine.talking_enabled:
+        return
+    try:
+        speaker.stop()
+        speaker.speak(msg, time.perf_counter())
+        engine.live.write("falou", msg.text, chave=msg.key)
+        fim = time.perf_counter() + espera_s
+        while speaker.busy(time.perf_counter()) and time.perf_counter() < fim:
+            time.sleep(0.05)
+    except Exception:  # noqa: BLE001 - a despedida nunca impede o rádio de fechar
+        log.exception("Não consegui falar a despedida")
+
+
 def rodar_ao_vivo(settings, engine: Engine, live, tray=None) -> int:
     from radiochefe.adapters.ams2.enums import SHARED_MEMORY_VERSION
     from radiochefe.adapters.ams2.reader import AMS2SharedMemoryReader
@@ -360,13 +396,16 @@ def rodar_ao_vivo(settings, engine: Engine, live, tray=None) -> int:
         while True:
             reader = AMS2SharedMemoryReader()
             estado(L("Esperando o AMS2", "Waiting for AMS2"))
+            engine.jogo_aberto = False
             while not reader.open():
                 for _ in range(6):
                     if parar():
                         estado(L("Desligado pelo painel", "Turned off from the panel"), "sistema")
                         log.info("Rádio desligado: %s", parar.motivo)
                         return 0
+                    falar_sem_jogo(engine)
                     time.sleep(0.5)
+            engine.jogo_aberto = True
             estado(L("AMS2 encontrado: rádio ligado", "AMS2 found: radio on"))
             if settings.ler_tela and not regras_ligadas:
                 ligar_leitura_de_regras(engine, live)
@@ -471,6 +510,9 @@ def main(argv: list[str] | None = None) -> int:
 
         control.write_pid()
         live.write("radio", "ligado", voz=settings.voz_atual, nivel=settings.nivel_fala)
+        ola = anunciar(engine, "radio_ligado")
+        if ola is not None:
+            engine.scheduler.submit(ola)
         try:
             return rodar_ao_vivo(settings, engine, live, tray)
         except KeyboardInterrupt:
@@ -482,6 +524,7 @@ def main(argv: list[str] | None = None) -> int:
                                     "The radio closed because of an error (details in data/logs/radiochefe.log)"))
             raise
         finally:
+            despedir(engine, speaker)
             live.write("radio", "desligado")
             control.clear_pid()
     finally:

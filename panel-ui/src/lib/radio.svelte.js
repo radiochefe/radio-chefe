@@ -1,13 +1,17 @@
 
 import { api } from "./api.svelte.js";
 
-export const radio = $state({ ligado: false, ocupado: false, erro: "", estado: "", status: null });
+export const radio = $state({ ligado: false, ligando: false, ocupado: false, erro: "", estado: "", status: null });
 
 export async function atualizar() {
   try {
     const r = await api("radio_estado");
     radio.ligado = r.ligado;
     radio.status = r.status || null;
+
+    if (radio.ligando && !r.ligando) radio.ocupado = false;
+    radio.ligando = !!r.ligando;
+    if (radio.ligando) radio.ocupado = true;
   } catch {
 
   }
@@ -19,7 +23,8 @@ export async function ligar() {
   const r = await api("radio_ligar");
   radio.ligado = r.ligado;
   radio.erro = r.erro || "";
-  radio.ocupado = false;
+  radio.ligando = !!r.ligando;
+  radio.ocupado = radio.ligando;
 }
 
 export async function desligar() {

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+import time
 from typing import TYPE_CHECKING
 
 from radiochefe import idioma
@@ -69,7 +70,7 @@ class Responder:
         text = self.e.phrases.montar(phrase, **values)
         if not text:
             return None
-        now = self.e.ctx.frame.t if self.e.ctx.frame else 0.0
+        now = self.e.ctx.frame.t if self.e.ctx.frame else time.perf_counter()
         return Message(key=f"resposta.{key}", text=text, priority=Priority.ALTA, level=1, created=now, ttl=25,
                        post_race_ok=True)
 
@@ -112,7 +113,9 @@ class Responder:
         handler = getattr(self, f"_{name}", None)
         if handler is None:
             return []
-        if name not in self.SEMPRE and self.fora_da_sessao():
+        if name not in self.SEMPRE and not getattr(self.e, "jogo_aberto", True):
+            out = self._say("fora", "jogo_fechado")
+        elif name not in self.SEMPRE and self.fora_da_sessao():
             out = (self._ultimo_resultado() if name in self.DE_POSICAO
                    else self._say("fora", "fora_da_sessao" if self._sem_sessao() else "sessao_acabou"))
         else:

@@ -559,7 +559,9 @@ class Bridge:
         st = status.read(self.run / "status.json") if pid is not None else None
         if st and st.get("pista"):
             st["pista"] = nome_pista(st["pista"])
-        return {"ligado": pid is not None, "pid": pid, "status": st}
+        proc = getattr(self, "_proc", None)
+        ligando = pid is None and proc is not None and proc.poll() is None
+        return {"ligado": pid is not None, "ligando": ligando, "pid": pid, "status": st}
 
     def radio_ligar(self) -> dict:
         import subprocess

@@ -186,6 +186,12 @@ melhorar_sem_dados:
 fora_da_sessao:
   - "Você não está numa sessão agora: não tenho essa resposta. Quando entrar na pista eu acompanho."
   - "Agora você está fora da pista, sem sessão rolando. Essa eu respondo quando você voltar a correr."
+jogo_fechado:
+  - "Só consigo responder com o AMS2 aberto, numa sessão. Entra na pista que eu te acompanho."
+radio_ligado:
+  - "Rádio Chefe ligado!"
+radio_desligando:
+  - "Rádio Chefe desligando!"
 fora_ultimo:
   - "Você não está numa sessão agora. Da última vez, {na_sessao}, {resultado}."
 fora_acabou:

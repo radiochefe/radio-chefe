@@ -321,6 +321,13 @@ class Atualizador:
             return
         self.situacao = "procurando"
         try:
+            self._ciclo(automatico, beta, em_sessao)
+        finally:
+            if self.situacao in ("procurando", "baixando"):
+                self.situacao = "parado"
+
+    def _ciclo(self, automatico: bool, beta: bool, em_sessao: Callable[[], bool]) -> None:
+        try:
             man = self.buscar(beta)
             self.encontrada = str(man["versao"]) if man else None
             dados = self._ler()
@@ -353,7 +360,6 @@ class Atualizador:
             log.info("Atualização: não deu para procurar/baixar agora (%s).", e)
             self.situacao = "erro"
             return
-        self.situacao = "parado"
 
     def pode_instalar(self, radio_ligado: bool) -> bool:
         if self.loja:

@@ -155,7 +155,7 @@
         {#if resultado}
           {#if !resultado.ok}<span class="erro">{resultado.erro}</span>
           {:else if resultado.falhou}<span class="aviso">{resultado.erro}</span>
-          {:else if resultado.enviado}<span class="ok"><Icon nome="check" tamanho={15} />{t("fb.abriu", { numero: resultado.numero })}
+          {:else if resultado.enviado}<span class="ok"><Icon nome="check" tamanho={15} />{t("fb.abriu")}
             {#if resultado.reenviados}{t("fb.reenviados", { n: resultado.reenviados })}{/if}</span>
           {:else}<span class="ok"><Icon nome="check" tamanho={15} />{t("fb.guardado")}</span>{/if}
         {/if}

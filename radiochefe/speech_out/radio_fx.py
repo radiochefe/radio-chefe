@@ -26,10 +26,21 @@ def bandpass(audio: np.ndarray, sr: int, low: float = 320.0, high: float = 3300.
     return np.fft.irfft(spec * gain, n=audio.size).astype(np.float32)
 
 
+def comprimir(x: np.ndarray, sr: int, ratio: float = 3.0, limiar_db: float = -24.0, janela_ms: float = 15.0) -> np.ndarray:
+    n = max(1, int(sr * janela_ms / 1000))
+    env = np.sqrt(np.convolve(x.astype(np.float64) ** 2, np.ones(n) / n, mode="same")) + 1e-9
+    acima = np.maximum(20 * np.log10(env) - limiar_db, 0.0)
+    return (x * 10 ** (-(acima * (1 - 1 / ratio)) / 20)).astype(np.float32)
+
+
 def radio_voice(audio: np.ndarray, sr: int, drive: float = 2.2, noise: float = 0.012) -> np.ndarray:
     if audio.size == 0:
         return audio
-    x = bandpass(audio, sr)
+    x = bandpass(audio, sr, high=3800.0)
+    pico = float(np.max(np.abs(x))) or 1.0
+    x = comprimir(x / pico, sr)
+    pico = float(np.max(np.abs(x))) or 1.0
+    x = 1.6 * x / pico
     x = np.tanh(drive * x) / np.tanh(drive)
     x = x + noise * bandpass(_RNG.standard_normal(x.size).astype(np.float32), sr, 800, 3000)
     peak = float(np.max(np.abs(x))) or 1.0

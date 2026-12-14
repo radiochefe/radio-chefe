@@ -128,6 +128,7 @@ class Engine:
         self.in_menu = True
         self._erros: dict[str, list] = {}
         self._falhas_seguidas: dict[str, int] = {}
+        self.jogo_aberto = True
         self.fora_da_sessao = True
         self.watching: str | None = None
         self.watching_end_t: float | None = None

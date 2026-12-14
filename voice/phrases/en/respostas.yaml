@@ -186,6 +186,12 @@ melhorar_sem_dados:
 fora_da_sessao:
   - "You're not in a session right now, so I don't have that. I'll be with you once you're on track."
   - "No session running right now. Ask me again when you're back on track."
+jogo_fechado:
+  - "I can only answer with AMS2 open, in a session. Get on track and I'll be with you."
+radio_ligado:
+  - "Radio Chef on!"
+radio_desligando:
+  - "Radio Chef shutting down!"
 fora_ultimo:
   - "You're not in a session right now. In the last {na_sessao}, {resultado}."
 fora_acabou:
