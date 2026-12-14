@@ -1,3 +1,10 @@
+- versao: 0.2.60
+  data: 2026-12-14
+  pt-BR:
+    - "A resposta ao que você pergunta não é mais cortada nem repetida (por eco no microfone ou por gente falando na call)."
+  en:
+    - "Answers to what you ask are no longer cut off or repeated (by echo in the mic or people talking in the call)."
+
 - versao: 0.2.59
   data: 2026-12-14
   pt-BR:

@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.60 (2026-12-14)
+
+- A resposta ao que você pergunta não é mais cortada nem repetida (por eco no microfone ou por gente falando na call).
+- *Answers to what you ask are no longer cut off or repeated (by echo in the mic or people talking in the call).*
+
 ## 0.2.59 (2026-12-14)
 
 - Drive-through: o rádio agora conta as 3 voltas que o jogo dá para pagar. A voz voltou a ser a de antes.

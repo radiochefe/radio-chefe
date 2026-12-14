@@ -366,6 +366,9 @@ class Engine:
         playing = self.speaker.playing or self.speaker.preparando
         if playing is None or playing.priority is Priority.EMERGENCIA:
             return
+        if playing.key.startswith("resposta."):
+            self._spoke_over_voice = True
+            return
         played = 0.0 if preparando else self.speaker.progress(now)
         self.speaker.stop()
         self.live.write("interrompido", playing.text, chave=playing.key, tocou=round(played, 2), quem=self._quem_fala())

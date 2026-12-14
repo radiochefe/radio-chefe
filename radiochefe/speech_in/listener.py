@@ -44,6 +44,7 @@ class VoiceListener:
         self.error: str | None = None
         self.microfone: str | None = None
         self.on_problema: Callable[[str], None] = lambda tipo: None
+        self.piloto_falou: Callable[[], bool] | None = None
         self._q: queue.Queue[bytes] = queue.Queue(maxsize=50)
         self._stop = threading.Event()
         self._rec = Recognizer(["[unk]"])
@@ -147,6 +148,10 @@ class VoiceListener:
     def handle_text(self, text: str, now: float) -> Intent | None:
         cs = self.commands
         intent: Intent | None = None
+        piloto_falou = getattr(self, "piloto_falou", None)
+        if piloto_falou is not None and self.is_speaking() and not piloto_falou():
+            log.info("Ignorado (era o eco do próprio rádio no microfone): %s", text)
+            return None
         if cs.has_wake(text):
             intent = self._procurar_piloto(text, cs.match(text))
             if intent is None and (not cs.chamada_parcial(text) or not cs.strip_wake(text)):

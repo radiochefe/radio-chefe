@@ -95,6 +95,9 @@ PROBLEMAS_MICROFONE = {
 }
 
 
+PILOTO_FALOU_S = 4.0
+
+
 def ligar_escuta(settings,engine: Engine, speaker: Speaker, live: LiveLog, activity=None, bridge=None):
     try:
         from radiochefe.speech_in.commands import CommandSet
@@ -138,6 +141,8 @@ def ligar_escuta(settings,engine: Engine, speaker: Speaker, live: LiveLog, activ
             live.write("sistema", msg)
 
         listener.on_problema = problema_no_microfone
+        if activity is not None:
+            listener.piloto_falou = lambda: activity.piloto_falou(PILOTO_FALOU_S)
         listener.start()
         botao = f" ou o botão {settings.botao_volante} do volante" if wheel else ""
         print(f"Escuta ligada: diga \"Rádio Chefe\"{botao} e o assunto (ex.: \"Rádio Chefe, combustível\").")

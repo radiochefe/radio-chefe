@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections import deque
 
 import numpy as np
 
@@ -24,6 +25,8 @@ class VoiceActivity:
         self.friend_last = -1e9
         self.user_last = -1e9
         self._mic_vad = make_vad()
+        self._eco: deque[float] = deque(maxlen=self.ECO_JANELA)
+        self._radio_ate = -1e9
         self.radio_speaking = None
         self.wait_friends = True
         self._captures: dict[int, ProcessAudioCapture] = {}
@@ -49,17 +52,38 @@ class VoiceActivity:
         return [f"{c.name} ({pid})" for pid, c in self._captures.items() if c.alive]
 
     MIC_LOUD_DBFS = -32.0
+    ECO_MARGEM_DB = 8.0
+    ECO_MINIMO = 10
+    ECO_JANELA = 300
+    ECO_RABO_S = 0.6
+
+    def _eco_limiar(self) -> float | None:
+        if len(self._eco) < self.ECO_MINIMO:
+            return None
+        return max(self.MIC_LOUD_DBFS, float(np.percentile(self._eco, 90)) + self.ECO_MARGEM_DB)
 
     def feed_mic(self, block: np.ndarray | bytes) -> None:
         if isinstance(block, bytes):
             block = np.frombuffer(block, np.int16)
         speech = self._mic_vad.is_speech(block)
-        if speech and self.radio_speaking is not None and self.radio_speaking():
+        agora = self.clock()
+        falando = self.radio_speaking is not None and self.radio_speaking()
+        if falando:
+            self._radio_ate = agora
+        if falando or agora - self._radio_ate < self.ECO_RABO_S:
             x = block.astype(np.float32) / 32768.0
-            speech = 20 * np.log10(float(np.sqrt(np.mean(x * x))) + 1e-9) >= self.MIC_LOUD_DBFS
+            db = 20 * np.log10(float(np.sqrt(np.mean(x * x))) + 1e-9)
+            limiar = self._eco_limiar()
+            if speech:
+                speech = limiar is not None and db >= limiar
+            if falando and not speech:
+                self._eco.append(db)
         if speech:
             with self._lock:
-                self.user_last = self.clock()
+                self.user_last = agora
+
+    def piloto_falou(self, ha_s: float) -> bool:
+        return self.clock() - self.user_last < ha_s
 
     def _friend_callback(self, vad):
         def on_audio(block: np.ndarray) -> None:
