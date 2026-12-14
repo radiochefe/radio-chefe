@@ -60,6 +60,9 @@ corrigidos antes de o programa ser publicado.
 
 ### Conferir o download
 
+A versão da [Microsoft Store](https://apps.microsoft.com/detail/9MXGZ9KZL4V8) é assinada pela Microsoft depois da análise dela; o Windows confere a
+assinatura sozinho. O download direto não tem certificado pago: confira pelo SHA-256 abaixo. O programa é o mesmo nos dois.
+
 Cada versão em [Releases](https://github.com/radiochefe/radio-chefe/releases) traz o arquivo `SHA256SUMS.txt`. No
 PowerShell, compare com o arquivo que você baixou:
 
@@ -68,7 +71,8 @@ Get-FileHash .\RadioChefe-Setup.exe -Algorithm SHA256
 ```
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o programa é novo e não tem certificado pago. Isso
-não quer dizer que ele tem vírus: é o aviso normal para programas novos.
+não quer dizer que ele tem vírus: é o aviso normal para programas novos. Se aparecer "O Controle Inteligente de
+Aplicativos bloqueou", instale pela Microsoft Store.
 
 ### Achou um problema de segurança?
 
@@ -133,6 +137,9 @@ published.
 
 ### Checking your download
 
+The [Microsoft Store](https://apps.microsoft.com/detail/9MXGZ9KZL4V8) version is signed by Microsoft after its review; Windows checks the signature by
+itself. The direct download has no paid certificate: check it with the SHA-256 below. It is the same program either way.
+
 Every version in [Releases](https://github.com/radiochefe/radio-chefe/releases) includes `SHA256SUMS.txt`. In
 PowerShell, compare it with the file you downloaded:
 
@@ -141,7 +148,8 @@ Get-FileHash .\RadioChefe-Setup.exe -Algorithm SHA256
 ```
 
 Windows may show "Windows protected your PC" because the program is new and has no paid certificate. That doesn't mean
-it has a virus: it's the usual warning for new programs.
+it has a virus: it's the usual warning for new programs. If it says "Smart App Control blocked", install from the
+Microsoft Store.
 
 ### Found a security problem?
 

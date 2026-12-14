@@ -7,10 +7,13 @@
 **Seu engenheiro de corrida no rádio, para o Automobilista 2.**
 Ele acompanha a sua corrida e fala só o que importa, na hora certa. Em português ou inglês, grátis e 100% offline.
 
+<a href="https://apps.microsoft.com/detail/9MXGZ9KZL4V8"><img src="imagens/botao_loja.png" width="292" alt="Baixar na Microsoft Store"></a>
+&nbsp;
 <a href="https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe"><img src="imagens/botao_baixar.png" width="263" alt="Baixar para Windows"></a>
 &nbsp;
 <a href="https://radiochefe.github.io"><img src="imagens/botao_site.png" width="214" alt="Conhecer o site"></a>
 
+![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-assinado%20pela%20Microsoft-0078d4)
 ![Grátis](https://img.shields.io/badge/grátis-sem%20cadastro-2ea043)
 ![Offline](https://img.shields.io/badge/funciona-sem%20internet-2ea043)
 ![Idiomas](https://img.shields.io/badge/idiomas-português%20%7C%20english-1f6feb)
@@ -82,12 +85,12 @@ Tudo o que ele acessa, o que vai em cada envio e como conferir o download: [Segu
 
 ### Como começar
 
-1. **[Baixe o instalador](https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe)**, clique no arquivo baixado e instale. Não precisa ser administrador.
+1. **[Instale pela Microsoft Store](https://apps.microsoft.com/detail/9MXGZ9KZL4V8)** (assinado pela Microsoft, instala sem aviso) ou **[baixe direto](https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe)** (recebe cada versão na hora), clique no arquivo baixado e instale. Não precisa ser administrador.
 2. No Automobilista 2, vá em **Opções → Sistema** e ligue a **Memória compartilhada** no modo **Project CARS 2**.
 3. Abra o **Rádio Chefe** pelo atalho na área de trabalho e clique em **Ligar o rádio**.
 4. Entre na pista. Pronto: ele já está com você.
 
-> **O Windows mostrou "O Windows protegeu o computador"?** É o aviso normal para programas novos. Clique em **Mais informações → Executar assim mesmo**. O código está todo aqui, e cada versão traz o SHA-256 dos arquivos.
+> **O Windows mostrou "O Windows protegeu o computador"?** Só acontece no download direto: é o aviso normal para programas novos. Se aparecer "O Controle Inteligente de Aplicativos bloqueou", instale pela Microsoft Store. Clique em **Mais informações → Executar assim mesmo**. O código está todo aqui, e cada versão traz o SHA-256 dos arquivos.
 
 ### Requisitos
 
@@ -111,6 +114,8 @@ Feito no Brasil, por quem corre. 🇧🇷
 
 It follows your race and says only what matters, right when it matters. In English or Portuguese, free and fully offline.
 
+<a href="https://apps.microsoft.com/detail/9MXGZ9KZL4V8"><img src="imagens/botao_store.png" width="292" alt="Get it from Microsoft Store"></a>
+&nbsp;
 <a href="https://github.com/radiochefe/radio-chefe/releases/latest/download/RadioChefe-Setup.exe"><img src="imagens/botao_download.png" width="278" alt="Download for Windows"></a>
 
 Windows 11 or 10, 64-bit · [Website](https://radiochefe.github.io)
@@ -126,7 +131,7 @@ Windows 11 or 10, 64-bit · [Website](https://radiochefe.github.io)
 
 Say **"Radio Chef"** or press a wheel button and ask: *"Fuel"*, *"How many laps left?"*, *"Car ahead"*, *"Tyres"*, *"Strategy"*, *"Guided lap"*, *"Stop"*. It understands you offline, and waits for your friends to finish talking on voice chat.
 
-**Getting started:** install it (no admin needed), enable **Shared Memory → Project CARS 2** in Automobilista 2 (**Options → System**), open Radio Chef and click **Turn on the radio**.
+**Getting started:** install it **[from the Microsoft Store](https://apps.microsoft.com/detail/9MXGZ9KZL4V8)** (signed by Microsoft, no Windows warning) or with the direct download (no admin needed), enable **Shared Memory → Project CARS 2** in Automobilista 2 (**Options → System**), open Radio Chef and click **Turn on the radio**.
 
 **Requirements:** Windows 11 or 10, 64-bit · Automobilista 2 · a headset with a microphone is recommended.
 
