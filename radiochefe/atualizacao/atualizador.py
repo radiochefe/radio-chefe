@@ -161,7 +161,13 @@ class Atualizador:
                 self._gravar(dados)
         lidas = set(dados.get("lidas", []))
         itens = []
+        instaladas: dict[str, int] = {}
         for a in dados.get("avisos", []):
+            if a.get("chave") == "instalada":
+                instaladas.setdefault(str(a.get("vars", {}).get("versao", "")), a.get("quando") or 0)
+        for a in dados.get("avisos", []):
+            if a.get("chave") == "instalada":
+                continue
             modelo = AVISOS.get(a.get("chave"))
             if a.get("chave") in ("baixada", "disponivel") and not mais_nova(a.get("vars", {}).get("versao", ""), self.versao):
                 continue
@@ -173,7 +179,7 @@ class Atualizador:
             vid = f"versao:{v['versao']}"
             itens.append({"id": vid, "tipo": "versao", "versao": str(v["versao"]), "data": str(v.get("data", "")),
                           "textos": list(v.get("en" if en else "pt-BR") or v.get("pt-BR") or []),
-                          "lida": vid in lidas})
+                          "instalada": instaladas.get(str(v["versao"])), "lida": vid in lidas})
         pendente = dados.get("pendente")
         return {"itens": itens, "nao_lidas": sum(not i["lida"] for i in itens), "versao": self.versao,
                 "pendente": pendente.get("versao") if pendente else None, "situacao": self.situacao,

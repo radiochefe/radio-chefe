@@ -2,10 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.59 (2026-12-14)
+
+- Drive-through: o rádio agora conta as 3 voltas que o jogo dá para pagar. A voz voltou a ser a de antes.
+- *Drive-through: the radio now counts the 3 laps the game gives you to serve it. The voice is back to how it was.*
+
 ## 0.2.58 (2026-12-14)
 
-- O rádio avisa "Rádio Chefe ligado!" e "desligando!", responde mesmo com o jogo fechado e a voz ficou mais alta.
-- *The radio says "Radio Chef on!" and "shutting down!", answers even with the game closed, and the voice is louder.*
+- O rádio avisa "Rádio Chefe ligado!" e "desligando!", e responde mesmo com o jogo fechado.
+- *The radio says "Radio Chef on!" and "shutting down!" and answers even with the game closed.*
 
 ## 0.2.57 (2026-12-13)
 

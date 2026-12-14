@@ -95,6 +95,7 @@ export default {
   "sino.titulo": "Novidades",
   "sino.vazio": "Nenhuma novidade por enquanto.",
   "sino.versao": "Versão {v}",
+  "sino.instalada": "instalada {quando}",
   "sino.aviso": "Aviso",
   "sino.nova": "Nova versão disponível: {v}",
   "sino.instalar": "ATUALIZAR",

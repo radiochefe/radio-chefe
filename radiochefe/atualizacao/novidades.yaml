@@ -1,9 +1,16 @@
+- versao: 0.2.59
+  data: 2026-12-14
+  pt-BR:
+    - "Drive-through: o rádio agora conta as 3 voltas que o jogo dá para pagar. A voz voltou a ser a de antes."
+  en:
+    - "Drive-through: the radio now counts the 3 laps the game gives you to serve it. The voice is back to how it was."
+
 - versao: 0.2.58
   data: 2026-12-14
   pt-BR:
-    - "O rádio avisa \"Rádio Chefe ligado!\" e \"desligando!\", responde mesmo com o jogo fechado e a voz ficou mais alta."
+    - "O rádio avisa \"Rádio Chefe ligado!\" e \"desligando!\", e responde mesmo com o jogo fechado."
   en:
-    - "The radio says \"Radio Chef on!\" and \"shutting down!\", answers even with the game closed, and the voice is louder."
+    - "The radio says \"Radio Chef on!\" and \"shutting down!\" and answers even with the game closed."
 
 - versao: 0.2.57
   data: 2026-12-13

@@ -114,6 +114,7 @@
             <div class="cab">
               {#if i.tipo === "versao"}
                 <span class="tag">{t("sino.versao", { v: i.versao })}</span><span class="muted">{dataCurta(i.data)}</span>
+                {#if i.instalada}<span class="muted instalada">· {t("sino.instalada", { quando: quando(i.instalada) })}</span>{/if}
               {:else if i.tipo === "pistas"}
                 <span class="tag"><Icon nome="pistas" tamanho={12} />{t("sino.pistas_tag")}</span>
               {:else}

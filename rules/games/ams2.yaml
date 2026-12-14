@@ -6,7 +6,7 @@ track_limits:
   limite: null
   fonte: bandeira_preta_e_branca
 
-drive_through_voltas_para_cumprir: 2
+drive_through_voltas_para_cumprir: 3
 
 apresentacao_limite_kmh: 120
 apresentacao_limite_s: 5
