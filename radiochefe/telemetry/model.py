@@ -241,6 +241,7 @@ class TelemetryFrame:
     capabilities: frozenset[str] = frozenset()
     in_car: bool = True
     menu_open: bool = False
+    paused: bool = False
     spectating: str | None = None
 
     @property

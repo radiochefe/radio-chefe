@@ -386,6 +386,7 @@ def convert(sm: SharedMemory, t: float) -> TelemetryFrame | None:
         weather=weather,
         capabilities=CAPABILITIES,
         in_car=game_state in _IN_CAR_STATES and spectating is None,
+        paused=game_state == E.GameState.INGAME_PAUSED,
         menu_open=game_state == E.GameState.INGAME_INMENU_TIME_TICKING,
         spectating=spectating,
     )

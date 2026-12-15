@@ -730,17 +730,24 @@ class Bridge:
         return linhas
 
     def _modos(self) -> dict[str, str]:
-        from radiochefe.storage import sala
-        n = self._q("SELECT COUNT(*) AS n FROM classificacao")
-        chave = n[0]["n"] if n else 0
-        if getattr(self, "_modos_cache", (None, None))[0] != chave:
+        from radiochefe.storage import nick_steam, sala
+        n = self._q("SELECT COUNT(*) AS n, MAX(fim) AS fim FROM sessoes")
+        chave = (n[0]["n"], n[0]["fim"]) if n else None
+        if getattr(self, "_modos_cache", (0, None))[0] != chave:
             cl = {}
             for r in self._q("SELECT sessao, dados FROM classificacao"):
                 try:
                     cl[r["sessao"]] = json.loads(r["dados"]) or []
                 except (TypeError, ValueError):
                     continue
-            self._modos_cache = (chave, sala.modos(cl))
+            sessoes = self._q("SELECT * FROM sessoes")
+            modos = sala.modos(cl, {s["id"]: s.get("sala_provas") for s in sessoes}, nick_steam.nick())
+            for g in agrupar(sessoes):
+                ids = [s["id"] for s in g["grupo"]]
+                achados = {modos[i] for i in ids if i in modos}
+                if len(achados) == 1:
+                    modos.update(dict.fromkeys(ids, achados.pop()))
+            self._modos_cache = (chave, modos)
         return self._modos_cache[1]
 
     def eventos(self, filtro: dict | None = None) -> list[dict]:

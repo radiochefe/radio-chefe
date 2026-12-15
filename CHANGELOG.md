@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.62 (2026-12-15)
+
+- Estatísticas: Online e Contra a IA mais certeiro, mesmo em sala online com carros da IA. Corrida sem certeza fica só em Todas.
+- *Statistics: Online and Vs AI are more accurate, even in online rooms with AI cars. Races it can't be sure about stay in All only.*
+
 ## 0.2.61 (2026-12-15)
 
 - Teste do microfone, nas boas-vindas e em Configurações: fale, veja as barras e ouça a sua voz. E dá para escolher o alto-falante do rádio.

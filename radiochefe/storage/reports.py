@@ -11,6 +11,7 @@ from pathlib import Path
 from radiochefe.state import events as ev
 from radiochefe.state import field as fld
 from radiochefe.state.race_context import LapRecord, RaceContext
+from radiochefe.storage import sala
 from radiochefe.telemetry.model import DIA_TESTE, MODOS_DE_TEMPO, SessionKind
 
 log = logging.getLogger(__name__)
@@ -51,8 +52,11 @@ CREATE TABLE IF NOT EXISTS eventos (
 CREATE INDEX IF NOT EXISTS eventos_sessao ON eventos (sessao);
 """
 
+PAUSA_MIN_S = 2.0
+
 NEW_SESSION_COLUMNS = [("origem", "TEXT"), ("melhor_sessao", "REAL"), ("largada_classe", "INTEGER"),
-                       ("chegada_classe", "INTEGER"), ("carros_classe", "INTEGER"), ("comprimento", "REAL")]
+                       ("chegada_classe", "INTEGER"), ("carros_classe", "INTEGER"), ("comprimento", "REAL"),
+                       ("sala_provas", "TEXT")]
 SESSION_COLUMNS = ["id", "jogo", "pista_id", "pista", "carro", "classe", "tipo", "inicio", "fim", "voltas",
                    "largada", "chegada", "carros", "melhor_volta", "abandono", "punicao_s", "multiclasse", "regras",
                    *[c for c, _ in NEW_SESSION_COLUMNS]]
@@ -107,6 +111,9 @@ class _Sessao:
     _voltas_antes: dict = field(default_factory=dict)
     _invalida: dict = field(default_factory=dict)
     base: int = 0
+    pausa_s: float = 0.0
+    carro_ia: bool = False
+    _t_visto: float | None = None
     testes: int = 0
     _contador: int | None = None
     numeros: list[tuple[int, int]] = field(default_factory=list)
@@ -116,6 +123,16 @@ class _Sessao:
             return session.kind.value
         self.testes += 1 if session.test_day else -1
         return DIA_TESTE if self.testes > 0 else session.kind.value
+
+    def olhar_sala(self, f) -> None:
+        dt, self._t_visto = f.t - (self._t_visto if self._t_visto is not None else f.t), f.t
+        if f.paused and 0 < dt and len([c for c in f.cars if c.name and fld.is_competitor(c)]) >= 2:
+            self.pausa_s += min(dt, 1.0)
+        if not self.carro_ia:
+            self.carro_ia = any((c.name or "").lower().endswith(sala.MARCA_IA) for c in f.cars)
+
+    def provas(self) -> str:
+        return " ".join([sala.PAUSA] * (self.pausa_s >= PAUSA_MIN_S) + [sala.CARRO_IA] * self.carro_ia)
 
     def contar(self, voltas: int, time_trial: bool) -> None:
         antes, self._contador = self._contador, voltas
@@ -309,6 +326,7 @@ class ReportWriter:
             self.cur = _Sessao(uuid.uuid4().hex, inicio, f.t, ctx.laps, len(spoken))
         s = self.cur
         modo = s.modo(f.session)
+        s.olhar_sala(f)
         s.contar(p.laps_completed, modo in MODOS_DE_TEMPO)
         lap_now = p.laps_completed + 1 + s.base
         for e in events:
@@ -433,7 +451,7 @@ class ReportWriter:
                   len(s.laps), m["largada"], m["chegada"], m["carros"], m["melhor_volta"], int(m["abandono"]),
                   m["punicao_s"], int(m["multiclasse"]), json.dumps(m["regras"], ensure_ascii=False, default=str),
                   self.origem, m["melhor_sessao"], m["largada_classe"], m["chegada_classe"], m["carros_classe"],
-                  m["comprimento"]]
+                  m["comprimento"], s.provas()]
         try:
             with db:
                 for table in ("voltas", "falas", "tracados", "eventos", "classificacao"):
