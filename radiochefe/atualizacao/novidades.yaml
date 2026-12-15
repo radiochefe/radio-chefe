@@ -1,3 +1,14 @@
+- versao: 0.2.63
+  data: 2026-12-15
+  pt-BR:
+    - "Teste do microfone: agora você se ouve na hora, enquanto fala."
+    - "Estatísticas: o filtro virou Offline (IA), e o título acompanha o que você escolheu."
+    - "Versão de teste agora aparece com esse nome aqui no sininho."
+  en:
+    - "Microphone test: you now hear yourself right away, while you talk."
+    - "Statistics: the filter is now Offline (AI), and the title follows what you pick."
+    - "Test versions are now labeled as such here in the bell."
+
 - versao: 0.2.62
   data: 2026-12-15
   pt-BR:

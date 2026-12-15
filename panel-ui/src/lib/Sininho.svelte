@@ -103,7 +103,7 @@
 
       {#if dados.pode_instalar && dados.pendente}
         <div class="instalar">
-          <b>{t("sino.nova", { v: dados.pendente })}</b>
+          <b>{t(dados.pendente_teste ? "sino.nova_teste" : "sino.nova", { v: dados.pendente })}</b>
           <button class="btn primario" disabled={instalando} onclick={instalar} title={t("sino.instalar_dica", { v: dados.pendente })}>{t("sino.instalar")}</button>
         </div>
       {/if}
@@ -113,7 +113,7 @@
           <div class="item" class:nova={naoLidasAoAbrir.has(i.id)}>
             <div class="cab">
               {#if i.tipo === "versao"}
-                <span class="tag">{t("sino.versao", { v: i.versao })}</span><span class="muted">{dataCurta(i.data)}</span>
+                <span class="tag">{t(i.teste ? "sino.versao_teste" : "sino.versao", { v: i.versao })}</span><span class="muted">{dataCurta(i.data)}</span>
                 {#if i.instalada}<span class="muted instalada">· {t("sino.instalada", { quando: quando(i.instalada) })}</span>{/if}
               {:else if i.tipo === "pistas"}
                 <span class="tag"><Icon nome="pistas" tamanho={12} />{t("sino.pistas_tag")}</span>
@@ -145,7 +145,7 @@
       </div>
 
       <div class="rodape muted">
-        {dados.versao ? t("sino.rodape", { v: dados.versao }) + " " : ""}{t("sino.auto")}
+        {dados.versao ? t(dados.teste ? "sino.rodape_teste" : "sino.rodape", { v: dados.versao }) + " " : ""}{t("sino.auto")}
         {#if !dados.loja}
           <div class="procurar">
             <button class="btn mini" disabled={verificando} onclick={(e) => { e.stopPropagation(); verificar(); }}>

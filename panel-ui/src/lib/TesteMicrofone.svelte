@@ -8,9 +8,7 @@
   let { microfone = "", saida = "" } = $props();
   const BARRAS = 36;
   let e = $state({ fase: "parado", nivel: 0 });
-  let tocando = $state(false);
   let vez = 0;
-  let relogioTocar;
 
   const ativo = $derived(e.fase === "abrindo" || e.fase === "ouvindo");
   const acesas = $derived(Math.round((e.nivel || 0) * BARRAS));
@@ -20,10 +18,9 @@
 
   async function testar() {
     const minha = ++vez;
-    tocando = false;
     e = { fase: "abrindo", nivel: 0 };
     try {
-      let r = await api("mic_teste_comecar", microfone || null);
+      let r = await api("mic_teste_comecar", microfone || null, saida || null);
       while (minha === vez) {
         e = r;
         if (r.fase !== "ouvindo") break;
@@ -39,27 +36,19 @@
     const r = await api("mic_teste_parar");
     if (minha === vez) e = r;
   }
-  async function ouvir() {
-    const r = await api("mic_teste_ouvir", saida || null);
-    if (!r?.ok) return;
-    tocando = true;
-    clearTimeout(relogioTocar);
-    relogioTocar = setTimeout(() => (tocando = false), r.segundos * 1000);
-  }
   function soltar() {
     vez++;
-    clearTimeout(relogioTocar);
     api("mic_teste_soltar").catch(() => {});
   }
 
   let anterior;
   $effect(() => {
-    if (anterior !== undefined && anterior !== microfone) {
+    const agora = `${microfone}|${saida}`;
+    if (anterior !== undefined && anterior !== agora) {
       soltar();
-      tocando = false;
       e = { fase: "parado", nivel: 0 };
     }
-    anterior = microfone;
+    anterior = agora;
   });
   onDestroy(soltar);
 </script>
@@ -74,9 +63,7 @@
   </div>
   <div class="recado" class:bom class:ruim={e.fase === "pronto" && !bom} role="status">{recado || t("mic.nota")}</div>
   {#if e.usou}<div class="recado">{t("mic.usou", { nome: e.usou })}</div>{/if}
-  {#if e.fase === "pronto" && e.tem_audio}
-    <button type="button" class="btn fantasma" disabled={tocando} onclick={ouvir}><Icon nome="volume" tamanho={15} />{t("mic.ouvir")}</button>
-  {/if}
+  {#if e.apitou}<div class="recado ruim">{t("mic.apitou")}</div>{/if}
 </div>
 
 <style>

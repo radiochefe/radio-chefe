@@ -111,6 +111,7 @@ class Atualizador:
             from radiochefe.instalado import impressao_modelos as modelos
         self._modelos = modelos
         self._trava = threading.Lock()
+        self._testes: list[str] | None = None
         self.situacao = "parado"
         self.encontrada: str | None = None
 
@@ -180,8 +181,12 @@ class Atualizador:
             itens.append({"id": vid, "tipo": "versao", "versao": str(v["versao"]), "data": str(v.get("data", "")),
                           "textos": list(v.get("en" if en else "pt-BR") or v.get("pt-BR") or []),
                           "instalada": instaladas.get(str(v["versao"])), "lida": vid in lidas})
+        testes = set(dados.get("testes", []))
+        for i in itens:
+            i["teste"] = i.get("versao") in testes
         pendente = dados.get("pendente")
-        return {"itens": itens, "nao_lidas": sum(not i["lida"] for i in itens), "versao": self.versao,
+        return {"teste": self.versao in testes, "pendente_teste": bool(pendente) and pendente.get("versao") in testes,
+                "itens": itens, "nao_lidas": sum(not i["lida"] for i in itens), "versao": self.versao,
                 "pendente": pendente.get("versao") if pendente else None, "situacao": self.situacao,
                 "encontrada": self.encontrada, "repositorio": bool(self.repositorio), "loja": self.loja}
 
@@ -210,6 +215,8 @@ class Atualizador:
             return self._buscar_na_lista()
         base = f"https://github.com/{self.repositorio}/releases/latest/download/"
         man = self._manifesto(self._bytes(base + MANIFESTO), self._bytes(base + MANIFESTO + ".sig", 1000), None, None)
+        if man is not None:
+            self._testes = [v for v in self._ler().get("testes", []) if mais_nova(v, str(man["versao"]))]
         if man is None or not mais_nova(str(man["versao"]), self.versao):
             return None
         man = self._escolher(man, None)
@@ -218,6 +225,9 @@ class Atualizador:
 
     def _buscar_na_lista(self) -> dict | None:
         lancamentos = self._json(f"https://api.github.com/repos/{self.repositorio}/releases?per_page=10")
+        if isinstance(lancamentos, list):
+            self._testes = [str(r.get("tag_name", "")).lstrip("v") for r in lancamentos
+                            if r.get("prerelease") and not r.get("draft")]
         melhor = None
         for rel in lancamentos if isinstance(lancamentos, list) else []:
             if rel.get("draft"):
@@ -338,6 +348,8 @@ class Atualizador:
             self.encontrada = str(man["versao"]) if man else None
             dados = self._ler()
             dados["ultima_busca"] = int(self._agora())
+            if self._testes is not None:
+                dados["testes"] = self._testes
             pular = set(dados.get("pular", []))
             if man is None or man["versao"] in pular or (dados.get("pendente") or {}).get("versao") == man["versao"]:
                 self._gravar(dados)

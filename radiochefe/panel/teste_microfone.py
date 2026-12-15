@@ -12,11 +12,15 @@ from radiochefe.speech_in.recognizer import SAMPLE_RATE
 
 log = logging.getLogger(__name__)
 
-DURACAO_S = 8.0
+DURACAO_S = 20.0
 SEM_LEITURA_S = 3.0
 PISO_DB, TETO_DB = -60.0, -12.0
 BAIXO_DB = -42.0
 VOZ_BLOCOS = 4
+BLOCO = 1600
+BLOCO_MIC_S = 0.02
+FILA_MAX = SAMPLE_RATE // 4
+APITO_DB, APITO_S = -9.0, 1.0
 PADRAO = "padrão do Windows"
 
 
@@ -28,9 +32,44 @@ def barra(db: float) -> float:
     return round(min(max((db - PISO_DB) / (TETO_DB - PISO_DB), 0.0), 1.0), 3)
 
 
+class Retorno:
+
+    def __init__(self, sd, saida: str | None) -> None:
+        from radiochefe.speech_out.saida import indice
+
+        self._fila = np.zeros(0, np.int16)
+        self._trava = threading.Lock()
+        self._stream = sd.OutputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16", device=indice(sd, saida),
+                                       latency="low", callback=self._tocar)
+        try:
+            self._stream.start()
+        except Exception:
+            self._stream.close()
+            raise
+
+    def por(self, x: np.ndarray) -> None:
+        with self._trava:
+            self._fila = np.concatenate([self._fila, x])[-FILA_MAX:]
+
+    def _tocar(self, out, quadros, _t, _s) -> None:
+        with self._trava:
+            x, self._fila = self._fila[:quadros], self._fila[quadros:]
+        out[:] = 0
+        out[:x.size, 0] = x
+
+    def fechar(self) -> None:
+        try:
+            self._stream.abort()
+            self._stream.close()
+        except Exception as e:  # noqa: BLE001 - fone arrancado no meio do teste
+            log.info("Teste do microfone: fechar o retorno falhou (%s)", e)
+
+
 class TesteMicrofone:
-    def __init__(self, abrir_mic: Callable = abrir, vad: Callable | None = None, relogio=time.monotonic) -> None:
-        self._abrir, self._fazer_vad, self._relogio = abrir_mic, vad, relogio
+    def __init__(self, abrir_mic: Callable = abrir, vad: Callable | None = None, relogio=time.monotonic,
+                 retorno: Callable = Retorno) -> None:
+        self._abrir, self._fazer_vad, self._relogio, self._fazer_retorno = abrir_mic, vad, relogio, retorno
+        self._retorno = None
         self._trava = threading.RLock()
         self._vad = None
         self._stream = None
@@ -38,39 +77,48 @@ class TesteMicrofone:
         self._zerar()
 
     def _zerar(self) -> None:
-        self._blocos: list[np.ndarray] = []
+        self._resto = np.zeros(0, np.int16)
+        self._chegou_som = False
+        self._alto = 0
+        self._apitou = False
         self._fase = "parado"
         self._db, self._voz_db, self._vozes = -180.0, -180.0, 0
         self._usou: str | None = None
         self._erro = False
         self._inicio = self._lido = 0.0
 
-    def comecar(self, microfone: str | None) -> dict:
+    def comecar(self, microfone: str | None, saida: str | None = None) -> dict:
         import sounddevice as sd
 
         self.parar()
-        self.calar()
         with self._trava:
             self._zerar()
             self._pedido += 1
             pedido, self._fase = self._pedido, "abrindo"
         try:
             vad = self._novo_vad()
-            stream, rotulo = self._abrir(sd, microfone or None, lambda b: self._bloco(pedido, b))
+            stream, rotulo = self._abrir(sd, microfone or None, lambda b: self._bloco(pedido, b), BLOCO_MIC_S, "low")
         except Exception as e:  # noqa: BLE001 - nenhum microfone abriu: a tela explica
             log.warning("Teste do microfone: nenhum abriu (%s)", e)
             with self._trava:
                 if pedido == self._pedido:
                     self._fase, self._erro = "pronto", True
             return self.estado()
+        retorno = None
+        try:
+            retorno = self._fazer_retorno(sd, saida or None)
+        except Exception as e:  # noqa: BLE001 - sem alto-falante: o teste do microfone continua valendo
+            log.warning("Teste do microfone: sem retorno da voz (%s)", e)
         with self._trava:
             if pedido != self._pedido:
                 velho = stream
             else:
-                velho, self._stream, self._vad = None, stream, vad
+                velho, self._stream, self._vad, self._retorno, retorno = None, stream, vad, retorno, None
                 self._inicio = self._lido = self._relogio()
                 self._fase = "ouvindo"
                 self._usou = rotulo if rotulo != (microfone or PADRAO) else None
+        if retorno is not None:
+            retorno.fechar()
         if velho is not None:
             self._fechar(velho)
         else:
@@ -81,70 +129,37 @@ class TesteMicrofone:
         with self._trava:
             self._lido = self._relogio()
             r = {"fase": self._fase, "nivel": barra(self._db) if self._fase == "ouvindo" else 0.0,
-                 "ouviu": self._vozes >= VOZ_BLOCOS, "usou": self._usou,
+                 "ouviu": self._vozes >= VOZ_BLOCOS, "usou": self._usou, "apitou": self._apitou,
                  "resta": max(0.0, round(DURACAO_S - (self._lido - self._inicio), 1)) if self._fase == "ouvindo" else 0.0}
             if self._fase == "pronto":
                 r["resultado"] = self._resultado()
-                r["tem_audio"] = r["resultado"] in ("ok", "baixo", "sem_voz")
             return r
 
     def parar(self) -> dict:
         with self._trava:
             stream, self._stream = self._stream, None
+            retorno, self._retorno = self._retorno, None
             self._pedido += 1
             if self._fase in ("abrindo", "ouvindo"):
                 self._fase = "pronto" if self._fase == "ouvindo" else "parado"
         if stream is not None:
             self._fechar(stream)
+        if retorno is not None:
+            retorno.fechar()
         return self.estado()
-
-    def ouvir(self, saida: str | None = None) -> dict:
-        import sounddevice as sd
-
-        from radiochefe.speech_out.saida import indice
-
-        with self._trava:
-            if self._fase != "pronto" or not self._blocos:
-                return {"ok": False}
-            som = np.concatenate(self._blocos)
-            try:
-                sd.play(som, SAMPLE_RATE, device=indice(sd, saida))
-            except Exception as e:  # noqa: BLE001 - sem saída de áudio: o teste do microfone continua valendo
-                log.warning("Teste do microfone: não tocou (%s)", e)
-                return {"ok": False}
-        return {"ok": True, "segundos": round(som.size / SAMPLE_RATE, 1)}
-
-    def calar(self) -> None:
-        try:
-            import sounddevice as sd
-
-            sd.stop()
-        except Exception:  # noqa: BLE001 - nada tocando
-            pass
 
     def soltar(self) -> dict:
         self.parar()
-        self.calar()
         with self._trava:
             self._zerar()
         return {"ok": True}
 
     def com_audio_fechado(self, fazer: Callable[[], None]) -> bool:
-        import sounddevice as sd
-
         with self._trava:
-            if self._fase in ("abrindo", "ouvindo") or self._tocando(sd):
+            if self._fase in ("abrindo", "ouvindo"):
                 return False
-            self.calar()
             fazer()
             return True
-
-    @staticmethod
-    def _tocando(sd) -> bool:
-        try:
-            return bool(sd.get_stream().active)
-        except Exception:  # noqa: BLE001 - nada tocou ainda, ou já fechou
-            return False
 
     def _novo_vad(self):
         if self._fazer_vad is not None:
@@ -155,14 +170,25 @@ class TesteMicrofone:
 
     def _bloco(self, pedido: int, dados: bytes) -> None:
         x = np.frombuffer(dados, np.int16)
+        cortar = None
         with self._trava:
             if pedido != self._pedido or self._vad is None:
                 return
-            self._blocos.append(x)
-            self._db = volume_db(x)
-            if self._vad.is_speech(x):
-                self._vozes += 1
-                self._voz_db = max(self._voz_db, self._db)
+            if self._retorno is not None:
+                self._retorno.por(x)
+            self._chegou_som = self._chegou_som or bool(x.any())
+            self._resto = np.concatenate([self._resto, x])
+            while self._resto.size >= BLOCO:
+                b, self._resto = self._resto[:BLOCO], self._resto[BLOCO:]
+                self._db = volume_db(b)
+                self._alto = self._alto + 1 if self._db > APITO_DB else 0
+                if self._vad.is_speech(b):
+                    self._vozes += 1
+                    self._voz_db = max(self._voz_db, self._db)
+            if self._alto * BLOCO >= APITO_S * SAMPLE_RATE and self._retorno is not None:
+                cortar, self._retorno, self._apitou = self._retorno, None, True
+        if cortar is not None:
+            threading.Thread(target=cortar.fechar, name="corta-microfonia", daemon=True).start()
 
     def _vigiar(self, pedido: int) -> None:
         while True:
@@ -179,7 +205,7 @@ class TesteMicrofone:
     def _resultado(self) -> str:
         if self._erro:
             return "sem_microfone"
-        if not any(b.any() for b in self._blocos):
+        if not self._chegou_som:
             return "silencio"
         if self._vozes < VOZ_BLOCOS:
             return "sem_voz"

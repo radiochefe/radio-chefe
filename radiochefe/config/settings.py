@@ -61,6 +61,7 @@ VOZES_QUE_SAIRAM = {"pt_BR-jeff-medium": "pt_BR-cadu-medium", "en_US-norman-medi
 
 class Settings(BaseModel):
     nome: str = ""
+    memoria_ok: bool | None = None
     boas_vindas_feita: bool = False
     tema: Literal["claro", "escuro"] = "escuro"
     idioma: Literal["pt-BR", "en"] = "pt-BR"

@@ -47,6 +47,8 @@
     fecharComJogo = v("fechar_com_o_jogo") ?? false;
   });
 
+  api("perfil").then((p) => (memoriaOk = !!p.memoria_ok)).catch(() => {});
+
   const PASSOS = $derived(["ola", "nome", "voz", "chamar", "microfone", "jogo", "pronto"].map((k) => t(`bv.passos.${k}`)));
   const nomeFala = $derived(nome.trim() || t("bv.piloto"));
 
@@ -72,7 +74,7 @@
     salvando = true;
     const r = await api("concluir_boas_vindas", {
       nome: nome.trim() || t("bv.piloto_padrao"), voz, microfone: microfone || null, alto_falante: saida || null, botao_volante: chamada === "botao" && !depois ? botao : null, gravar,
-      abrir_jogo: abrirJogo, fechar_com_o_jogo: fecharComJogo,
+      abrir_jogo: abrirJogo, fechar_com_o_jogo: fecharComJogo, memoria_ok: memoriaOk,
     });
     salvando = false;
     fim(r.perfil, tutorial);
@@ -198,7 +200,7 @@
             <li>{@html t("bv.jogo.passo2_html")}</li>
             <li>{t("bv.jogo.passo3")}</li>
           </ol>
-          <label class="check"><input type="checkbox" bind:checked={memoriaOk} /> {t("bv.jogo.ja_esta")}</label>
+          <label class="check"><input type="checkbox" bind:checked={memoriaOk} onchange={() => api("configuracao_salvar", "memoria_ok", memoriaOk)} /> {t("bv.jogo.ja_esta")}</label>
           <label class="check"><input type="checkbox" bind:checked={gravar} /> {t("bv.jogo.gravar")}
             <span class="muted">{t("bv.jogo.gravar_nota")}</span></label>
           <div class="juntos">

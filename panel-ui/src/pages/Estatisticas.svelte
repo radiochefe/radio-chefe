@@ -116,7 +116,7 @@
 </script>
 <div class="tela">
 
-<div class="cabeca"><div><h1>{t("est.titulo")}</h1><div class="sub">{t("est.sub")}</div></div></div>
+<div class="cabeca"><div><h1>{t(`est.titulo${filtro.modo ? "." + filtro.modo : ""}`)}{#if filtro.modo === "offline"}<small class="contra">{t("est.contra_ia")}</small>{/if}</h1><div class="sub">{t("est.sub")}</div></div></div>
 
 <div class="filtros">
   <select bind:value={filtro.pista_id} aria-label={t("tab.pista")}>
@@ -200,6 +200,7 @@
 </div>
 
 <style>
+  .contra { margin-left: 10px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
   .tiles.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   @media (max-width: 1150px) { .tiles.cinco { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }

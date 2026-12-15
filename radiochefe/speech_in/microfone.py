@@ -56,7 +56,8 @@ def conversor(opcao: Opcao) -> Callable[[np.ndarray], bytes]:
     return converter
 
 
-def abrir(sd, preferido: int | str | None, entrega: Callable[[bytes], None], bloco_s: float = 0.1):
+def abrir(sd, preferido: int | str | None, entrega: Callable[[bytes], None], bloco_s: float = 0.1,
+          latencia: str | None = None):
     try:
         lista = candidatos(list(sd.query_devices()), list(sd.query_hostapis()), preferido)
     except Exception as e:  # noqa: BLE001 - nem listar deu: tenta só o padrão
@@ -70,14 +71,14 @@ def abrir(sd, preferido: int | str | None, entrega: Callable[[bytes], None], blo
                 def cb(indata, frames, t, status):
                     entrega(bytes(indata))
                 stream = sd.RawInputStream(samplerate=SAMPLE_RATE, blocksize=blocksize, channels=1, dtype="int16",
-                                           device=op.device, callback=cb)
+                                           device=op.device, latency=latencia, callback=cb)
             else:
                 conv = conversor(op)
 
                 def cb(indata, frames, t, status, conv=conv):
                     entrega(conv(indata))
                 stream = sd.InputStream(samplerate=op.taxa, blocksize=blocksize, channels=op.canais,
-                                        dtype="float32", device=op.device, callback=cb)
+                                        dtype="float32", device=op.device, latency=latencia, callback=cb)
             stream.start()
         except Exception as e:  # noqa: BLE001 - aparelho recusou: tenta o próximo
             erros.append(f"{op.rotulo}: {e}")

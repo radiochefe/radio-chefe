@@ -272,7 +272,7 @@ class Configuracoes:
     def salvar(self, chave: str, valor) -> dict:
         if chave == "voz" and self.atuais().idioma == "en":
             chave = "voz_en"
-        if chave not in {c[1] for c in CAMPOS} | {"boas_vindas_feita", "tema", "idioma", "voz_en"}:
+        if chave not in {c[1] for c in CAMPOS} | {"boas_vindas_feita", "memoria_ok", "tema", "idioma", "voz_en"}:
             return {"ok": False, "erro": self._erro("desconhecida", "Configuração desconhecida: {chave}", chave=chave)}
         dados = self._dados()
         dados[chave] = valor

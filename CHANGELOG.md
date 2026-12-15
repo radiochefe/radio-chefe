@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.63 (2026-12-15)
+
+- Teste do microfone: agora você se ouve na hora, enquanto fala.
+- Estatísticas: o filtro virou Offline (IA), e o título acompanha o que você escolheu.
+- Versão de teste agora aparece com esse nome aqui no sininho.
+- *Microphone test: you now hear yourself right away, while you talk.*
+- *Statistics: the filter is now Offline (AI), and the title follows what you pick.*
+- *Test versions are now labeled as such here in the bell.*
+
 ## 0.2.62 (2026-12-15)
 
 - Estatísticas: Online e Contra a IA mais certeiro, mesmo em sala online com carros da IA. Corrida sem certeza fica só em Todas.

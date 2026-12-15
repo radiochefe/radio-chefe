@@ -299,20 +299,17 @@ class Bridge:
             self._teste_do_mic = TesteMicrofone()
         return self._teste_do_mic
 
-    def mic_teste_comecar(self, microfone: str | None = None) -> dict:
+    def mic_teste_comecar(self, microfone: str | None = None, saida: str | None = None) -> dict:
         from radiochefe.panel.configuracoes import LOCUTOR
 
         LOCUTOR.parar()
-        return self._teste_mic().comecar(microfone)
+        return self._teste_mic().comecar(microfone, saida)
 
     def mic_teste_estado(self) -> dict:
         return self._teste_mic().estado()
 
     def mic_teste_parar(self) -> dict:
         return self._teste_mic().parar()
-
-    def mic_teste_ouvir(self, saida: str | None = None) -> dict:
-        return self._teste_mic().ouvir(saida)
 
     def mic_teste_soltar(self) -> dict:
         return self._teste_mic().soltar()
@@ -345,7 +342,8 @@ class Bridge:
 
     def perfil(self) -> dict:
         s = self._cfg().atuais()
-        return {"nome": s.nome, "voz": s.voz_atual, "boas_vindas_feita": s.boas_vindas_feita, "tema": s.tema, "idioma": s.idioma,
+        return {"nome": s.nome, "voz": s.voz_atual, "boas_vindas_feita": s.boas_vindas_feita,
+                "memoria_ok": self._memoria_ok(s.memoria_ok), "tema": s.tema, "idioma": s.idioma,
                 "tem_corridas": bool(self.db_path.exists())}
 
     def tema_salvar(self, tema: str) -> dict:
@@ -389,6 +387,9 @@ class Bridge:
 
         LOCUTOR.parar()
         return {"ok": True}
+
+    def _memoria_ok(self, resposta: bool | None) -> bool:
+        return bool(self._q("SELECT 1 AS ok FROM sessoes LIMIT 1")) if resposta is None else resposta
 
     def concluir_boas_vindas(self, respostas: dict) -> dict:
         erros = {}
