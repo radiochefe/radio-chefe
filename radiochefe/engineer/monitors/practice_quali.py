@@ -12,6 +12,7 @@ from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
 SECTOR_OK_S = 0.10
 IGUAL_S = 0.05
+FANTASMA_SETOR_MAX_S = 1.0
 PRACTICE_EVERY_LAPS = 3
 END_WAIT_S = 150.0
 INVALID_HOLD_S = 0.8
@@ -39,6 +40,7 @@ class PracticeQualiMonitor(Monitor):
 
     def __init__(self, phrases) -> None:
         super().__init__(phrases)
+        self.tt_melhor: dict[tuple[str, str], float] = {}
         self.reset()
 
     def reset(self) -> None:
@@ -199,6 +201,12 @@ class PracticeQualiMonitor(Monitor):
         if rival is None and (ctx.frame.session.kind is SessionKind.TIME_ATTACK or not _rivals(ctx)):
             return self._contra_mim(ctx, e, tempo)
         if ctx.frame.session.kind is SessionKind.TIME_ATTACK:
+            chave = (ctx.frame.session.track_id or "", p.car_name or p.car_class or "")
+            dia = self.tt_melhor.get(chave)
+            if pb and dia is not None and e.time >= dia - 1e-6:
+                pb = False
+            if pb and e.valid and not e.pit:
+                self.tt_melhor[chave] = e.time
             return self._time_trial(ctx, e.time, pb, rival, tempo)
         if pb:
             self.laps_since_talk = 0
@@ -247,6 +255,12 @@ class PracticeQualiMonitor(Monitor):
         return ganhou + perdeu if melhorou else perdeu + ganhou
 
     def _setores_fantasma(self, ctx: RaceContext) -> str:
+        mine = list(ctx.player.best_sectors or ())
+        for c in _rivals(ctx):
+            g = list(c.best_sectors or ())
+            if len(mine) >= 3 and len(g) >= 3 and all(mine[:3]) and all(g[:3]) and \
+                    max(gi - mi for gi, mi in zip(g[:3], mine[:3], strict=False)) > FANTASMA_SETOR_MAX_S:
+                return ""
         txt = self.sector_text(ctx)
         for a, b in ((" para o melhor setor ", " para o fantasma no setor "), (" para o melhor da sessão", " para o fantasma"),
                      ("no ritmo dos mais rápidos", "no ritmo do fantasma"),

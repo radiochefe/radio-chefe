@@ -23,6 +23,7 @@ class SpeakContext:
     someone_talking: bool = False
     seconds_since_start: float | None = None
     post_race: bool = False
+    por_cima: bool = True
     quiet_for: float = 1e9
 
 
@@ -66,14 +67,15 @@ class Scheduler:
 
     def _can_play(self, m: Message, ctx: SpeakContext) -> bool:
         if m.priority is Priority.EMERGENCIA:
-            return True
+            return ctx.por_cima or not ctx.someone_talking
         if ctx.now - self.last_spoken_at < MIN_GAP_S:
             return False
         if m.retried:
             return not ctx.someone_talking and ctx.quiet_for >= RETRY_QUIET_S and (
                 m.priority is Priority.ALTA or (not ctx.in_battle and ctx.on_straight))
         waited_max = ctx.now - m.created > MAX_WAIT_ALTA_S and (
-            m.level <= 1 or m.key.startswith("resposta.") or m.expires_at - ctx.now < FALTANDO_PARA_EXPIRAR_S)
+            m.key.startswith("resposta.")
+            or (ctx.por_cima and (m.level <= 1 or m.expires_at - ctx.now < FALTANDO_PARA_EXPIRAR_S)))
         if m.priority is Priority.ALTA:
             return not ctx.someone_talking or waited_max
         if ctx.someone_talking or ctx.in_battle or not ctx.on_straight:

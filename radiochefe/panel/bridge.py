@@ -285,6 +285,38 @@ class Bridge:
     def microfones(self) -> list[dict]:
         return self._cfg().microfones()
 
+    def aparelhos_som(self) -> dict:
+        from radiochefe.panel.aparelhos import atualizar
+        from radiochefe.panel.configuracoes import LOCUTOR
+
+        atualizar(LOCUTOR, self._teste_mic())
+        return {"microfones": self._cfg().microfones(), "alto_falantes": self._cfg().alto_falantes()}
+
+    def _teste_mic(self):
+        if getattr(self, "_teste_do_mic", None) is None:
+            from radiochefe.panel.teste_microfone import TesteMicrofone
+
+            self._teste_do_mic = TesteMicrofone()
+        return self._teste_do_mic
+
+    def mic_teste_comecar(self, microfone: str | None = None) -> dict:
+        from radiochefe.panel.configuracoes import LOCUTOR
+
+        LOCUTOR.parar()
+        return self._teste_mic().comecar(microfone)
+
+    def mic_teste_estado(self) -> dict:
+        return self._teste_mic().estado()
+
+    def mic_teste_parar(self) -> dict:
+        return self._teste_mic().parar()
+
+    def mic_teste_ouvir(self, saida: str | None = None) -> dict:
+        return self._teste_mic().ouvir(saida)
+
+    def mic_teste_soltar(self) -> dict:
+        return self._teste_mic().soltar()
+
     def aquecer_voz(self) -> dict:
         if not getattr(self, "_aquecida", False):
             self._aquecida = True
@@ -309,7 +341,7 @@ class Bridge:
         return self._cfg().detectar_botao()
 
     def ouvir_voz(self, voz: str, velocidade: float, volume: float, efeito: bool) -> dict:
-        return self._cfg().ouvir_voz(voz, velocidade, volume, efeito)
+        return self._cfg().ouvir_voz(voz, velocidade, volume, efeito, saida=self._cfg().atuais().alto_falante)
 
     def perfil(self) -> dict:
         s = self._cfg().atuais()
@@ -337,9 +369,10 @@ class Bridge:
                 log.debug("título da janela: %s", e)
         return r
 
-    def falar(self, texto: str, voz: str | None = None) -> dict:
+    def falar(self, texto: str, voz: str | None = None, saida: str | None = None) -> dict:
         s = self._cfg().atuais()
-        return self._cfg().ouvir_voz(voz or s.voz_atual, s.velocidade_voz, s.volume, s.efeito_radio, texto=texto)
+        return self._cfg().ouvir_voz(voz or s.voz_atual, s.velocidade_voz, s.volume, s.efeito_radio, texto=texto,
+                                    saida=s.alto_falante if saida is None else saida or None)
 
     def fala_estado(self) -> dict:
         from radiochefe.panel.configuracoes import LOCUTOR
@@ -690,7 +723,25 @@ class Bridge:
             where.append("(pista LIKE ? OR carro LIKE ? OR classe LIKE ?)")
             args += [f"%{f['texto']}%"] * 3
         # nosec B608 - os nomes de coluna são fixos (tupla acima); os valores vão como parâmetro
-        return self._q(f"SELECT * FROM sessoes WHERE {' AND '.join(where)} ORDER BY inicio DESC", tuple(args))  # nosec B608
+        linhas = self._q(f"SELECT * FROM sessoes WHERE {' AND '.join(where)} ORDER BY inicio DESC", tuple(args))  # nosec B608
+        if f.get("modo") in ("online", "offline"):
+            modos = self._modos()
+            linhas = [s for s in linhas if modos.get(s["id"]) == f["modo"]]
+        return linhas
+
+    def _modos(self) -> dict[str, str]:
+        from radiochefe.storage import sala
+        n = self._q("SELECT COUNT(*) AS n FROM classificacao")
+        chave = n[0]["n"] if n else 0
+        if getattr(self, "_modos_cache", (None, None))[0] != chave:
+            cl = {}
+            for r in self._q("SELECT sessao, dados FROM classificacao"):
+                try:
+                    cl[r["sessao"]] = json.loads(r["dados"]) or []
+                except (TypeError, ValueError):
+                    continue
+            self._modos_cache = (chave, sala.modos(cl))
+        return self._modos_cache[1]
 
     def eventos(self, filtro: dict | None = None) -> list[dict]:
         f = dict(filtro or {})

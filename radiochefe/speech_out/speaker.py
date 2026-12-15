@@ -13,8 +13,9 @@ SECONDS_PER_CHAR = 0.065
 
 class Speaker:
     def __init__(self, voice: str = "pt_BR-cadu-medium", speed: float = 1.0, volume: float = 0.8,
-                 radio: bool = True, mute: bool = False) -> None:
+                 radio: bool = True, mute: bool = False, saida: str | None = None) -> None:
         self.mute = mute
+        self.saida = saida
         self.radio = radio
         self.volume = volume
         self.playing: Message | None = None
@@ -53,9 +54,18 @@ class Speaker:
             log.warning("Voz %s não encontrada; usando %s", voice, outras[0])
             self.tts = PiperTTS(outras[0], speed=speed)
         self.player = AudioPlayer(volume=volume)
+        self.usar_saida(self.saida)
         self.pronunciation = Pronunciation()
         self._thread = threading.Thread(target=self._worker, name="locutor", daemon=True)
         self._thread.start()
+
+    def usar_saida(self, nome: str | None) -> None:
+        import sounddevice as sd
+
+        from radiochefe.speech_out.saida import indice
+
+        self.saida = nome
+        self.player.device = indice(sd, nome)
 
     def set_volume(self, volume: float) -> None:
         self.volume = min(max(volume, 0.1), 1.0)

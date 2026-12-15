@@ -1,8 +1,11 @@
 <script>
 
+  import { onDestroy } from "svelte";
   import { api } from "../lib/api.svelte.js";
+  import { vigiarAparelhos } from "../lib/aparelhos.js";
   import { radio } from "../lib/radio.svelte.js";
   import { t, lingua, definirIdioma } from "../lib/i18n.svelte.js";
+  import TesteMicrofone from "../lib/TesteMicrofone.svelte";
   import * as F from "../lib/fmt.js";
   import { bytesParaApagar } from "../lib/armazenamento.js";
 
@@ -14,11 +17,13 @@
   let mudou = $state(false);
   let reiniciando = $state(false);
   let ouvindo = $state(false);
+  let saidas = $state([]);
+  let microfones = $state([]);
 
   api("configuracoes", false).then((d) => {
     dados = d;
-    api("microfones").then((m) => { if (dados) dados.microfones = m; }).catch(() => {});
   });
+  onDestroy(vigiarAparelhos((r) => { microfones = r.microfones; saidas = r.alto_falantes; }));
 
   let arm = $state(null);
   let marcados = $state([]);
@@ -174,9 +179,17 @@
             {:else if c.tipo === "microfone"}
               <select value={c.valor ?? ""} onchange={(e) => salvar(c, e.currentTarget.value || null)}>
                 <option value="">{t("bv.mic.padrao_windows")}</option>
-                {#each dados.microfones as m}<option value={m.id}>{m.nome}{m.padrao ? t("bv.mic.padrao") : ""}</option>{/each}
-                {#if c.valor && !dados.microfones.some((m) => m.id === c.valor)}<option value={c.valor}>{c.valor}</option>{/if}
+                {#each microfones as m}<option value={m.id}>{m.nome}{m.padrao ? t("bv.mic.padrao") : ""}</option>{/each}
+                {#if c.valor && !microfones.some((m) => m.id === c.valor)}<option value={c.valor}>{c.valor}</option>{/if}
               </select>
+              <TesteMicrofone microfone={c.valor ?? ""} saida={campo("alto_falante")?.valor ?? ""} />
+            {:else if c.tipo === "alto_falante"}
+              <select value={c.valor ?? ""} onchange={(e) => salvar(c, e.currentTarget.value || null)}>
+                <option value="">{t("bv.mic.padrao_windows")}</option>
+                {#each saidas as m}<option value={m.id}>{m.nome}{m.padrao ? t("bv.mic.padrao") : ""}</option>{/each}
+                {#if c.valor && !saidas.some((m) => m.id === c.valor)}<option value={c.valor}>{c.valor}</option>{/if}
+              </select>
+              <button class="btn" disabled={ouvindo} onclick={ouvir}>{ouvindo ? t("cfg.falando") : t("mic.saida_ouvir")}</button>
             {:else if c.tipo === "botao"}
               <span class="valor">{estado[c.chave] === "esperando" ? t("bv.mic.aperte") : c.valor ? t("bv.mic.botao_n", { n: c.valor }) : t("bv.mic.nenhum")}</span>
               <button class="btn" disabled={estado[c.chave] === "esperando"} onclick={() => detectar(c)}>{t("bv.mic.detectar")}</button>

@@ -1,7 +1,10 @@
 <script>
 
+  import { onDestroy } from "svelte";
   import { api } from "../lib/api.svelte.js";
+  import { vigiarAparelhos } from "../lib/aparelhos.js";
   import Icon from "../lib/Icon.svelte";
+  import TesteMicrofone from "../lib/TesteMicrofone.svelte";
   import Logo from "../lib/Logo.svelte";
   import { t } from "../lib/i18n.svelte.js";
   import * as F from "../lib/fmt.js";
@@ -13,6 +16,9 @@
   let vozes = $state([]);
   let microfones = $state([]);
   let microfone = $state("");
+  let saidas = $state([]);
+  let procurou = $state(false);
+  let saida = $state("");
   let botao = $state(null);
   let detectando = $state(false);
   let gravar = $state(true);
@@ -25,13 +31,15 @@
   let salvando = $state(false);
 
   api("aquecer_voz");
-  api("microfones").then((m) => (microfones = m));
+
+  onDestroy(vigiarAparelhos((r) => { microfones = r.microfones; saidas = r.alto_falantes; procurou = true; }));
   api("configuracoes", false).then((d) => {
     vozes = d.vozes;
     const v = (k) => d.campos.find((c) => c.chave === k)?.valor;
     nome = v("nome") || "";
     voz = v("voz") || voz;
     microfone = v("microfone") || "";
+    saida = v("alto_falante") || "";
     botao = v("botao_volante");
     if (botao) chamada = "botao";
     gravar = v("gravar") ?? true;
@@ -44,7 +52,7 @@
 
   async function falar(texto, v = voz) {
     if (!comVoz) return;
-    await api("falar", texto, v);
+    await api("falar", texto, v, saida);
   }
 
   function avancar() {
@@ -63,7 +71,7 @@
   async function concluir(tutorial = false) {
     salvando = true;
     const r = await api("concluir_boas_vindas", {
-      nome: nome.trim() || t("bv.piloto_padrao"), voz, microfone: microfone || null, botao_volante: chamada === "botao" && !depois ? botao : null, gravar,
+      nome: nome.trim() || t("bv.piloto_padrao"), voz, microfone: microfone || null, alto_falante: saida || null, botao_volante: chamada === "botao" && !depois ? botao : null, gravar,
       abrir_jogo: abrirJogo, fechar_com_o_jogo: fecharComJogo,
     });
     salvando = false;
@@ -145,11 +153,27 @@
             <Icon nome="volume" tamanho={15} />{t("bv.chamar.ouvir")}</button>
         {:else if passo === 4}
           <h2><Icon nome="microfone" />{t("bv.mic.titulo")}</h2>
-          <label class="rotulo" for="mic">{t("bv.mic.rotulo")}</label>
-          <select id="mic" class="campo" bind:value={microfone}>
-            <option value="">{t("bv.mic.padrao_windows")}</option>
-            {#each microfones as m}<option value={m.id}>{m.nome}{m.padrao ? t("bv.mic.padrao") : ""}</option>{/each}
-          </select>
+          <div class="som-dois">
+            <div>
+              <label class="rotulo" for="mic">{t("bv.mic.rotulo")}</label>
+              <select id="mic" class="campo" bind:value={microfone}>
+                <option value="">{t("bv.mic.padrao_windows")}</option>
+                {#each microfones as m}<option value={m.id}>{m.nome}{m.padrao ? t("bv.mic.padrao") : ""}</option>{/each}
+                {#if microfone && !microfones.some((m) => m.id === microfone)}<option value={microfone}>{microfone}</option>{/if}
+              </select>
+            </div>
+            <div>
+              <label class="rotulo" for="saida">{t("mic.saida")}</label>
+              <select id="saida" class="campo" bind:value={saida} onchange={() => falar(t("bv.fala.resposta"))}>
+                <option value="">{t("bv.mic.padrao_windows")}</option>
+                {#each saidas as m}<option value={m.id}>{m.nome}{m.padrao ? t("bv.mic.padrao") : ""}</option>{/each}
+                {#if saida && !saidas.some((m) => m.id === saida)}<option value={saida}>{saida}</option>{/if}
+              </select>
+            </div>
+          </div>
+          {#if procurou && !microfones.length}<div class="aviso destaque"><Icon nome="info" tamanho={14} />{t("mic.nenhum_achado")}</div>{/if}
+          <TesteMicrofone {microfone} {saida} />
+          <div class="aviso"><Icon nome="info" tamanho={14} />{t("mic.saida_dica")}</div>
           {#if chamada === "botao"}
             <label class="rotulo">{t("bv.mic.botao_rotulo")}</label>
             {#if depois}
@@ -231,6 +255,8 @@
   p { max-width: 560px; color: var(--text-secondary); line-height: 1.55; }
   .linha { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
   .campo { font-size: 16px; padding: 11px 14px; min-width: 320px; }
+  .som-dois { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .som-dois .campo { width: 100%; min-width: 0; font-size: 14px; }
   .vozes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
   .vozes.duas { grid-template-columns: repeat(2, 1fr); }
   .voz { position: relative; display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 16px; border-radius: 13px;

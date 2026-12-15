@@ -30,7 +30,9 @@ def falso(nome: str) -> bool:
 def candidatos(dispositivos: list[dict], apis: list[dict], preferido: int | str | None) -> list[Opcao]:
     out: list[Opcao] = []
     if preferido not in (None, ""):
-        out.append(Opcao(preferido, SAMPLE_RATE, 1, str(preferido)))
+        n = next((i for i, d in enumerate(dispositivos) if d.get("name") == preferido
+                  and d.get("max_input_channels", 0) > 0 and apis[d["hostapi"]]["name"] == "MME"), preferido)
+        out.append(Opcao(n, SAMPLE_RATE, 1, str(preferido)))
     out.append(Opcao(None, SAMPLE_RATE, 1, "padrão do Windows"))
     entradas = [(i, d) for i, d in enumerate(dispositivos)
                 if d.get("max_input_channels", 0) > 0 and not falso(d.get("name", ""))]

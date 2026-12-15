@@ -10,7 +10,7 @@
   let { ir, inicial = {}, guardar = () => {} } = $props();
   let opcoes = $state({ pistas: [], carros: [] });
 
-  let filtro = $state({ pista_id: "", carro: "", periodo: "", ref: "", ...(inicial.filtro || {}) });
+  let filtro = $state({ pista_id: "", carro: "", periodo: "", ref: "", modo: "", ...(inicial.filtro || {}) });
   $effect(() => guardar({ filtro: { ...filtro } }));
   let e = $state(null);
 
@@ -24,6 +24,7 @@
   const sinal = (v) => (v == null ? "—" : (Math.round(v) > 0 ? "+" : "") + Math.round(v));
   const media = (v) => (v == null ? "—" : "P" + Math.round(v));
 
+  const MODOS = [["", "est.m.todas"], ["online", "est.m.online"], ["offline", "est.m.ia"]];
   const PERIODOS = [["", "est.p.total"], ["ano", "est.p.ano"], ["mes", "est.p.mes"], ["semana", "est.p.semana"]];
 
   const PASSO = { semana: "dia", mes: "semana" };
@@ -126,6 +127,9 @@
     <option value="">{t("hist.todos_carros")}</option>
     {#each opcoes.carros as c}<option value={c.carro}>{c.carro}</option>{/each}
   </select>
+  <div class="seletor periodo modo" role="tablist" aria-label={t("est.modo")}>
+    {#each MODOS as [v, k]}<button class:ativa={filtro.modo === v} onclick={() => (filtro.modo = v)}>{t(k)}</button>{/each}
+  </div>
   <div class="seletor periodo" role="tablist" aria-label={t("est.periodo")}>
     {#each PERIODOS as [v, k]}<button class:ativa={filtro.periodo === v} onclick={() => trocarPeriodo(v)}>{t(k)}</button>{/each}
   </div>

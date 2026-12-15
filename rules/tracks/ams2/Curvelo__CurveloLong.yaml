@@ -1,0 +1,86 @@
+track_id: Curvelo:CurveloLong
+circuito: Curvelo
+fonte: auto (voltas dele) + nomes do Circuito dos Cristais (overcut.gg, 18 curvas, posições batendo com as voltas; Wikipédia e Motonline para os nomes); sem nome oficial ficam com o número oficial
+comprimento_m: 4391
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 235
+  fim_m: 365
+  sentido: direita
+- n: 2
+  nome: Curva 2 e 3
+  nome_en: Turns 2 and 3
+  inicio_m: 350
+  fim_m: 645
+  sentido: esquerda
+- n: 3
+  nome: S da Cabeça
+  inicio_m: 990
+  fim_m: 1115
+  sentido: direita
+- n: 4
+  nome: Curva 5
+  inicio_m: 1095
+  fim_m: 1290
+  sentido: esquerda
+- n: 5
+  nome: Curva da Orelha
+  inicio_m: 1265
+  fim_m: 1445
+  sentido: esquerda
+- n: 6
+  nome: Curva do Pequizeiro
+  inicio_m: 1545
+  fim_m: 1690
+  sentido: esquerda
+- n: 7
+  nome: Curva da Ferradura
+  inicio_m: 1750
+  fim_m: 1930
+  sentido: direita
+- n: 8
+  nome: Curva 9
+  inicio_m: 2180
+  fim_m: 2315
+  sentido: esquerda
+- n: 9
+  nome: Curva do Anzol
+  inicio_m: 2300
+  fim_m: 2520
+  sentido: direita
+- n: 10
+  nome: Curva 11
+  inicio_m: 2595
+  fim_m: 2765
+  sentido: esquerda
+- n: 11
+  nome: Curva 12
+  inicio_m: 2750
+  fim_m: 2865
+  sentido: direita
+- n: 12
+  nome: Curva Norte
+  inicio_m: 2965
+  fim_m: 3145
+  sentido: esquerda
+- n: 13
+  nome: Curva das Gêmeas
+  inicio_m: 3120
+  fim_m: 3350
+  sentido: esquerda
+- n: 14
+  nome: Curva do Bumerangue
+  inicio_m: 3380
+  fim_m: 3500
+  sentido: direita
+- n: 15
+  nome: Curva 17
+  inicio_m: 3675
+  fim_m: 3815
+  sentido: direita
+- n: 16
+  nome: Curva do Cotovelo
+  inicio_m: 3795
+  fim_m: 3945
+  sentido: esquerda

@@ -40,6 +40,8 @@ PLAYER_CAUSED_WINDOW_S = 8.0
 
 DAMAGE_MIN_STEP = 0.01
 HARD_HIT_AERO = 0.12
+LADO_MIN_AERO = 0.08
+LADO_CLARO = 1.5
 HARD_HIT_SUSP = 0.15
 HARD_HIT_ENGINE = 0.08
 IMPACT_ACCEL = 6.0
@@ -1117,9 +1119,11 @@ class RaceContext:
             if best is None or best[0] < IMPACT_ACCEL * 3:
                 return None
             _mag, dx, df, giro = best
-            if abs(dx) <= 1.3 * abs(df):
+            if abs(df) >= LADO_CLARO * abs(dx):
                 return "frente" if df < 0 else "traseira"
-            ponta = RAIO_GIRO2 * giro / dx
+            ponta = RAIO_GIRO2 * giro / dx if dx else 0.0
+            if abs(dx) < LADO_CLARO * abs(df):
+                return None if abs(ponta) < PONTA_M else "frente" if ponta > 0 else "traseira"
             return "lateral" if abs(ponta) < PONTA_M else "frente" if ponta > 0 else "traseira"
         if len(h) < 5:
             return None
@@ -1185,7 +1189,7 @@ class RaceContext:
             return []
         same_hit = self._last_damage_t is not None and t - self._last_damage_t < 1.0
         self._last_damage_t = t
-        direction = self._impact_direction() if aero >= DAMAGE_MIN_STEP and not same_hit else None
+        direction = self._impact_direction() if aero >= LADO_MIN_AERO and not same_hit else None
         if direction:
             self.damage_direction = direction
             if direction not in self.damage_zones:

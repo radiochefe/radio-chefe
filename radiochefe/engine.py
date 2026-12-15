@@ -389,6 +389,7 @@ class Engine:
             seconds_since_start=ctx.seconds_since_race_start(),
             post_race=ctx.over,
             quiet_for=self._quiet_for(),
+            por_cima=getattr(self.settings, "falar_por_cima", True),
         )
         busy = self.speaker.busy(now)
         if self._was_busy and not busy:

@@ -24,6 +24,8 @@ CAMPOS: list[tuple[str, str, str, str, str, dict]] = [
      {"min": 0.7, "max": 1.5, "passo": 0.05}),
     ("Você e a voz", "volume", "Volume do rádio", "Ajusta apenas o Rádio Chefe, sem alterar o jogo ou a chamada.", "slider",
      {"min": 0.0, "max": 1.0, "passo": 0.05}),
+    ("Você e a voz", "alto_falante", "Alto-falante", "Por onde sai a voz do rádio: fone, caixa de som ou monitor.",
+     "alto_falante", {}),
     ("Você e a voz", "efeito_radio", "Efeito de rádio", "Bipe no início e no fim e voz com timbre de rádio.", "booleano", {}),
     ("Você e a voz", "nivel_fala", "Quantidade de avisos", "Também pode ser alterada por voz durante a corrida.", "escolha",
      {"opcoes": NIVEIS}),
@@ -37,6 +39,8 @@ CAMPOS: list[tuple[str, str, str, str, str, dict]] = [
      "booleano", {}),
     ("Escuta e chamadas", "esperar_call", "Considerar a voz dos participantes da chamada",
      "Quando desativado, o rádio aguarda apenas a sua voz.", "booleano", {}),
+    ("Escuta e chamadas", "falar_por_cima", "Falar por cima em avisos urgentes",
+     "Emergências e avisos importantes falam mesmo com alguém falando.", "booleano", {}),
     ("Escuta e chamadas", "ponte_call", "Microfone virtual para chamadas (VB-CABLE)",
      "Encaminha o seu microfone para a chamada através do Rádio Chefe.", "booleano", {}),
     ("Corrida e sistema", "modo", "Modo de funcionamento", "", "escolha", {"opcoes": MODOS}),
@@ -68,6 +72,8 @@ DICAS: dict[str, str] = {
                   "avisos. As respostas aos seus comandos são sempre reproduzidas.",
     "escuta": "Quando desativado, o microfone não é utilizado: os comandos de voz e o botão de chamada deixam de "
               "funcionar. Os avisos continuam normalmente.",
+    "alto_falante": "Não muda o som do jogo nem da chamada. De preferência use o fone, também para o jogo: com o som na "
+                    "caixa, o microfone pode captar o jogo ou o próprio rádio e atrapalhar os comandos.",
     "microfone": "Selecione o microfone do headset. Não selecione o “CABLE Output”, que é usado apenas pela chamada.",
     "botao_volante": "Compatível com volantes, controles e button boxes. Teclas do teclado não são aceitas, pois o "
                      "Windows não reconhece o teclado como controle de jogo. Sem controle, chame o rádio dizendo "
@@ -79,6 +85,9 @@ DICAS: dict[str, str] = {
              "Opera, Brave, Vivaldi). O áudio é apenas analisado, nunca gravado.",
     "esperar_call": "Ativado: o rádio aguarda você e os demais participantes ficarem em silêncio. Desativado: aguarda "
                     "apenas você, opção indicada para chamadas com muitas pessoas ou com transmissão ao vivo.",
+    "falar_por_cima": "Ativado: emergências (carro rodando à frente, acidente, contagem do box) falam na hora, e avisos "
+                      "importantes (dano, box, parada obrigatória) falam depois de esperar 6 segundos. Desativado: "
+                      "todos aguardam o silêncio; a resposta ao que você perguntou continua não esperando muito.",
     "ponte_call": "O VB-CABLE é um microfone virtual gratuito. Sua voz passa pelo Rádio Chefe antes de chegar à "
                   "chamada, o que permite silenciá-la apenas para os outros participantes. Veja “Como configurar”.",
     "modo": "Completo: transmite os avisos e grava a sessão. Somente análise: grava sem falar, para consultar os "
@@ -113,12 +122,15 @@ CAMPOS_EN: dict[str, tuple[str, str]] = {
     "efeito_radio": ("Radio effect", "Beep at the start and end and a radio-like voice."),
     "nivel_fala": ("Amount of messages", "Can also be changed by voice during the race."),
     "escuta": ("Voice commands", "Lets the radio listen to your microphone."),
+    "alto_falante": ("Speaker", "Where the radio's voice comes out: headset, speakers or monitor."),
     "microfone": ("Microphone", "Your headset microphone."),
     "botao_volante": ("Button to call the radio", "Replaces saying “Radio Chef”. Click “Detect” and press the button."),
     "botao_mute_call": ("Button to talk only to the radio",
                         "Mutes your microphone in the call only while you talk to the radio."),
     "calls": ("Wait for silence to talk", "The radio doesn't talk while someone else is talking."),
     "esperar_call": ("Take call participants' voices into account", "When off, the radio waits only for your voice."),
+    "falar_por_cima": ("Talk over others for urgent calls",
+                       "Emergencies and important messages play even when someone is talking."),
     "ponte_call": ("Virtual microphone for calls (VB-CABLE)", "Routes your microphone to the call through Radio Chef."),
     "modo": ("Operating mode", ""),
     "ler_tela": ("Read the lobby rules", "Detects mandatory pit stops, tyres, pit and track limits on the lobby "
@@ -143,6 +155,8 @@ DICAS_EN: dict[str, str] = {
                   "your commands always play.",
     "escuta": "When off, the microphone is not used: voice commands and the call button stop working. Messages carry "
               "on as usual.",
+    "alto_falante": "Doesn't change the game or call sound. Prefer the headset, for the game too: with sound on speakers, "
+                    "the microphone may pick up the game or the radio itself and disturb the commands.",
     "microfone": "Select your headset microphone. Don't select “CABLE Output”, which is used only by the call.",
     "botao_volante": "Works with wheels, controllers and button boxes. Keyboard keys are not accepted, because Windows "
                      "doesn't see the keyboard as a game controller. Without a controller, call the radio by saying "
@@ -154,6 +168,9 @@ DICAS_EN: dict[str, str] = {
              "audio is only analysed, never recorded.",
     "esperar_call": "On: the radio waits for you and the other participants to be silent. Off: waits only for you, "
                     "best for calls with many people or with a live stream.",
+    "falar_por_cima": "On: emergencies (car spinning ahead, accident, pit box countdown) play right away, and "
+                      "important messages (damage, box, mandatory stop) play after waiting 6 seconds. Off: they all "
+                      "wait for silence; the answer to what you asked still doesn't wait long.",
     "ponte_call": "VB-CABLE is a free virtual microphone. Your voice goes through Radio Chef before reaching the call, "
                   "which lets it be muted for the other participants only. See “How to set it up”.",
     "modo": "Full: plays the messages and records the session. Analysis only: records without talking, to check the "
@@ -297,6 +314,17 @@ class Configuracoes:
         except Exception:  # noqa: BLE001 - sem áudio: só o padrão
             return []
 
+    @staticmethod
+    def alto_falantes() -> list[dict]:
+        try:
+            import sounddevice as sd
+
+            from radiochefe.speech_out.saida import listar
+
+            return listar(sd)
+        except Exception:  # noqa: BLE001 - sem áudio: só o padrão
+            return []
+
     def detectar_botao(self, espera_s: float = 8.0) -> dict:
         from radiochefe.speech_in.wheel_button import connected_joysticks, read_buttons
 
@@ -319,11 +347,11 @@ class Configuracoes:
 
     @staticmethod
     def ouvir_voz(voz: str, velocidade: float = 1.0, volume: float = 0.8, efeito: bool = True,
-                  texto: str | None = None) -> dict:
+                  texto: str | None = None, saida: str | None = None) -> dict:
         texto = texto or idioma.L("Rádio Chefe na escuta. Box nesta volta: troca os quatro pneus.",
                                   "Radio check. Box this lap: four new tyres.")
         try:
-            return LOCUTOR.falar(voz, float(velocidade), float(volume), bool(efeito), texto)
+            return LOCUTOR.falar(voz, float(velocidade), float(volume), bool(efeito), texto, saida)
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "erro": str(e)}
 
@@ -368,7 +396,8 @@ class _LocutorDoPainel:
             self._adiar_soltura()
             return self._vozes[chave]
 
-    def falar(self, voz: str, velocidade: float, volume: float, efeito: bool, texto: str) -> dict:
+    def falar(self, voz: str, velocidade: float, volume: float, efeito: bool, texto: str,
+              saida: str | None = None) -> dict:
         from radiochefe.speech_out.message import Message, Priority
 
         self.parar()
@@ -382,6 +411,7 @@ class _LocutorDoPainel:
             self._atual, sp.marcar_palavras, sp.palavras = sp, True, []
             sp.set_volume(volume)
             sp.radio = efeito
+            sp.usar_saida(saida)
             sp.speak(Message(key="teste.voz", text=texto, priority=Priority.ALTA, level=1, created=0.0, ttl=30),
                      time.perf_counter())
             return {"ok": True}
@@ -409,6 +439,14 @@ class _LocutorDoPainel:
                 return {"fase": "preparando"}
             return {"fase": "pausado" if sp.player.pausado else "falando", "t": round(sp.player.posicao, 2),
                     "palavras": sp.palavras}
+
+    def com_audio_fechado(self, fazer) -> bool:
+        with self._lock:
+            if any(sp.busy(0.0) for sp in self._vozes.values()):
+                return False
+            for sp in self._vozes.values():
+                sp.player.stop()  # type: ignore[attr-defined]
+            return fazer()
 
     def _adiar_soltura(self) -> None:
         if self._timer:

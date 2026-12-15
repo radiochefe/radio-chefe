@@ -2,6 +2,17 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.61 (2026-12-15)
+
+- Teste do microfone, nas boas-vindas e em Configurações: fale, veja as barras e ouça a sua voz. E dá para escolher o alto-falante do rádio.
+- Estatísticas: botões Online e Contra a IA, para ver os números separados.
+- Curvelo (traçado longo) com os nomes das curvas.
+- Configurações: escolha se os avisos urgentes podem falar por cima de quem está falando.
+- *Microphone test, in the welcome steps and in Settings: talk, watch the bars and hear your voice. You can also pick the radio's speaker.*
+- *Statistics: Online and Vs AI buttons, to see the numbers separately.*
+- *Curvelo (long layout) with corner names.*
+- *Settings: choose whether urgent calls can talk over people.*
+
 ## 0.2.60 (2026-12-14)
 
 - A resposta ao que você pergunta não é mais cortada nem repetida (por eco no microfone ou por gente falando na call).

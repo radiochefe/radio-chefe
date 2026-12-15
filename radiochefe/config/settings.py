@@ -23,6 +23,7 @@ voz_en: en_GB-northern_english_male-medium   # a voz quando o idioma é inglês
 velocidade_voz: 1.0           # 1.0 normal; 1.1 um pouco mais rápido
 efeito_radio: true            # bipe + voz de rádio
 volume: 0.8                   # 0.0 a 1.0 (só o volume do Rádio Chefe; nunca mexe no dos amigos)
+alto_falante: null            # por onde sai a voz do rádio; null = padrão do Windows (troque nas Configurações)
 telemetria_hz: 15             # leituras por segundo (10 a 20)
 
 # Escuta (comandos de voz)
@@ -49,6 +50,7 @@ canal_beta: false             # true = recebe as versões de teste antes (tester
 calls: true
 apps_de_voz: null             # null = Discord, qualquer navegador, WhatsApp, Teams, Zoom, TeamSpeak...
 esperar_call: true            # false = não espera os amigos/narração (só espera você parar de falar)
+falar_por_cima: true          # false = nem emergência nem aviso importante falam por cima de quem está falando
 
 """
 
@@ -81,7 +83,9 @@ class Settings(BaseModel):
     calls: bool = True
     apps_de_voz: list[str] | None = None
     esperar_call: bool = True
+    falar_por_cima: bool = True
     microfone: int | str | None = None
+    alto_falante: str | None = None
     botao_volante: int | None = Field(None, ge=1, le=32)
     botao_mute_call: int | None = Field(None, ge=1, le=32)
     ponte_call: bool = True

@@ -464,7 +464,7 @@ def main(argv: list[str] | None = None) -> int:
     jogo = read_header(open(args.replay, "rb"))["jogo"] if args.replay else "ams2"
     rules = load_rules(jogo)
     speaker = Speaker(settings.voz_atual, settings.velocidade_voz, settings.volume, settings.efeito_radio,
-                      mute=args.mudo or settings.modo != "completo")
+                      mute=args.mudo or settings.modo != "completo", saida=settings.alto_falante)
     speaker.warmup()
     live = LiveLog(enabled=args.replay is None)
     if speaker.erro:

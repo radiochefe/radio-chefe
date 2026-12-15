@@ -1,3 +1,16 @@
+- versao: 0.2.61
+  data: 2026-12-15
+  pt-BR:
+    - "Teste do microfone, nas boas-vindas e em Configurações: fale, veja as barras e ouça a sua voz. E dá para escolher o alto-falante do rádio."
+    - "Estatísticas: botões Online e Contra a IA, para ver os números separados."
+    - "Curvelo (traçado longo) com os nomes das curvas."
+    - "Configurações: escolha se os avisos urgentes podem falar por cima de quem está falando."
+  en:
+    - "Microphone test, in the welcome steps and in Settings: talk, watch the bars and hear your voice. You can also pick the radio's speaker."
+    - "Statistics: Online and Vs AI buttons, to see the numbers separately."
+    - "Curvelo (long layout) with corner names."
+    - "Settings: choose whether urgent calls can talk over people."
+
 - versao: 0.2.60
   data: 2026-12-14
   pt-BR:

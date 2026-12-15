@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import logging
 import threading
 
 import numpy as np
 import sounddevice as sd
+
+log = logging.getLogger(__name__)
 
 
 class AudioPlayer:
@@ -43,11 +46,26 @@ class AudioPlayer:
 
         with self._lock:
             self._done = done
-            self._stream = sd.OutputStream(
-                samplerate=sr, channels=1, dtype="float32", device=self.device,
-                callback=callback, finished_callback=done.set, latency="low",
-            )
-            self._stream.start()
+            try:
+                self._stream = self._abrir(sr, callback, done)
+            except Exception as e:  # noqa: BLE001 - o alto-falante escolhido sumiu ou recusou: fala pelo padrão
+                if self.device is None:
+                    done.set()
+                    raise
+                log.warning("Alto-falante escolhido não abriu (%s): usando o padrão do Windows", e)
+                self.device = None
+                self._stream = self._abrir(sr, callback, done)
+
+    def _abrir(self, sr: int, callback, done: threading.Event) -> sd.OutputStream:
+        stream = sd.OutputStream(samplerate=sr, channels=1, dtype="float32", device=self.device,
+                                 callback=callback, finished_callback=done.set, latency="low")
+        try:
+            stream.start()
+        except Exception:
+            stream.close()
+            done.clear()
+            raise
+        return stream
 
     def stop(self) -> None:
         with self._lock:

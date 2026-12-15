@@ -76,9 +76,11 @@ class TrackMapperMonitor(Monitor):
                 self.path, self.dirty, self.lap_start_t = [], False, f.t
             if pulou or f.car.speed < PAROU:
                 self.dirty = True
+        elif self.lap_start_t is not None and f.car.speed < PAROU:
+            self.dirty = True
         if crossed:
             clean = not self.dirty and len(self.path) > 200
-            path, self.path, self.dirty = self.path, [], bool(p.lap_invalid) and not longa
+            path, self.path, self.dirty = self.path, [], False
             took = f.t - self.lap_start_t if self.lap_start_t is not None else None
             self.lap_start_t = f.t
             if clean and took:
@@ -88,8 +90,6 @@ class TrackMapperMonitor(Monitor):
                     self.clean_laps = []
                     self._map(tid, laps, f.session.track_length)
             return []
-        if p.lap_invalid and not longa:
-            self.dirty = True
         if p.world_pos:
             self.path.append((p.lap_distance, p.world_pos[0], p.world_pos[2], f.car.speed))
         return []
