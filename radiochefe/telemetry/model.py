@@ -122,6 +122,7 @@ class CarState:
     best_sectors: tuple[float | None, ...] = ()
     lap_invalid: bool | None = None
     speed: float | None = None
+    nationality: int | None = None
     tyre_compound: str | None = None
     world_pos: tuple[float, float, float] | None = None
     heading: float | None = None

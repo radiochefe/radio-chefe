@@ -35,6 +35,12 @@
     d = r;
     if (r) voltaMapa = r.tracados.includes(inicial.voltaMapa) ? inicial.voltaMapa : melhorComTracado(r.voltas, r.tracados);
   });
+
+  $effect(() => {
+    if (!d?.classificacao?.some((l) => l.previsto) || Date.now() - new Date(d.sessao.fim).getTime() > 15 * 60e3) return;
+    const timer = setTimeout(() => api("corrida", id).then((r) => { if (r) d = r; }), 4000);
+    return () => clearTimeout(timer);
+  });
   $effect(() => guardar({ aba, voltaMapa, falasFiltro, voltasAbertas, piloto }));
 
   $effect(() => {

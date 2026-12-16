@@ -1171,7 +1171,17 @@ class Responder:
             if self.e.weather.chegando:
                 chuva += L(" A chuva deve chegar nos próximos minutos.", " Rain should arrive in the next few minutes.")
         return self._say("clima", "clima", pista=N.extenso(round(w.track_c)), ar=N.extenso(round(w.air_c or 0)),
-                         tendencia=tendencia, chuva=chuva)
+                         tendencia=tendencia, chuva=chuva + self._dia_ou_noite())
+
+    def _dia_ou_noite(self) -> str:
+        ctx = self.e.ctx
+        virada = ctx.day.proxima() if ctx.frame.session.kind is SessionKind.RACE and not ctx.joined_late else None
+        if virada is None or virada[2] > 900 or not ctx.day.acelerado:
+            return ""
+        minutos = max(1, round(virada[2] / 60))
+        pt, en = N.quantidade(minutos, "minuto", "minutos"), N.quantidade(minutos, "minute", "minutes")
+        return (L(f" Vai anoitecer em uns {pt}.", f" Night falls in about {en}.") if virada[0] == "noite"
+                else L(f" Vai amanhecer em uns {pt}.", f" The sun comes up in about {en}."))
 
     def _visao_geral(self, _i: Intent):
         ctx = self.e.ctx

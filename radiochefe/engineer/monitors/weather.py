@@ -40,6 +40,9 @@ COOL_DROP_C = 8.0
 HEAT_RISE_C = 10.0
 TEMP_GAP_S = 600.0
 TEMP_MAX_SAID = 2
+TEMP_GAP_ACELERADO_S, TEMP_MAX_ACELERADO = 240.0, 5
+VIRADA_AVISO_S = 75.0
+VIRADA_FIM_S = 60.0
 TEMP_SETTLE_S = 30.0
 
 
@@ -109,6 +112,7 @@ class WeatherMonitor(Monitor):
         self.temp_first_t: float | None = None
         self.temp_said_t = -1e9
         self.temp_said = 0
+        self.virada_dita: tuple[str, int] | None = None
 
     def __init__(self, phrases) -> None:
         super().__init__(phrases)
@@ -133,7 +137,8 @@ class WeatherMonitor(Monitor):
             out += [secou] if secou else [troca] if troca else self._pneu(ctx, t)
         tc = f.weather.track_c
         if tc is not None and f.in_car:
-            out += self._temperatura(ctx, t, tc)
+            virada = self._virada(ctx, t, tc)
+            out += [virada] if virada is not None else self._temperatura(ctx, t, tc)
         return out
 
     def _chuva(self, ctx: RaceContext, t: float, rain: float) -> list[Message | None]:
@@ -368,6 +373,24 @@ class WeatherMonitor(Monitor):
             return [self.msg(ctx, "pneu", "seco_de_chuva", Priority.NORMAL, level=2, ttl=30)]
         return []
 
+    def _virada(self, ctx: RaceContext, t: float, tc: float) -> Message | None:
+        f = ctx.frame
+        if f.session.kind is not SessionKind.RACE or ctx.joined_late or f.session.phase is not SessionPhase.GREEN:
+            return None
+        prox = ctx.day.proxima()
+        if prox is None:
+            return None
+        qual, dia, falta = prox
+        left, volta = ctx.laps_remaining(), ctx.my_pace() or ctx.fastest_lap_time() or 90.0
+        if falta > (VIRADA_AVISO_S if ctx.day.acelerado else 2.0) or self.virada_dita == (qual, dia):
+            return None
+        self.virada_dita = (qual, dia)
+        if left is not None and left * volta < VIRADA_FIM_S + falta:
+            return None
+        self.temp_ref, self.temp_said_t = tc, t
+        frase = "amanhecendo" if qual == "dia" else "anoitecendo_classes" if ctx.multiclass() else "anoitecendo"
+        return self.msg(ctx, "virada", frase, Priority.NORMAL, level=2, ttl=60, temp=N.extenso(round(tc)))
+
     def _temperatura(self, ctx: RaceContext, t: float, tc: float) -> list[Message | None]:
         if self.temp_first_t is None:
             self.temp_first_t = t
@@ -376,13 +399,18 @@ class WeatherMonitor(Monitor):
                 self.temp_ref = tc
             return []
         diff = tc - self.temp_ref
-        if self.temp_said >= TEMP_MAX_SAID or t - self.temp_said_t < TEMP_GAP_S:
+        corrida = ctx.frame.session.kind is SessionKind.RACE and not ctx.joined_late
+        noite = corrida and bool(ctx.day.noite())
+        rapido = corrida and ctx.day.acelerado and ctx.day.corridas() is not None
+        if (self.temp_said >= (TEMP_MAX_ACELERADO if rapido else TEMP_MAX_SAID)
+                or t - self.temp_said_t < (TEMP_GAP_ACELERADO_S if rapido else TEMP_GAP_S)):
             return []
         if diff <= -COOL_DROP_C or diff >= HEAT_RISE_C:
             self.temp_said_t, self.temp_said = t, self.temp_said + 1
         if diff <= -COOL_DROP_C:
             self.temp_ref = tc
-            return [self.msg(ctx, "aderencia", "pista_esfriou", Priority.NORMAL, level=3, ttl=60,
+            frase = "pista_esfriou_noite" if noite else "pista_esfriou"
+            return [self.msg(ctx, "aderencia", frase, Priority.NORMAL, level=3, ttl=60,
                              graus=N.extenso(round(-diff)), temp=N.extenso(round(tc)))]
         if diff >= HEAT_RISE_C:
             self.temp_ref = tc

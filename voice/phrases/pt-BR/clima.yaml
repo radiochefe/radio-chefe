@@ -57,5 +57,20 @@ seco_de_chuva:
 pista_esfriou:
   - "A pista esfriou {graus} graus, está em {temp}. Menos aderência, cuidado nas freadas."
 
+pista_esfriou_noite:
+  - "Com a noite, a pista esfriou {graus} graus, está em {temp}. Menos aderência, cuidado nas freadas."
+
+anoitecendo:
+  - "{nome_}está anoitecendo. A pista está em {temp} graus e tende a esfriar: a aderência cai, então mais cuidado nas freadas."
+  - "{nome_}vem a noite aí. Pista em {temp} graus, com tendência de esfriar. Menos aderência e menos visão: freia com mais margem."
+
+anoitecendo_classes:
+  - "{nome_}está anoitecendo. A pista está em {temp} graus e tende a esfriar: a aderência cai. Mais cuidado nas freadas e com os carros das outras classes no escuro."
+  - "{nome_}vem a noite aí. Pista em {temp} graus, com tendência de esfriar. Freia com mais margem e cuidado nas ultrapassagens no escuro."
+
+amanhecendo:
+  - "{nome_}está amanhecendo. A pista está em {temp} graus e deve esquentar aos poucos: a aderência vai voltando."
+  - "{nome_}o dia está chegando. Pista em {temp} graus, com tendência de esquentar. A visão melhora e a aderência volta aos poucos."
+
 pista_esquentou:
   - "A pista esquentou {graus} graus, está em {temp}. Os pneus vão sofrer mais."

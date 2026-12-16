@@ -112,7 +112,7 @@ comandos:
 
   clima:
     descricao: Temperatura da pista e do ar, e se está chovendo
-    exemplo: "Pista a quarenta e cinco graus, ar a vinte e sete. A pista caiu dois graus desde a largada. Sem chuva. A chuva deve chegar nos próximos minutos."
+    exemplo: "Pista a quarenta e cinco graus, ar a vinte e sete. A pista caiu dois graus desde a largada. Sem chuva. A chuva deve chegar nos próximos minutos. Vai anoitecer em uns três minutos."
     frases: [temperatura, temperatura da pista, temperatura do ar, temperatura do asfalto, clima, asfalto,
              chuva, vai chover, está chovendo, tá chovendo, como está a pista, como tá a pista, pista quente,
              pista fria, calor, frio, previsão do tempo, previsão de clima, previsão do clima, previsão de chuva,

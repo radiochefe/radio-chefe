@@ -305,6 +305,7 @@ def convert(sm: SharedMemory, t: float) -> TelemetryFrame | None:
             ),
             lap_invalid=bool(sm.mLapsInvalidated[i]),
             speed=float(sm.mSpeeds[i]),
+            nationality=int(sm.mNationalities[i]),
             tyre_compound=text(sm.mTyreCompound[0]) or None if is_player else None,
             world_pos=tuple(p.mWorldPosition),
             heading=float(sm.mOrientations[i][1]) + math.pi,

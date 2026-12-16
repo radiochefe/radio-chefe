@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import statistics
 from collections.abc import Callable
 
 from radiochefe.engineer.monitor_base import Monitor
@@ -25,6 +26,10 @@ RIVAL_MUDOU_S = 0.8
 ERRO_PCT, ERRO_S = 0.015, 1.5
 QUEDA_PCT, QUEDA_S = 0.006, 0.5
 ALERTA_DE_NOVO_VOLTAS = 5
+ATRAS_LENTO_S = 2.5
+TRANSITO_POR_VOLTA_S = 20.0
+PISTA_FRIA_C = 5.0
+PISTA_FRIA_SOZINHA_C = 8.0
 PRESO_S = 1.2
 BOM_PCT = 0.005
 BOM_DA_MEDIA_PCT = 0.003
@@ -48,12 +53,16 @@ class RacePaceMonitor(Monitor):
         self.dist: dict[int, dict[int, float]] = {}
         self.dito_t = -1e9
         self.alerta_volta = self.elogio_volta = self.previsao_volta = -99
+        self.transito: dict[int, float] = {}
+        self.olhou_t: float | None = None
+        self.pista_c: dict[int, float] = {}
         self.rival_dito: dict[int, tuple[int, float]] = {}
         self.ultimo_lado = 1
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         if any(isinstance(e, ev.SessionReset) for e in events):
             self.reset()
+        self._olha_transito(ctx)
         volta = next((e for e in events if isinstance(e, ev.LapCompleted)), None)
         f, p = ctx.frame, ctx.player
         if f is not None:
@@ -65,6 +74,8 @@ class RacePaceMonitor(Monitor):
         if volta is None or f is None or p is None or f.session.kind is not SessionKind.RACE:
             return []
         self._anota_distancias(ctx, volta.number)
+        if f.weather.track_c is not None:
+            self.pista_c[volta.number] = f.weather.track_c
         nivel = min(max(self.nivel(), 3), 4)
         if (volta.number < PRIMEIRA_VOLTA or volta.pit or not volta.green or ctx.over or ctx.retired
                 or p.pit_mode is not PitMode.NONE or f.session.phase is not SessionPhase.GREEN
@@ -194,6 +205,34 @@ class RacePaceMonitor(Monitor):
                 ctx.player is not None and ctx.player.pit_mode is PitMode.NONE)
         return m
 
+    def _olha_transito(self, ctx: RaceContext) -> None:
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or self.strategy is None or f.session.kind is not SessionKind.RACE:
+            return
+        if self.olhou_t is not None and f.t - self.olhou_t < 1.0:
+            return
+        dt, self.olhou_t = min(f.t - self.olhou_t, 2.0) if self.olhou_t is not None else 0.0, f.t
+        lentos = self.strategy.lentos_a_frente(ctx) if p.pit_mode is PitMode.NONE else []
+        if lentos and lentos[0][0] <= ATRAS_LENTO_S:
+            n = p.laps_completed + 1
+            self.transito[n] = self.transito.get(n, 0.0) + dt
+
+    def _motivo(self, ctx: RaceContext, ultimas: list, melhores: list) -> str | None:
+        partes = []
+        if all(self.transito.get(r.number, 0.0) >= TRANSITO_POR_VOLTA_S for r in ultimas):
+            lento = next(iter(self.strategy.lentos_a_frente(ctx)), None)
+            mc = self.strategy.multiclass
+            nome = mc.label(lento[2].race_class, ctx.frame) if lento and mc is not None else None
+            partes.append(L(f"o trânsito dos {nome}", f"the {nome} traffic") if nome else L("o trânsito", "the traffic"))
+        agora = self.pista_c.get(ultimas[-1].number)
+        antes = [self.pista_c[r.number] for r in melhores if r.number in self.pista_c]
+        noite = bool(ctx.day.noite())
+        frio = PISTA_FRIA_C if noite or partes else PISTA_FRIA_SOZINHA_C
+        if agora is not None and antes and statistics.median(antes) - agora >= frio:
+            partes.append(L("a pista mais fria da noite", "the colder track at night") if noite
+                          else L("a pista mais fria", "the colder track"))
+        return L(" e d", " and ").join(partes) or None
+
     def _alerta(self, ctx: RaceContext, volta: int) -> Message | None:
         if volta - self.alerta_volta < ALERTA_DE_NOVO_VOLTAS or ctx.damaged_since_lap is not None or self._molhado(ctx):
             return None
@@ -204,14 +243,21 @@ class RacePaceMonitor(Monitor):
         if not base:
             return None
         ruins = [r for r in voltas[-3:] if not r.valid or r.time - base > max(ERRO_PCT * base, ERRO_S)]
+        perda = [r.time - base for r in voltas[-2:]]
+        caiu = min(perda) > max(QUEDA_PCT * base, QUEDA_S)
+        if caiu and all(r.valid for r in voltas[-2:]):
+            motivo = self._motivo(ctx, voltas[-2:], sorted(voltas[:-2], key=lambda r: r.time)[:3])
+            if motivo:
+                self.alerta_volta = volta
+                return self.msg(ctx, "queda", "ritmo_motivo", Priority.NORMAL, level=3, ttl=40, motivo=motivo,
+                                perda=N.segundos(sum(perda) / 2), tempo=N.tempo_volta(base))
         if len(ruins) >= 2 and voltas[-1] in ruins:
             self.alerta_volta = volta
             return self.msg(ctx, "erros", "ritmo_erros", Priority.NORMAL, level=3, ttl=40, tempo=N.tempo_volta(base))
         ahead = ctx.gaps()[0]
         if ahead is not None and ahead < PRESO_S:
             return None
-        perda = [r.time - base for r in voltas[-2:]]
-        if min(perda) > max(QUEDA_PCT * base, QUEDA_S):
+        if caiu:
             self.alerta_volta = volta
             return self.msg(ctx, "queda", "ritmo_caiu", Priority.NORMAL, level=3, ttl=40,
                             perda=N.segundos(sum(perda) / 2), tempo=N.tempo_volta(base))

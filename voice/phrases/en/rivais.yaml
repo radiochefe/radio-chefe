@@ -153,6 +153,10 @@ ritmo_bom:
   - "Our pace is very good: three laps only {variacao} apart. Keep it up."
   - "{nome_}very consistent, only {variacao} between the last three. Hold that pace."
 
+ritmo_motivo:
+  - "The last two were {perda} slower than your average, and most of it is {motivo}. That's normal: no need to push it. With clear track, the target is {tempo}."
+  - "{nome_}we lost {perda} a lap over the last two, mostly because of {motivo}. Part of the game: with clear track the {tempo} will come back."
+
 ritmo_caiu:
   - "Our pace has dropped: the last two were {perda} slower than your average. The target is {tempo}."
   - "{nome_}we're losing {perda} a lap to your average. Let's get back to {tempo}."

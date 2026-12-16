@@ -372,6 +372,7 @@ export default {
   "cl.pos": "Pos",
   "cl.piloto": "Driver",
   "cl.classe": "Class",
+  "cl.previsto": "Estimate: hasn't taken the flag yet",
   "cl.paradas": "Stops",
   "cl.diferenca": "Gap",
   "cl.intervalo": "Interval",

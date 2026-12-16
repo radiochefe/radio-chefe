@@ -153,6 +153,10 @@ ritmo_bom:
   - "Nosso ritmo está muito bom: três voltas variando só {variacao}. Continua assim."
   - "{nome_}muito consistente, só {variacao} de diferença nas últimas três. Mantém esse ritmo."
 
+ritmo_motivo:
+  - "As duas últimas foram {perda} mais lentas que a sua média, e boa parte é por causa d{motivo}. Normal, sem se arriscar. Com pista livre, o alvo é {tempo}."
+  - "{nome_}perdemos {perda} por volta nas duas últimas, boa parte por causa d{motivo}. Faz parte: com pista livre o {tempo} volta."
+
 ritmo_caiu:
   - "Nosso ritmo caiu: as duas últimas foram {perda} mais lentas que a sua média. O alvo é {tempo}."
   - "{nome_}estamos perdendo {perda} por volta em relação à sua média. Vamos voltar para {tempo}."

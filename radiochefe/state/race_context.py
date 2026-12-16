@@ -7,6 +7,7 @@ from pathlib import Path
 
 from radiochefe.state import events as ev
 from radiochefe.state import field
+from radiochefe.state.day_clock import DayClock
 from radiochefe.telemetry.model import (
     CarState,
     Flag,
@@ -195,6 +196,7 @@ class RaceContext:
         self.fuel_at_lap_start: float | None = None
         self.fuel_at_race_start: float | None = None
         self.track_temp_at_start: float | None = None
+        self.day = DayClock()
         self.lap_invalid = False
         self.lap_pit = False
         self.lap_green = True
@@ -704,6 +706,7 @@ class RaceContext:
             self._guardar_velocidade(f, t)
             self._track_damage(f, t)
             return out
+        self.day.update(f, self.session_rules)
 
         p, pp = f.player, prev.player
         racing = f.session.phase is SessionPhase.GREEN

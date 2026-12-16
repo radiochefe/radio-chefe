@@ -373,6 +373,7 @@ export default {
   "cl.pos": "Pos",
   "cl.piloto": "Piloto",
   "cl.classe": "Classe",
+  "cl.previsto": "Previsão: ainda não recebeu a bandeirada",
   "cl.paradas": "Paradas",
   "cl.diferenca": "Diferença",
   "cl.intervalo": "Intervalo",

@@ -27,6 +27,7 @@ class SessionRules:
     drive_through_penalty: bool | None = None
     duration: str | None = None
     start_time: str | None = None
+    time_progression: int | None = None
     raw: dict[str, str] = field(default_factory=dict)
 
     def merge(self, other: SessionRules) -> None:
@@ -69,6 +70,7 @@ LABELS: dict[str, tuple[str, str]] = {
     "penalidade de drive through": ("drive_through_penalty", "bool"),
     "duracao": ("duration", "text"),
     "hora de inicio": ("start_time", "text"),
+    "progressao de tempo": ("time_progression", "int"),
 }
 
 _FIX = str.maketrans({"1": "i", "0": "o", "|": "i", "!": "i"})
@@ -116,9 +118,21 @@ def _parse_progressao(value: str) -> bool | None:
     return None
 
 
+def _parse_vezes(value: str) -> int | None:
+    v = _norm(value)
+    if SequenceMatcher(None, v, "desligado").ratio() >= 0.7:
+        return 0
+    if SequenceMatcher(None, v, "tempo real").ratio() >= 0.7:
+        return 1
+    m = re.fullmatch(r"x?\s*(\d{1,2})\s*x?", v)
+    return int(m.group(1)) if m and 1 <= int(m.group(1)) <= 60 else None
+
+
 def _parse_value(name: str, kind: str, value: str):
     if name == "weather_progression":
         return _parse_progressao(value)
+    if name == "time_progression":
+        return _parse_vezes(value)
     if kind == "bool":
         return parse_bool(value)
     if kind == "int":
@@ -244,5 +258,7 @@ def parse(lines: list[OcrLine]) -> SessionRules:
             if parsed is not None:
                 setattr(rules, name, parsed)
                 rules.raw[name] = value
+                if name == "start_time" and re.search(r"\d{1,2}/\d{1,2}/\d{4}", value):
+                    rules.raw["data"] = value
                 break
     return rules

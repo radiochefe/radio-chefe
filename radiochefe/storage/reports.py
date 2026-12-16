@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS eventos (
 CREATE INDEX IF NOT EXISTS eventos_sessao ON eventos (sessao);
 """
 
+TABELA_S = 3.0
+TABELA_PROVA_S = 20.0
+PAIS_MIN_S = 30.0
 PAUSA_MIN_S = 2.0
 
 NEW_SESSION_COLUMNS = [("origem", "TEXT"), ("melhor_sessao", "REAL"), ("largada_classe", "INTEGER"),
@@ -114,6 +117,10 @@ class _Sessao:
     base: int = 0
     pausa_s: float = 0.0
     carro_ia: bool = False
+    com_pais: bool = False
+    sem_pais_s: float = 0.0
+    tabela_t: float = -1e9
+    tabela_vista: list | None = None
     _t_visto: float | None = None
     testes: int = 0
     _contador: int | None = None
@@ -127,13 +134,21 @@ class _Sessao:
 
     def olhar_sala(self, f) -> None:
         dt, self._t_visto = f.t - (self._t_visto if self._t_visto is not None else f.t), f.t
-        if f.paused and 0 < dt and len([c for c in f.cars if c.name and fld.is_competitor(c)]) >= 2:
+        sala_toda = [c for c in f.cars if c.name and fld.is_competitor(c)]
+        rivais = [c for c in sala_toda if not c.is_player] if len(sala_toda) >= 2 else []
+        if f.paused and 0 < dt and rivais:
             self.pausa_s += min(dt, 1.0)
+        if any(c.nationality for c in rivais):
+            self.com_pais = True
+        elif rivais and all(c.nationality == 0 for c in sala_toda):
+            self.sem_pais_s += min(max(dt, 0.0), 1.0)
         if not self.carro_ia:
             self.carro_ia = any((c.name or "").lower().endswith(sala.MARCA_IA) for c in f.cars)
 
     def provas(self) -> str:
-        return " ".join([sala.PAUSA] * (self.pausa_s >= PAUSA_MIN_S) + [sala.CARRO_IA] * self.carro_ia)
+        return " ".join([sala.PAUSA] * (self.pausa_s >= PAUSA_MIN_S) + [sala.CARRO_IA] * self.carro_ia
+                        + [sala.COM_PAIS] * self.com_pais
+                        + [sala.SEM_PAIS] * (not self.com_pais and self.sem_pais_s >= PAIS_MIN_S))
 
     def contar(self, voltas: int, time_trial: bool) -> None:
         antes, self._contador = self._contador, voltas
@@ -244,12 +259,31 @@ def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: d
     def punicao(c) -> float:
         return (ctx.time_penalty_s if c.is_player else ctx.penalties.get(c.name)) or 0.0
 
+    acabou = f.session.kind is SessionKind.RACE and cars[0].status is CarStatus.FINISHED
+
+    def vem_vindo(c) -> bool:
+        return (acabou and c.index not in saiu and c.status in (CarStatus.RACING, CarStatus.IN_PIT_LANE)
+                and c.laps_completed > 0)
+
+    def voltas(c) -> int:
+        return c.laps_completed + 1 if vem_vindo(c) else c.laps_completed
+
+    def passou_na(c, n: int) -> float | None:
+        cruzou = ctx.lap_cross.get(c.index)
+        if not cruzou or cruzou[0] not in (n, n + 1):
+            return None
+        if cruzou[0] == n:
+            return cruzou[1]
+        ultima = next((t for k, t, _ in reversed(ctx.rival_laps.get(c.index, [])) if k == n + 1), None) or c.last_lap
+        return cruzou[1] - ultima if ultima else None
+
     def diff(a, b):
-        if a.laps_completed < b.laps_completed:
-            return None, b.laps_completed - a.laps_completed
-        ca, cb = ctx.lap_cross.get(a.index), ctx.lap_cross.get(b.index)
-        if ca and cb and ca[0] == cb[0]:
-            d = ca[1] - cb[1]
+        if voltas(a) < voltas(b):
+            return None, voltas(b) - voltas(a)
+        n = min(a.laps_completed, b.laps_completed)
+        ta, tb = passou_na(a, n), passou_na(b, n)
+        if voltas(a) == voltas(b) and ta is not None and tb is not None:
+            d = ta - tb
             if a.status is CarStatus.FINISHED and b.status is CarStatus.FINISHED:
                 d += punicao(a) - punicao(b)
             return (round(max(d, 0.0), 3) if d > -0.5 else None), 0
@@ -262,7 +296,7 @@ def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: d
         rows.append({
             "pos": pos if saiu else c.position, "nome": c.name, "carro": c.car_name, "classe": c.race_class,
             "voce": (c.name == ctx.my_name) if ctx.my_name else c.is_player,
-            "largada": ctx.grid_positions.get(c.index), "voltas": c.laps_completed, "melhor": c.best_lap,
+            "largada": ctx.grid_positions.get(c.index), "voltas": voltas(c), "previsto": vem_vindo(c), "melhor": c.best_lap,
             "paradas": [n for n in ctx.car_stops.get(c.index, []) if n <= max(c.laps_completed, 1)],
             "fora": abandonou(c),
             "saiu": c.index in saiu,
@@ -388,9 +422,33 @@ class ReportWriter:
                 s.meta["chegada_classe"] = eu + 1
                 s.meta["carros_classe"] = max(len(da_classe), s.meta["carros_classe"])
                 s.meta["chegada"] = next(r["pos"] for r in s.classificacao if r.get("voce"))
+        if s.fim and not end and modo == "corrida":
+            if len(s.laps) != s.salva_em:
+                self.save(spoken)
+            self._tabela_depois_da_bandeirada(f, s)
         if end:
             s.fim = datetime.now().isoformat(timespec="seconds") if self.origem == "ao_vivo" else s.inicio
             self.save(spoken)
+
+    def _tabela_depois_da_bandeirada(self, f, s: _Sessao) -> None:
+        linhas = s.classificacao
+        presentes = sum(1 for c in f.cars if c.name and fld.is_competitor(c))
+        if not linhas or presentes < len(linhas) / 2:
+            return
+        espera = TABELA_PROVA_S if any(r["voce"] and r["fora"] for r in linhas) else TABELA_S
+        agora = [(r["nome"], r["pos"], r["voltas"], r["previsto"], r["fora"], r["punicao_s"]) for r in linhas]
+        if agora == s.tabela_vista or f.t - s.tabela_t < espera:
+            return
+        db = self._conn()
+        if db is None or s.id not in self.saved:
+            return
+        try:
+            with db:
+                guardar_tabela(db, s.id, linhas)
+        except sqlite3.Error:
+            log.exception("Não consegui atualizar a tabela depois da bandeirada")
+            return
+        s.tabela_t, s.tabela_vista = f.t, agora
 
     def _trace(self, ctx: RaceContext, s: _Sessao, lap: int) -> None:
         f, p = ctx.frame, ctx.player

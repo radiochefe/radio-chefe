@@ -7,6 +7,8 @@ PILOTOS_IA = Path(__file__).resolve().parents[2] / "rules" / "games" / "ams2_pil
 MAIORIA = 0.5
 PAUSA = "pausa"
 CARRO_IA = "ia"
+COM_PAIS = "pais"
+SEM_PAIS = "sem_pais"
 MARCA_IA = " (ai)"
 PARTE_ONLINE = 0.25
 FORA = ("safety car",)
@@ -49,7 +51,9 @@ def modos(classificacoes: dict[str, list[dict]], provas: dict[str, str | None] |
         nome, gente = seu_nome(cl), _rivais_humanos(cl) or CARRO_IA in vistas[sid]
         if not nome:
             continue
-        if PAUSA in vistas[sid]:
+        if COM_PAIS in vistas[sid]:
+            votos.setdefault(nome, [0, 0])[1] += 1
+        elif PAUSA in vistas[sid] or SEM_PAIS in vistas[sid]:
             votos.setdefault(nome, [0, 0])[0] += 1
         elif gente or pela_ia(cl):
             votos.setdefault(nome, [0, 0])[1 if gente else 0] += 1
@@ -67,6 +71,10 @@ def modos(classificacoes: dict[str, list[dict]], provas: dict[str, str | None] |
 
 def _modo(cl: list[dict], vistas: set[str], olhou: bool, de_ia: set[str], de_online: set[str], nick: str) -> str | None:
     nome, gente = seu_nome(cl), _rivais_humanos(cl)
+    if COM_PAIS in vistas:
+        return "online"
+    if SEM_PAIS in vistas:
+        return "offline"
     if nome in de_online:
         return "online"
     if PAUSA in vistas:

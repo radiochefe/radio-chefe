@@ -107,8 +107,8 @@
           {#if multiclasse}<td class="classe" style="color: {corDaClasse[l.classe]}">{l.classe}</td>{/if}
           {#if corrida}
             <td class="num paradas">{l.paradas.length}</td>
-            <td class="num">{#if l.fora}<span title={l.saiu ? t("cl.saiu_na", { n: (l.voltas || 0) + 1 }) : t("cl.abandonou_na", { n: (l.voltas || 0) + 1 })}>{l.desclassificado ? "DSQ" : t("cl.abandonou")}</span>{:else if i === 0}{t("cl.lider")}{:else}{dif(l.gap_s, l.gap_voltas)}{/if}</td>
-            <td class="num muted int">{i === 0 || l.fora ? "" : dif(l.int_s, l.int_voltas)}</td>
+            <td class="num">{#if l.fora}<span title={l.saiu ? t("cl.saiu_na", { n: (l.voltas || 0) + 1 }) : t("cl.abandonou_na", { n: (l.voltas || 0) + 1 })}>{l.desclassificado ? "DSQ" : t("cl.abandonou")}</span>{:else if i === 0}{t("cl.lider")}{:else}<span title={l.previsto ? t("cl.previsto") : undefined}>{l.previsto && l.gap_s != null ? "~" : ""}{dif(l.gap_s, l.gap_voltas)}</span>{/if}</td>
+            <td class="num muted int">{i === 0 || l.fora ? "" : `${l.previsto && l.int_s != null ? "~" : ""}${dif(l.int_s, l.int_voltas)}`}</td>
           {/if}
           {#if comSetores}
             {#each [0, 1, 2] as i}
@@ -117,16 +117,19 @@
           {/if}
           <td class="num" class:roxo={roxo(l)}>{F.tempo(l.melhor)}</td>
           {#if corrida}
-            <td>
+            <td class="stints">
               <div class="trilha">
                 <div class="barra" style="width: {pct(l.voltas || 0)}"></div>
                 {#each l.paradas as p}
-                  <svg class="pneu" style="left: {pct(p)}" viewBox="0 0 16 16" aria-label={t("cl.parada_na", { n: p })}>
-                    <title>{t("cl.parada_na", { n: p })}</title>
-                    <circle cx="8" cy="8" r="7" class="borracha" />
-                    <circle cx="8" cy="8" r="4.2" class="faixa" />
-                    <circle cx="8" cy="8" r="2" class="aro" />
-                  </svg>
+
+                  <span class="parada" style="left: {pct(p)}" role="img" aria-label={t("cl.parada_na", { n: p })} title="">
+                    <svg class="pneu" viewBox="0 0 16 16" aria-hidden="true">
+                      <circle cx="8" cy="8" r="7" class="borracha" />
+                      <circle cx="8" cy="8" r="4.2" class="faixa" />
+                      <circle cx="8" cy="8" r="2" class="aro" />
+                    </svg>
+                    <span class="dica" aria-hidden="true">{t("cl.parada_na", { n: p })}</span>
+                  </span>
                 {/each}
                 <span class="fim" style="left: {pct(l.voltas || 0)}">{l.voltas}</span>
               </div>
@@ -192,7 +195,14 @@
   .regua span { position: absolute; top: 2px; transform: translateX(-50%); font-size: 10px; letter-spacing: 0; }
   .barra { position: absolute; top: 5px; left: 0; height: 6px; border-radius: 3px; background: var(--text-muted); opacity: .7; }
   tr.voce .barra { background: var(--text-primary); opacity: .9; }
-  .pneu { position: absolute; top: 0; width: 16px; height: 16px; transform: translateX(-50%); overflow: visible; }
+  td.stints { overflow: visible; }
+  .parada { position: absolute; top: -5px; width: 26px; height: 26px; transform: translateX(-50%); display: grid; place-items: center; z-index: 1; }
+  .parada:hover { z-index: 3; }
+  .pneu { width: 16px; height: 16px; overflow: visible; }
+  .dica { display: none; position: absolute; bottom: calc(100% + 1px); left: 50%; transform: translateX(-50%); padding: 4px 8px;
+          border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-primary);
+          font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  .parada:hover .dica { display: block; }
   .borracha { fill: #1b1d22; stroke: var(--text-primary); stroke-width: 1; }
   .faixa { fill: none; stroke: var(--text-secondary); stroke-width: 1.4; }
   .aro { fill: var(--text-muted); }

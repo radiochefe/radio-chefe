@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.67 (2026-12-16)
+
+- Corrida com o tempo acelerado: o rádio avisa que vai anoitecer ou amanhecer, e o que muda na pista. Passe pela tela Sessões do jogo antes de pilotar.
+- Resultado da corrida: a tabela já sai certa na sua bandeirada e se completa sozinha enquanto os outros chegam.
+- *Races with accelerated time: the radio warns you before night falls or the sun comes up, and what changes on track. Open the game's Sessions screen before driving.*
+- *Race results: the table is right as soon as you take the flag and completes itself while the others finish.*
+
 ## 0.2.66 (2026-12-16)
 
 - Parada nos boxes: o rádio avisa sozinho onde você voltaria e se vai pegar trânsito. Quando o rival da frente para, ele dá as suas opções. Quem decide é você.

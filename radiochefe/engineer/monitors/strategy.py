@@ -35,6 +35,9 @@ UNDERCUT_NEAR_PACE = 1.004
 STUCK_LAPS = 1.5
 STUCK_TOLERANCE_LAPS = 0.1
 SLOW_TRAFFIC_CARS, SLOW_TRAFFIC_S = 2, 6.0
+COMBOIO_CARROS, COMBOIO_VOLTAS = 4, 1.4
+PRESOS_MAX = 2
+PISTA_LIVRE_VOLTAS = 2.0
 UNDERCUT_MIN_LEFT = 5.0
 UNDERCUT_REPEAT_LAPS = 6
 EXIT_TRAFFIC_S = 12.0
@@ -82,6 +85,7 @@ class StrategyMonitor(Monitor):
         self.sc_off_t: float | None = None
         self.exit_report_t: float | None = None
         self.undercut_lap = -99
+        self.transito_dito = False
         self.perto: tuple[int, float, float] | None = None
         self.preso: tuple[int, float, float] | None = None
         self.damage_stop_said = False
@@ -340,6 +344,8 @@ class StrategyMonitor(Monitor):
                 self.damage_stop_said = False
             elif isinstance(e, ev.LapCompleted):
                 out.append(self._undercut(ctx, e))
+                if self.undercut_lap != e.number:
+                    out.append(self._antes_do_transito(ctx, e))
                 out.append(self._aviso_da_parada(ctx, e))
         if not self.damage_stop_said and p.pit_mode is PitMode.NONE:
             out.append(self._damage_stop(ctx))
@@ -698,18 +704,67 @@ class StrategyMonitor(Monitor):
     def preso_na_classe(self) -> bool:
         return self.preso is not None and self.preso[2] - self.preso[1] >= STUCK_LAPS
 
-    def _classe_lenta_a_frente(self, ctx: RaceContext) -> bool:
+    @staticmethod
+    def lentos_a_frente(ctx: RaceContext) -> list[tuple[float, float, object]]:
         f, p = ctx.frame, ctx.player
         mine, lap = ctx.progress(p), ctx.my_pace() or ctx.fastest_lap_time()
         if not ctx.multiclass() or mine is None or not lap:
-            return False
-        n = 0
+            return []
+        out = []
         for c in field.competitors(f):
+            if c.race_class == p.race_class or c.pit_mode is not PitMode.NONE or not field.running(c):
+                continue
             dele, pos = ctx.car_pace(c) or c.best_lap, ctx.progress(c)
-            if (c.race_class != p.race_class and c.pit_mode is PitMode.NONE and field.running(c) and dele and pos is not None
-                    and dele >= lap * SLOWER_CLASS and (pos - mine) % 1.0 * lap <= SLOW_TRAFFIC_S):
-                n += 1
-        return n >= SLOW_TRAFFIC_CARS
+            if dele and pos is not None and dele >= lap * SLOWER_CLASS:
+                out.append(((pos - mine) % 1.0 * lap, dele - lap, c))
+        return sorted(out, key=lambda x: x[0])
+
+    def _classe_lenta_a_frente(self, ctx: RaceContext) -> bool:
+        return sum(1 for a, _d, _c in self.lentos_a_frente(ctx) if a <= SLOW_TRAFFIC_S) >= SLOW_TRAFFIC_CARS
+
+    def _antes_do_transito(self, ctx: RaceContext, e) -> Message | None:
+        f, p = ctx.frame, ctx.player
+        if (self.transito_dito or e.pit or ctx.laps_completed < 2 or p.pit_mode is not PitMode.NONE or ctx.joined_late
+                or f.session.phase is not SessionPhase.GREEN or f.flags.full_course_yellow or f.car.pit_requested
+                or self.damage_stop_said or not self.needs_stop(ctx)
+                or self.chuva_na_parada(ctx) in ("chegando", "chovendo") or ctx.laps_to_next_pit_entry() is None):
+            return None
+        lentos = self.lentos_a_frente(ctx)
+        chegam = [x for x in lentos if x[0] / x[1] <= COMBOIO_VOLTAS]
+        if len(chegam) < COMBOIO_CARROS:
+            return None
+        agora, last, w = self.fuel.next_entry_lap(ctx) if self.fuel else None, self._latest_box_lap(ctx), self.stop_window(ctx)
+        if agora is None or last is None or last - agora < 2 or w is None or w[0] > agora:
+            return None
+        loss = self.stop_loss(ctx)[0]
+        if self.exit_traffic(ctx, loss):
+            return None
+        lap, fora = ctx.my_pace() or ctx.fastest_lap_time(), loss + SAIDA_EXTRA_S
+        livres = min(((a + fora) % lap / d for a, d, _c in lentos), default=0.0)
+        saida = self.exit_text(ctx, loss, curto=True, so_perto=True)
+        presos = len([x for x in self.transito_na_saida(ctx, loss) if x[0] <= TRANSITO_SAIDA_S])
+        if livres < PISTA_LIVRE_VOLTAS or not saida or presos > PRESOS_MAX:
+            return None
+        self.transito_dito, self.undercut_lap = True, e.number
+        cls = max({x[2].race_class for x in chegam}, key=lambda k: sum(1 for x in chegam if x[2].race_class == k))
+        nome = self.multiclass.label(cls, f) if self.multiclass is not None else field.class_label(cls)
+        n = sum(1 for x in chegam if x[2].race_class == cls)
+        k = math.floor(livres)
+        curto = L(f"Possibilidade: parar nesta volta, antes do trânsito dos {nome}. Você decide.",
+                  f"An option: stop this lap, before the {nome} traffic. Your call.")
+        mais = ("" if not presos else L(", com um da sua classe mais lento logo à frente", ", with a slower car of your class"
+                " just ahead") if presos == 1 else L(f", com {N.extenso(presos)} da sua classe mais lentos logo à frente",
+                                                    f", with {N.extenso(presos)} slower cars of your class just ahead"))
+        texto = L(f"Vamos alcançar {N.extenso(n)} {nome} na próxima volta. Parando agora, antes desse trânsito, seriam umas"
+                  f" {N.extenso(k, True)} voltas sem {nome} pela frente. Em troca, {saida}{mais}. É uma possibilidade, você"
+                  " decide.",
+                  f"We'll catch {N.extenso(n)} {nome} cars next lap. Stopping now, before that traffic, would give about"
+                  f" {N.extenso(k)} laps clear of {nome} cars. In exchange, {saida}{mais}. It's an option, your call.")
+        m = self.msg(ctx, "antes_do_transito", "sc_estrategia", Priority.ALTA, level=3, ttl=45, texto=texto)
+        if m is not None:
+            m.short_text = curto
+            m.still_valid = lambda: ctx.player is not None and ctx.player.pit_mode is PitMode.NONE
+        return m
 
     def _undercut(self, ctx: RaceContext, e) -> Message | None:
         f, p = ctx.frame, ctx.player
