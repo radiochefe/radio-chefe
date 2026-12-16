@@ -74,6 +74,9 @@ tempo_minutos_sem_voltas:
 tempo_sem:
   - "Esta sessão não tem fim marcado."
 
+dt_pendente:
+  - "Temos um drive-through para pagar.{quando}"
+
 tl_nenhum:
   - "Nenhum aviso de limite de pista."
 

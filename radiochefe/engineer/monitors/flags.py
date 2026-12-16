@@ -7,7 +7,7 @@ from radiochefe.speech_out.message import Message, Priority
 from radiochefe.speech_out.phrases import Phrases
 from radiochefe.state import events as ev
 from radiochefe.state.race_context import RaceContext
-from radiochefe.telemetry.model import Flag, PitMode, SessionKind, SessionPhase
+from radiochefe.telemetry.model import Flag, SessionKind, SessionPhase
 
 YELLOW_REPEAT_S = 15.0
 _YELLOWS = (Flag.YELLOW, Flag.DOUBLE_YELLOW)
@@ -76,7 +76,7 @@ class FlagsMonitor(Monitor):
                 if not self.dt_last_lap_warned and e.number >= deadline - 1:
                     self.dt_last_lap_warned = True
                     self.dt_warn_pending = True
-        if self.dt_warn_pending and ctx.player and ctx.player.pit_mode is PitMode.NONE:
+        if self.dt_warn_pending and ctx.player and not ctx.pagando_drive_through():
             self.dt_warn_pending = False
             if ctx.dt_received_lap is not None:
                 out.append(self.msg(ctx, "dt", "drive_through_ultima", Priority.EMERGENCIA, level=1, ttl=30))

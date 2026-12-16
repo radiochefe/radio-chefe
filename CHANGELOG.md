@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.65 (2026-12-16)
+
+- Drive-through: pergunte “punição” e o rádio diz se falta pagar e até quando. O lembrete não toca mais para quem acabou de pagar.
+- *Drive-through: ask “penalty” and the radio tells you if you still have to serve it, and by when. No more reminder right after you served it.*
+
 ## 0.2.64 (2026-12-16)
 
 - Na corrida, o rádio agora fala sozinho do ritmo dos rivais, da sua consistência, da possibilidade de undercut e da posição em que você deve terminar. No modo Detalhado, fala mais.

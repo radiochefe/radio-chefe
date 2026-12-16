@@ -305,6 +305,12 @@ class RaceContext:
     def drive_through_pending(self) -> bool:
         return self._dt_active or self._dt_suspended
 
+    def pagando_drive_through(self) -> bool:
+        if self.player is None or self.frame is None or self.player.pit_mode is not PitMode.NONE:
+            return True
+        return self._dt_check_at is not None or (
+            self._saiu_do_pit_t is not None and self.frame.t - self._saiu_do_pit_t <= DT_APAGA_S)
+
     def player_stopped_recently(self, window: float = PLAYER_CAUSED_WINDOW_S) -> bool:
         return self._stopped_t is not None and self.frame is not None and self.frame.t - self._stopped_t <= window
 

@@ -23,7 +23,7 @@ comandos:
              last lap, time remaining]
 
   track_limits:
-    descricao: How many track limits warnings you have
+    descricao: How many track limits warnings you have, or the drive-through still to serve
     exemplo: "Two warnings for track limits, out of three. You can still take one without a penalty."
     frases: [track limits, track limit, limits, warnings, warning, how many warnings, cuts, track cuts,
              cut, strikes, how many strikes, penalties, penalty, off track, how many cuts]

@@ -554,6 +554,16 @@ def _mover_para(db: sqlite3.Connection, ant: dict, atual: dict) -> None:
     db.execute("DELETE FROM sessoes WHERE id = ?", (de,))
 
 
+def guardar_tabela(db: sqlite3.Connection, sid: str, linhas: list[dict]) -> None:
+    db.execute("INSERT OR REPLACE INTO classificacao VALUES (?,?)", (sid, json.dumps(linhas, ensure_ascii=False)))
+    voce = next((r for r in linhas if r.get("voce")), None)
+    if voce is None:
+        return
+    da_classe = [r for r in linhas if r.get("classe") == voce.get("classe")]
+    db.execute("UPDATE sessoes SET chegada = ?, chegada_classe = ?, carros_classe = MAX(COALESCE(carros_classe, 0), ?) "
+               "WHERE id = ?", (voce["pos"], da_classe.index(voce) + 1, len(da_classe), sid))
+
+
 def quali_pelo_grid(db: sqlite3.Connection, pista_id: str, inicio: str, corrida: list[dict]) -> bool:
     grid = {r["nome"]: r["largada"] for r in corrida if r.get("largada")}
     if not grid:
@@ -573,10 +583,7 @@ def quali_pelo_grid(db: sqlite3.Connection, pista_id: str, inicio: str, corrida:
             dados.sort(key=lambda r: (grid.get(r["nome"], 999), r.get("pos") or 999))
             for i, r in enumerate(dados, 1):
                 r["pos"] = i
-            db.execute("UPDATE classificacao SET dados = ? WHERE sessao = ?", (json.dumps(dados, ensure_ascii=False), sid))
-            voce = next((r["pos"] for r in dados if r.get("voce")), None)
-            if voce:
-                db.execute("UPDATE sessoes SET chegada = ? WHERE id = ?", (voce, sid))
+            guardar_tabela(db, sid, dados)
             return True
     except (ValueError, KeyError, TypeError, sqlite3.Error):
         log.exception("Não consegui ajustar a quali pelo grid")

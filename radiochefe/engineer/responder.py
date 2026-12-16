@@ -353,6 +353,17 @@ class Responder:
     def _track_limits(self, _i: Intent):
         ctx = self.e.ctx
         n = ctx.track_limits
+        if ctx.drive_through_pending() and ctx.dt_received_lap is not None:
+            prazo = self.e.flags.drive_through_laps
+            restam = ctx.dt_received_lap + prazo - ctx.laps_completed if prazo else None
+            if restam is None:
+                quando = ""
+            elif restam <= 1:
+                quando = L(" Tem que ser nesta volta.", " It has to be this lap.")
+            else:
+                quando = L(f" Faltam {N.extenso(restam, True)} voltas para o prazo, contando esta.",
+                           f" {N.extenso(restam).capitalize()} laps left to do it, counting this one.")
+            return self._say("tl", "dt_pendente", quando=quando)
         if n == 0:
             return self._say("tl", "tl_nenhum")
         avisos = N.quantidade(n, L("aviso", "warning"), L("avisos", "warnings"))

@@ -74,6 +74,9 @@ tempo_minutos_sem_voltas:
 tempo_sem:
   - "This session has no set end."
 
+dt_pendente:
+  - "We have a drive-through to serve.{quando}"
+
 tl_nenhum:
   - "No track limits warnings."
 

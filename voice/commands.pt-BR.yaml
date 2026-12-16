@@ -23,7 +23,7 @@ comandos:
              última volta, falta muito]
 
   track_limits:
-    descricao: Quantos avisos de limite de pista você já tomou
+    descricao: Quantos avisos de limite de pista você já tomou, ou o drive-through que falta pagar
     exemplo: "Dois avisos de limite de pista, de três. Ainda pode tomar um sem punição."
     frases: [limite de pista, limites de pista, limite, limites, track, corte de pista, cortes de pista,
              cortei a pista, corte, cortes, avisos, aviso, quantos avisos, advertência, advertências,
