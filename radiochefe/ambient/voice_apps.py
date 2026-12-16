@@ -7,9 +7,17 @@ from dataclasses import dataclass
 BROWSERS = ("chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "opera_gx.exe", "opera_air.exe", "brave.exe",
             "vivaldi.exe", "chromium.exe", "thorium.exe", "browser.exe", "librewolf.exe", "waterfox.exe", "floorp.exe",
             "zen.exe", "Arc.exe", "iexplore.exe")
-DEFAULT_APPS = ("Discord.exe", "DiscordPTB.exe", "DiscordCanary.exe", *BROWSERS, "WhatsApp.exe", "Telegram.exe", "Teams.exe",
+DEFAULT_APPS = ("Discord.exe", "DiscordPTB.exe", "DiscordCanary.exe", *BROWSERS, "WhatsApp.exe",
+                "WhatsApp.Root.exe", "Messenger.exe", "Viber.exe", "mumble.exe", "CiscoCollabHost.exe", "Telegram.exe",
+                "Teams.exe",
                 "ms-teams.exe", "Zoom.exe", "TeamSpeak.exe", "ts3client_win64.exe", "TeamSpeak 5.exe", "Skype.exe",
                 "Slack.exe", "Signal.exe", "Element.exe", "Guilded.exe")
+
+NAO_E_CALL = ("obs64.exe", "obs32.exe", "streamlabs", "voicemeeter", "steelseries", "sonar", "wavelink", "nvidia", "nvcontainer",
+              "rtx voice", "krisp", "razer", "ghub", "audacity.exe", "reaper.exe", "svchost.exe", "rundll32.exe",
+              "explorer.exe", "python", "radiochefe", "radio chefe")
+JOGOS = ("steamapps", "epic games", "ea games", "riot games", "xboxgames", "automobilista")
+CHAVE_MIC = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged"
 
 TH32CS_SNAPPROCESS = 0x00000002
 
@@ -48,6 +56,30 @@ def list_processes() -> list[Proc]:
             ok = _k32.Process32NextW(snap, ctypes.byref(e))
     finally:
         _k32.CloseHandle(snap)
+    return out
+
+
+def e_call(caminho: str) -> str | None:
+    c = caminho.replace("#", "\\").lower()
+    nome = c.rsplit("\\", 1)[-1]
+    if not nome.endswith(".exe") or any(x in c for x in JOGOS) or any(x in nome for x in NAO_E_CALL):
+        return None
+    return nome
+
+
+def usando_o_microfone() -> list[str]:
+    import winreg
+
+    out = []
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, CHAVE_MIC) as raiz:
+            for i in range(winreg.QueryInfoKey(raiz)[0]):
+                nome = winreg.EnumKey(raiz, i)
+                with winreg.OpenKey(raiz, nome) as k:
+                    if winreg.QueryValueEx(k, "LastUsedTimeStop")[0] == 0 and (exe := e_call(nome)):
+                        out.append(exe)
+    except OSError:
+        pass
     return out
 
 

@@ -153,7 +153,6 @@
         {:else}
           <button class="btn primario largo" disabled={radio.ocupado} onclick={ligar}>
             <Icon nome="ligar" tamanho={15} />{radio.ocupado ? t("app.ligando") : t("app.ligar")}</button>
-          {#if radio.ligando}<p class="ligando-dica muted">{t("app.ligando_dica")}</p>{/if}
         {/if}
       </div>
 
@@ -242,5 +241,4 @@
   .ponto-vivo { width: 7px; height: 7px; border-radius: 50%; background: var(--good-text); }
   .rodape { margin-top: auto; padding: 14px 10px 2px; display: flex; gap: 8px; color: var(--text-muted); font-size: 11px; line-height: 1.5; }
   main { overflow: auto; padding: 26px 32px 44px; }
-  .ligando-dica { font-size: 11.5px; line-height: 1.35; margin: 8px 2px 0; }
 </style>

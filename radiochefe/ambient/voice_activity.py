@@ -9,7 +9,7 @@ import numpy as np
 
 from radiochefe.ambient.process_loopback import ProcessAudioCapture
 from radiochefe.ambient.vad import make_vad
-from radiochefe.ambient.voice_apps import DEFAULT_APPS, voice_app_roots
+from radiochefe.ambient.voice_apps import DEFAULT_APPS, usando_o_microfone, voice_app_roots
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +30,7 @@ class VoiceActivity:
         self.radio_speaking = None
         self.wait_friends = True
         self._captures: dict[int, ProcessAudioCapture] = {}
+        self._achados: set[str] = set()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -102,7 +103,9 @@ class VoiceActivity:
             c.stop()
 
     def rescan(self) -> None:
-        roots = {p.pid: p for p in voice_app_roots(self.apps)}
+        if self.apps == DEFAULT_APPS:
+            self._achados.update(usando_o_microfone())
+        roots = {p.pid: p for p in voice_app_roots((*self.apps, *self._achados))}
         for pid in [pid for pid, c in self._captures.items() if pid not in roots or not c.alive]:
             self._captures.pop(pid).stop()
         for pid, proc in roots.items():

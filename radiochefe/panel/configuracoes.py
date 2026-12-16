@@ -68,7 +68,8 @@ DICAS: dict[str, str] = {
     "volume": "Afeta somente o Rádio Chefe. O volume do jogo e da chamada não é alterado.",
     "efeito_radio": "Quando desativado, a voz é reproduzida sem bipes e sem o efeito de rádio.",
     "nivel_fala": "Silêncio: apenas o urgente (bandeiras, batidas, perigo, combustível no fim e box). Essencial: inclui "
-                  "estratégia, pneus, clima e rivais. Normal: inclui tempos de volta e setores. Detalhado: todos os "
+                  "estratégia, pneus, clima e rivais. Normal: inclui tempos de volta, ritmo dos rivais, undercut, "
+                  "consistência e previsão da posição. Detalhado: os mesmos, com mais frequência, e todos os outros "
                   "avisos. As respostas aos seus comandos são sempre reproduzidas.",
     "escuta": "Quando desativado, o microfone não é utilizado: os comandos de voz e o botão de chamada deixam de "
               "funcionar. Os avisos continuam normalmente.",
@@ -82,11 +83,13 @@ DICAS: dict[str, str] = {
                        "virtual para chamadas ativado e o “CABLE Output” como microfone na chamada.",
     "calls": "O rádio aguarda um momento de silêncio para transmitir. Avisos urgentes são transmitidos imediatamente. "
              "Funciona com Discord, WhatsApp, Teams, Zoom, TeamSpeak e qualquer navegador (Chrome, Edge, Firefox, "
-             "Opera, Brave, Vivaldi). O áudio é apenas analisado, nunca gravado.",
+             "Opera, Brave, Vivaldi), e com qualquer outro programa que esteja com o microfone aberto. O áudio é "
+             "apenas analisado, nunca gravado.",
     "esperar_call": "Ativado: o rádio aguarda você e os demais participantes ficarem em silêncio. Desativado: aguarda "
                     "apenas você, opção indicada para chamadas com muitas pessoas ou com transmissão ao vivo.",
     "falar_por_cima": "Ativado: emergências (carro rodando à frente, acidente, contagem do box) falam na hora, e avisos "
-                      "importantes (dano, box, parada obrigatória) falam depois de esperar 6 segundos. Desativado: "
+                      "importantes (dano, box, bandeiras, punição) falam depois de esperar 6 segundos. Todo o resto (ritmo, "
+                      "rivais, estratégia) sempre espera o silêncio. Desativado: "
                       "todos aguardam o silêncio; a resposta ao que você perguntou continua não esperando muito.",
     "ponte_call": "O VB-CABLE é um microfone virtual gratuito. Sua voz passa pelo Rádio Chefe antes de chegar à "
                   "chamada, o que permite silenciá-la apenas para os outros participantes. Veja “Como configurar”.",
@@ -151,7 +154,8 @@ DICAS_EN: dict[str, str] = {
     "volume": "Affects only Radio Chef. The game and call volume are not changed.",
     "efeito_radio": "When off, the voice plays without beeps and without the radio effect.",
     "nivel_fala": "Silence: urgent only (flags, crashes, danger, fuel running out and pit). Essential: adds strategy, "
-                  "tyres, weather and rivals. Normal: adds lap and sector times. Detailed: every message. Answers to "
+                  "tyres, weather and rivals. Normal: adds lap times, rivals' pace, undercut, consistency and the position "
+                  "forecast. Detailed: the same, more often, plus every other message. Answers to "
                   "your commands always play.",
     "escuta": "When off, the microphone is not used: voice commands and the call button stop working. Messages carry "
               "on as usual.",
@@ -164,12 +168,14 @@ DICAS_EN: dict[str, str] = {
     "botao_mute_call": "Works with wheels, controllers and button boxes (keyboard not accepted). Needs the virtual "
                        "microphone for calls switched on and “CABLE Output” as the microphone in the call.",
     "calls": "The radio waits for a moment of silence to talk. Urgent messages play right away. Works with Discord, "
-             "WhatsApp, Teams, Zoom, TeamSpeak and any browser (Chrome, Edge, Firefox, Opera, Brave, Vivaldi). The "
+             "WhatsApp, Teams, Zoom, TeamSpeak and any browser (Chrome, Edge, Firefox, Opera, Brave, Vivaldi), and with "
+             "any other program that has the microphone open. The "
              "audio is only analysed, never recorded.",
     "esperar_call": "On: the radio waits for you and the other participants to be silent. Off: waits only for you, "
                     "best for calls with many people or with a live stream.",
     "falar_por_cima": "On: emergencies (car spinning ahead, accident, pit box countdown) play right away, and "
-                      "important messages (damage, box, mandatory stop) play after waiting 6 seconds. Off: they all "
+                      "important messages (damage, box, flags, penalties) play after waiting 6 seconds. Everything else "
+                      "(pace, rivals, strategy) always waits for silence. Off: they all "
                       "wait for silence; the answer to what you asked still doesn't wait long.",
     "ponte_call": "VB-CABLE is a free virtual microphone. Your voice goes through Radio Chef before reaching the call, "
                   "which lets it be muted for the other participants only. See “How to set it up”.",

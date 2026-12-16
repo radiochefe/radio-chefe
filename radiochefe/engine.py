@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import queue
+import re
 import time
 
 from radiochefe.config.rules import GameRules
@@ -20,6 +21,7 @@ from radiochefe.engineer.monitors.lap_times import LapTimesMonitor
 from radiochefe.engineer.monitors.multiclass import MulticlassMonitor
 from radiochefe.engineer.monitors.pit_assist import PitAssistMonitor
 from radiochefe.engineer.monitors.practice_quali import PracticeQualiMonitor
+from radiochefe.engineer.monitors.race_pace import RacePaceMonitor
 from radiochefe.engineer.monitors.rejoin import RejoinMonitor
 from radiochefe.engineer.monitors.rivals import RivalsMonitor
 from radiochefe.engineer.monitors.session_flow import SessionFlowMonitor
@@ -54,8 +56,27 @@ PAUSE_BETWEEN_S = 0.8
 SO_NA_PISTA = ("bandeiras.amarela", "bandeiras.azul", "azul.", "perigo.frente", "perigo.atras", "multiclasse.",
                "curvas.", "tempos.", "clima.", "pneus.temp", "treino.volta")
 SO_NA_PISTA_SAINDO = ("multiclasse.", "curvas.", "tempos.", "clima.", "treino.volta")
+MESMA_SALA_S = 2 * 3600.0
+EM_CALL_S = 60.0
+ESPERA_NA_CALL_S = {"tempos.volta": 60, "tempos.recorde": 60, "tempos.donos": 80, "rivais.volta_rapida": 60,
+                    "rivais.fora.": 60, "rivais.box.": 40, "rivais.posicao": 30, "pneus.desgaste": 90,
+                    "curvas.consistencia": 80, "curvas.habito": 60, "combustivel.metade": 90, "pit.obrigatoria": 60,
+                    "dano.": 60, "estrategia.undercut": 60, "estrategia.overcut.": 40, "estrategia.voltou": 25,
+                    "sessao.fim": 45, "ritmo.": 60}
+CURTA_NA_CALL, CURTA_DE_NOVO = 110, 70
+TERMINA_SE_FALTA_S = 1.2
 STOP_WINDOW_S = 4.0
 EMERGENCY_WAITS_S = 1.5
+
+
+def encurtar(texto: str, letras: int) -> str:
+    partes = re.split(r"(?<=[.!?])\s+", texto)
+    out = partes[0]
+    for p in partes[1:]:
+        if len(out) + 1 + len(p) > letras:
+            break
+        out += " " + p
+    return out
 
 
 class Engine:
@@ -90,6 +111,10 @@ class Engine:
         self.pit_assist.weather = self.weather
         self.strategy.weather, self.weather.strategy = self.weather, self.strategy
         self.strategy.multiclass = self.multiclass
+        self.race_pace = RacePaceMonitor(self.phrases, self.strategy, self.corners)
+        self.race_pace.nivel = lambda: self.level
+        self._regras_da_anterior: dict | None = None
+        self._herdadas: dict = {}
         self.monitors: list[Monitor] = [
             self.fuel,
             self.damage,
@@ -111,6 +136,7 @@ class Engine:
             self.multiclass,
             BlueFlagMonitor(self.phrases, rules.tipos_de_carro),
             self.strategy,
+            self.race_pace,
         ]
         self.events_log: list[ev.Event] = []
         from radiochefe.storage.reports import ReportWriter
@@ -125,6 +151,9 @@ class Engine:
         self._was_busy = False
         self.last_speech_end = -1e9
         self._call_t = -1e9
+        self._adiantado = ""
+        self._silencios: list[float] = []
+        self._silencio_t, self._falavam = 0.0, False
         self.in_menu = True
         self._erros: dict[str, list] = {}
         self._falhas_seguidas: dict[str, int] = {}
@@ -144,8 +173,33 @@ class Engine:
         from copy import deepcopy
 
         self.ctx.session_rules = deepcopy(rules)
+        self._herda_parada()
         if rules.track_limits_max and self.ctx.track_limit_max is None:
             self.ctx.track_limit_max = rules.track_limits_max
+
+    def _herda_parada(self) -> None:
+        r = self.ctx.session_rules
+        if self._herdadas and r.mandatory_pit is None:
+            r.mandatory_pit = True
+            if r.min_tyres is None:
+                r.min_tyres = self._herdadas["min_tyres"]
+
+    def _parada_da_corrida_anterior(self, frame: TelemetryFrame) -> None:
+        p, agora = frame.player, time.monotonic()
+        if p is None:
+            return
+        nomes = {c.name for c in field.competitors(frame) if c.name}
+        a, r = self._regras_da_anterior, self.ctx.session_rules
+        if (r.mandatory_pit is None and a is not None and a["pista"] == frame.session.track_id
+                and a["classe"] == p.race_class and agora - a["quando"] < MESMA_SALA_S
+                and len(nomes & a["nomes"]) >= max(3, len(nomes) / 2)):
+            self._herdadas = a
+            self._herda_parada()
+            self.live.write("regras", L("parada obrigatória: a mesma da corrida anterior desta sala",
+                                        "mandatory stop: same as in this room's previous race"))
+        if r.mandatory_pit is not None:
+            self._regras_da_anterior = {"pista": frame.session.track_id, "classe": p.race_class, "quando": agora,
+                                        "nomes": nomes, "min_tyres": r.min_tyres} if r.mandatory_pit else None
 
     def _check_rules_match(self, frame: TelemetryFrame) -> None:
         from radiochefe.vision.session_rules import SessionRules, parse_duration
@@ -253,10 +307,13 @@ class Engine:
                 self.rules_watcher.mark_race()
         if any(isinstance(e, ev.RaceStarted) for e in events):
             self._check_rules_match(frame)
+            self._parada_da_corrida_anterior(frame)
         if any(isinstance(e, ev.SessionReset) for e in events):
             self.scheduler.clear()
             self.speaker.stop()
+            self._resumo_da_call()
             if any(isinstance(e, ev.SessionReset) and e.reason == "nova_sessao" for e in events):
+                self._herdadas = {}
                 self.level = self.settings.nivel_fala
             for m in self.monitors:
                 m.reset()
@@ -286,6 +343,7 @@ class Engine:
             try:
                 for msg in mon.on_tick(self.ctx, events):
                     if msg is not None and (not watching or mon.name in self.SPECTATING_OK):
+                        self._espera_da_call(msg, frame.t)
                         self.scheduler.submit(msg)
                 self._falhas_seguidas.pop(mon.name, None)
             except Exception:  # noqa: BLE001 - um monitor com defeito não pode derrubar os outros
@@ -335,6 +393,7 @@ class Engine:
         return now - self.last_speech_end < STOP_WINDOW_S
 
     def close(self) -> None:
+        self._resumo_da_call()
         try:
             cur = getattr(self.report, "cur", None)
             if (cur is not None and cur.meta and cur.meta.get("tipo") == "corrida"
@@ -350,6 +409,42 @@ class Engine:
                                 if m.priority is Priority.EMERGENCIA
                                 or not (m.retries or m.key.startswith("resposta."))]
 
+    def _em_call(self, now: float) -> bool:
+        return now - self._call_t < EM_CALL_S
+
+    def _espera_da_call(self, m: Message, now: float) -> None:
+        if self._em_call(now):
+            m.ttl = max(m.ttl, next((s for k, s in ESPERA_NA_CALL_S.items() if m.key.startswith(k)), 0))
+
+    def _na_call(self, m: Message, now: float) -> str:
+        if not self._em_call(now) or m.priority < Priority.NORMAL or m.key.startswith("resposta."):
+            return m.text
+        return m.short_text or encurtar(m.text, CURTA_NA_CALL)
+
+    def _adiantar(self, now: float) -> None:
+        fila = [m for m in self.scheduler.queue if m.is_valid(now) and m.level <= self.level]
+        if not fila:
+            return
+        m = min(fila, key=lambda x: (x.priority, not x.fura_fila, x.created))
+        texto = self._na_call(m, now)
+        if texto != self._adiantado:
+            self._adiantado = texto
+            self.speaker.prefetch([texto])
+
+    def _medir_silencio(self, now: float, talking: bool) -> None:
+        if talking and not self._falavam:
+            self._silencios.append(now - self._silencio_t)
+        elif not talking and self._falavam:
+            self._silencio_t = now
+        self._falavam = talking
+
+    def _resumo_da_call(self) -> None:
+        s = [x for x in self._silencios if x > 0]
+        if s:
+            log.info("Call nesta sessão: %d pausas; %d de 1,5 s ou mais, %d de 3 s, %d de 6 s.", len(s),
+                     *(sum(x >= n for x in s) for n in (1.5, 3.0, 6.0)))
+        self._silencios.clear()
+
     def _requeue(self, playing: Message, now: float, played: float) -> None:
         short = len(playing.text) <= SHORT_CHARS or playing.priority >= Priority.NORMAL
         delivered = DELIVERED_SHORT_AT if short else DELIVERED_AT
@@ -357,7 +452,9 @@ class Engine:
         if played >= delivered or playing.retries >= limite or not playing.is_valid(now):
             return
         self.scheduler.submit(Message(
-            key=playing.key, text=playing.short_text or playing.text, priority=playing.priority, level=playing.level,
+            key=playing.key, text=playing.short_text or (
+                encurtar(playing.text, CURTA_DE_NOVO) if self._em_call(now) else playing.text),
+            priority=playing.priority, level=playing.level,
             created=now, ttl=max(playing.expires_at - now, 8.0), still_valid=playing.still_valid,
             post_race_ok=playing.post_race_ok, retries=playing.retries + 1, radio_fx=playing.radio_fx))
 
@@ -369,7 +466,17 @@ class Engine:
         if playing.key.startswith("resposta."):
             self._spoke_over_voice = True
             return
-        played = 0.0 if preparando else self.speaker.progress(now)
+        if preparando:
+            self.speaker.stop()
+            if self.speaker.spoken and self.speaker.spoken[-1][1] is playing:
+                self.speaker.spoken.pop()
+            self.live.write("interrompido", playing.text, chave=playing.key, tocou=0.0, quem=self._quem_fala())
+            if playing.is_valid(now):
+                self.scheduler.submit(playing)
+            return
+        if self.speaker.remaining(now) <= TERMINA_SE_FALTA_S:
+            return
+        played = self.speaker.progress(now)
         self.speaker.stop()
         self.live.write("interrompido", playing.text, chave=playing.key, tocou=round(played, 2), quem=self._quem_fala())
         self._requeue(playing, now, played)
@@ -380,6 +487,7 @@ class Engine:
         amigos = getattr(self.voice_activity, "friends_talking", None)
         if amigos is not None and amigos():
             self._call_t = now
+        self._medir_silencio(now, talking)
         speak_ctx = SpeakContext(
             now=now,
             level=self.level,
@@ -435,9 +543,14 @@ class Engine:
                 bloqueia = SO_NA_PISTA if no_box is not PitMode.EXITING else SO_NA_PISTA_SAINDO
                 return not m.key.startswith(bloqueia) and (antes is None or antes(m))
         msg = self.scheduler.next_message(speak_ctx, allow)
+        if msg is None and talking:
+            self._adiantar(now)
         for m, why in self.scheduler.dropped[n_dropped:]:
             self.live.write("descartou", m.text, motivo=why, chave=m.key)
         if msg is not None:
+            curto = self._na_call(msg, now)
+            if curto != msg.text:
+                msg.text = curto
             por_cima = {"por_cima_de": self._quem_fala()} if talking else {}
             self.live.write("falou", msg.text, chave=msg.key, prioridade=msg.priority.name, **por_cima)
             self.speaker.speak(msg, now)

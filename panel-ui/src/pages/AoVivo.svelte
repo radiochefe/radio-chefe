@@ -176,7 +176,6 @@
       <p class="muted">{t("av.hero.texto")}</p>
       <button class="btn primario grande" disabled={radio.ocupado} onclick={ligar}><Icon nome="ligar" />{radio.ocupado ? t("app.ligando") : t("app.ligar")}</button>
       {#if radio.erro}<div class="erro">{radio.erro}</div>{/if}
-      {#if radio.ligando}<p class="muted">{t("app.ligando_dica")}</p>{/if}
       <ol class="passos">
         <li><Icon nome="jogo" tamanho={16} /><span>{@html t("av.hero.passo1_html")}</span></li>
         <li><Icon nome="info" tamanho={16} /><span>{@html t("av.hero.passo2_html")}</span></li>

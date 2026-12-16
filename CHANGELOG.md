@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.64 (2026-12-16)
+
+- Na corrida, o rádio agora fala sozinho do ritmo dos rivais, da sua consistência, da possibilidade de undercut e da posição em que você deve terminar. No modo Detalhado, fala mais.
+- Na chamada, ele espera um silêncio de verdade antes de falar, em qualquer programa de chamada. Por cima, só o urgente.
+- *In the race, the radio now tells you on its own about rivals' pace, your consistency, a possible undercut and where you should finish. Detailed mode talks more.*
+- *In a call, it waits for real silence before talking, whatever call app you use. Only urgent messages talk over people.*
+
 ## 0.2.63 (2026-12-15)
 
 - Teste do microfone: agora você se ouve na hora, enquanto fala.

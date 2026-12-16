@@ -136,7 +136,6 @@ export default {
   "app.desligando": "Desligando...",
   "app.desligar": "Desligar",
   "app.ligando": "Ligando...",
-  "app.ligando_dica": "Preparando a voz e o microfone. Na primeira vez depois de instalar demora um pouco mais.",
   "app.ligar": "Ligar o rádio",
   "app.rodape_html": "Suas corridas ficam no seu PC.<br />Só sai daqui o que você enviar.",
   "menu.corrida": "Corrida",

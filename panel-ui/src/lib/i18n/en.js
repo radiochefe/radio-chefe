@@ -135,7 +135,6 @@ export default {
   "app.desligando": "Turning off...",
   "app.desligar": "Turn off",
   "app.ligando": "Turning on...",
-  "app.ligando_dica": "Getting the voice and microphone ready. The first time after installing takes a bit longer.",
   "app.ligar": "Turn on the radio",
   "app.rodape_html": "Your races stay on your PC.<br />Only what you choose to send leaves it.",
   "menu.corrida": "Race",

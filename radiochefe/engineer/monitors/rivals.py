@@ -10,6 +10,7 @@ from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import CarState, CarStatus, PitMode, SessionKind, SessionPhase
 
 UNDERCUT_BEHIND_S = 5.5
+BOX_BEHIND_S = 30.0
 WAS_AHEAD_S = 6.0
 UNDERCUT_PACE = 1.005
 BATTLE_NEAR_S = 2.0
@@ -190,7 +191,12 @@ class RivalsMonitor(Monitor):
               <= UNDERCUT_BEHIND_S and self._same_pace(ctx, c)):
             frase = "tras_box_undercut"
         else:
-            return None
+            de_tras = (back is not None and back.index == c.index) or self.prev_back == c.index
+            dist = behind if back is not None and back.index == c.index else self._track_gap(ctx, c)
+            if not de_tras or dist is None or dist > BOX_BEHIND_S:
+                return None
+            self.pit_said_t[c.index] = t
+            return self.msg(ctx, f"box.{c.index}", "tras_box", Priority.NORMAL, level=3, ttl=25, piloto=nome)
         self.pit_said_t[c.index] = t
         return self.msg(ctx, f"box.{c.index}", frase, Priority.ALTA, level=2, ttl=20,
                         piloto=nome)

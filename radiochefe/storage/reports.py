@@ -108,6 +108,7 @@ class _Sessao:
     classificacao: list[dict] = field(default_factory=list)
     carros: dict = field(default_factory=dict)
     voltas_carros: dict = field(default_factory=dict)
+    visto_em: dict = field(default_factory=dict)
     _voltas_antes: dict = field(default_factory=dict)
     _invalida: dict = field(default_factory=dict)
     base: int = 0
@@ -193,7 +194,18 @@ def _voltas_det(ctx: RaceContext, c, voltas_carros: dict | None) -> list[list]:
     return out
 
 
-def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: dict | None = None) -> list[dict]:
+def _ordem_do_jogo(todos: dict, agora: dict, abandonou, quando: dict, cruzou_em) -> list:
+    ordem = sorted((c for i, c in agora.items() if not abandonou(c)), key=lambda c: c.position)
+    sairam = [(i, c) for i, c in todos.items() if i not in agora and not abandonou(c)]
+    for _i, c in sorted(sairam, key=lambda x: (-quando.get(x[0], 0.0), x[1].position)):
+        ordem.insert(min(c.position - 1, len(ordem)), c)
+    fora = sorted((c for c in todos.values() if abandonou(c)),
+                  key=lambda c: (-c.laps_completed, cruzou_em(c), c.position))
+    return ordem + fora
+
+
+def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: dict | None = None,
+                  visto_em: dict | None = None) -> list[dict]:
     from radiochefe.telemetry.model import CarStatus
 
     f = ctx.frame
@@ -205,6 +217,8 @@ def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: d
     if vistos is not None:
         vistos.update(agora)
         todos = dict(vistos)
+        if visto_em is not None:
+            visto_em.update(dict.fromkeys(agora, f.t))
     else:
         todos = agora
     if not todos:
@@ -216,24 +230,29 @@ def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: d
         return c.status in fora or (c.index in saiu and c.status is not CarStatus.FINISHED)
 
     if f.session.kind is SessionKind.RACE:
-        def ordem(c):
+        def cruzou_em(c) -> float:
             cruzou = ctx.lap_cross.get(c.index)
-            t = cruzou[1] if cruzou and cruzou[0] == c.laps_completed and c.laps_completed else 0.0
-            return (abandonou(c), -c.laps_completed, t, c.position)
+            return cruzou[1] if cruzou and cruzou[0] == c.laps_completed and c.laps_completed else 0.0
         if saiu:
-            cars = sorted(todos.values(), key=ordem)
+            cars = _ordem_do_jogo(todos, agora, abandonou, visto_em or {}, cruzou_em)
         else:
             cars = sorted(todos.values(), key=lambda c: c.position)
     else:
         cars = sorted(todos.values(), key=lambda c: (c.index in saiu and not c.best_lap, c.best_lap is None,
                                                      c.best_lap or 0.0, c.position))
 
+    def punicao(c) -> float:
+        return (ctx.time_penalty_s if c.is_player else ctx.penalties.get(c.name)) or 0.0
+
     def diff(a, b):
         if a.laps_completed < b.laps_completed:
             return None, b.laps_completed - a.laps_completed
         ca, cb = ctx.lap_cross.get(a.index), ctx.lap_cross.get(b.index)
         if ca and cb and ca[0] == cb[0]:
-            return round(max(ca[1] - cb[1], 0.0), 3), 0
+            d = ca[1] - cb[1]
+            if a.status is CarStatus.FINISHED and b.status is CarStatus.FINISHED:
+                d += punicao(a) - punicao(b)
+            return (round(max(d, 0.0), 3) if d > -0.5 else None), 0
         return None, 0
 
     lider, rows, prev = cars[0], [], None
@@ -362,7 +381,7 @@ class ReportWriter:
         if modo in MODOS_DE_TEMPO:
             s.classificacao = []
         elif modo in ("corrida", "classificacao", "treino"):
-            s.classificacao = classificacao(ctx, s.carros, s.voltas_carros)
+            s.classificacao = classificacao(ctx, s.carros, s.voltas_carros, s.visto_em)
             da_classe = [r for r in s.classificacao if r.get("classe") == p.race_class]
             eu = next((i for i, r in enumerate(da_classe) if r.get("voce")), None)
             if eu is not None:

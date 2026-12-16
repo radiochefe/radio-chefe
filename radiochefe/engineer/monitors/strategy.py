@@ -30,6 +30,8 @@ RIVAL_EXIT_NEAR_S = 4.0
 UNDERCUT_LOSS_PCT = 0.01
 LADO_A_LADO_S = 0.3
 UNDERCUT_STUCK_GAP_S = 1.5
+UNDERCUT_NEAR_GAP_S = 3.0
+UNDERCUT_NEAR_PACE = 1.004
 STUCK_LAPS = 1.5
 STUCK_TOLERANCE_LAPS = 0.1
 SLOW_TRAFFIC_CARS, SLOW_TRAFFIC_S = 2, 6.0
@@ -74,6 +76,7 @@ class StrategyMonitor(Monitor):
         self.sc_off_t: float | None = None
         self.exit_report_t: float | None = None
         self.undercut_lap = -99
+        self.perto: tuple[int, float, float] | None = None
         self.preso: tuple[int, float, float] | None = None
         self.damage_stop_said = False
         self._short: str | None = None
@@ -623,12 +626,16 @@ class StrategyMonitor(Monitor):
     def _acompanha_preso(self, ctx: RaceContext) -> None:
         onde, front, ahead = ctx.progress(ctx.player), ctx.class_neighbor(-1), ctx.gaps()[0]
         if onde is None or front is None or ctx.player.pit_mode is not PitMode.NONE:
-            self.preso = None
+            self.preso = self.perto = None
             return
-        if self.preso is not None and (self.preso[0] != front.index or onde - self.preso[2] > STUCK_TOLERANCE_LAPS):
-            self.preso = None
-        if ahead is not None and ahead < UNDERCUT_STUCK_GAP_S:
-            self.preso = (front.index, self.preso[1] if self.preso else onde, onde)
+
+        def segue(antes, limite):
+            if antes is not None and (antes[0] != front.index or onde - antes[2] > STUCK_TOLERANCE_LAPS):
+                antes = None
+            return (front.index, antes[1] if antes else onde, onde) if ahead is not None and ahead < limite else antes
+
+        self.preso = segue(self.preso, UNDERCUT_STUCK_GAP_S)
+        self.perto = segue(self.perto, UNDERCUT_NEAR_GAP_S)
 
     def preso_na_classe(self) -> bool:
         return self.preso is not None and self.preso[2] - self.preso[1] >= STUCK_LAPS
@@ -670,7 +677,7 @@ class StrategyMonitor(Monitor):
             return None
         perda = min(recent) - best
         if perda < UNDERCUT_LOSS_PCT * best:
-            return None
+            return self._undercut_possivel(ctx, e)
         na_classe = self.preso_na_classe()
         if not na_classe and not self._classe_lenta_a_frente(ctx):
             return None
@@ -698,6 +705,37 @@ class StrategyMonitor(Monitor):
                  + self._chuva_texto(ctx)
                  + L(" Se quiser, chama o box.", " If you want, call the box."))
         return self.msg(ctx, "undercut", "sc_estrategia", Priority.ALTA, level=2, ttl=40, texto=texto)
+
+    def _undercut_possivel(self, ctx: RaceContext, e) -> Message | None:
+        front, ahead = ctx.class_neighbor(-1), ctx.gaps()[0]
+        if (self.perto is None or self.perto[2] - self.perto[1] < STUCK_LAPS or front is None or ahead is None
+                or front.index != self.perto[0] or not self.stops_left(ctx, front) or front.pit_mode is not PitMode.NONE):
+            return None
+        meu, dele = ctx.my_pace(), ctx.car_pace(front)
+        if not meu or not dele or meu > dele * UNDERCUT_NEAR_PACE:
+            return None
+        w = self.stop_window(ctx)
+        if w is None or (w[2] is not None and w[0] >= w[2]):
+            return None
+        self.undercut_lap = e.number
+        nome = field.spoken_name(front.name) or L("o da frente", "the car ahead")
+        agora = self.fuel.next_entry_lap(ctx)
+        quando = (L("já dá para parar nesta volta", "we can already stop this lap") if w[0] <= agora else
+                  L(f"dá para parar a partir da volta {N.extenso(w[0])}", f"we can stop from lap {N.extenso(w[0])}"))
+        loss = self.stop_loss(ctx)[0]
+        saida, transito = self.exit_text(ctx, loss), self.exit_traffic(ctx, loss)
+        curto = L(f"Possibilidade de undercut em {nome}: ele está a {N.segundos(ahead)} e ainda vai parar.",
+                  f"Possible undercut on {nome}: he's {N.segundos(ahead)} ahead and still has to stop.")
+        texto = (curto + " " + quando[0].upper() + quando[1:] + "."
+                 + (L(f" Na saída, {saida}.", f" On exit, {saida}.") if saida else "") + (f" {transito}" if transito else "")
+                 + L(" Você decide.", " Your call."))
+        m = self.msg(ctx, "undercut", "sc_estrategia", Priority.ALTA, level=3, ttl=45, texto=texto)
+        if m is not None:
+            m.short_text = curto + L(" Você decide.", " Your call.")
+            idx = front.index
+            m.still_valid = lambda: ((c := ctx.class_neighbor(-1)) is not None and c.index == idx
+                                     and c.pit_mode is PitMode.NONE and ctx.player.pit_mode is PitMode.NONE)
+        return m
 
     def _latest_box_lap(self, ctx: RaceContext) -> int | None:
         use = self.fuel.per_lap(ctx) if self.fuel else None

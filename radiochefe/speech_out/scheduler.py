@@ -7,7 +7,9 @@ from radiochefe.speech_out.message import Message, Priority
 
 MIN_GAP_S = 2.0
 MAX_WAIT_ALTA_S = 6.0
-FALTANDO_PARA_EXPIRAR_S = 5.0
+IMPORTANTES = ("dano.", "pit.", "bandeiras.", "combustivel.box", "sessao.fim")
+SILENCIO_PARA_COMECAR_S = 1.5
+SEM_ESPERAR_PAUSA = ("resposta.", "pit.", "guia.")
 QUIET_FOR_BAIXA_S = 25.0
 RETRY_QUIET_S = 2.0
 NAO_CORTA_PELO_DANO = ("resposta.", "perigo.", "retorno.", "bandeiras.", "multiclasse.", "pit.", "azul.")
@@ -70,15 +72,19 @@ class Scheduler:
             return ctx.por_cima or not ctx.someone_talking
         if ctx.now - self.last_spoken_at < MIN_GAP_S:
             return False
-        if m.retried:
+        if m.retried and not (ctx.por_cima and m.key.startswith(IMPORTANTES)):
             return not ctx.someone_talking and ctx.quiet_for >= RETRY_QUIET_S and (
-                m.priority is Priority.ALTA or (not ctx.in_battle and ctx.on_straight))
+                m.priority is Priority.ALTA or ((not ctx.in_battle or m.na_disputa) and ctx.on_straight))
         waited_max = ctx.now - m.created > MAX_WAIT_ALTA_S and (
             m.key.startswith("resposta.")
-            or (ctx.por_cima and (m.level <= 1 or m.expires_at - ctx.now < FALTANDO_PARA_EXPIRAR_S)))
+            or (ctx.por_cima and (m.level <= 1 or m.key.startswith(IMPORTANTES))))
+        quieto = not ctx.someone_talking and (
+            ctx.quiet_for >= SILENCIO_PARA_COMECAR_S or m.key.startswith(SEM_ESPERAR_PAUSA))
         if m.priority is Priority.ALTA:
-            return not ctx.someone_talking or waited_max
-        if ctx.someone_talking or ctx.in_battle or not ctx.on_straight:
+            return quieto or waited_max
+        if waited_max and ctx.someone_talking:
+            return True
+        if not quieto or (ctx.in_battle and not m.na_disputa) or not ctx.on_straight:
             return False
         if ctx.seconds_since_start is not None and ctx.seconds_since_start < START_QUIET_S:
             return False

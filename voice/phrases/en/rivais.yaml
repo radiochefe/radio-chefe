@@ -144,3 +144,34 @@ lider_somos_nos:
 
 rival_resposta:
   - "{texto}"
+
+tras_box:
+  - "{piloto}, the car behind you, has pitted."
+  - "The car behind, {piloto}, is in the pits."
+
+ritmo_bom:
+  - "Our pace is very good: three laps only {variacao} apart. Keep it up."
+  - "{nome_}very consistent, only {variacao} between the last three. Hold that pace."
+
+ritmo_caiu:
+  - "Our pace has dropped: the last two were {perda} slower than your average. The target is {tempo}."
+  - "{nome_}we're losing {perda} a lap to your average. Let's get back to {tempo}."
+
+ritmo_erros:
+  - "A few mistakes in the last laps. Easy, back to your pace, {tempo}."
+  - "{nome_}more mistakes in the last laps. Take a breath and go for the {tempo} from before."
+
+previsao_mantem:
+  - "At this pace, we finish P {pos}{classe}.{animo}"
+
+previsao_paradas:
+  - "Counting the stops still to come, at this pace we finish P {pos}{classe}."
+
+previsao_briga:
+  - "At this pace, we can fight for P {briga}{classe} until the end of the race."
+
+previsao_sobe:
+  - "At this pace, we can finish P {pos}{classe}. Keep it up."
+
+previsao_cai:
+  - "At this pace, we drop to P {pos}{classe} by the end. We need more to hold P {atual}."

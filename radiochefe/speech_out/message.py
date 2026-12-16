@@ -26,6 +26,7 @@ class Message:
     retries: int = 0
     radio_fx: bool = True
     fura_fila: bool = False
+    na_disputa: bool = False
 
     @property
     def retried(self) -> bool:
