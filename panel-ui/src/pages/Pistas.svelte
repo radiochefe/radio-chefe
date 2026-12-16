@@ -18,7 +18,12 @@
 </script>
 
 <div class="tela">
-  <div class="cabeca"><div><h1>{t("menu.pistas")}</h1><div class="sub">{t("pis.sub")}</div></div></div>
+  <div class="cabeca"><div><h1>{t("menu.pistas")}</h1><div class="sub">{t("pis.sub")}</div></div>
+    {#if pistas?.length}
+      <div class="total" data-teste="total-pistas"><span class="num digitos">{pistas.length}</span>
+        <span class="rotulo">{t(pistas.length === 1 ? "pis.total1" : "pis.total")}</span></div>
+    {/if}
+  </div>
 
   {#if pistas === null}
     <div class="vazio">{t("comum.carregando")}</div>
@@ -51,6 +56,10 @@
 </div>
 
 <style>
+  .total { display: flex; align-items: center; gap: 12px; padding: 8px 18px; border-radius: 14px; background: var(--brand-soft);
+    border: 1px solid color-mix(in srgb, var(--brand) 25%, transparent); }
+  .num { font-size: 32px; font-weight: 700; line-height: 1.1; color: var(--brand); }
+  .rotulo { font-size: 13px; line-height: 1.25; color: var(--text-secondary); max-width: 80px; }
   .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
   .pista { display: flex; gap: 18px; align-items: center; padding: 16px 18px; }
   .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; align-items: flex-start; }

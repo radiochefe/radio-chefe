@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from radiochefe import idioma
 from radiochefe.engineer.monitors.track_mapper import LONGA_M
+from radiochefe.engineer.monitors.tyres import graus_da_pista, pista_fria
 from radiochefe.engineer.monitors.weather import nivel, nome_da_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_in.commands import Intent
@@ -1080,6 +1081,10 @@ class Responder:
         elif life is not None and life < 200:
             vida = L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them.")
         vida += self._cambagem_dos_pneus()
+        if pista_fria(ctx) and mon.temp_state(ctx) in ("frios", "quase"):
+            g = graus_da_pista(ctx)
+            vida = L(f" {g[0].upper() + g[1:]}: com esse frio demora mais a esquentar.",
+                     f" {g[0].upper() + g[1:]}: in this cold they take longer to warm up.") + vida
         return self._say("pneus", "pneus", estado=estado_txt, frente=N.extenso(round((temps[0] + temps[1]) / 2)),
                          tras=N.extenso(round((temps[2] + temps[3]) / 2)),
                          desgaste=N.extenso(max(0, round((1 - wear) * 100))), vida=vida)

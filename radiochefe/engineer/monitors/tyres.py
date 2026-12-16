@@ -68,6 +68,24 @@ class Freada:
     tras: deque = field(default_factory=lambda: deque(maxlen=3))
 
 
+PISTA_FRIA_C, PISTA_QUENTE_C = 15.0, 45.0
+SUBINDO_JANELA_S, SUBINDO_MIN_S, SUBINDO_C = 180.0, 45.0, 1.5
+
+
+def pista_fria(ctx: RaceContext) -> bool:
+    c = ctx.frame.weather.track_c if ctx.frame is not None else None
+    return c is not None and c <= PISTA_FRIA_C
+
+
+def graus_da_pista(ctx: RaceContext) -> str:
+    w = ctx.frame.weather
+    pista = N.extenso(round(w.track_c or 0.0))
+    if w.air_c is None:
+        return L(f"a pista está a {pista} graus", f"the track is at {pista} degrees")
+    ar = N.extenso(round(w.air_c))
+    return L(f"a pista está a {pista} graus e o ar a {ar}", f"the track is at {pista} degrees and the air at {ar}")
+
+
 class TyresBrakesMonitor(Monitor):
     name = "pneus"
 
@@ -86,6 +104,7 @@ class TyresBrakesMonitor(Monitor):
         self.last_lap_temps: list[float] | None = None
         self.last_lap_peaks: list[float] | None = None
         self.warm_watch_t: float | None = None
+        self._medias: list[tuple[float, float]] = []
         self._gap_hist: list[tuple[float, float]] = []
         self.still_cold_said = False
         self.hot_laps = [0] * 4
@@ -279,6 +298,10 @@ class TyresBrakesMonitor(Monitor):
         green = f.session.phase is SessionPhase.GREEN and not f.flags.full_course_yellow
         temps = [ty.temp_c for ty in car.tyres]
         self._receber_cor(t, on_track and green and car.speed > 15)
+        if not on_track:
+            self._medias = []
+        elif all(x is not None for x in temps) and (not self._medias or t - self._medias[-1][0] >= 5.0):
+            self._medias = [x for x in self._medias if t - x[0] <= SUBINDO_JANELA_S] + [(t, sum(temps) / 4)]  # type: ignore[arg-type]
 
         if self.prev_pit is not None and self.prev_pit is not PitMode.NONE and on_track:
             self.warm_watch_t = t
@@ -327,7 +350,7 @@ class TyresBrakesMonitor(Monitor):
                     and (cores is not None or self.normal_is_own(ctx))):
                 self.still_cold_said = True
                 frase = "pneus_frios_molhado" if molhada else "pneus_ainda_frios"
-                out.append(self.msg(ctx, "temp", frase, Priority.ALTA, level=3, ttl=15))
+                out.append(self._frio(ctx, frase, Priority.ALTA, 15))
             elif gap is not None and gap <= ponto:
                 self.warm_watch_t = None
                 quali = f.session.kind is SessionKind.QUALIFY
@@ -342,8 +365,7 @@ class TyresBrakesMonitor(Monitor):
             self.frio_desde = t
         elif t - self.frio_desde >= FRIO_S and ctx.laps_completed - self.frio_said_lap >= HOT_REPEAT_LAPS:
             self.frio_said_lap = ctx.laps_completed
-            out.append(self.msg(ctx, "temp", "pneus_frios_molhado" if molhada else "pneus_esfriaram", Priority.NORMAL,
-                                level=3, ttl=20))
+            out.append(self._frio(ctx, "pneus_frios_molhado" if molhada else "pneus_esfriaram", Priority.NORMAL, 20))
 
         if cores is None or not on_track or not green or min(cores) >= COR_QUENTE:
             self.amarelo_desde = None
@@ -501,7 +523,31 @@ class TyresBrakesMonitor(Monitor):
         self.frio_said_lap = ctx.laps_completed
         return self.msg(ctx, "temp", "relargada_pneus_frios", Priority.ALTA, level=2, ttl=10)
 
+    def esquentando_aos_poucos(self) -> bool:
+        m = self._medias
+        if len(m) < 6 or m[-1][0] - m[0][0] < SUBINDO_MIN_S:
+            return False
+        n = len(m) // 3
+        return sum(x for _t, x in m[-n:]) / n - sum(x for _t, x in m[:n]) / n >= SUBINDO_C
+
+    def _frio(self, ctx: RaceContext, frase: str, prio: Priority, ttl: float) -> Message | None:
+        if not pista_fria(ctx) or frase == "pneus_frios_molhado":
+            return self.msg(ctx, "temp", frase, prio, level=3, ttl=ttl)
+        ritmo = (L("Está esquentando aos poucos, continua nesse ritmo.", "They're warming up slowly, keep this pace.")
+                 if self.esquentando_aos_poucos() else
+                 L("Mantém o ritmo e cuidado nas freadas.", "Keep your pace and be careful under braking."))
+        frase = "pneus_abaixo_pista_fria" if frase == "pneus_abaixo_do_ponto" else "pneus_frios_pista_fria"
+        return self.msg(ctx, "temp", frase, prio, level=3, ttl=ttl, pista=graus_da_pista(ctx), ritmo=ritmo)
+
     def _quente(self, ctx: RaceContext, quentes: list[int], pior: int) -> Message | None:
+        m = self._quente_msg(ctx, quentes, pior)
+        c = ctx.frame.weather.track_c if ctx.frame else None
+        if m is not None and c is not None and c >= PISTA_QUENTE_C:
+            m.text += L(f" A pista está a {N.extenso(round(c))} graus: com esse calor ele demora mais a esfriar.",
+                        f" The track is at {N.extenso(round(c))} degrees: in this heat it takes longer to cool down.")
+        return m
+
+    def _quente_msg(self, ctx: RaceContext, quentes: list[int], pior: int) -> Message | None:
         if len(quentes) == 4:
             return self.msg(ctx, "temp", "pneus_todos_quentes", Priority.NORMAL, level=3, ttl=30)
         return self.msg(ctx, "temp", "pneu_quente", Priority.NORMAL, level=3, ttl=30, pneu=CORNERS_M[pior])
@@ -570,7 +616,7 @@ class TyresBrakesMonitor(Monitor):
         if self.voltas_abaixo >= 2 and seca and not e.first and self.warm_watch_t is None \
                 and e.number - self.frio_said_lap >= HOT_REPEAT_LAPS:
             self.frio_said_lap = e.number
-            out.append(self.msg(ctx, "temp", "pneus_abaixo_do_ponto", Priority.NORMAL, level=3, ttl=30))
+            out.append(self._frio(ctx, "pneus_abaixo_do_ponto", Priority.NORMAL, 30))
 
         if peaks:
             lim = self.brake_limits(ctx)

@@ -6,6 +6,13 @@ pneus_ainda_frios:
   - "Tyres still cold, they need some heat. Push a little harder."
   - "{nome_}the tyres haven't warmed up yet. Push a bit more to get some heat into them."
 
+pneus_frios_pista_fria:
+  - "Tyres still cold: {pista}, so they take longer to warm up. {ritmo}"
+  - "{nome_}{pista}, that's why it's hard to get heat into the tyres. {ritmo}"
+
+pneus_abaixo_pista_fria:
+  - "Tyres a little below the window, normal in this cold: {pista}. {ritmo}"
+
 pneus_frios_molhado:
   - "Tyres still cold, take it easy in the wet."
   - "{nome_}the tyres haven't warmed up yet. Easy on the brakes."

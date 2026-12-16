@@ -446,6 +446,8 @@ export default {
   "cmp.antiga": "Voltas gravadas antes da versão 0.2.25 têm um ponto a cada 20 m. As novas têm um a cada 4 ou 5 m, e a frenagem aparece com mais detalhe.",
 
   "pis.sub": "Todas as pistas em que você já andou.",
+  "pis.total": "pistas diferentes",
+  "pis.total1": "pista até agora",
   "pis.vazio": "Nenhuma pista ainda.",
   "pis.ultima": "última vez em {dia}",
   "pis.procurar": "Procurar pista",

@@ -1,3 +1,12 @@
+- versao: 0.2.66
+  data: 2026-12-16
+  pt-BR:
+    - "Parada nos boxes: o rádio avisa sozinho onde você voltaria e se vai pegar trânsito. Quando o rival da frente para, ele dá as suas opções. Quem decide é você."
+    - "Aba Pistas: agora mostra em quantas pistas diferentes você já correu."
+  en:
+    - "Pit stops: the radio tells you on its own where you would come out and if there is traffic. When the rival ahead pits, it gives you your options. You decide."
+    - "Tracks tab: now shows how many different tracks you have driven."
+
 - versao: 0.2.65
   data: 2026-12-16
   pt-BR:

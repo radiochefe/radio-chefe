@@ -47,8 +47,9 @@ def quem(car: CarState, ctx: RaceContext) -> str:
 class RivalsMonitor(Monitor):
     name = "rivais"
 
-    def __init__(self, phrases) -> None:
+    def __init__(self, phrases, strategy=None) -> None:
         super().__init__(phrases)
+        self.strategy = strategy
         self.reset()
 
     def reset(self) -> None:
@@ -198,8 +199,13 @@ class RivalsMonitor(Monitor):
             self.pit_said_t[c.index] = t
             return self.msg(ctx, f"box.{c.index}", "tras_box", Priority.NORMAL, level=3, ttl=25, piloto=nome)
         self.pit_said_t[c.index] = t
-        return self.msg(ctx, f"box.{c.index}", frase, Priority.ALTA, level=2, ttl=20,
-                        piloto=nome)
+        m = self.msg(ctx, f"box.{c.index}", frase, Priority.ALTA, level=2, ttl=20,
+                     piloto=nome)
+        opcoes = self.strategy.opcoes_rival_parou(ctx, c) if self.strategy is not None else ""
+        if m is not None and opcoes:
+            m.text, m.ttl = f"{m.text} {opcoes}", 45.0
+            m.still_valid = lambda: ctx.player is not None and ctx.player.pit_mode is PitMode.NONE
+        return m
 
     def _lead(self, ctx: RaceContext, t: float, started: bool):
         f, p = ctx.frame, ctx.player

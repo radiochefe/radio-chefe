@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.66 (2026-12-16)
+
+- Parada nos boxes: o rádio avisa sozinho onde você voltaria e se vai pegar trânsito. Quando o rival da frente para, ele dá as suas opções. Quem decide é você.
+- Aba Pistas: agora mostra em quantas pistas diferentes você já correu.
+- *Pit stops: the radio tells you on its own where you would come out and if there is traffic. When the rival ahead pits, it gives you your options. You decide.*
+- *Tracks tab: now shows how many different tracks you have driven.*
+
 ## 0.2.65 (2026-12-16)
 
 - Drive-through: pergunte “punição” e o rádio diz se falta pagar e até quando. O lembrete não toca mais para quem acabou de pagar.

@@ -445,6 +445,8 @@ export default {
   "cmp.antiga": "Laps recorded before version 0.2.25 have one point every 20 m. New ones have one every 4 or 5 m, so braking shows in more detail.",
 
   "pis.sub": "Every track you have driven.",
+  "pis.total": "different tracks",
+  "pis.total1": "track so far",
   "pis.vazio": "No tracks yet.",
   "pis.ultima": "last time on {dia}",
   "pis.procurar": "Search track",

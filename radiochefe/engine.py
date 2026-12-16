@@ -52,6 +52,7 @@ MAX_RETRIES = 2
 MAX_RETRIES_CALL, CALL_RECENTE_S = 1, 300.0
 DELIVERED_AT = 0.8
 DELIVERED_SHORT_AT, SHORT_CHARS = 0.5, 45
+CONTINUA_ATE_S = 15.0
 PAUSE_BETWEEN_S = 0.8
 SO_NA_PISTA = ("bandeiras.amarela", "bandeiras.azul", "azul.", "perigo.frente", "perigo.atras", "multiclasse.",
                "curvas.", "tempos.", "clima.", "pneus.temp", "treino.volta")
@@ -77,6 +78,16 @@ def encurtar(texto: str, letras: int) -> str:
             break
         out += " " + p
     return out
+
+
+def resto_da_fala(texto: str, tocou: float) -> str:
+    partes, corte, pos = re.split(r"(?<=[.!?])\s+", texto), tocou * len(texto), 0
+    for i, p in enumerate(partes):
+        if corte < pos + len(p) + 1:
+            quase = i == len(partes) - 1 and (corte - pos) / max(len(p), 1) >= DELIVERED_AT
+            return "" if quase else " ".join(partes[i:])
+        pos += len(p) + 1
+    return ""
 
 
 class Engine:
@@ -132,7 +143,7 @@ class Engine:
             self.guided,
             self.mapper,
             self.corners,
-            RivalsMonitor(self.phrases),
+            RivalsMonitor(self.phrases, self.strategy),
             self.multiclass,
             BlueFlagMonitor(self.phrases, rules.tipos_de_carro),
             self.strategy,
@@ -445,6 +456,20 @@ class Engine:
                      *(sum(x >= n for x in s) for n in (1.5, 3.0, 6.0)))
         self._silencios.clear()
 
+    def _continuar_depois(self, playing: Message, now: float, played: float) -> bool:
+        resto = resto_da_fala(playing.text, played)
+        if resto == playing.text:
+            return False
+        vale = playing.still_valid is None or playing.still_valid()
+        limite = MAX_RETRIES_CALL if now - self._call_t < CALL_RECENTE_S else MAX_RETRIES
+        if resto and vale and playing.retries < limite:
+            self.scheduler.submit(Message(
+                key=playing.key, text=L("Continuando. ", "Carrying on. ") + resto, priority=playing.priority,
+                level=playing.level, created=now, ttl=max(playing.expires_at - now, CONTINUA_ATE_S),
+                still_valid=playing.still_valid, post_race_ok=playing.post_race_ok, retries=playing.retries + 1,
+                radio_fx=playing.radio_fx, fura_fila=playing.fura_fila))
+        return True
+
     def _requeue(self, playing: Message, now: float, played: float) -> None:
         short = len(playing.text) <= SHORT_CHARS or playing.priority >= Priority.NORMAL
         delivered = DELIVERED_SHORT_AT if short else DELIVERED_AT
@@ -456,7 +481,8 @@ class Engine:
                 encurtar(playing.text, CURTA_DE_NOVO) if self._em_call(now) else playing.text),
             priority=playing.priority, level=playing.level,
             created=now, ttl=max(playing.expires_at - now, 8.0), still_valid=playing.still_valid,
-            post_race_ok=playing.post_race_ok, retries=playing.retries + 1, radio_fx=playing.radio_fx))
+            post_race_ok=playing.post_race_ok, retries=playing.retries + 1, radio_fx=playing.radio_fx,
+            fura_fila=playing.fura_fila))
 
     def _interrupt_for_voice(self, now: float) -> None:
         preparando = self.speaker.playing is None
@@ -516,7 +542,8 @@ class Engine:
                 self.speaker.stop()
                 motivo = L("emergência", "emergency") if cortam[0].priority is Priority.EMERGENCIA else L("dano", "damage")
                 self.live.write("interrompido", playing.text, chave=playing.key, motivo=motivo)
-                self._requeue(playing, now, played)
+                if not self._continuar_depois(playing, now, played):
+                    self._requeue(playing, now, played)
                 self._was_busy = False
             elif (talking and not self._spoke_over_voice and (
                     self.speaker.preparando is not None

@@ -4,6 +4,7 @@ import math
 
 from radiochefe.engineer.car_parts import car_type
 from radiochefe.engineer.monitor_base import Monitor
+from radiochefe.engineer.monitors.tyres import pista_fria
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -48,6 +49,7 @@ class PitAssistMonitor(Monitor):
         self.speeding_said = False
         self.limiter_fast_t: float | None = None
         self.limiter_fast_v = 0.0
+        self.limiter_pos: tuple[float, float, float] | None = None
         self.count_next: int | None = None
 
     def __init__(self, phrases, fuel=None, pit=None, car_types: dict | None = None) -> None:
@@ -300,7 +302,11 @@ class PitAssistMonitor(Monitor):
         f = ctx.frame
         kmh = f.car.speed * 3.6
         pista = f.session.track_id
-        if f.car.pit_limiter and ctx.player.pit_mode is not PitMode.NONE and kmh > 30 and f.car.foot >= PE_NO_LIMITADOR:
+        onde, self.limiter_pos = self.limiter_pos, ctx.player.world_pos
+        parada = onde is not None and onde == ctx.player.world_pos
+        if parada:
+            self.limiter_fast_t = None
+        elif f.car.pit_limiter and ctx.player.pit_mode is not PitMode.NONE and kmh > 30 and f.car.foot >= PE_NO_LIMITADOR:
             if self.limiter_fast_t is None or abs(kmh - self.limiter_fast_v) > 2.0:
                 self.limiter_fast_t, self.limiter_fast_v = t, kmh
             elif t - self.limiter_fast_t >= 1.5:
@@ -320,7 +326,7 @@ class PitAssistMonitor(Monitor):
             if self.speeding_t is None:
                 return None
             return self._aviso_excesso(ctx, limit)
-        if kmh > limit + SPEEDING_MARGIN_KMH:
+        if kmh > limit + SPEEDING_MARGIN_KMH and not (f.car.pit_limiter and ctx.player.pit_mode is PitMode.EXITING):
             if self.speeding_t is None:
                 self.speeding_t = t
             self.speeding_max = max(self.speeding_max, kmh)
@@ -414,7 +420,12 @@ class PitAssistMonitor(Monitor):
 
         if p.pit_mode is PitMode.EXITING and self.prev_pit is not PitMode.EXITING:
             if self.prev_pit is PitMode.GARAGE or ctx.tyres_changed_now():
-                out.append(self.msg(ctx, "saida", "saida_box_pneu_frio", Priority.ALTA, level=2, ttl=10))
+                m = self.msg(ctx, "saida", "saida_box_pneu_frio", Priority.ALTA, level=2, ttl=10)
+                if m is not None and pista_fria(ctx):
+                    g = N.extenso(round(f.weather.track_c or 0.0))
+                    m.text += L(f" Pista a {g} graus: o pneu vai demorar a esquentar.",
+                                f" Track at {g} degrees: the tyres will take a while to warm up.")
+                out.append(m)
             else:
                 out.append(self.msg(ctx, "saida", "saida_box", Priority.ALTA, level=3, ttl=8))
             self.forgot_warned = False
