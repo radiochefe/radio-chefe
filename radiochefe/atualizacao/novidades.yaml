@@ -1,3 +1,10 @@
+- versao: 0.2.70
+  data: 2026-12-17
+  pt-BR:
+    - "Suas corridas e configurações agora valem para as duas versões, a do site e a da Microsoft Store: pode desinstalar, reinstalar ou trocar de uma para a outra que tudo volta sozinho."
+  en:
+    - "Your races and settings now work with both versions, from the site and from the Microsoft Store: uninstall, reinstall or switch between them and everything comes back by itself."
+
 - versao: 0.2.69
   data: 2026-12-17
   pt-BR:

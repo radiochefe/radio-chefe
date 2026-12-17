@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.70 (2026-12-17)
+
+- Suas corridas e configurações agora valem para as duas versões, a do site e a da Microsoft Store: pode desinstalar, reinstalar ou trocar de uma para a outra que tudo volta sozinho.
+- *Your races and settings now work with both versions, from the site and from the Microsoft Store: uninstall, reinstall or switch between them and everything comes back by itself.*
+
 ## 0.2.69 (2026-12-17)
 
 - Previsão do tempo: o rádio reconhece os climas da sala e diz se vai chover e em quantos minutos. Deixe a tela Sessões do jogo aberta uns 5 segundos e pergunte "regras" ou "clima".

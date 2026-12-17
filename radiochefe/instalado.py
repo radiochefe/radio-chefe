@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import os
-import shutil
 import sys
 import time
 from pathlib import Path
 
+from radiochefe import pasta_unica
+
 NOME_PASTA = "Radio Chefe"
 DO_PROGRAMA = ("rules", "voice", "data/models")
 IMPRESSAO = ".impressao"
+VAR_DADOS = "RC_DADOS"
 
 
 def instalado() -> bool:
@@ -46,6 +48,10 @@ def impressao_modelos() -> str | None:
 
 
 def pasta_dados() -> Path:
+    return Path(os.environ.get("USERPROFILE") or Path.home()) / NOME_PASTA
+
+
+def pasta_antiga() -> Path:
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
     return Path(base) / NOME_PASTA
 
@@ -61,7 +67,7 @@ def _junção(link: Path, alvo: Path) -> None:
             pass
         link.unlink() if link.is_symlink() else os.rmdir(link)
     elif link.exists():
-        shutil.rmtree(link)
+        link.rename(link.with_name(f"{link.name}.antiga-{int(time.time())}"))
     link.parent.mkdir(parents=True, exist_ok=True)
     _winapi.CreateJunction(str(alvo), str(link))
 
@@ -70,8 +76,21 @@ def preparar() -> Path | None:
     if not instalado():
         return None
     dados, prog = pasta_dados(), pasta_programa()
-    dados.mkdir(parents=True, exist_ok=True)
     notas = [f"{time.strftime('%Y-%m-%d %H:%M:%S')} exe={sys.executable} prog={prog} cwd={os.getcwd()}"]
+    herdada = os.environ.get(VAR_DADOS)
+    try:
+        if sys.argv[1:2] == ["-m"] and herdada and Path(herdada) in (dados, pasta_antiga()):
+            dados = Path(herdada)
+            dados.mkdir(parents=True, exist_ok=True)
+        else:
+            dados.mkdir(parents=True, exist_ok=True)
+            if veio := pasta_unica.trazer(pasta_antiga(), dados):
+                notas.append(veio)
+    except OSError as e:
+        notas.append(f"  {e}")
+        dados = pasta_antiga()
+        dados.mkdir(parents=True, exist_ok=True)
+    os.environ[VAR_DADOS] = str(dados)
     for rel in DO_PROGRAMA:
         alvo = pasta_modelos() if rel == "data/models" else prog / rel
         try:

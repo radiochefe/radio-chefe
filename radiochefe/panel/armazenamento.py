@@ -170,11 +170,23 @@ def _para_a_lixeira(arquivos: list[Path]) -> int:
     return sum(1 for a in arquivos if not a.exists())
 
 
+def _na_pasta_antiga(arquivos: list[Path]) -> list[Path]:
+    from radiochefe import instalado
+
+    antiga = instalado.pasta_antiga() / "data" / "recordings"
+    if not instalado.instalado() or not antiga.is_dir():
+        return []
+    pares = [(a, antiga / a.name) for a in arquivos]
+    return [v for a, v in pares if v.is_file() and v.resolve() != a.resolve() and v.stat().st_size == a.stat().st_size]
+
+
 def apagar(meses: list, o_que: list, db: Path, pasta: Path) -> dict:
     ms, oq = _validar(meses, o_que)
     arquivos, sessoes, _det = _alvos(ms, oq, db, pasta)
     liberado = sum(_tamanho(a) for a in arquivos)
+    antigos = _na_pasta_antiga(arquivos)
     removidas = _para_a_lixeira(arquivos)
+    _para_a_lixeira(antigos)
     if sessoes:
         import json
 
