@@ -40,6 +40,8 @@ COOL_DROP_C = 8.0
 HEAT_RISE_C = 10.0
 TEMP_GAP_S = 600.0
 TEMP_MAX_SAID = 2
+VIRADA_AVISO_S = 75.0
+VIRADA_FIM_S = 60.0
 RAPIDO_JANELA_S, RAPIDO_C = 300.0, 4.0
 RAPIDO_GAP_S = 240.0
 PISTA_MORNA_C = 25.0
@@ -117,6 +119,7 @@ class WeatherMonitor(Monitor):
         self.pneu_antes: bool | None = None
         self.temps: list[tuple[float, float]] = []
         self.rapido_ditas = 0
+        self.virada_dita: tuple[str, int] | None = None
 
     def __init__(self, phrases) -> None:
         super().__init__(phrases)
@@ -141,7 +144,8 @@ class WeatherMonitor(Monitor):
             out += [secou] if secou else [troca] if troca else self._pneu(ctx, t)
         tc = f.weather.track_c
         if tc is not None and f.in_car:
-            out += self._temperatura(ctx, t, tc)
+            virada = self._virada(ctx, t, tc)
+            out += [virada] if virada is not None else self._temperatura(ctx, t, tc)
         return out
 
     def _chuva(self, ctx: RaceContext, t: float, rain: float) -> list[Message | None]:
@@ -384,6 +388,24 @@ class WeatherMonitor(Monitor):
             self.wets_said = True
             return [self.msg(ctx, "pneu", "seco_de_chuva", Priority.NORMAL, level=2, ttl=30)]
         return []
+
+    def _virada(self, ctx: RaceContext, t: float, tc: float) -> Message | None:
+        f = ctx.frame
+        if f.session.kind is not SessionKind.RACE or ctx.joined_late or f.session.phase is not SessionPhase.GREEN:
+            return None
+        prox = ctx.day.proxima()
+        if prox is None:
+            return None
+        qual, dia, falta = prox
+        left, volta = ctx.laps_remaining(), ctx.my_pace() or ctx.fastest_lap_time() or 90.0
+        if falta > (VIRADA_AVISO_S if ctx.day.acelerado else 2.0) or self.virada_dita == (qual, dia):
+            return None
+        self.virada_dita = (qual, dia)
+        if left is not None and left * volta < VIRADA_FIM_S + falta:
+            return None
+        self.temp_ref, self.temp_said_t = tc, t
+        frase = "amanhecendo" if qual == "dia" else "anoitecendo_classes" if ctx.multiclass() else "anoitecendo"
+        return self.msg(ctx, "virada", frase, Priority.ALTA, level=2, ttl=120, temp=N.extenso(round(tc)))
 
     def _mudando_rapido(self, ctx: RaceContext, t: float, tc: float) -> Message | None:
         if not self.temps or t - self.temps[-1][0] >= 5.0:

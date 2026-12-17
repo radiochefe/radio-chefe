@@ -13,7 +13,7 @@ from radiochefe.idioma import L
 from radiochefe.speech_in.commands import Intent
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
-from radiochefe.state import field
+from radiochefe.state import field, weather_plan
 from radiochefe.telemetry.model import CarStatus, PitMode, SessionKind, SessionPhase
 
 if TYPE_CHECKING:
@@ -389,6 +389,8 @@ class Responder:
         return self._say("tl", "tl_conta", avisos=avisos)
 
     def _regras(self, _i: Intent):
+        from radiochefe.vision.session_rules import duration_spoken
+
         r = self.e.ctx.session_rules
         if not r.known():
             return self._say("regras", "regras_nao_lidas")
@@ -398,7 +400,6 @@ class Responder:
         f = ctx.frame
         na_corrida = f is not None and f.session.kind is SessionKind.RACE
         if not andando and (r.duration or na_corrida):
-            from radiochefe.vision.session_rules import duration_spoken
             d = (duration_spoken(r.duration) or r.duration.lower()) if r.duration else self._duracao_do_jogo()
             if d:
                 partes.append(L(f"Corrida de {d}.", f"Race length: {d}."))
@@ -449,7 +450,12 @@ class Responder:
         clima = self._clima_agora()
         pode = L("Pode chover: o jogo não me dá a previsão, mas eu aviso uns minutos antes.",
                  "It may rain: the game gives me no forecast, but I'll warn you a few minutes before.")
-        if not na_corrida:
+        previsto = weather_plan.texto_da_corrida(ctx) if not andando else weather_plan.texto_do_que_vem(ctx)
+        if previsto:
+            partes.append(previsto)
+            if na_corrida and clima:
+                partes.append(L(f"Agora está {clima}.", f"Right now it's {clima}."))
+        elif not na_corrida:
             if r.weather_progression is not None:
                 partes.append(L("O clima muda durante a corrida.", "The weather changes during the race.") + f" {pode}"
                               if r.weather_progression else
@@ -480,6 +486,8 @@ class Responder:
                       SessionKind.PRACTICE: L(" no treino", " in practice")}.get(f.session.kind, "") if f else ""
             partes.append(L(f"Agora{sessao} está {clima}.", f"Right now{sessao}, it's {clima}.") if sessao
                           else L(f"Agora está {clima}.", f"Right now it's {clima}."))
+        if da_sessao := weather_plan.texto_da_sessao(ctx):
+            partes.append(da_sessao)
         return self._say("regras", "regras", texto=" ".join(partes))
 
     def _duracao_do_jogo(self) -> str:
@@ -1178,8 +1186,26 @@ class Responder:
             if self.e.weather.chegando:
                 chuva += L(" A chuva deve chegar nos próximos minutos.", " Rain should arrive in the next few minutes.")
         return self._say("clima", "clima", pista=N.extenso(round(w.track_c)), ar=N.extenso(round(w.air_c or 0)),
-                         tendencia=tendencia, chuva=chuva)
+                         tendencia=tendencia, chuva=chuva + self._previsao() + self._dia_ou_noite())
 
+    def _previsao(self) -> str:
+        ctx = self.e.ctx
+        if ctx.frame.session.kind is SessionKind.RACE and ctx.race_start_t is not None:
+            txt = weather_plan.texto_do_que_vem(ctx)
+        else:
+            txt = " ".join(x for x in (weather_plan.texto_da_sessao(ctx), weather_plan.texto_da_corrida(ctx)) if x)
+        return f" {txt}" if txt else ""
+
+    def _dia_ou_noite(self) -> str:
+        ctx = self.e.ctx
+        virada = ctx.day.proxima() if ctx.frame.session.kind is SessionKind.RACE and not ctx.joined_late else None
+        if virada is None or virada[2] > 900 or not ctx.day.acelerado:
+            return ""
+        minutos = max(1, round(virada[2] / 60))
+        pt, en = N.quantidade(minutos, "minuto", "minutos"), N.quantidade(minutos, "minute", "minutes")
+        uns = "em cerca de" if minutos == 1 else "em uns"
+        return (L(f" Vai anoitecer {uns} {pt}.", f" Night falls in about {en}.") if virada[0] == "noite"
+                else L(f" Vai amanhecer {uns} {pt}.", f" The sun comes up in about {en}."))
 
     def _visao_geral(self, _i: Intent):
         ctx = self.e.ctx

@@ -11,7 +11,7 @@ from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
-from radiochefe.state import field
+from radiochefe.state import field, weather_plan
 from radiochefe.state.race_context import RACE_PACE_FACTOR, RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
@@ -286,7 +286,7 @@ class StrategyMonitor(Monitor):
             return "chovendo"
         if w.chegando or w.level == "garoa":
             return "chegando"
-        return "pode" if ctx.session_rules.weather_progression else None
+        return "pode" if ctx.session_rules.weather_progression and weather_plan.vem_chuva(ctx) is not False else None
 
     def _chuva_texto(self, ctx: RaceContext) -> str:
         return {

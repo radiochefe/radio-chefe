@@ -32,7 +32,7 @@ comandos:
 
   regras:
     descricao: O que ele leu na tela de configuração da sessão (parada obrigatória, pneus, pit, limites)
-    exemplo: "Tem parada obrigatória no box, trocando no mínimo quatro pneus. Pode reabastecer. Limite de três avisos de pista. Pit a oitenta. O clima muda durante a corrida, agora está seco. Pode chover: o jogo não me dá a previsão, mas eu aviso uns minutos antes. Largada em movimento, com volta de apresentação."
+    exemplo: "Tem parada obrigatória no box, trocando no mínimo quatro pneus. Pode reabastecer. Limite de três avisos de pista. Pit a oitenta. Vai chover na corrida. Começa com tempo claro, depois nublado lá pelos nove minutos, chuva lá pelos dezoito e tempo claro lá pelos vinte e seis. Largada em movimento, com volta de apresentação."
     frases: [regras, regras da sessão, regras da corrida, configuração, configuração da corrida,
              parada obrigatória, pit obrigatório, pneus obrigatórios, troca obrigatória, quantos pneus,
              velocidade do pit, limite do pit, reabastecimento, pode abastecer]
@@ -111,8 +111,8 @@ comandos:
              ajuste do carro, regulagem, o que eu mudo no carro, o que eu mexo no carro]
 
   clima:
-    descricao: Temperatura da pista e do ar, e se está chovendo
-    exemplo: "Pista a quarenta e cinco graus, ar a vinte e sete. A pista caiu dois graus desde a largada. Sem chuva. A chuva deve chegar nos próximos minutos."
+    descricao: Temperatura da pista e do ar, se está chovendo e a previsão da sala (passe antes pela tela Sessões do jogo)
+    exemplo: "Pista a quarenta e cinco graus, ar a vinte e sete. A pista caiu dois graus desde a largada. Sem chuva. Previsão: chuva em uns nove minutos e tempo claro em uns dezoito. Vai anoitecer em uns três minutos."
     frases: [temperatura, temperatura da pista, temperatura do ar, temperatura do asfalto, clima, asfalto,
              chuva, vai chover, está chovendo, tá chovendo, como está a pista, como tá a pista, pista quente,
              pista fria, calor, frio, previsão do tempo, previsão de clima, previsão do clima, previsão de chuva,

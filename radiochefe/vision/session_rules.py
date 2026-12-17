@@ -27,6 +27,13 @@ class SessionRules:
     drive_through_penalty: bool | None = None
     duration: str | None = None
     start_time: str | None = None
+    time_progression: int | None = None
+    weather_rate: int | None = None
+    race_weather: tuple[str, ...] | None = None
+    practice_weather: tuple[str, ...] | None = None
+    practice_rate: int | None = None
+    quali_weather: tuple[str, ...] | None = None
+    quali_rate: int | None = None
     raw: dict[str, str] = field(default_factory=dict)
 
     def merge(self, other: SessionRules) -> None:
@@ -47,7 +54,7 @@ class SessionRules:
     def conflicts(self, other: SessionRules, same_screen: bool) -> list[str]:
         out = []
         for name in self.present() & other.present():
-            kind = next(k for _, (fname, k) in LABELS.items() if fname == name)
+            kind = next((k for _, (fname, k) in LABELS.items() if fname == name), "")
             if kind == "text" and not same_screen:
                 continue
             if getattr(self, name) != getattr(other, name):
@@ -69,6 +76,7 @@ LABELS: dict[str, tuple[str, str]] = {
     "penalidade de drive through": ("drive_through_penalty", "bool"),
     "duracao": ("duration", "text"),
     "hora de inicio": ("start_time", "text"),
+    "progressao de tempo": ("time_progression", "int"),
 }
 
 _FIX = str.maketrans({"1": "i", "0": "o", "|": "i", "!": "i"})
@@ -111,14 +119,32 @@ def _parse_progressao(value: str) -> bool | None:
     v = _norm(value)
     if parse_bool(value) is False or SequenceMatcher(None, v, "desligado").ratio() >= 0.7:
         return False
-    if parse_bool(value) or re.match(r"x\s*\d|\d+\s*x|tempo|sinc", v):
+    if parse_bool(value) or re.match(r"x\s*\d|\d+\s*x|tempo|sinc", v) or parse_vezes(value) == -1:
         return True
     return None
+
+
+VEZES = (2, 5, 10, 15, 20, 25, 30, 40, 50, 60)
+
+
+def parse_vezes(value: str) -> int | None:
+    v = _norm(value)
+    if SequenceMatcher(None, v, "desligado").ratio() >= 0.7:
+        return 0
+    if SequenceMatcher(None, v, "tempo real").ratio() >= 0.7:
+        return 1
+    if v.startswith("sinc") or v.endswith(("corrida", "sessao")):
+        return -1
+    m = re.fullmatch(r"x?\s*(\d{1,2})\s*x?", v)
+    return int(m.group(1)) if m and int(m.group(1)) in VEZES else None
 
 
 def _parse_value(name: str, kind: str, value: str):
     if name == "weather_progression":
         return _parse_progressao(value)
+    if name == "time_progression":
+        v = parse_vezes(value)
+        return None if v == -1 else v
     if kind == "bool":
         return parse_bool(value)
     if kind == "int":
@@ -244,5 +270,30 @@ def parse(lines: list[OcrLine]) -> SessionRules:
             if parsed is not None:
                 setattr(rules, name, parsed)
                 rules.raw[name] = value
+                if name == "start_time" and re.search(r"\d{1,2}/\d{1,2}/\d{4}", value):
+                    rules.raw["data"] = value
                 break
     return rules
+
+
+def read_weather(img, lines: list[OcrLine], rules: SessionRules) -> None:
+    from radiochefe.vision.weather_icons import colunas, le_climas
+
+    achadas = colunas(lines, img.height)
+    if not achadas:
+        return
+    titulos = sorted(((m.group(1), ln.x) for ln in lines if (m := _SESSAO.match(_norm(ln.text)))), key=lambda t: t[1])
+    na_corrida = [c for c in achadas if any(c.titulo is ln for ln in race_column(lines))]
+    for col in achadas:
+        if len(na_corrida) == 1 and col is na_corrida[0]:
+            campos = ("race_weather", "weather_rate")
+        else:
+            antes = [nome for nome, x in titulos if x - COLUMN_MARGIN <= col.titulo.x]
+            campos = {"treino": ("practice_weather", "practice_rate"),
+                      "qualificacao": ("quali_weather", "quali_rate")}.get(antes[-1] if antes else "", ())
+        if not campos:
+            continue
+        setattr(rules, campos[0], le_climas(img, col))
+        valores = [parse_vezes(ln.text) for ln in lines if abs(ln.y - col.titulo.y - 100 * col.escala) <= 10 * col.escala
+                   and -30 * col.escala <= ln.x - col.titulo.x <= 90 * col.escala]
+        setattr(rules, campos[1], next((v for v in valores if v is not None), None))

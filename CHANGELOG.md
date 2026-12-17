@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.69 (2026-12-17)
+
+- Previsão do tempo: o rádio reconhece os climas da sala e diz se vai chover e em quantos minutos. Deixe a tela Sessões do jogo aberta uns 5 segundos e pergunte "regras" ou "clima".
+- Corrida com o tempo acelerado: ele também avisa quando vai anoitecer ou amanhecer.
+- *Weather forecast: the radio recognises the session's weather slots and tells you if it will rain and in how many minutes. Keep the game's Sessions screen open for about 5 seconds, then ask "rules" or "weather".*
+- *Races with accelerated time: it also warns you when night falls or the sun comes up.*
+
 ## 0.2.68 (2026-12-16)
 
 - Saiu do box com pneu de chuva e a pista está seca? O rádio avisa na hora.

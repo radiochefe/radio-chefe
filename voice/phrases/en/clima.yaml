@@ -73,3 +73,15 @@ pista_fria_esquentando:
 
 pista_esquentou:
   - "Track temp up {graus} degrees, now {temp}. The tyres will suffer more."
+
+anoitecendo:
+  - "{nome_}night is falling. The track is at {temp} degrees and will tend to cool: grip drops, so take more care under braking."
+  - "{nome_}here comes the night. Track at {temp} degrees and likely to cool. Less grip and less visibility: leave more margin under braking."
+
+anoitecendo_classes:
+  - "{nome_}night is falling. The track is at {temp} degrees and will tend to cool: grip drops. Take more care under braking and around the other classes in the dark."
+  - "{nome_}here comes the night. Track at {temp} degrees and likely to cool. Leave more margin under braking and careful with overtakes in the dark."
+
+amanhecendo:
+  - "{nome_}the sun is coming up. The track is at {temp} degrees and should warm up slowly: the grip will come back."
+  - "{nome_}daylight is coming. Track at {temp} degrees and likely to warm up. Visibility gets better and the grip comes back slowly."

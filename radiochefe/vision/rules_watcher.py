@@ -5,7 +5,7 @@ import threading
 import time
 from collections.abc import Callable
 
-from radiochefe.vision.session_rules import SessionRules, missing_values, parse, parse_value
+from radiochefe.vision.session_rules import SessionRules, missing_values, parse, parse_value, read_weather
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +51,7 @@ class RulesWatcher:
             self.on_tela(img, lines)
         found = parse(lines)
         self._retry_missing(img, lines, found)
+        read_weather(img, lines, found)
         if not found.known():
             return None
         return self.accept(found)
