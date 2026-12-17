@@ -55,8 +55,8 @@ box_na_volta:
   - "{nome_}combustível curto: box no fim da volta {volta}."
 
 box_na_volta_com_litros:
-  - "Pelo consumo, o combustível não chega ao fim. Sugiro box no fim da volta {volta} e colocar uns {abastecer}, já com margem."
-  - "{nome_}combustível curto: box no fim da volta {volta}. Coloca {abastecer}, com folga."
+  - "Pelo consumo, o combustível não chega ao fim. Sugiro box no fim da volta {volta} e colocar {abastecer}."
+  - "{nome_}combustível curto: box no fim da volta {volta}. Coloca {abastecer}."
 
 box_ultima_chance:
   - "Lembrete: box no fim da próxima volta, a volta {volta}. O combustível não aguenta mais que isso."

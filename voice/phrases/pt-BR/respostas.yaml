@@ -32,7 +32,7 @@ estrategia_chega_justo:
   - "{mapa}Não precisa parar, mas é no limite: {faltam} e sobra só {sobra}. Sem forçar o motor."
 
 estrategia_parar:
-  - "{mapa}{Faltam} e o combustível não chega: mais uma parada, box no fim da volta {volta}, coloca {abastecer}, já com margem."
+  - "{mapa}{Faltam} e o combustível não chega: mais uma parada, box no fim da volta {volta}, coloca {abastecer}."
 
 estrategia_economia:
   - "{mapa}{Faltam}: dá sem parar se economizar {por_volta} por volta. Vale a pena, economiza uma parada."

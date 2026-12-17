@@ -32,7 +32,7 @@ estrategia_chega_justo:
   - "{mapa}No need to stop, but it's tight: {faltam} and only {sobra} to spare. Don't push the engine."
 
 estrategia_parar:
-  - "{mapa}{Faltam} and the fuel won't make it: one more stop, box at the end of lap {volta}, put in {abastecer}, with margin."
+  - "{mapa}{Faltam} and the fuel won't make it: one more stop, box at the end of lap {volta}, put in {abastecer}."
 
 estrategia_economia:
   - "{mapa}{Faltam}: we can make it without stopping if you save {por_volta} a lap. Worth it, it saves a stop."

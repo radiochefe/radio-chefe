@@ -103,7 +103,7 @@ comandos:
 
   clima:
     descricao: Track and air temperature, and whether it is raining
-    exemplo: "Track forty-five degrees, air twenty-seven. The track is two degrees cooler than at the start. No rain. Rain should arrive in the next few minutes. Night falls in about three minutes."
+    exemplo: "Track forty-five degrees, air twenty-seven. The track is two degrees cooler than at the start. No rain. Rain should arrive in the next few minutes."
     frases: [temperature, track temp, track temperature, air temp, air temperature, weather, asphalt,
              rain, is it going to rain, will it rain, is it raining, how is the track, how's the track,
              track hot, track cold, forecast, weather forecast, rain forecast, is it cooling down,

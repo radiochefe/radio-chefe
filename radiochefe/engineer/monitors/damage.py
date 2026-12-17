@@ -421,7 +421,7 @@ class DamageMonitor(Monitor):
             toque = ctx.ultimo_contato(desde=self.batida_t - CONTATO_ANTES_S)
             nome = field.spoken_name(toque.nome) if toque is not None and toque.t <= self.batida_t + 1.0 else ""
             for m in out:
-                if m is not None and m.key.split(".")[-1] == "batida" and nome:
+                if m is not None and m.key.split(".")[-1] in ("batida", "grave") and nome:
                     m.text += L(f" Foi no toque com {nome}.", f" That was contact with {nome}.")
         for m in out:
             if (m is not None and m.key.split(".")[-1] in ("batida", "grave", "furo") and m.priority <= Priority.ALTA

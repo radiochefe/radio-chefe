@@ -113,6 +113,7 @@ class _Sessao:
     voltas_carros: dict = field(default_factory=dict)
     visto_em: dict = field(default_factory=dict)
     _voltas_antes: dict = field(default_factory=dict)
+    _classe: dict = field(default_factory=dict)
     _invalida: dict = field(default_factory=dict)
     base: int = 0
     pausa_s: float = 0.0
@@ -121,6 +122,7 @@ class _Sessao:
     sem_pais_s: float = 0.0
     tabela_t: float = -1e9
     tabela_vista: list | None = None
+    presentes: int = 0
     _t_visto: float | None = None
     testes: int = 0
     _contador: int | None = None
@@ -230,6 +232,8 @@ def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: d
 
     agora = {c.index: c for c in f.cars if conta(c)}
     if vistos is not None:
+        agora = {i: c for i, c in agora.items() if not (
+            c.status is CarStatus.DNF and (v := vistos.get(i)) is not None and v.status is CarStatus.FINISHED)}
         vistos.update(agora)
         todos = dict(vistos)
         if visto_em is not None:
@@ -308,6 +312,11 @@ def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: d
             "setores_melhor": _setores_da_melhor(ctx, c),
         })
         prev = c
+    if f.session.kind is SessionKind.RACE:
+        for r, c in zip(rows, cars, strict=True):
+            if c.status is CarStatus.FINISHED and r["voltas_det"] and r["voltas_det"][-1][0] == c.laps_completed:
+                r["voltas_det"][-1][4] = r["pos"]
+                r["voltas_det"][-1][5] = 1 + sum(1 for x in rows if x["pos"] < r["pos"] and x["classe"] == r["classe"])
     return rows
 
 
@@ -384,7 +393,7 @@ class ReportWriter:
         lap_now = p.laps_completed + 1 + s.base
         for e in events:
             if isinstance(e, ev.LapCompleted) and p.position:
-                s.posicoes[e.number + s.base] = (p.position, fld.class_position(f, p))
+                s.posicoes.setdefault(e.number + s.base, (p.position, fld.class_position(f, p)))
             row = _event_row(e, lap_now)
             if row is not None:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
@@ -433,8 +442,9 @@ class ReportWriter:
     def _tabela_depois_da_bandeirada(self, f, s: _Sessao) -> None:
         linhas = s.classificacao
         presentes = sum(1 for c in f.cars if c.name and fld.is_competitor(c))
-        if not linhas or presentes < len(linhas) / 2:
+        if not linhas or presentes < s.presentes / 2:
             return
+        s.presentes = presentes
         espera = TABELA_PROVA_S if any(r["voce"] and r["fora"] for r in linhas) else TABELA_S
         agora = [(r["nome"], r["pos"], r["voltas"], r["previsto"], r["fora"], r["punicao_s"]) for r in linhas]
         if agora == s.tabela_vista or f.t - s.tabela_t < espera:
@@ -499,14 +509,22 @@ class ReportWriter:
 
     @staticmethod
     def _voltas_dos_carros(f, s: _Sessao) -> None:
-        for c in f.cars:
+        corrida = f.session.kind is SessionKind.RACE
+        for c in sorted(f.cars, key=lambda c: c.position or 999):
             if not c.name or not c.position:
                 continue
             i = c.index
+            s._classe[i] = c.race_class
             antes = s._voltas_antes.get(i)
             if antes is not None and c.laps_completed > antes:
-                s.voltas_carros.setdefault(i, {})[c.laps_completed] = [
-                    c.position, fld.class_position(f, c), not s._invalida.get(i, False)]
+                pos, na_classe = c.position, fld.class_position(f, c)
+                if corrida and fld.is_competitor(c):
+                    na_frente = [j for j, n in s._voltas_antes.items() if j != i and n >= c.laps_completed]
+                    pos = 1 + len(na_frente)
+                    na_classe = 1 + sum(1 for j in na_frente if s._classe.get(j) == c.race_class)
+                s.voltas_carros.setdefault(i, {})[c.laps_completed] = [pos, na_classe, not s._invalida.get(i, False)]
+                if corrida and c.is_player:
+                    s.posicoes[c.laps_completed + s.base] = (pos, na_classe)
                 s._invalida[i] = False
             elif c.lap_invalid:
                 s._invalida[i] = True

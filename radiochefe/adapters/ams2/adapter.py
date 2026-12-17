@@ -346,7 +346,7 @@ def convert(sm: SharedMemory, t: float) -> TelemetryFrame | None:
         tc_setting=sm.mTractionControlSetting if sm.mTractionControlSetting >= 0 else None,
         abs_setting=sm.mAntiLockSetting if sm.mAntiLockSetting >= 0 else None,
         last_collision_magnitude=float(sm.mLastOpponentCollisionMagnitude),
-        last_collision_index=sm.mLastOpponentCollisionIndex if sm.mLastOpponentCollisionIndex >= 0 else None,
+        last_collision_index=ids[sm.mLastOpponentCollisionIndex] if 0 <= sm.mLastOpponentCollisionIndex < n else None,
         odometer_km=pos_or_none(sm.mOdometerKM),
         split_ahead_s=pos_or_none(sm.mSplitTimeAhead),
         split_behind_s=pos_or_none(sm.mSplitTimeBehind),

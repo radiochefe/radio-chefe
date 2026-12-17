@@ -38,6 +38,10 @@ assumimos_lideranca_classe:
 perdemos_lideranca:
   - "Perdemos a liderança para {piloto}."
 
+briga_lideranca:
+  - "{a} e {b} estão brigando pela liderança, trocando de posição."
+  - "Briga pela ponta: {a} e {b} estão se passando."
+
 nova_lideranca:
   - "{piloto} é o novo líder."
 

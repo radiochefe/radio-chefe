@@ -39,8 +39,8 @@ class Pausado(Exception):
 ARGS_INSTALADOR = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]
 
 AVISOS = {
-    "baixada": ("Nova versão disponível: {versao}. Atualiza com o rádio desligado.",
-                "New version available: {versao}. It updates while the radio is off."),
+    "baixada": ("Versão mais recente disponível: {versao}. Atualiza com o rádio desligado.",
+                "Latest version available: {versao}. It updates while the radio is off."),
     "disponivel": ("Versão {versao} disponível. A atualização automática está desligada nas Configurações.",
                    "Version {versao} is available. Automatic updates are off in Settings."),
     "instalada": ("Atualização instalada: versão {versao}.", "Update installed: version {versao}."),

@@ -38,6 +38,10 @@ assumimos_lideranca_classe:
 perdemos_lideranca:
   - "We've lost the lead to {piloto}."
 
+briga_lideranca:
+  - "{a} and {b} are fighting for the lead, swapping places."
+  - "Battle for the lead: {a} and {b} keep passing each other."
+
 nova_lideranca:
   - "{piloto} is the new leader."
 

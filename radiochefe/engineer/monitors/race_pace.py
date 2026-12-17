@@ -101,6 +101,9 @@ class RacePaceMonitor(Monitor):
         if agora is None or antes is None or antes * lado < 0:
             return None
         muda = (abs(agora) - abs(antes)) / TENDENCIA_VOLTAS
+        ultima = abs(agora) - abs(d[volta - 1]) if volta - 1 in d else muda
+        if abs(muda) > IGUAL_S and abs(ultima) > IGUAL_S and muda * ultima < 0:
+            return None
         return muda if abs(muda) <= INCIDENTE_S else None
 
     def _paradas(self, ctx: RaceContext, c: CarState) -> int:
@@ -193,6 +196,12 @@ class RacePaceMonitor(Monitor):
                        f"{quem} still has to stop. By my maths, he comes back about {seg} ahead of us.") if depois > 0 else
                      L(f"{quem} ainda vai parar. Pela conta, ficamos uns {seg} na frente dele.",
                        f"{quem} still has to stop. By my maths, we end up about {seg} ahead of him."))
+        elif ctx.player is not None and ctx.player.index in ctx.cars_stopped:
+            texto = (L(f"{quem} não deve parar mais, e nós ainda sim. Pela conta, voltamos uns {seg} atrás dele.",
+                       f"{quem} shouldn't stop again, and we still will. By my maths, we come back about {seg} behind him.")
+                     if depois > 0 else
+                     L(f"{quem} não deve parar mais, e nós ainda sim. Pela conta, voltamos uns {seg} na frente dele.",
+                       f"{quem} shouldn't stop again, and we still will. By my maths, we come back about {seg} ahead of him."))
         else:
             texto = (L(f"{quem} já parou e nós não. Pela conta, voltamos uns {seg} atrás dele.",
                        f"{quem} has stopped and we haven't. By my maths, we come back about {seg} behind him.") if depois > 0
@@ -226,11 +235,9 @@ class RacePaceMonitor(Monitor):
             partes.append(L(f"o trânsito dos {nome}", f"the {nome} traffic") if nome else L("o trânsito", "the traffic"))
         agora = self.pista_c.get(ultimas[-1].number)
         antes = [self.pista_c[r.number] for r in melhores if r.number in self.pista_c]
-        noite = bool(ctx.day.noite())
-        frio = PISTA_FRIA_C if noite or partes else PISTA_FRIA_SOZINHA_C
+        frio = PISTA_FRIA_C if partes else PISTA_FRIA_SOZINHA_C
         if agora is not None and antes and statistics.median(antes) - agora >= frio:
-            partes.append(L("a pista mais fria da noite", "the colder track at night") if noite
-                          else L("a pista mais fria", "the colder track"))
+            partes.append(L("a pista mais fria", "the colder track"))
         return L(" e d", " and ").join(partes) or None
 
     def _alerta(self, ctx: RaceContext, volta: int) -> Message | None:

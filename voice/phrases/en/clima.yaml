@@ -51,26 +51,25 @@ slick_ainda_segura:
 segura_de_slick:
   - "The cars that stopped are about {perda} a lap slower. Stay on slicks for now."
 
+chuva_no_seco:
+  - "{nome_}heads up: we left on wet tyres and the track is dry. If you didn't choose them, the game did: worth coming back in for slicks."
+
 seco_de_chuva:
   - "No rain for three minutes and you're on wets. Once the line dries, slicks are the way to go."
 
 pista_esfriou:
   - "Track temp down {graus} degrees, now {temp}. Less grip, careful under braking."
 
-pista_esfriou_noite:
-  - "With the night, track temp is down {graus} degrees, now {temp}. Less grip, careful under braking."
+pista_esfriando_rapido:
+  - "{nome_}the track is cooling fast: down {graus} degrees in a few minutes, now {temp}. Grip is dropping, careful under braking."
+  - "Track temp falling fast: {graus} degrees down, now {temp}. Less grip, leave more margin under braking."
 
-anoitecendo:
-  - "{nome_}night is falling. The track is at {temp} degrees and will tend to cool: grip drops, so take more care under braking."
-  - "{nome_}here comes the night. Track at {temp} degrees and likely to cool. Less grip and less visibility: leave more margin under braking."
+pista_esquentando_rapido:
+  - "{nome_}the track is heating up fast: up {graus} degrees in a few minutes, now {temp}. The tyres will run hotter, keep an eye on them."
+  - "Track temp rising fast: {graus} degrees up, now {temp}. Careful not to overheat the tyres."
 
-anoitecendo_classes:
-  - "{nome_}night is falling. The track is at {temp} degrees and will tend to cool: grip drops. Take more care under braking and around the other classes in the dark."
-  - "{nome_}here comes the night. Track at {temp} degrees and likely to cool. Leave more margin under braking and careful with overtakes in the dark."
-
-amanhecendo:
-  - "{nome_}the sun is coming up. The track is at {temp} degrees and should warm up slowly: the grip will come back."
-  - "{nome_}daylight is coming. Track at {temp} degrees and likely to warm up. Visibility gets better and the grip comes back slowly."
+pista_fria_esquentando:
+  - "{nome_}the track is warming up: {graus} degrees more in a few minutes, now {temp}. Grip will come up gradually."
 
 pista_esquentou:
   - "Track temp up {graus} degrees, now {temp}. The tyres will suffer more."

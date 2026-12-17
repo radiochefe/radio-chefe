@@ -207,6 +207,27 @@ class FuelMonitor(Monitor):
             return None
         return use * (remaining + SAFETY_MARGIN_LAPS) - fuel
 
+    def abastecer_txt(self, ctx: RaceContext, use: float, litros: float, agora: bool = False, margem: bool = False) -> str:
+        litros = math.ceil(litros)
+        fuel, cap = ctx.frame.car.fuel_l, ctx.frame.car.fuel_capacity_l
+        certo = N.litros(litros) + (L(", já com margem", ", with margin") if margem else "")
+        if not cap or fuel is None:
+            return certo
+        no_box = fuel
+        if not agora:
+            volta = self.planned_box_lap(ctx, use)
+            if volta is not None:
+                no_box = max(fuel - use * max(volta - ctx.laps_completed - ctx.lap_fraction(), 0.0), 0.0)
+        espaco = cap - no_box
+        if litros <= espaco + 0.5:
+            return certo
+        falta = (self.real_short(ctx, self.per_lap(ctx, media=True) or use) or 0.0) - espaco
+        texto = L("até encher o tanque", "a full tank")
+        if falta > 0.5:
+            texto += L(f", e ainda faltam uns {N.litros(falta)}: ou economiza, ou são duas paradas",
+                       f", and that's still about {N.litros(falta)} short: save fuel, or it's two stops")
+        return texto
+
     def reaches_line(self, ctx: RaceContext, use: float) -> bool:
         remaining = ctx.laps_remaining()
         fuel = ctx.frame.car.fuel_l
@@ -330,7 +351,7 @@ class FuelMonitor(Monitor):
                         if short is not None and short > 0.3:
                             out.append(self.msg(ctx, "box", "box_na_volta_com_litros", Priority.ALTA, level=1,
                                                 ttl=40, volta=N.extenso(box_lap, feminino=True),
-                                                abastecer=N.litros(math.ceil(short))))
+                                                abastecer=self.abastecer_txt(ctx, use, short, margem=True)))
                         else:
                             out.append(self.msg(ctx, "box", "box_na_volta", Priority.ALTA, level=1, ttl=40,
                                                 volta=N.extenso(box_lap, feminino=True)))
@@ -419,7 +440,7 @@ class FuelMonitor(Monitor):
             self.said_half_distance = True
             if vai_parar:
                 out.append(self.msg(ctx, "metade", "metade_da_prova_parar", Priority.NORMAL, level=3, ttl=60,
-                                    abastecer=N.litros(math.ceil(refill))))
+                                    abastecer=self.abastecer_txt(ctx, use, refill)))
             elif short > 0.3:
                 out.append(self.msg(ctx, "metade", "metade_da_prova_nao_chega", Priority.NORMAL, level=3, ttl=60,
                                     litros=N.litros(short)))
@@ -432,5 +453,5 @@ class FuelMonitor(Monitor):
             frase = ("meio_tanque_parar" if vai_parar else "meio_tanque_nao_chega" if short > 0.3
                      else "meio_tanque_chega")
             out.append(self.msg(ctx, "meio_tanque", frase, Priority.NORMAL, level=3, ttl=60,
-                                litros=N.litros(max(short, 0)), abastecer=N.litros(math.ceil(max(refill, 0)))))
+                                litros=N.litros(max(short, 0)), abastecer=self.abastecer_txt(ctx, use, max(refill, 0))))
         return [m for m in out if m]

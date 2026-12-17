@@ -7,7 +7,6 @@ from pathlib import Path
 
 from radiochefe.state import events as ev
 from radiochefe.state import field
-from radiochefe.state.day_clock import DayClock
 from radiochefe.telemetry.model import (
     CarState,
     Flag,
@@ -180,7 +179,7 @@ class RaceContext:
     def _reset_state(self) -> None:
         self.session_key: tuple | None = None
         self.contatos: list[Contato] = []
-        self._toque_antes: tuple | None = None
+        self._toque_antes: float | None = None
         self.prev: TelemetryFrame | None = None
         self.laps: list[LapRecord] = []
         self.race_start_t: float | None = None
@@ -196,7 +195,6 @@ class RaceContext:
         self.fuel_at_lap_start: float | None = None
         self.fuel_at_race_start: float | None = None
         self.track_temp_at_start: float | None = None
-        self.day = DayClock()
         self.lap_invalid = False
         self.lap_pit = False
         self.lap_green = True
@@ -704,9 +702,9 @@ class RaceContext:
         if prev is None or prev.player is None:
             self.fuel_at_lap_start = f.car.fuel_l
             self._guardar_velocidade(f, t)
+            self._toque_antes = f.car.last_collision_magnitude
             self._track_damage(f, t)
             return out
-        self.day.update(f, self.session_rules)
 
         p, pp = f.player, prev.player
         racing = f.session.phase is SessionPhase.GREEN
@@ -1154,10 +1152,9 @@ class RaceContext:
 
     def _track_contato(self, f: TelemetryFrame, t: float) -> None:
         c = f.car
-        chave = (c.last_collision_index, c.last_collision_magnitude)
-        if chave == self._toque_antes:
+        if c.last_collision_magnitude == self._toque_antes:
             return
-        self._toque_antes = chave
+        self._toque_antes = c.last_collision_magnitude
         forca = c.last_collision_magnitude or 0.0
         if c.last_collision_index is None or forca <= 0.0:
             return

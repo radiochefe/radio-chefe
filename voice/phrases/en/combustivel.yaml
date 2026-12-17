@@ -55,8 +55,8 @@ box_na_volta:
   - "{nome_}fuel is short: box at the end of lap {volta}."
 
 box_na_volta_com_litros:
-  - "On this consumption the fuel won't make the end. Suggest box at the end of lap {volta} for about {abastecer}, with margin."
-  - "{nome_}fuel is short: box at the end of lap {volta}. Put in {abastecer}, with margin."
+  - "On this consumption the fuel won't make the end. Suggest box at the end of lap {volta} and put in {abastecer}."
+  - "{nome_}fuel is short: box at the end of lap {volta}. Put in {abastecer}."
 
 box_ultima_chance:
   - "Reminder: box at the end of next lap, lap {volta}. The fuel won't last longer than that."
@@ -71,7 +71,7 @@ metade_da_prova_chega:
   - "{nome_}half distance, fuel is fine to the flag."
 
 metade_da_prova_parar:
-  - "Half distance. Still need to stop for {abastecer}."
+  - "Half distance. Still need to stop and put in {abastecer}."
   - "{nome_}half distance. At the stop, put in {abastecer}."
 
 metade_da_prova_nao_chega:

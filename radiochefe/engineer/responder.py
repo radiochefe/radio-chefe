@@ -173,7 +173,13 @@ class Responder:
         if last is None:
             return self._say("repete", "nada_para_repetir")
         now = self.e.ctx.frame.t if self.e.ctx.frame else 0.0
-        return Message(key="resposta.repete", text=resumo(last), priority=Priority.ALTA, level=1, created=now, ttl=15,
+        texto = resumo(last)
+        if last.key == "rivais.lideranca" and last.still_valid is not None and not last.still_valid():
+            f = self.e.ctx.frame
+            lider = field.class_leader(f, f.player.car_class) if f and f.player else None
+            nome = field.spoken_name(lider.name) if lider is not None and not lider.is_player else None
+            texto = L(f"Mudou de novo: agora o líder é {nome}.", f"It changed again: {nome} leads now.") if nome else texto
+        return Message(key="resposta.repete", text=texto, priority=Priority.ALTA, level=1, created=now, ttl=15,
                        post_race_ok=True)
 
     def _fuel_state(self):
@@ -245,8 +251,8 @@ class Responder:
         box_lap = mon.planned_box_lap(ctx, use) or (ctx.laps_completed + 1)
         refill = mon.litres_short(ctx, use) or short
         frase = f"{prefix}_nao_chega_parar" if prefix == "combustivel" else "estrategia_parar"
-        return self._say(key, frase, volta=N.extenso(box_lap, feminino=True), abastecer=N.litros(math.ceil(refill)),
-                         **base)
+        return self._say(key, frase, volta=N.extenso(box_lap, feminino=True),
+                         abastecer=mon.abastecer_txt(ctx, use, refill, margem=prefix == "estrategia"), **base)
 
     def _estrategia(self, _i: Intent):
         st = self._fuel_state()
@@ -311,8 +317,9 @@ class Responder:
                      f"no fuel needed, about {N.litros(sobra)} left at the end")
         else:
             refill = self.e.fuel.litres_short(ctx, use) or short
-            comb = L(f"coloca {N.litros(math.ceil(refill))} e chega ao fim",
-                     f"put in {N.litros(math.ceil(refill))} and we make the end")
+            quanto = self.e.fuel.abastecer_txt(ctx, use, refill)
+            comb = (L(f"coloca {quanto}", f"put in {quanto}") if "," in quanto
+                    else L(f"coloca {quanto} e chega ao fim", f"put in {quanto} and we make the end"))
             last = self.e.fuel.box_lap(ctx, use)
         quando = L(f"para na volta {N.extenso(plano, feminino=True)}, ", f"stop on lap {N.extenso(plano)}, ") if plano else ""
         limite = (L(f" O limite do combustível é a volta {N.extenso(last, feminino=True)}.",
@@ -1171,17 +1178,8 @@ class Responder:
             if self.e.weather.chegando:
                 chuva += L(" A chuva deve chegar nos próximos minutos.", " Rain should arrive in the next few minutes.")
         return self._say("clima", "clima", pista=N.extenso(round(w.track_c)), ar=N.extenso(round(w.air_c or 0)),
-                         tendencia=tendencia, chuva=chuva + self._dia_ou_noite())
+                         tendencia=tendencia, chuva=chuva)
 
-    def _dia_ou_noite(self) -> str:
-        ctx = self.e.ctx
-        virada = ctx.day.proxima() if ctx.frame.session.kind is SessionKind.RACE and not ctx.joined_late else None
-        if virada is None or virada[2] > 900 or not ctx.day.acelerado:
-            return ""
-        minutos = max(1, round(virada[2] / 60))
-        pt, en = N.quantidade(minutos, "minuto", "minutos"), N.quantidade(minutos, "minute", "minutes")
-        return (L(f" Vai anoitecer em uns {pt}.", f" Night falls in about {en}.") if virada[0] == "noite"
-                else L(f" Vai amanhecer em uns {pt}.", f" The sun comes up in about {en}."))
 
     def _visao_geral(self, _i: Intent):
         ctx = self.e.ctx

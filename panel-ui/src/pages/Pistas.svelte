@@ -19,10 +19,6 @@
 
 <div class="tela">
   <div class="cabeca"><div><h1>{t("menu.pistas")}</h1><div class="sub">{t("pis.sub")}</div></div>
-    {#if pistas?.length}
-      <div class="total" data-teste="total-pistas"><span class="num digitos">{pistas.length}</span>
-        <span class="rotulo">{t(pistas.length === 1 ? "pis.total1" : "pis.total")}</span></div>
-    {/if}
   </div>
 
   {#if pistas === null}
@@ -36,6 +32,8 @@
       </select>
       <CampoBusca bind:value={texto} opcoes={(pistas || []).map((p) => F.pista(p.pista))} campo="pistas" placeholder={t("pis.procurar")} largura="260px" />
       {#if texto}<button class="btn" onclick={() => (texto = "")}>{t("hist.limpar")}</button>{/if}
+      <div class="total" data-teste="total-pistas"><span class="num">{pistas.length}</span>
+        <span>{t(pistas.length === 1 ? "pis.total1" : "pis.total")}</span></div>
     </div>
     {#if !lista.length}<div class="card vazio">{t("pis.nenhuma")}</div>{/if}
     <div class="cartoes">
@@ -56,10 +54,11 @@
 </div>
 
 <style>
-  .total { display: flex; align-items: center; gap: 12px; padding: 8px 18px; border-radius: 14px; background: var(--brand-soft);
-    border: 1px solid color-mix(in srgb, var(--brand) 25%, transparent); }
-  .num { font-size: 32px; font-weight: 700; line-height: 1.1; color: var(--brand); }
-  .rotulo { font-size: 13px; line-height: 1.25; color: var(--text-secondary); max-width: 80px; }
+
+  .total { margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 6px 16px; border-radius: 12px; color: #fff;
+    background: linear-gradient(135deg, var(--logo-a), var(--logo-b)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    font-weight: 700; font-size: 13.5px; letter-spacing: 0.02em; white-space: nowrap; }
+  .num { font-size: 24px; line-height: 1.1; letter-spacing: -0.01em; }
   .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
   .pista { display: flex; gap: 18px; align-items: center; padding: 16px 18px; }
   .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; align-items: flex-start; }

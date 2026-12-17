@@ -388,7 +388,7 @@ class StrategyMonitor(Monitor):
                       f" que parar de novo. Segura a posição e faz uma parada só, na hora certa{quando}.",
                       f"Safety car. Better not to stop now: stopping here the fuel still won't make it and you'd"
                       f" have to stop again. Hold your position and make just one stop, at the right time{quando}.")
-            return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=30, texto=texto)
+            return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=45, texto=texto)
         azar = self._sc_bad_luck(ctx, sc_loss)
         if azar:
             return self.msg(ctx, "sc", "sc_azar", Priority.ALTA, level=2, ttl=30, texto=azar)
@@ -399,7 +399,7 @@ class StrategyMonitor(Monitor):
         if parar:
             texto = (L("Safety car! Vale parar agora: ", "Safety car! Worth stopping now: ") + "; ".join(motivos) + ". "
                      + custo + L(" Chama o box nesta volta.", " Call the box this lap."))
-            return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=30, texto=texto)
+            return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=45, texto=texto)
         if fuel is None and not tyres[1]:
             return None
         partes = []
@@ -412,7 +412,7 @@ class StrategyMonitor(Monitor):
                   f"{N.extenso(round(sc_loss))} segundos.",
                   f"Safety car. No need to stop{porque}. Stay out, stopping now would cost about "
                   f"{N.extenso(round(sc_loss))} seconds.")
-        return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=30, texto=texto)
+        return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=45, texto=texto)
 
     def _paradas_sc(self, ctx: RaceContext, left: float) -> tuple[int, int] | None:
         if self.fuel is None or ctx.session_rules.refuel_allowed is False:

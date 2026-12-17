@@ -53,7 +53,7 @@ CAMPOS: list[tuple[str, str, str, str, str, dict]] = [
      "jogo ser aberto novamente.", "booleano", {}),
     ("Corrida e sistema", "bandeja", "Ícone na área de notificação", "Acesso rápido ao rádio ao lado do relógio do Windows.",
      "booleano", {}),
-    ("Corrida e sistema", "atualizar_automatico", "Atualizar automaticamente", "Instala a versão nova com o rádio "
+    ("Corrida e sistema", "atualizar_automatico", "Atualizar automaticamente", "Instala a versão mais recente com o rádio "
      "desligado.", "booleano", {}),
     ("Corrida e sistema", "canal_beta", "Receber versões de teste", "Versões novas antes de todo mundo, para testar.",
      "booleano", {}),
@@ -101,9 +101,9 @@ DICAS: dict[str, str] = {
     "abrir_jogo": "Ao ligar o rádio, o AMS2 é iniciado pela Steam. Abrir o jogo diretamente não liga o rádio.",
     "fechar_com_o_jogo": "Ativado: o rádio é desligado quando o AMS2 é fechado. Desativado: o rádio permanece "
                          "aguardando o jogo.",
-    "atualizar_automatico": "O programa pergunta ao GitHub, uma vez por dia, se há versão nova, e baixa fora das "
+    "atualizar_automatico": "O programa pergunta ao GitHub, uma vez por dia, se há versão mais recente, e baixa fora das "
                             "sessões. Nenhum dado seu é enviado. Instala só com o rádio desligado, e o sininho mostra "
-                            "o que mudou. Desativado: o sininho apenas avisa que há versão nova.",
+                            "o que mudou. Desativado: o sininho apenas avisa que há versão mais recente.",
     "canal_beta": "As versões de teste podem ter problemas. Use se quiser ajudar a testar antes do lançamento.",
     "bandeja": "Com a janela fechada, o rádio continua disponível ao lado do relógio para alterar a quantidade de "
                "avisos, abrir a janela ou encerrar.",
@@ -143,7 +143,7 @@ CAMPOS_EN: dict[str, tuple[str, str]] = {
     "fechar_com_o_jogo": ("Turn the radio off when the game closes", "When off, the radio waits for the game to be "
                           "opened again."),
     "bandeja": ("Notification area icon", "Quick access to the radio next to the Windows clock."),
-    "atualizar_automatico": ("Update automatically", "Installs the new version while the radio is off."),
+    "atualizar_automatico": ("Update automatically", "Installs the latest version while the radio is off."),
     "canal_beta": ("Get test versions", "New versions before everyone else, for testing."),
     "telemetria_hz": ("Game reading rate", "Readings per second. 15 is recommended."),
 }
@@ -187,9 +187,9 @@ DICAS_EN: dict[str, str] = {
     "abrir_jogo": "When you turn the radio on, AMS2 starts through Steam. Opening the game directly doesn't turn the "
                   "radio on.",
     "fechar_com_o_jogo": "On: the radio turns off when AMS2 closes. Off: the radio keeps waiting for the game.",
-    "atualizar_automatico": "Once a day the program asks GitHub whether there is a new version, and downloads it "
+    "atualizar_automatico": "Once a day the program asks GitHub whether there is a more recent version, and downloads it "
                             "outside sessions. None of your data is sent. It installs only with the radio off, and "
-                            "the bell shows what changed. Off: the bell only tells you a new version is out.",
+                            "the bell shows what changed. Off: the bell only tells you a more recent version is out.",
     "canal_beta": "Test versions may have problems. Turn on if you want to help test before release.",
     "bandeja": "With the window closed, the radio stays available next to the clock to change the amount of messages, "
                "open the window or quit.",

@@ -19,6 +19,9 @@ BATTLE_NOW_S = 3.5
 BATTLE_PACE = 0.02
 LEAD_COOLDOWN_S = 60.0
 LEAD_SETTLE_S = 5.0
+LEAD_BRIGA_S, LEAD_BRIGA_TROCAS = 90.0, 3
+LEAD_BRIGA_SETTLE_S = 12.0
+LEAD_BRIGA_DE_NOVO_S = 240.0
 LEAD_ANY_COOLDOWN_S = 30.0
 FASTEST_COOLDOWN_S = 90.0
 FASTEST_FAR_COOLDOWN_S = 240.0
@@ -65,6 +68,9 @@ class RivalsMonitor(Monitor):
         self.front_t: dict[int, float] = {}
         self.leader_idx: int | None = None
         self.lead_candidate: tuple[int, float] | None = None
+        self.lead_visto: int | None = None
+        self.lead_trocas: list[float] = []
+        self.lead_briga_t = -1e9
         self.lead_msg_t = -1e9
         self.class_best: float | None = None
         self.fastest_msg_t = -1e9
@@ -215,6 +221,17 @@ class RivalsMonitor(Monitor):
         if self.leader_idx is None or not started:
             self.leader_idx, self.lead_candidate = lead.index, None
             return None
+        if self.lead_visto is not None and self.lead_visto != lead.index:
+            self.lead_trocas.append(t)
+        anterior, self.lead_visto = self.lead_visto, lead.index
+        self.lead_trocas = [x for x in self.lead_trocas if t - x <= LEAD_BRIGA_S]
+        briga = len(self.lead_trocas) >= LEAD_BRIGA_TROCAS
+        if (briga and anterior not in (None, lead.index, p.index) and not lead.is_player
+                and t - self.lead_msg_t >= LEAD_ANY_COOLDOWN_S and t - self.lead_briga_t >= LEAD_BRIGA_DE_NOVO_S):
+            a, b = (field.spoken_name(next((c.name for c in f.cars if c.index == i), "")) for i in (anterior, lead.index))
+            if a and b:
+                self.lead_briga_t = self.lead_msg_t = t
+                return self.msg(ctx, "briga_lideranca", "briga_lideranca", Priority.NORMAL, level=3, ttl=20, a=a, b=b)
         if lead.is_player and p.pit_mode is not PitMode.NONE and self.leader_idx != p.index:
             self.lead_candidate = None
             return None
@@ -224,12 +241,12 @@ class RivalsMonitor(Monitor):
         if self.lead_candidate is None or self.lead_candidate[0] != lead.index:
             self.lead_candidate = (lead.index, t)
             return None
-        if t - self.lead_candidate[1] < LEAD_SETTLE_S:
+        nossa = lead.is_player or self.leader_idx == p.index
+        if t - self.lead_candidate[1] < (LEAD_BRIGA_SETTLE_S if briga and not nossa else LEAD_SETTLE_S):
+            return None
+        if t - self.lead_msg_t < (LEAD_ANY_COOLDOWN_S if nossa or briga else LEAD_COOLDOWN_S):
             return None
         prev, self.leader_idx, self.lead_candidate = self.leader_idx, lead.index, None
-        if t - self.lead_msg_t < LEAD_ANY_COOLDOWN_S or (t - self.lead_msg_t < LEAD_COOLDOWN_S
-                                                          and not lead.is_player and prev != p.index):
-            return None
         self.lead_msg_t = t
         if lead.is_player:
             return self.msg(ctx, "lideranca", "assumimos_lideranca_classe" if ctx.multiclass() else

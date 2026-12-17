@@ -82,6 +82,9 @@ class PitAssistMonitor(Monitor):
         if refill is None:
             return ""
         if refill > 0.3:
+            cap, fuel = ctx.frame.car.fuel_capacity_l, ctx.frame.car.fuel_l
+            if cap and fuel is not None and refill > cap - fuel + 0.5:
+                return L(" Combustível: enche o tanque.", " Fuel: fill the tank.")
             return L(f" Coloca {N.litros(math.ceil(refill))} de combustível.",
                      f" Put in {N.litros(math.ceil(refill))} of fuel.")
         return L(" Combustível não precisa.", " No fuel needed.")
@@ -139,6 +142,9 @@ class PitAssistMonitor(Monitor):
             return 0.0
         use = self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx)
         refill = self.fuel.litres_short(ctx, use) if use and ctx.laps_remaining() is not None else None
+        cap, fuel = ctx.frame.car.fuel_capacity_l, ctx.frame.car.fuel_l
+        if refill and cap and fuel is not None:
+            refill = min(refill, cap - fuel)
         return math.ceil(refill) if refill and refill > 0.3 else 0.0
 
     def tyre_change_s(self, ctx: RaceContext) -> float:

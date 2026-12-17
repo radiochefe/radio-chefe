@@ -2,11 +2,20 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.68 (2026-12-16)
+
+- Saiu do box com pneu de chuva e a pista está seca? O rádio avisa na hora.
+- Tempo do jogo acelerado: o rádio avisa quando a pista esfria ou esquenta rápido.
+- Briga pela liderança: ele diz quem está disputando e acerta quem ficou na ponta. No painel, a posição de cada volta ficou certa.
+- *Left the pits on wet tyres and the track is dry? The radio tells you right away.*
+- *Accelerated game time: the radio warns you when the track cools or heats up fast.*
+- *Fight for the lead: it tells you who is in it and who comes out ahead. In the panel, each lap's position is now right.*
+
 ## 0.2.67 (2026-12-16)
 
-- Corrida com o tempo acelerado: o rádio avisa que vai anoitecer ou amanhecer, e o que muda na pista. Passe pela tela Sessões do jogo antes de pilotar.
+- Rádio: quando o seu ritmo cai, ele diz o motivo (trânsito ou pista mais fria).
 - Resultado da corrida: a tabela já sai certa na sua bandeirada e se completa sozinha enquanto os outros chegam.
-- *Races with accelerated time: the radio warns you before night falls or the sun comes up, and what changes on track. Open the game's Sessions screen before driving.*
+- *Radio: when your pace drops, it tells you why (traffic or a colder track).*
 - *Race results: the table is right as soon as you take the flag and completes itself while the others finish.*
 
 ## 0.2.66 (2026-12-16)
