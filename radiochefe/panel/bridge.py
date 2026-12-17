@@ -499,6 +499,46 @@ class Bridge:
             log.exception("Erro na limpeza do armazenamento")
             return {"ok": False}
 
+    def _copia(self):
+        if getattr(self, "_copia_seg", None) is None:
+            from radiochefe.panel.copia import Copia
+
+            self._copia_seg = Copia()
+        return self._copia_seg
+
+    def _escolher_pasta(self) -> Path | None:
+        janela = getattr(self, "_janela", None)
+        if janela is None:
+            return None
+        import webview
+
+        r = janela.create_file_dialog(webview.FOLDER_DIALOG)
+        return Path(r if isinstance(r, str) else r[0]) if r else None
+
+    def copia_info(self) -> dict:
+        from radiochefe.panel import copia
+        return copia.info(getattr(self, "_raiz_dados", RAIZ))
+
+    def copia_estado(self) -> dict:
+        return self._copia().estado()
+
+    def copia_guardar(self, com_gravacoes: bool = True) -> dict:
+        from radiochefe.panel import copia
+        raiz = getattr(self, "_raiz_dados", RAIZ)
+        if self._copia().ocupado() or (pasta := self._escolher_pasta()) is None:
+            return self.copia_estado()
+        return self._copia().comecar("guardando", lambda andou: copia.guardar(raiz, pasta, bool(com_gravacoes), andou))
+
+    def copia_trazer(self) -> dict:
+        from radiochefe.panel import copia
+        raiz = getattr(self, "_raiz_dados", RAIZ)
+        if control.running_pid(self.run) is not None:
+            return {"fase": "erro", "qual": "trazendo", "erro": "radio"}
+        if self._copia().ocupado() or (pasta := self._escolher_pasta()) is None:
+            return self.copia_estado()
+        return self._copia().comecar("trazendo", lambda andou: copia.trazer(raiz, pasta, andou),
+                                      lambda: self.__dict__.pop("_caixas", None))
+
     def radio_reiniciar(self) -> dict:
         self.radio_desligar("reiniciado para valer a configuração nova")
         return self.radio_ligar()
@@ -603,6 +643,12 @@ class Bridge:
 
         if control.running_pid(self.run) is not None:
             return self.radio_estado()
+        from radiochefe.idioma import L
+
+        if self._cfg().atuais().modo == "desligado":
+            return {"ligado": False, "erro": L("O modo de funcionamento está em “Desligado”. Mude em Configurações > Corrida e "
+                                               "sistema.", "The operating mode is “Off”. Change it in Settings > Racing and "
+                                               "system.")}
         exe = Path(sys.executable)
         if exe.name.lower() == "pythonw.exe":
             exe = exe.with_name("python.exe") if exe.with_name("python.exe").exists() else exe
@@ -622,7 +668,9 @@ class Bridge:
             if control.running_pid(self.run) is not None:
                 break
             if self._proc.poll() is not None:
-                return {"ligado": False, "erro": "o rádio fechou ao abrir; veja data/logs/radio_saida.log"}
+                return {"ligado": False, "erro": L("O rádio fechou ao abrir. Tente de novo; se repetir, conte no Feedback.",
+                                                   "The radio closed right after opening. Try again; if it keeps "
+                                                   "happening, tell us in Feedback.")}
             __import__("time").sleep(0.1)
         return self.radio_estado()
 

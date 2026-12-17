@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -91,6 +92,11 @@ class Settings(BaseModel):
     botao_mute_call: int | None = Field(None, ge=1, le=32)
     ponte_call: bool = True
 
+    @field_validator("nome", mode="before")
+    @classmethod
+    def _nome_de_numero(cls, v):
+        return str(v) if isinstance(v, int | float | date) else v
+
     @field_validator("voz", "voz_en")
     @classmethod
     def _voz_que_saiu(cls, v: str) -> str:
@@ -101,14 +107,25 @@ class Settings(BaseModel):
         return self.voz_en if self.idioma == "en" else self.voz
 
 
+def so_validas(dados: dict) -> dict:
+    if not isinstance(dados, dict):
+        return {}
+    try:
+        Settings(**dados)
+        return dados
+    except ValidationError as e:
+        ruins = {str(x["loc"][0]) for x in e.errors() if x["loc"]}
+        log.error("Configurações com valor errado, no padrão: %s", ", ".join(sorted(ruins)))
+        return {k: v for k, v in dados.items() if k not in ruins}
+
+
 def load_settings(path: Path = ARQUIVO) -> Settings:
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(MODELO, encoding="utf-8")
         log.info("Criado %s com as configurações padrão.", path)
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        return Settings(**data)
-    except (yaml.YAMLError, ValidationError, TypeError) as e:
+        return Settings(**so_validas(yaml.safe_load(path.read_text(encoding="utf-8")) or {}))
+    except (yaml.YAMLError, ValidationError, TypeError, ValueError, OSError) as e:
         log.error("Erro em %s, usando o padrão: %s", path, e)
         return Settings()

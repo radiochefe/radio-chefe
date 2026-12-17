@@ -12,6 +12,7 @@ from radiochefe.speech_out.phrases import Phrases
 from radiochefe.state import events as ev
 from radiochefe.state import field
 from radiochefe.state.race_context import RaceContext
+from radiochefe.telemetry.model import SessionKind
 
 CONTATO_ANTES_S = 3.0
 REPORT_DELAY_S = 2.5
@@ -132,8 +133,6 @@ class DamageMonitor(Monitor):
 
     @staticmethod
     def treino(ctx: RaceContext) -> str | None:
-        from radiochefe.telemetry.model import SessionKind
-
         k = ctx.frame.session.kind if ctx.frame else None
         if k in (SessionKind.PRACTICE, SessionKind.WARMUP):
             return L("treino", "practice")
@@ -164,6 +163,9 @@ class DamageMonitor(Monitor):
         f = ctx.frame
         if f is None or self.treino(ctx):
             return None
+        if f.session.kind is SessionKind.TIME_ATTACK:
+            return L("Aqui não tem box: se estiver atrapalhando, recomeça a volta.",
+                     "There's no pit here: if it's hurting you, restart the lap.")
         left = ctx.laps_remaining()
         limite = LATE_NO_STOP_LAPS
         if self.roda_solta(ctx):
@@ -353,7 +355,9 @@ class DamageMonitor(Monitor):
                 self.flat_said.add(i)
                 left = ctx.laps_remaining() if not self.treino(ctx) else None
                 ultima = left is not None and left <= LATE_WHEEL_LAPS
-                out.append(self.msg(ctx, "furo", "pneu_furado_fim" if ultima else "pneu_furado",
+                sem_box = f.session.kind is SessionKind.TIME_ATTACK
+                out.append(self.msg(ctx, "furo", "pneu_furado_tempo" if sem_box
+                                    else "pneu_furado_fim" if ultima else "pneu_furado",
                                     Priority.EMERGENCIA, level=1, ttl=15,
                                     pneu=car_parts.CORNERS_M[i]))
             elif t.inflated:

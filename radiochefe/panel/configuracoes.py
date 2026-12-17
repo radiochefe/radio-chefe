@@ -10,9 +10,10 @@ import yaml
 from pydantic import ValidationError
 
 from radiochefe import idioma
-from radiochefe.config.settings import ARQUIVO, MODELO, Settings
+from radiochefe.config.settings import ARQUIVO, MODELO, Settings, so_validas
 
 VOZES = Path("data/models/piper")
+GRAVANDO = threading.Lock()
 
 NIVEIS = [(1, "Silêncio (só o urgente)"), (2, "Essencial"), (3, "Normal"), (4, "Detalhado")]
 MODOS = [("completo", "Completo (fala e grava)"), ("analise", "Somente análise (grava sem falar)"), ("desligado", "Desligado")]
@@ -46,7 +47,7 @@ CAMPOS: list[tuple[str, str, str, str, str, dict]] = [
     ("Corrida e sistema", "modo", "Modo de funcionamento", "", "escolha", {"opcoes": MODOS}),
     ("Corrida e sistema", "ler_tela", "Ler as regras da sala", "Identifica parada obrigatória, pneus, limite do pit e de "
      "pista na tela de configuração da sala.", "booleano", {}),
-    ("Corrida e sistema", "gravar", "Gravar as sessões", "Necessário para os relatórios de Histórico e Estatísticas.",
+    ("Corrida e sistema", "gravar", "Gravar as sessões", "Guarda a corrida inteira, para analisar depois o que o rádio falou.",
      "booleano", {}),
     ("Corrida e sistema", "abrir_jogo", "Abrir o AMS2 ao ligar o rádio", "Inicia o jogo pela Steam.", "booleano", {}),
     ("Corrida e sistema", "fechar_com_o_jogo", "Desligar o rádio ao fechar o jogo", "Quando desativado, o rádio aguarda o "
@@ -97,7 +98,8 @@ DICAS: dict[str, str] = {
             "relatórios depois. Desligado: o rádio não atua.",
     "ler_tela": "A leitura ocorre apenas nos menus, nunca durante a pilotagem, e a imagem não é armazenada. Mantenha a "
                 "tela de regras aberta por alguns segundos antes de entrar na pista.",
-    "gravar": "Grava os dados de telemetria do jogo, sem áudio. Ocupa cerca de 25 MB por corrida de 25 minutos.",
+    "gravar": "Grava os dados de telemetria do jogo, sem áudio. O Histórico e as Estatísticas funcionam mesmo desativado. "
+              "Ocupa cerca de 25 MB por corrida de 25 minutos.",
     "abrir_jogo": "Ao ligar o rádio, o AMS2 é iniciado pela Steam. Abrir o jogo diretamente não liga o rádio.",
     "fechar_com_o_jogo": "Ativado: o rádio é desligado quando o AMS2 é fechado. Desativado: o rádio permanece "
                          "aguardando o jogo.",
@@ -138,7 +140,7 @@ CAMPOS_EN: dict[str, tuple[str, str]] = {
     "modo": ("Operating mode", ""),
     "ler_tela": ("Read the lobby rules", "Detects mandatory pit stops, tyres, pit and track limits on the lobby "
                  "settings screen."),
-    "gravar": ("Record sessions", "Needed for the History and Statistics reports."),
+    "gravar": ("Record sessions", "Keeps the whole race, to review later what the radio said."),
     "abrir_jogo": ("Open AMS2 when turning the radio on", "Starts the game through Steam."),
     "fechar_com_o_jogo": ("Turn the radio off when the game closes", "When off, the radio waits for the game to be "
                           "opened again."),
@@ -183,7 +185,8 @@ DICAS_EN: dict[str, str] = {
             "reports later. Off: the radio does nothing.",
     "ler_tela": "Reading happens only in the menus, never while driving, and the image is not stored. Keep the rules "
                 "screen open for a few seconds before going on track.",
-    "gravar": "Records the game's telemetry data, no audio. Takes about 25 MB per 25-minute race.",
+    "gravar": "Records the game's telemetry data, no audio. History and Statistics work even when off. "
+              "Takes about 25 MB per 25-minute race.",
     "abrir_jogo": "When you turn the radio on, AMS2 starts through Steam. Opening the game directly doesn't turn the "
                   "radio on.",
     "fechar_com_o_jogo": "On: the radio turns off when AMS2 closes. Off: the radio keeps waiting for the game.",
@@ -209,8 +212,12 @@ def _yaml_valor(v) -> str:
     if isinstance(v, int | float):
         return str(round(v, 3)) if isinstance(v, float) else str(v)
     s = str(v)
-    if re.fullmatch(r"[\w.\- ]+", s, re.UNICODE) and s.strip() == s and s.lower() not in ("true", "false", "null", "yes", "no"):
-        return s
+    if re.fullmatch(r"[\w.\- ]+", s, re.UNICODE) and s.strip() == s:
+        try:
+            if yaml.safe_load(f"x: {s}") == {"x": s}:
+                return s
+        except yaml.YAMLError:
+            pass
     return json.dumps(s, ensure_ascii=False)
 
 
@@ -238,11 +245,11 @@ class Configuracoes:
         self.vozes_dir = vozes
 
     def _texto(self) -> str:
-        return self.path.read_text(encoding="utf-8") if self.path.exists() else MODELO
+        return self.path.read_text(encoding="utf-8", errors="replace") if self.path.exists() else MODELO
 
     def _dados(self) -> dict:
         try:
-            return yaml.safe_load(self._texto()) or {}
+            return so_validas(yaml.safe_load(self._texto()) or {})
         except yaml.YAMLError:
             return {}
 
@@ -276,6 +283,10 @@ class Configuracoes:
         return (ERROS_EN[codigo] if self.atuais().idioma == "en" else pt).format(**vars)
 
     def salvar(self, chave: str, valor) -> dict:
+        with GRAVANDO:
+            return self._salvar(chave, valor)
+
+    def _salvar(self, chave: str, valor) -> dict:
         if chave == "voz" and self.atuais().idioma == "en":
             chave = "voz_en"
         if chave not in {c[1] for c in CAMPOS} | {"boas_vindas_feita", "memoria_ok", "tema", "idioma", "voz_en"}:

@@ -1,3 +1,10 @@
+- versao: 0.2.71
+  data: 2026-12-17
+  pt-BR:
+    - "Cópia de segurança, em Configurações: guarde o seu histórico num pendrive ou HD externo e, se formatar ou trocar de PC, traga tudo de volta."
+  en:
+    - "Backup, in Settings: save your history to a USB stick or external drive and, if you format or change your PC, bring everything back."
+
 - versao: 0.2.70
   data: 2026-12-17
   pt-BR:

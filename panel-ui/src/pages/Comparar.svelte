@@ -45,9 +45,11 @@
   const pistasVisiveis = $derived(pistasDoCarro ? pistas.filter((p) => pistasDoCarro.has(p.pista_id) || p.pista_id === pistaEscolhida) : pistas);
   const opcoesCarro = $derived(pistaEscolhida ? carros.map((c) => ({ carro: c.carro, melhor: c.melhor })) : todosCarros.map((carro) => ({ carro })));
 
+  let pedido = 0;
   $effect(() => {
+    const n = ++pedido;
     const v = comparacao.voltas.map((x) => [...x]);
-    api("comparar", v).then((r) => (dados = r));
+    api("comparar", v).then((r) => { if (n === pedido) dados = r; });
   });
 
   $effect(() => {
@@ -72,7 +74,7 @@
   });
 
   function pistasDe(r) {
-    return [...new Set(r.map((x) => pistas.find((p) => p.pista === x.pista)?.pista_id).filter(Boolean))];
+    return [...new Set(r.map((x) => pistas.find((p) => p.pista_id === x.pista_id)?.pista_id).filter(Boolean))];
   }
 
   const nome = (x) => `${t("cor.volta_n", { n: x.n })} · ${F.tempo(x.tempo)} · ${F.carroCurto(x.carro)} · ${F.dia(x.inicio)}`;
@@ -272,7 +274,8 @@
     .reduce((a, b) => ((b.d?.[0] ?? 99) < (a.d?.[0] ?? 99) || ((b.d?.[0] ?? 99) === (a.d?.[0] ?? 99) && (b.d?.length || 0) > (a.d?.length || 0)) ? b : a)) : null);
 
   function tirar(i) {
-    comparacao.voltas = comparacao.voltas.filter((_, k) => k !== i);
+    const { sessao, n } = dados[i];
+    comparacao.voltas = comparacao.voltas.filter((v) => v[0] !== sessao || v[1] !== n);
   }
 </script>
 <div class="tela">

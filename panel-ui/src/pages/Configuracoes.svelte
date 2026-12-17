@@ -5,6 +5,7 @@
   import { vigiarAparelhos } from "../lib/aparelhos.js";
   import { radio } from "../lib/radio.svelte.js";
   import { t, lingua, definirIdioma } from "../lib/i18n.svelte.js";
+  import CopiaSeguranca from "../lib/CopiaSeguranca.svelte";
   import TesteMicrofone from "../lib/TesteMicrofone.svelte";
   import * as F from "../lib/fmt.js";
   import { bytesParaApagar } from "../lib/armazenamento.js";
@@ -14,7 +15,6 @@
   let dados = $state(null);
   let estado = $state({});
   let guiaCable = $state(window.__guiaCable ?? false);
-  let mudou = $state(false);
   let reiniciando = $state(false);
   let ouvindo = $state(false);
   let saidas = $state([]);
@@ -81,7 +81,7 @@
     if (r.ok) {
       c.valor = r.valor;
       estado = { ...estado, [c.chave]: "salvo" };
-      if (radio.ligado) mudou = true;
+      if (radio.ligado) radio.pendente = true;
       setTimeout(() => { if (estado[c.chave] === "salvo") estado = { ...estado, [c.chave]: "" }; }, 2500);
     } else {
       estado = { ...estado, [c.chave]: `erro: ${r.erro}` };
@@ -103,15 +103,17 @@
 
   async function reiniciar() {
     reiniciando = true;
-    await api("radio_reiniciar");
+    const r = await api("radio_reiniciar");
+    radio.erro = r?.erro || "";
     reiniciando = false;
-    mudou = false;
+    radio.pendente = false;
   }
 
   async function trocarIdioma(l) {
     definirIdioma(l);
     try {
       await api("idioma_salvar", l);
+      if (radio.ligado) radio.pendente = true;
       dados = await api("configuracoes");
     } catch {  }
   }
@@ -130,7 +132,7 @@
   </div>
 </div>
 
-{#if mudou}
+{#if radio.pendente}
   <div class="faixa">
     {t("cfg.faixa")}
     <button class="btn primario" disabled={reiniciando} onclick={reiniciar}>{reiniciando ? t("cfg.reiniciando") : t("cfg.reiniciar")}</button>
@@ -204,6 +206,8 @@
   {/each}
 {/if}
 </div>
+
+<CopiaSeguranca {mb} aoTrazer={carregarArm} />
 
 {#if arm}
   <div class="card grupo armazenamento">

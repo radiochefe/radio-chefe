@@ -41,6 +41,9 @@ dano_fim:
 pneu_furado_fim:
   - "Puncture, {pneu}! It's the last lap: nurse it to the flag."
 
+pneu_furado_tempo:
+  - "Puncture, {pneu}! There's no pit here: restart the lap."
+
 pneu_furado:
   - "Puncture, {pneu}! Box this lap."
   - "{nome_}puncture on the {pneu}. Box this lap."

@@ -22,10 +22,12 @@
 
   api("filtros").then((o) => (opcoes = o));
 
+  let pedido = 0;
   $effect(() => {
+    const n = ++pedido;
     const f = { ...filtro };
     guardar(f);
-    api("eventos", f).then((l) => (lista = l));
+    api("eventos", f).then((l) => { if (n === pedido) lista = l; });
   });
 </script>
 <div class="tela">

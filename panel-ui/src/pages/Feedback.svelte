@@ -60,7 +60,9 @@
   });
 
   async function atualizarDiag() {
-    textoDiag = await api("feedback_diagnostico", escolhidas);
+    const de = escolhidas;
+    const texto = await api("feedback_diagnostico", de);
+    if (de === escolhidas) textoDiag = texto;
   }
 
   function escolher(id) {

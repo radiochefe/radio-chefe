@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.71 (2026-12-17)
+
+- Cópia de segurança, em Configurações: guarde o seu histórico num pendrive ou HD externo e, se formatar ou trocar de PC, traga tudo de volta.
+- *Backup, in Settings: save your history to a USB stick or external drive and, if you format or change your PC, bring everything back.*
+
 ## 0.2.70 (2026-12-17)
 
 - Suas corridas e configurações agora valem para as duas versões, a do site e a da Microsoft Store: pode desinstalar, reinstalar ou trocar de uma para a outra que tudo volta sozinho.

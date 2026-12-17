@@ -12,6 +12,7 @@ from radiochefe.state import events as ev
 from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
+PERDA_MAX_X = 3.0
 APPROACH_WARN_M = 450.0
 LIMITER_GRACE_S = 1.5
 FORGOT_LIMITER_S = 3.0
@@ -164,8 +165,9 @@ class PitAssistMonitor(Monitor):
         n = int(round(laps))
         gain = sum(self._loss_per_lap(wear + rate * k) - self._loss_per_lap(rate * k) for k in range(n))
         measured = ctx.tyre_pace_loss()
-        if measured is not None and measured > self._loss_per_lap(wear):
-            gain += (measured - self._loss_per_lap(wear)) * n * 0.6
+        espera = self._loss_per_lap(wear)
+        if measured is not None and measured > espera:
+            gain += (min(measured, PERDA_MAX_X * espera) - espera) * n * 0.6
         return gain
 
     def vale_trocar_pneus(self, ctx: RaceContext) -> bool:

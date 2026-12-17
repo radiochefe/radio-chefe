@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum
@@ -10,6 +11,13 @@ class Priority(IntEnum):
     ALTA = 1
     NORMAL = 2
     BAIXA = 3
+
+
+_UNS_UM = re.compile(r"\b([Uu])(?:ns (um)|mas (uma))\b")
+
+
+def singular(texto: str) -> str:
+    return _UNS_UM.sub(lambda m: m[1] + (m[2] or m[3])[1:], texto)
 
 
 @dataclass(slots=True)
@@ -27,6 +35,9 @@ class Message:
     radio_fx: bool = True
     fura_fila: bool = False
     na_disputa: bool = False
+
+    def __post_init__(self) -> None:
+        self.text = singular(self.text)
 
     @property
     def retried(self) -> bool:

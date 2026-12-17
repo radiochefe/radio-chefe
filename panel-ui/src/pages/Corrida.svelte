@@ -44,7 +44,8 @@
   $effect(() => guardar({ aba, voltaMapa, falasFiltro, voltasAbertas, piloto }));
 
   $effect(() => {
-    if (voltaMapa != null) api("tracado", id, voltaMapa).then((t) => (tracado = t));
+    const n = voltaMapa;
+    if (n != null) api("tracado", id, n).then((t) => { if (n === voltaMapa) tracado = t; });
   });
 
   const s = $derived(d?.sessao);
