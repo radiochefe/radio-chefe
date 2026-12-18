@@ -271,7 +271,7 @@ class WeatherMonitor(Monitor):
         ganho = self.ganho_de_quem_trocou(ctx)
         if ganho is not None and abs(ganho) >= GANHO_TROCA_S:
             return ganho < 0
-        voltas = [lap.time for lap in ctx.laps if lap.time and not lap.pit and lap.green and not lap.first]
+        voltas = [lap.time for lap in ctx.laps if lap.time and not lap.pit and lap.green and not lap.first and not lap.stopped]
         return len(voltas) >= 2 and voltas[-1] <= min(voltas) * SLICK_PERDENDO_PCT
 
     def perda_de_chuva(self, ctx: RaceContext) -> float | None:

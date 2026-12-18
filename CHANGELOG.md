@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.74 (2026-12-18)
+
+- Chuva: rodar de slick não faz mais o rádio mandar pôr pneu de chuva; ele olha as voltas limpas. No reparo, se o tanque já chega ao fim, ele não pede combustível.
+- *Rain: a spin on slicks no longer makes the radio call for wet tyres; it looks at clean laps. When repairing, if the tank already makes the end, it does not ask for fuel.*
+
 ## 0.2.73 (2026-12-18)
 
 - Comandos de voz com sotaque: "Rádio Chefe, setup" (falado "setápi") dá a dica de acerto, e "qual o gap" fala do rival da frente. A volta perfeita agora avisa quando ainda é a sua própria melhor volta.

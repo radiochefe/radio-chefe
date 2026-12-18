@@ -1,3 +1,10 @@
+- versao: 0.2.74
+  data: 2026-12-18
+  pt-BR:
+    - "Chuva: rodar de slick não faz mais o rádio mandar pôr pneu de chuva; ele olha as voltas limpas. No reparo, se o tanque já chega ao fim, ele não pede combustível."
+  en:
+    - "Rain: a spin on slicks no longer makes the radio call for wet tyres; it looks at clean laps. When repairing, if the tank already makes the end, it does not ask for fuel."
+
 - versao: 0.2.73
   data: 2026-12-18
   pt-BR:

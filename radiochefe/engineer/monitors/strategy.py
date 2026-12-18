@@ -956,8 +956,13 @@ class StrategyMonitor(Monitor):
         simples = L(f"Box nesta volta: conserta o carro e {troca}.", f"Box this lap: repair the car and {change}.")
         if w is None or now is None:
             texto = simples
+        elif w[0] <= now and w[1] < 1.5:
+            obrig = (L(" Já é a obrigatória.", " It counts as the mandatory stop.")
+                     if self.needs_stop(ctx) == "obrigatoria" else "")
+            texto = L(f"Box nesta volta: conserta e {troca}. Combustível não precisa, já chega ao fim.{obrig}",
+                      f"Box this lap: repair and {change}. No fuel needed, we make the end.{obrig}")
         elif w[0] <= now:
-            add = max(1, round(w[1]))
+            add = round(w[1])
             obrig = (L(", e já é a obrigatória", ", and it counts as the mandatory stop")
                      if self.needs_stop(ctx) == "obrigatoria" else "")
             texto = L(f"Box nesta volta: conserta, {troca} e coloca {N.extenso(add)} litros. Com isso vamos até o"
