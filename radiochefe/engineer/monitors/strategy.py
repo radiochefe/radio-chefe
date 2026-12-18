@@ -1038,9 +1038,10 @@ class StrategyMonitor(Monitor):
 
     def race_plan(self, ctx: RaceContext) -> str | None:
         full = self._race_plan_full(ctx)
-        if full is None or ctx.frame.session.kind is not SessionKind.RACE:
-            return full
-        return self._short or full
+        clima = weather_plan.estrategia_do_clima(ctx, bool(ctx.session_rules.mandatory_pit)) if full else ""
+        if full is not None and ctx.frame.session.kind is SessionKind.RACE:
+            full = self._short or full
+        return f"{full} {clima}" if clima else full
 
     def _race_plan_full(self, ctx: RaceContext) -> str | None:
         f, p = ctx.frame, ctx.player

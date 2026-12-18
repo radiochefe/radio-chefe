@@ -1,3 +1,10 @@
+- versao: 0.2.76
+  data: 2026-12-18
+  pt-BR:
+    - "Chuva: antes da largada, a estratégia usa a previsão do tempo (quando pôr pneu de chuva e quando voltar ao slick), e na corrida o rádio diz volta a volta se quem trocou de pneu está compensando."
+  en:
+    - "Rain: before the start, the strategy uses the weather forecast (when to fit wets and when to go back to slicks), and in the race the radio tells you lap by lap whether those who changed tyres are gaining."
+
 - versao: 0.2.75
   data: 2026-12-18
   pt-BR:

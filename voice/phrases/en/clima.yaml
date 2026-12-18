@@ -85,3 +85,16 @@ anoitecendo_classes:
 amanhecendo:
   - "{nome_}the sun is coming up. The track is at {temp} degrees and should warm up slowly: the grip will come back."
   - "{nome_}daylight is coming. Track at {temp} degrees and likely to warm up. Visibility gets better and the grip comes back slowly."
+
+trocou_ganhando_chuva:
+  - "Those on wets are lapping about {dif} a lap quicker than those who stayed on slicks."
+trocou_perdendo_chuva:
+  - "Those on wets are about {dif} a lap slower than those who stayed on slicks. For now, slicks pay off."
+trocou_igual_chuva:
+  - "Those on wets and those who stayed on slicks are on the same pace."
+trocou_ganhando_slick:
+  - "Those back on slicks are lapping about {dif} a lap quicker than those still on wets."
+trocou_perdendo_slick:
+  - "Those back on slicks are about {dif} a lap slower than those still on wets. The track isn't dry yet."
+trocou_igual_slick:
+  - "Those back on slicks and those still on wets are on the same pace."

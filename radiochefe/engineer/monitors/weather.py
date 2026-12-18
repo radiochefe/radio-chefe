@@ -32,6 +32,9 @@ CHUVA_PASSOU_C, CHUVA_QUENTE_C = 50.0, 62.0
 CHUVA_ESFRIOU_C = 46.0
 SECANDO_S = 10.0
 SLICK_SECANDO_PCT = 0.03
+ACOMPANHA_VOLTAS = 2
+ACOMPANHA_MUDOU_S = 1.0
+ACOMPANHA_IGUAL_S = 0.5
 VOLTA_FORA_PCT = 1.12
 BOX_MAX = 2
 BOX_REPETE_VOLTAS = 2
@@ -107,6 +110,7 @@ class WeatherMonitor(Monitor):
         self.box_ditos = 0
         self.box_volta = -99
         self.segura_dito = False
+        self.acompanha: tuple[int, float] | None = None
         self.quente_desde: float | None = None
         self.secando = False
         self.secando_dito = False
@@ -141,7 +145,9 @@ class WeatherMonitor(Monitor):
             out.append(self._chegando(ctx, t, rain))
             troca = self._vale_trocar(ctx, t, any(isinstance(e, ev.LapCompleted) for e in events))
             secou = self._pista_secando(ctx, t, any(isinstance(e, ev.LapCompleted) for e in events))
-            out += [secou] if secou else [troca] if troca else self._pneu(ctx, t)
+            volta = any(isinstance(e, ev.LapCompleted) for e in events)
+            segue = None if secou or troca or not volta else self._acompanha(ctx)
+            out += [secou] if secou else [troca] if troca else [segue] if segue else self._pneu(ctx, t)
         tc = f.weather.track_c
         if tc is not None and f.in_car:
             virada = self._virada(ctx, t, tc)
@@ -339,6 +345,7 @@ class WeatherMonitor(Monitor):
         frase, dados = None, {}
         if pode and paga:
             frase = "troca_para_slick" if wet else "troca_para_chuva_rivais"
+            self.acompanha = (ctx.laps_completed, ganho)
             dados = {"ganho": N.quantidade(max(round(ganho), 1), L("segundo", "second"), L("segundos", "seconds"))}
         elif not wet and self.level == "forte" and self.slick_ainda_serve(ctx):
             if not self.serve_dito and not self.segura_dito:
@@ -361,8 +368,28 @@ class WeatherMonitor(Monitor):
             return self._segura(ctx, ganho)
         return None
 
+    def _acompanha(self, ctx: RaceContext) -> Message | None:
+        f, p = ctx.frame, ctx.player
+        if (f.session.kind is not SessionKind.RACE or f.session.phase is not SessionPhase.GREEN or self.level is None
+                or not self.molhou or p.pit_mode is not PitMode.NONE or (ctx.laps_remaining() or 0) <= 1):
+            return None
+        ganho = self.ganho_de_quem_trocou(ctx)
+        if ganho is None:
+            return None
+        volta = ctx.laps_completed
+        if self.acompanha is not None and (volta - self.acompanha[0] < ACOMPANHA_VOLTAS
+                                           or abs(ganho - self.acompanha[1]) < ACOMPANHA_MUDOU_S):
+            return None
+        self.acompanha = (volta, ganho)
+        para = "chuva" if self.level != "seco" else "slick"
+        frase = ("trocou_igual" if abs(ganho) < ACOMPANHA_IGUAL_S else
+                 "trocou_ganhando" if ganho > 0 else "trocou_perdendo")
+        return self.msg(ctx, "acompanha", f"{frase}_{para}", Priority.NORMAL, level=3, ttl=30,
+                        dif=N.segundos(abs(ganho)))
+
     def _segura(self, ctx: RaceContext, ganho: float) -> Message | None:
         self.segura_dito = True
+        self.acompanha = (ctx.laps_completed, ganho)
         return self.msg(ctx, "troca", "segura_de_slick", Priority.ALTA, level=2, ttl=40,
                         perda=N.quantidade(round(-ganho), L("segundo", "second"), L("segundos", "seconds")))
 

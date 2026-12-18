@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.76 (2026-12-18)
+
+- Chuva: antes da largada, a estratégia usa a previsão do tempo (quando pôr pneu de chuva e quando voltar ao slick), e na corrida o rádio diz volta a volta se quem trocou de pneu está compensando.
+- *Rain: before the start, the strategy uses the weather forecast (when to fit wets and when to go back to slicks), and in the race the radio tells you lap by lap whether those who changed tyres are gaining.*
+
 ## 0.2.75 (2026-12-18)
 
 - Longe da ponta, o rádio fala menos de troca de líder, junta as paradas ("do P1 ao P8, todos pararam") e diz de que posição é o seu ritmo.

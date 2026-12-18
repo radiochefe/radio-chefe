@@ -85,3 +85,16 @@ anoitecendo_classes:
 amanhecendo:
   - "{nome_}está amanhecendo. A pista está em {temp} graus e deve esquentar aos poucos: a aderência vai voltando."
   - "{nome_}o dia está chegando. Pista em {temp} graus, com tendência de esquentar. A visão melhora e a aderência volta aos poucos."
+
+trocou_ganhando_chuva:
+  - "Quem pôs pneu de chuva está virando uns {dif} por volta mais rápido que quem ficou de slick."
+trocou_perdendo_chuva:
+  - "Quem pôs pneu de chuva está uns {dif} por volta mais lento que quem ficou de slick. Por enquanto, o slick compensa."
+trocou_igual_chuva:
+  - "Quem pôs pneu de chuva e quem ficou de slick estão no mesmo ritmo."
+trocou_ganhando_slick:
+  - "Quem voltou para o slick está virando uns {dif} por volta mais rápido que quem ficou de pneu de chuva."
+trocou_perdendo_slick:
+  - "Quem voltou para o slick está uns {dif} por volta mais lento que quem ficou de pneu de chuva. A pista ainda não secou."
+trocou_igual_slick:
+  - "Quem voltou para o slick e quem ficou de pneu de chuva estão no mesmo ritmo."
