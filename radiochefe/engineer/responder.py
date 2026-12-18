@@ -771,8 +771,11 @@ class Responder:
         if not ideal:
             return self._say("ideal", "volta_perfeita_sem_dados")
         best = p.best_lap
-        diff = (L(f", {N.segundos(best - ideal)} abaixo da sua melhor volta", f", {N.segundos(best - ideal)} under your best lap")
-                if best and best - ideal >= 0.05 else "")
+        if len(mon.voltas_do_ideal(ctx)) == 1:
+            return self._say("ideal", "volta_perfeita_uma", tempo=N.tempo_volta(ideal))
+        if not best or best - ideal < 0.05:
+            return self._say("ideal", "volta_perfeita_igual", tempo=N.tempo_volta(ideal))
+        diff = L(f", {N.segundos(best - ideal)} abaixo da sua melhor volta", f", {N.segundos(best - ideal)} under your best lap")
         return self._say("ideal", "volta_perfeita", tempo=N.tempo_volta(ideal), diff=diff)
 
     def _consistencia(self, _i: Intent):

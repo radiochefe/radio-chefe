@@ -1,3 +1,10 @@
+- versao: 0.2.73
+  data: 2026-12-18
+  pt-BR:
+    - "Comandos de voz com sotaque: \"Rádio Chefe, setup\" (falado \"setápi\") dá a dica de acerto, e \"qual o gap\" fala do rival da frente. A volta perfeita agora avisa quando ainda é a sua própria melhor volta."
+  en:
+    - "The perfect lap answer now says when it is still your own best lap. In Portuguese, \"setup\" and \"gap\" spoken with a Brazilian accent now work as voice commands."
+
 - versao: 0.2.72
   data: 2026-12-18
   pt-BR:

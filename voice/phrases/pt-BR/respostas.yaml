@@ -162,6 +162,12 @@ volta_guiada_fim:
 volta_perfeita:
   - "Sua volta perfeita, somando os melhores setores, é {tempo}{diff}."
 
+volta_perfeita_uma:
+  - "Só tenho uma volta válida com os três setores, então a volta perfeita ainda é ela mesma: {tempo}. Faz mais voltas limpas que eu somo os seus melhores setores."
+
+volta_perfeita_igual:
+  - "Seus três melhores setores foram todos na mesma volta, então a sua volta perfeita é a sua melhor volta: {tempo}."
+
 volta_perfeita_sem_dados:
   - "Ainda não tenho os três setores completos."
 

@@ -162,6 +162,12 @@ volta_guiada_fim:
 volta_perfeita:
   - "Your perfect lap, adding up your best sectors, is {tempo}{diff}."
 
+volta_perfeita_uma:
+  - "I only have one valid lap with all three sectors, so your perfect lap is that lap: {tempo}. Do more clean laps and I'll add up your best sectors."
+
+volta_perfeita_igual:
+  - "Your three best sectors were all on the same lap, so your perfect lap is your best lap: {tempo}."
+
 volta_perfeita_sem_dados:
   - "I don't have all three sectors yet."
 

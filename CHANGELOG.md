@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.73 (2026-12-18)
+
+- Comandos de voz com sotaque: "Rádio Chefe, setup" (falado "setápi") dá a dica de acerto, e "qual o gap" fala do rival da frente. A volta perfeita agora avisa quando ainda é a sua própria melhor volta.
+- *The perfect lap answer now says when it is still your own best lap. In Portuguese, "setup" and "gap" spoken with a Brazilian accent now work as voice commands.*
+
 ## 0.2.72 (2026-12-18)
 
 - Música no YouTube ou no navegador não faz mais o rádio esperar: ele só escuta o navegador quando você está numa call por ele.

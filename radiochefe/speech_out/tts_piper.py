@@ -11,7 +11,9 @@ import numpy as np
 import onnxruntime
 from piper import PiperVoice, SynthesisConfig
 from piper.config import PiperConfig
-from piper.phonemize_espeak import ESPEAK_DATA_DIR
+from piper.phonemize_espeak import ESPEAK_DATA_DIR, EspeakPhonemizer
+
+from radiochefe.speech_out.pronunciation import _PROTEGIDOS
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +35,15 @@ CHIADO = {"pt_BR-miro-medium": (
 
 SONS_PT = {"sêifiti car": (r"sˈeifˌitʃi k[ˈˌ]?aɾ", "sˈeɪfti kˈɑːɹ"), "setápi": (r"s[ˈˌ]?et[ˈˌ]?api", "sˈɛtɐp"),
            "istópi en gôu": (r"[ˈˌ]?ist[ˈˌ]?ɔpiʲ? [ˈˌ]?\S+ ɡ[ˈˌ]?o[uʊ]", "stˈɑːp ænd ɡˈoʊ")}
+
+_INGLES = None
+
+
+def fonemas_em_ingles(texto: str) -> list[list[str]]:
+    global _INGLES
+    if _INGLES is None:
+        _INGLES = EspeakPhonemizer(_ascii_path(ESPEAK_DATA_DIR))
+    return _INGLES.phonemize("en-us", texto)
 
 JANELA, PASSO = 1024, 256
 FORCA, PISO = 1.2, 0.3
@@ -91,9 +102,36 @@ def sons_da_voz(voz: str) -> dict[str, tuple[str, str]]:
 class _Voz(PiperVoice):
 
     sons: dict[str, tuple[str, str]] = {}
+    ingles: bool = False
+
+    def _com_ingles(self, text: str) -> list[list[str]]:
+        frases: list[list[str]] = [[]]
+        for i, parte in enumerate(_PROTEGIDOS.split(text)):
+            if not parte:
+                continue
+            if parte[0].isspace() and frases[-1] and frases[-1][-1] != " ":
+                frases[-1].append(" ")
+            if not i % 2 and (sinal := re.match(r"\s*([,:;.!?]+)", parte)):
+                frases[-1].extend(sinal.group(1))
+                if sinal.group(1)[-1] in ".!?":
+                    frases.append([])
+                else:
+                    frases[-1].append(" ")
+                parte = parte[sinal.end():]
+            if not parte.strip():
+                continue
+            lidas = fonemas_em_ingles(parte.strip()) if i % 2 else super().phonemize(parte)
+            if lidas:
+                frases[-1].extend(lidas[0])
+                frases.extend(f[:] for f in lidas[1:])
+            if parte.rstrip()[-1] in ".!?":
+                frases.append([])
+            elif parte[-1].isspace():
+                frases[-1].append(" ")
+        return [f for f in frases if f]
 
     def phonemize(self, text: str) -> list[list[str]]:
-        frases = super().phonemize(text)
+        frases = self._com_ingles(text) if self.ingles and _PROTEGIDOS.search(text) else super().phonemize(text)
         trocas = [t for palavra, t in self.sons.items() if palavra in text.lower()]
         for i, frase in enumerate(frases if trocas else []):
             s = "".join(frase)
@@ -123,6 +161,7 @@ class PiperTTS:
             espeak_data_dir=_ascii_path(ESPEAK_DATA_DIR),
         )
         self._voice.sons = sons_da_voz(voice)
+        self._voice.ingles = voice.startswith("pt_BR-")
         self.sample_rate = self._voice.config.sample_rate
         noise, noise_w = VARIACAO.get(voice, (None, None))
         self._syn = SynthesisConfig(length_scale=1.0 / max(speed * RITMO.get(voice, 1.0), 0.5), noise_scale=noise,
@@ -136,6 +175,8 @@ class PiperTTS:
         for palavra, (_, novo) in self._voice.sons.items():
             if palavra in text.lower():
                 text += novo
+        if self._voice.ingles and _PROTEGIDOS.search(text):
+            text += "|en-us1"
         h = hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()[:20]
         return self._cache_dir / f"{h}.npy"
 

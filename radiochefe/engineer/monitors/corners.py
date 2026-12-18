@@ -414,8 +414,12 @@ class CornersMonitor(Monitor):
         return self.msg(ctx, "consistencia", f"ritmo_{frase}", Priority.NORMAL, level=3, ttl=30,
                         variacao=N.segundos(g[0].media))
 
+    @staticmethod
+    def voltas_do_ideal(ctx: RaceContext) -> list:
+        return [lap for lap in ctx.laps if lap.valid and not lap.pit and len(lap.sectors) >= 3 and all(lap.sectors[:3])]
+
     def ideal_lap(self, ctx: RaceContext) -> float | None:
-        laps = [lap for lap in ctx.laps if lap.valid and not lap.pit and len(lap.sectors) >= 3 and all(lap.sectors[:3])]
+        laps = self.voltas_do_ideal(ctx)
         if laps:
             return sum(min(lap.sectors[i] for lap in laps) for i in range(3))
         p = ctx.player

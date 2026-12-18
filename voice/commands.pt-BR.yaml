@@ -107,7 +107,7 @@ comandos:
   acerto:
     descricao: Dica de cambagem e pressão pela temperatura dos pneus (melhor no treino, teste e time trial)
     exemplo: "No dianteiro esquerdo, o pneu trabalha demais pelo lado de dentro: tira um pouco de cambagem negativa. Nos traseiros, o pneu trabalha pouco pelo lado de dentro: põe um pouco mais de cambagem negativa. Normal os pneus da direita trabalharem mais aqui, a pista vira mais para a esquerda. Por isso o acerto fica diferente de um lado e do outro."
-    frases: [acerto, acerto do carro, como está o acerto, como tá o acerto, dica de acerto, dicas de acerto,
+    frases: [setup, seta, dica de seta, como tá o seta, como está o seta, acerto, acerto do carro, como está o acerto, como tá o acerto, dica de acerto, dicas de acerto,
              ajuste do carro, regulagem, o que eu mudo no carro, o que eu mexo no carro]
 
   clima:
@@ -145,13 +145,13 @@ comandos:
   rival_frente:
     descricao: O rival de posição da sua classe à frente (pula outras classes e retardatários), ritmo e previsão
     exemplo: "Seu rival à frente é Piloto Um, pê três da classe, a dois segundos, anda três décimos mais lento: alcança em sete voltas. Você é mais rápido na Curva 7; ele ganha na Curva 4."
-    frases: [rival à frente, rival da frente, adversário à frente, adversário da frente, carro à frente,
+    frases: [gap, qual o gap, gap da frente, gap pra frente, gap para frente, rival à frente, rival da frente, adversário à frente, adversário da frente, carro à frente,
              meu rival, próximo rival, quem é meu rival, quem eu estou caçando, rival na frente]
 
   rival_tras:
     descricao: O rival de posição da sua classe atrás, ritmo e se ele chega em você
     exemplo: "Seu rival atrás é Piloto Dois, pê cinco da classe, a cinco segundos, anda três décimos mais lento, você vai abrindo."
-    frases: [rival atrás, rival de trás, adversário atrás, adversário de trás, rival na cola,
+    frases: [gap de trás, gap pra trás, gap para trás, rival atrás, rival de trás, adversário atrás, adversário de trás, rival na cola,
              quem vem atrás de mim, quem está me caçando]
 
   parar_agora:
