@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.72 (2026-12-18)
+
+- Música no YouTube ou no navegador não faz mais o rádio esperar: ele só escuta o navegador quando você está numa call por ele.
+- *Music on YouTube or in the browser no longer makes the radio wait: it only listens to the browser while you are in a call there.*
+
 ## 0.2.71 (2026-12-17)
 
 - Cópia de segurança, em Configurações: guarde o seu histórico num pendrive ou HD externo e, se formatar ou trocar de PC, traga tudo de volta.

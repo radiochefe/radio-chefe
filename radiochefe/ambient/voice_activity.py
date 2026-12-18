@@ -9,7 +9,9 @@ import numpy as np
 
 from radiochefe.ambient.process_loopback import ProcessAudioCapture
 from radiochefe.ambient.vad import make_vad
-from radiochefe.ambient.voice_apps import DEFAULT_APPS, usando_o_microfone, voice_app_roots
+from radiochefe.ambient.voice_apps import BROWSERS, DEFAULT_APPS, usando_o_microfone, voice_app_roots
+
+NAVEGADORES = frozenset(b.lower() for b in BROWSERS)
 
 log = logging.getLogger(__name__)
 
@@ -102,10 +104,15 @@ class VoiceActivity:
         for c in self._captures.values():
             c.stop()
 
+    def apps_agora(self) -> tuple[str, ...]:
+        if self.apps != DEFAULT_APPS:
+            return self.apps
+        agora = set(usando_o_microfone())
+        self._achados.update(agora - NAVEGADORES)
+        return (*(a for a in self.apps if a.lower() not in NAVEGADORES or a.lower() in agora), *self._achados)
+
     def rescan(self) -> None:
-        if self.apps == DEFAULT_APPS:
-            self._achados.update(usando_o_microfone())
-        roots = {p.pid: p for p in voice_app_roots((*self.apps, *self._achados))}
+        roots = {p.pid: p for p in voice_app_roots(self.apps_agora())}
         for pid in [pid for pid, c in self._captures.items() if pid not in roots or not c.alive]:
             self._captures.pop(pid).stop()
         for pid, proc in roots.items():

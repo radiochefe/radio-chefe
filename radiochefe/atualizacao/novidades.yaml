@@ -1,3 +1,10 @@
+- versao: 0.2.72
+  data: 2026-12-18
+  pt-BR:
+    - "Música no YouTube ou no navegador não faz mais o rádio esperar: ele só escuta o navegador quando você está numa call por ele."
+  en:
+    - "Music on YouTube or in the browser no longer makes the radio wait: it only listens to the browser while you are in a call there."
+
 - versao: 0.2.71
   data: 2026-12-17
   pt-BR:
