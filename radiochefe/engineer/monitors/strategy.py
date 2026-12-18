@@ -1132,6 +1132,11 @@ class StrategyMonitor(Monitor):
                                f" litres about {N.extenso(round(add / rate))}.")
                 else:
                     texto += L(" Os pneus trocam junto, enquanto abastece.", " The tyres get changed while refuelling.")
+            if rules.refuel_allowed is None and add > 0 and need <= cap:
+                sem = L(f" Se o reabastecimento estiver proibido, larga com {larga} litros e na parada só troca os pneus.",
+                        f" If refuelling is banned, start with {larga} litres and only change tyres at the stop.")
+                texto += sem
+                self._short += sem
             return head + texto
         first_stop = math.floor((cap - use * (formation + reserve)) / use)
         self._short = L(f"Estratégia: {N.extenso(stops, True)} paradas; larga com o tanque cheio e para pela primeira"

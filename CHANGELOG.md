@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.75 (2026-12-18)
+
+- Longe da ponta, o rádio fala menos de troca de líder, junta as paradas ("do P1 ao P8, todos pararam") e diz de que posição é o seu ritmo.
+- *Far from the lead, the radio talks less about leader changes, groups pit stops ("P1 to P8, they have all pitted") and tells you which position your pace is worth.*
+
 ## 0.2.74 (2026-12-18)
 
 - Chuva: rodar de slick não faz mais o rádio mandar pôr pneu de chuva; ele olha as voltas limpas. No reparo, se o tanque já chega ao fim, ele não pede combustível.

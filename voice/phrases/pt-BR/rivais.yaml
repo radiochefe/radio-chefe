@@ -149,6 +149,14 @@ lider_somos_nos:
 rival_resposta:
   - "{texto}"
 
+box_grupo:
+  - "{n} carros foram para o box, entre o pê {de} e o pê {ate}."
+  - "Parada em grupo: {n} carros no box, do pê {de} ao pê {ate}."
+
+box_grupo_todos:
+  - "Do pê {de} ao pê {ate}, todos pararam."
+  - "O pelotão do pê {de} ao pê {ate} foi todo para o box."
+
 tras_box:
   - "{piloto}, que vem atrás de você, foi para o box."
   - "O de trás, {piloto}, parou no box."

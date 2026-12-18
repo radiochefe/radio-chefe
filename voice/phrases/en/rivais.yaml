@@ -149,6 +149,14 @@ lider_somos_nos:
 rival_resposta:
   - "{texto}"
 
+box_grupo:
+  - "{n} cars have pitted, between P {de} and P {ate}."
+  - "Group stop: {n} cars in the pits, from P {de} to P {ate}."
+
+box_grupo_todos:
+  - "P {de} to P {ate}: they have all pitted."
+  - "The whole group from P {de} to P {ate} is in the pits."
+
 tras_box:
   - "{piloto}, the car behind you, has pitted."
   - "The car behind, {piloto}, is in the pits."

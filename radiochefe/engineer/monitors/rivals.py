@@ -23,6 +23,11 @@ LEAD_BRIGA_S, LEAD_BRIGA_TROCAS = 90.0, 3
 LEAD_BRIGA_SETTLE_S = 12.0
 LEAD_BRIGA_DE_NOVO_S = 240.0
 LEAD_ANY_COOLDOWN_S = 30.0
+LEAD_PERTO_S = 15.0
+BOX_GRUPO_MIN = 3
+BOX_GRUPO_JUNTO_S = 30.0
+LEAD_LONGE_SETTLE_S = 90.0
+LEAD_LONGE_COOLDOWN_S = 300.0
 FASTEST_COOLDOWN_S = 90.0
 FASTEST_FAR_COOLDOWN_S = 240.0
 FASTEST_NEAR_S = 10.0
@@ -81,6 +86,7 @@ class RivalsMonitor(Monitor):
         self.pos_msg_t = -1e9
         self.incident_t: dict[int, float] = {}
         self.passed_idx: int | None = None
+        self.box_grupo: list[tuple[float, int]] = []
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         for e in events:
@@ -103,6 +109,11 @@ class RivalsMonitor(Monitor):
             if c.status is CarStatus.RACING and c.pit_mode is PitMode.NONE and (c.speed or 0) > RACING_SPEED:
                 self.seen_racing.add(c.index)
             out.append(self._out_of_race(ctx, c, mine, leader_all))
+            if (green and started and c.race_class == mine and self.prev_pit.get(c.index) is PitMode.NONE
+                    and c.pit_mode not in (PitMode.NONE, PitMode.EXITING, PitMode.GARAGE)):
+                pos = field.class_position(f, c)
+                if pos:
+                    self.box_grupo.append((t, pos))
             if green and started and c.race_class != mine and c.pit_mode is PitMode.NONE \
                     and p.pit_mode is PitMode.NONE:
                 near = self._track_gap(ctx, c)
@@ -120,6 +131,7 @@ class RivalsMonitor(Monitor):
         self.prev_front, self.prev_back = (fr.index if fr else None), (bk.index if bk else None)
         if fr is not None:
             self.front_t[fr.index] = t
+        out.append(self._box_em_grupo(ctx, t))
         if green and not f.flags.full_course_yellow:
             out.append(self._lead(ctx, t, started))
             out.append(self._fastest(ctx, t))
@@ -213,6 +225,27 @@ class RivalsMonitor(Monitor):
             m.still_valid = lambda: ctx.player is not None and ctx.player.pit_mode is PitMode.NONE
         return m
 
+    def _box_em_grupo(self, ctx: RaceContext, t: float):
+        if not self.box_grupo or t - self.box_grupo[-1][0] < BOX_GRUPO_JUNTO_S:
+            return None
+        grupo, self.box_grupo = self.box_grupo, []
+        if len(grupo) < BOX_GRUPO_MIN or ctx.player.pit_mode is not PitMode.NONE:
+            return None
+        pos = sorted({x for _t, x in grupo})
+        frase = "box_grupo_todos" if pos[-1] - pos[0] + 1 == len(pos) else "box_grupo"
+        return self.msg(ctx, "box_grupo", frase, Priority.NORMAL, level=3, ttl=30, n=N.extenso(len(grupo)),
+                        de=N.extenso(pos[0]), ate=N.extenso(pos[-1]))
+
+    @staticmethod
+    def _longe_da_ponta(ctx: RaceContext, lead: CarState) -> bool:
+        f, p = ctx.frame, ctx.player
+        length = f.session.track_length if f is not None else None
+        voltas = sorted(lap.time for lap in ctx.laps[-5:] if lap.time and not lap.pit and lap.green)
+        if not length or p is None or not voltas or p.lap_distance is None or lead.lap_distance is None:
+            return False
+        metros = (lead.laps_completed - p.laps_completed) * length + lead.lap_distance - p.lap_distance
+        return metros / length * voltas[len(voltas) // 2] > LEAD_PERTO_S
+
     def _lead(self, ctx: RaceContext, t: float, started: bool):
         f, p = ctx.frame, ctx.player
         lead = field.class_leader(f, p.car_class)
@@ -242,9 +275,12 @@ class RivalsMonitor(Monitor):
             self.lead_candidate = (lead.index, t)
             return None
         nossa = lead.is_player or self.leader_idx == p.index
-        if t - self.lead_candidate[1] < (LEAD_BRIGA_SETTLE_S if briga and not nossa else LEAD_SETTLE_S):
+        longe = not nossa and self._longe_da_ponta(ctx, lead)
+        settle = LEAD_LONGE_SETTLE_S if longe else LEAD_BRIGA_SETTLE_S if briga and not nossa else LEAD_SETTLE_S
+        if t - self.lead_candidate[1] < settle:
             return None
-        if t - self.lead_msg_t < (LEAD_ANY_COOLDOWN_S if nossa or briga else LEAD_COOLDOWN_S):
+        if t - self.lead_msg_t < (LEAD_ANY_COOLDOWN_S if nossa or (briga and not longe) else
+                                  LEAD_LONGE_COOLDOWN_S if longe else LEAD_COOLDOWN_S):
             return None
         prev, self.leader_idx, self.lead_candidate = self.leader_idx, lead.index, None
         self.lead_msg_t = t

@@ -38,6 +38,8 @@ PREVISAO_DESDE = 0.35
 PREVISAO_DE_NOVO_VOLTAS = 6
 ANIMO_ATE = 5
 PREVISAO_PERTO_VOLTAS = 0.03
+RITMO_VALE_POSICOES = 3
+RITMO_VALE_DE_NOVO_VOLTAS = 8
 
 
 class RacePaceMonitor(Monitor):
@@ -52,7 +54,7 @@ class RacePaceMonitor(Monitor):
     def reset(self) -> None:
         self.dist: dict[int, dict[int, float]] = {}
         self.dito_t = -1e9
-        self.alerta_volta = self.elogio_volta = self.previsao_volta = -99
+        self.alerta_volta = self.elogio_volta = self.previsao_volta = self.ritmo_vale_volta = -99
         self.transito: dict[int, float] = {}
         self.olhou_t: float | None = None
         self.pista_c: dict[int, float] = {}
@@ -82,7 +84,8 @@ class RacePaceMonitor(Monitor):
                 or f.flags.full_course_yellow or f.t - self.dito_t < INTERVALO_S[nivel]):
             return []
         m = (self._alerta(ctx, volta.number) or self._rivais(ctx, volta.number, nivel)
-             or self._elogio(ctx, volta.number) or self._previsao(ctx, volta.number))
+             or self._ritmo_vale(ctx, volta.number) or self._elogio(ctx, volta.number)
+             or self._previsao(ctx, volta.number))
         if m is None:
             return []
         m.na_disputa = True
@@ -153,8 +156,8 @@ class RacePaceMonitor(Monitor):
                 fim = L(f" e estamos tirando {passo} por volta. Nesse ritmo, chegamos nele em {em}.",
                         f" and we're gaining {passo} a lap. At this pace, we catch him in {em}.")
             else:
-                fim = L(f" e estamos tirando {passo} por volta, mas assim não dá tempo de chegar: precisa de mais.",
-                        f" and we're gaining {passo} a lap, but that's not enough to catch him: we need more.")
+                fim = L(f" e estamos tirando {passo} por volta. Bom ritmo, continua assim.",
+                        f" and we're gaining {passo} a lap. Good pace, keep it up.")
         else:
             quem = nome or L("O de trás", "The car behind")
             curto = L(f"Atrás, {quem} está a {seg}" if nome else f"{quem} está a {seg}",
@@ -274,6 +277,24 @@ class RacePaceMonitor(Monitor):
     def _molhado(ctx: RaceContext) -> bool:
         w = ctx.frame.weather if ctx.frame is not None else None
         return bool(w and ((w.rain or 0) > 0.05 or (w.track_wetness or 0) > 0.05))
+
+    def _ritmo_vale(self, ctx: RaceContext, volta: int) -> Message | None:
+        p, meu, atual = ctx.player, ctx.my_pace(), ctx.class_position()
+        if volta - self.ritmo_vale_volta < RITMO_VALE_DE_NOVO_VOLTAS or meu is None or atual is None or self._molhado(ctx):
+            return None
+        if sum(1 for r in ctx.laps if r.time and not r.pit and r.green and not r.first) < 3:
+            return None
+        ritmos = [r for c in field.class_cars(ctx.frame, p.car_class)
+                  if not c.is_player and field.running(c) and (r := ctx.car_pace(c))]
+        vale = 1 + sum(r < meu for r in ritmos)
+        if len(ritmos) < 3 or atual - vale < RITMO_VALE_POSICOES:
+            return None
+        self.ritmo_vale_volta = volta
+        classe = L(" da classe", " in class") if ctx.multiclass() else ""
+        texto = L(f"Seu ritmo está bom: {N.tempo_volta(meu)} é ritmo de pê {N.extenso(vale)}{classe}. Continua assim que"
+                  f" a gente vai subindo.", f"Your pace is good: {N.tempo_volta(meu)} is P {N.extenso(vale)} pace{classe}."
+                  f" Keep it up and we'll keep climbing.")
+        return self.msg(ctx, "ritmo_vale", "rival_resposta", Priority.NORMAL, level=3, ttl=45, texto=texto)
 
     def _elogio(self, ctx: RaceContext, volta: int) -> Message | None:
         dito = max(self.elogio_volta, self.corners.consist_said_lap if self.corners is not None else -99)
