@@ -36,7 +36,7 @@
 
 {#if lista}<div class="muted total">{t(lista.length === 1 ? "hist.total1" : "hist.total", { n: lista.length })}</div>{/if}
 
-<div class="filtros">
+<div class="filtros fixos">
   <select bind:value={filtro.tipo} aria-label={t("hist.tipo")}>
     <option value="">{t("hist.todos_tipos")}</option>
     {#each opcoes.tipos as tp}<option value={tp}>{F.tipo(tp)}</option>{/each}

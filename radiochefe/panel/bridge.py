@@ -1035,6 +1035,7 @@ class Bridge:
             melhor_tracado = dict(melhor_tr[0])
             melhor_tracado["setores"] = json.loads(melhor_tracado["setores"] or "[]")
         return {"pista_id": pista_id, "pista": sessoes[0]["pista"], "comprimento": comprimento,
+                "evolucao": self._evolucao({"pista_id": pista_id}),
                 "contorno": self.contorno(pista_id, 320),
                 "carros": sorted(carros.values(), key=lambda c: c["melhor"] or 1e9),
                 "salas": len(salas), "voltas": voltas, "ultima": sessoes[0]["inicio"],

@@ -63,7 +63,7 @@
         </div>
       {/if}
     </div>
-    <div class="filtros">
+    <div class="filtros fixos">
       <select bind:value={ordem} aria-label={t("pis.ordem")}>
         {#each ["recentes", "mais", "menos"] as o}<option value={o}>{t(`pis.ordem.${o}`)}</option>{/each}
       </select>

@@ -3,6 +3,7 @@
   import * as F from "../lib/fmt.js";
   import Chart from "../lib/Chart.svelte";
   import Icon from "../lib/Icon.svelte";
+  import EvolucaoPista from "../lib/EvolucaoPista.svelte";
   import { C, eixoX, eixoY, tooltip, grade, legenda } from "../lib/theme.js";
   import * as P from "../lib/periodo.js";
   import { t, lingua } from "../lib/i18n.svelte.js";
@@ -89,14 +90,6 @@
     };
   });
 
-  const opChegadas = $derived(e && e.chegadas.length ? {
-    grid: grade(), tooltip: tooltip({ trigger: "axis", valueFormatter: (v) => t(v === 1 ? "est.n_corrida" : "est.n_corridas", { n: v }) }),
-    xAxis: eixoX({ type: "category", data: e.chegadas.map((c) => c.pos) }),
-    yAxis: eixoY({ type: "value", minInterval: 1 }),
-    series: [{ type: "bar", name: t("est.corridas"), barMaxWidth: 26,
-      data: e.chegadas.map((c, i) => ({ value: c.n, itemStyle: { color: i < 3 && c.pos !== "P11+" && Number(c.pos.slice(1)) <= 3 ? C.series[2] : C.series[0], borderRadius: [4, 4, 0, 0] } })) }],
-  } : null);
-
   function barrasDeitadas(lista, nome, cor) {
     if (!lista || !lista.length) return null;
     const l = lista.slice(0, 10);
@@ -110,60 +103,15 @@
     };
   }
   const opClasse = $derived(e ? barrasDeitadas(e.por_classe, "classe", C.series[0]) : null);
-  const opPista = $derived(e ? barrasDeitadas(e.por_pista.map((x) => ({ ...x, nome: F.pista(x.nome) })), "nome", C.series[1]) : null);
   const opCarro = $derived(e ? barrasDeitadas(e.por_carro, "nome", C.series[3]) : null);
   const altura = (l) => Math.max(160, Math.min(10, l?.length || 0) * 30 + 20);
 
-  const evolucao = $derived(e?.evolucao || []);
-  let escolhido = $state("");
-  const chaveEvo = (c) => `${c.pista_id}|${c.carro}`;
-  const evoAtual = $derived(evolucao.find((c) => chaveEvo(c) === escolhido) || evolucao[0]);
-  const segundos = (v) => F.numero(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-  function minilinha(c) {
-    const r = c.sessoes.map((p) => p.recorde), n = r.length, alto = Math.max(...r), baixo = Math.min(...r);
-    const x = (i) => (i / n) * 100, y = (v) => (alto === baixo ? 12 : 3 + ((alto - v) / (alto - baixo)) * 18);
-
-    return r.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)} ${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  }
-  const FORMAS = { treino: "circle", dia_teste: "emptyCircle", classificacao: "rect", corrida: "triangle", time_attack: "diamond" };
-  const CORES_TIPO = () => ({ treino: C.series[1], dia_teste: C.series[6], classificacao: C.series[3], corrida: C.series[2], time_attack: C.series[4] });
-
-  const tempoEixo = (v) => F.tempo(v).slice(0, -2);
-  const opEvolucao = $derived.by(() => {
-    const c = evoAtual;
-    if (!c) return null;
-    const cor = CORES_TIPO();
-
-    const n = c.sessoes.length;
-    const tipos = Object.keys(FORMAS).filter((k) => c.sessoes.some((p) => p.tipo === k));
-    const ultimo = c.sessoes.at(-1);
-    return {
-      grid: grade({ top: 14, left: 64, right: 24, bottom: 72 }),
-      legend: legenda({ top: undefined, bottom: 0, itemWidth: 11, itemHeight: 11 }),
-      tooltip: tooltip({ trigger: "item", formatter: (p) => {
-        const s = p.data?.s;
-        if (!s) return "";
-        return `${F.data(s.inicio)} · ${F.tipo(s.tipo)}<br>${t("est.evo.melhor")}: <b>${F.tempo(s.melhor)}</b><br>${t("est.evo.recorde")}: ${F.tempo(s.recorde)}`;
-      } }),
-      xAxis: eixoX({ type: "value", name: t("est.evo.eixo"), nameLocation: "middle", nameGap: 30, min: 0.5, max: n + 0.5,
-        minInterval: 1, axisLabel: { color: C.muted, hideOverlap: true, formatter: (v) => (Number.isInteger(v) ? String(v) : "") } }),
-      yAxis: eixoY({ type: "value", scale: true, inverse: false, axisLabel: { color: C.muted, formatter: tempoEixo } }),
-      series: [
-        { type: "line", name: t("est.evo.recorde"), step: "end", symbol: "none", z: 2,
-          lineStyle: { color: C.series[0], width: 2.5 }, itemStyle: { color: C.series[0] },
-          data: [[0.5, c.sessoes[0].recorde], ...c.sessoes.map((p, i) => [i + 1, p.recorde]), [n + 0.5, ultimo.recorde]] },
-        ...tipos.map((k) => ({ type: "scatter", name: F.tipo(k), symbol: FORMAS[k], symbolSize: k === "corrida" ? 12 : 10, z: 3,
-          itemStyle: { color: cor[k], borderColor: cor[k], borderWidth: k === "dia_teste" ? 2 : 0 },
-          data: c.sessoes.filter((p) => p.tipo === k).map((p) => ({ value: [c.sessoes.indexOf(p) + 1, p.melhor], s: p })) })),
-      ],
-    };
-  });
 </script>
 <div class="tela">
 
 <div class="cabeca"><div><h1>{t(`est.titulo${filtro.modo ? "." + filtro.modo : ""}`)}{#if filtro.modo === "offline"}<small class="contra">{t("est.contra_ia")}</small>{/if}</h1><div class="sub">{t("est.sub")}</div></div></div>
 
+<div class="fixos">
 <div class="filtros">
   <select bind:value={filtro.pista_id} aria-label={t("tab.pista")}>
     <option value="">{t("hist.todas_pistas")}</option>
@@ -203,6 +151,7 @@
     {/if}
   </div>
 {/if}
+</div>
 
 {#if e}
   <div class="tiles cinco">
@@ -237,29 +186,12 @@
       </div>
     {/if}
     {#if opMedia}<div class="card larga"><h2>{t(`est.media_por.${passo}`)} <span class="nota">{t("est.nota_barra")}</span></h2><Chart option={opMedia} height={270} /></div>{/if}
-    {#if opChegadas}<div class="card"><h2>{t("est.onde_chega")}</h2><Chart option={opChegadas} height={240} /></div>{/if}
     {#if opClasse}<div class="card"><h2>{t("est.por_classe")}</h2><Chart option={opClasse} height={altura(e.por_classe)} /></div>{/if}
-    {#if opPista}<div class="card"><h2>{t("est.por_pista")}</h2><Chart option={opPista} height={altura(e.por_pista)} /></div>{/if}
     {#if opCarro}<div class="card"><h2>{t("est.carros")}</h2><Chart option={opCarro} height={altura(e.por_carro)} /></div>{/if}
   </div>
-  {#if evoAtual}
-    <div class="card evolucao">
-      <h2>{t("est.evo.titulo")} <span class="nota">{t("est.evo.sub")}</span></h2>
-      <div class="cartoes">
-        {#each evolucao as c (chaveEvo(c))}
-          <button class="cartao" class:ativo={chaveEvo(c) === chaveEvo(evoAtual)} onclick={() => (escolhido = chaveEvo(c))}>
-            <span class="pista">{F.pista(c.pista)}</span>
-            <span class="carro">{c.carro}</span>
-            <span class="linha"><b class="tempo">{F.tempo(c.recorde)}</b>
-              <span class="caiu" class:zero={c.caiu < 0.05}>{c.caiu >= 0.05 ? t("est.evo.caiu", { s: segundos(c.caiu) }) : t("est.evo.igual")}</span></span>
-            <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points={minilinha(c)} style:stroke={C.series[0]} /></svg>
-            <span class="n">{t("est.evo.sessoes", { n: c.sessoes.length })}</span>
-          </button>
-        {/each}
-      </div>
-      <div class="escolhido"><b>{F.pista(evoAtual.pista)}</b> · {evoAtual.carro}</div>
-      <Chart option={opEvolucao} height={320} />
-    </div>
+  {#if e.evolucao?.length}
+    <div class="card evolucao"><h2>{t("est.evo.titulo")} <span class="nota">{t("est.evo.sub")}</span></h2>
+      <EvolucaoPista cartoes={e.evolucao} /></div>
   {/if}
 {/if}
 </div>
@@ -289,17 +221,5 @@
   .seletor button { background: none; border: 0; padding: 4px 12px; border-radius: 7px; cursor: pointer; color: var(--text-secondary); font-size: 12.5px; }
   .seletor button.ativa { background: var(--surface-3); color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--brand); }
   .evolucao { margin-top: 14px; }
-  .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; max-height: 360px; overflow-y: auto; padding: 2px; }
-  .cartao { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 10px; cursor: pointer;
-    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font: inherit; }
-  .cartao.ativo { background: var(--surface-3); box-shadow: inset 0 -2px 0 var(--brand); }
-  .cartao .pista { font-weight: 600; font-size: 13.5px; }
-  .cartao .carro, .cartao .n { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cartao .linha { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
-  .cartao .tempo { font-size: 17px; font-variant-numeric: tabular-nums; }
-  .cartao .caiu { font-size: 12px; color: var(--good-text); font-weight: 600; }
-  .cartao .caiu.zero { color: var(--text-muted); font-weight: 400; }
-  .cartao svg { width: 100%; height: 24px; }
-  .cartao polyline { fill: none; stroke-width: 1.8; vector-effect: non-scaling-stroke; }
-  .escolhido { margin: 14px 0 4px; font-size: 13px; color: var(--text-secondary); }
+  .fixos { padding-bottom: 0; }
 </style>

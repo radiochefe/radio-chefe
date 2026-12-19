@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.82 (2026-12-19)
+
+- Comparar voltas: mapa da pista pintado com a cor da volta que foi mais rápida em cada trecho, como na F1, e quanto da volta cada uma ganhou.
+- Resumo do engenheiro em cada corrida (resultado, ritmo e onde melhorar) e a sua evolução também na página de cada pista, trocando de carro com um clique.
+- *Compare laps: track map painted in the color of the lap that was fastest in each stretch, like in F1, and how much of the lap each one won.*
+- *Engineer's summary on every race (result, pace and where to improve) and your progress on each track's page too, switching cars with one click.*
+
 ## 0.2.81 (2026-12-19)
 
 - Estatísticas: sua evolução por pista. Um cartão por pista e carro com o recorde e quanto ele caiu; clicando, o gráfico do recorde sessão a sessão (treino, quali, corrida e time trial).

@@ -6,6 +6,7 @@
   import Tracado from "../lib/Tracado.svelte";
   import EnviarPista from "../lib/EnviarPista.svelte";
   import MapaCurvas from "../lib/MapaCurvas.svelte";
+  import EvolucaoPista from "../lib/EvolucaoPista.svelte";
   import { limitesSetores, tempoAcumulado } from "../lib/calculos.js";
   import { t } from "../lib/i18n.svelte.js";
 
@@ -68,6 +69,14 @@
         </tbody>
       </table>
     </div>
+
+    {#if p.evolucao?.length}
+
+      <div class="card" style="margin-top: 14px" data-teste="evolucao-pista">
+        <h2><Icon nome="seta_cima" tamanho={14} />{t("est.evo.titulo_pista")}</h2>
+        <EvolucaoPista cartoes={p.evolucao} />
+      </div>
+    {/if}
 
     {#if p.mapa}
       <div class="card" style="margin-top: 14px">

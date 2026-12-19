@@ -1,4 +1,5 @@
 <script>
+  import { resumoDoEngenheiro } from "../lib/resumo.js";
   import { api, comparar, comparacao } from "../lib/api.svelte.js";
   import * as F from "../lib/fmt.js";
   import Chart from "../lib/Chart.svelte";
@@ -49,6 +50,9 @@
   });
 
   const s = $derived(d?.sessao);
+  let resumoAberto = $state(localStorage.getItem("rc_resumo_aberto") === "1");
+  const guardarResumo = (aberto) => { resumoAberto = aberto; localStorage.setItem("rc_resumo_aberto", aberto ? "1" : "0"); };
+  const resumo = $derived(s && s.tipo === "corrida" && !s.compactada ? resumoDoEngenheiro(s, d.voltas || [], { multiclasse: !!s.multiclasse }) : []);
   const corrida = $derived(s?.tipo === "corrida");
   const chegada = $derived(s && !F.soTempo(s.tipo) ? s.chegada_classe || s.chegada : null);
   const largada = $derived(s ? s.largada_classe || s.largada : null);
@@ -296,6 +300,17 @@
     {/if}
   </div>
 
+  {#if resumo.length}
+
+    <details class="card resumo" style="margin-top: 14px" data-teste="resumo-engenheiro" open={resumoAberto}
+             ontoggle={(ev) => guardarResumo(ev.currentTarget.open)}>
+      <summary><h2>{t("res.titulo")}</h2><span class="botao-resumo">{resumoAberto ? t("res.fechar") : t("res.abrir")}</span></summary>
+      <ul>
+        {#each resumo as p (p.chave)}<li><b>{t(`res.t.${p.chave}`)}</b><span>{p.texto}</span></li>{/each}
+      </ul>
+    </details>
+  {/if}
+
   {#if d.classificacao?.length && !F.soTempo(s.tipo)}
     <div class="card" style="margin: 14px 0"><h2>{corrida ? t("cor.classificacao") : t("cor.resultado")}</h2>
       <Classificacao linhas={d.classificacao} punicao={s.punicao_s || 0} multiclasse={!!s.multiclasse} modo={corrida ? "corrida" : "tempo"}
@@ -519,4 +534,17 @@
   .expandir { display: block; margin: 10px auto 2px; }
   .abrir-comparacao { display: flex; justify-content: flex-end; margin-top: 10px; }
   .btn.mini.escolhida { color: #fff; background: var(--brand); border-color: var(--brand); }
+  .resumo summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+  .resumo summary::-webkit-details-marker { display: none; }
+  .resumo summary h2 { margin: 0; }
+  .resumo summary h2::before { content: "▸"; display: inline-block; margin-right: 8px; transition: transform .15s; color: var(--text-muted); }
+  .resumo[open] summary h2::before { transform: rotate(90deg); }
+  .resumo summary { justify-content: space-between; }
+  .botao-resumo { padding: 6px 14px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text-primary); font-size: 13px; font-weight: 600; }
+  .resumo summary:hover .botao-resumo { background: var(--surface-3); }
+  .resumo[open] ul { margin-top: 12px; }
+  .resumo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .resumo li { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: baseline; font-size: 14px; line-height: 1.45; color: var(--text-primary); }
+  .resumo li b { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); font-weight: 600; }
 </style>

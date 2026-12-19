@@ -108,6 +108,11 @@ tr.clicavel:hover td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
 .badge.azul { color: var(--brand); border-color: #bae0f7; background: var(--brand-soft); }
 
 .filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+
+.fixos { position: sticky; top: -26px; z-index: 5; margin: 0 -32px 14px; padding: 10px 32px 12px; background: var(--page);
+  border-bottom: 1px solid var(--border); }
+.fixos .filtros { margin-bottom: 12px; }
+.filtros.fixos { margin-bottom: 14px; }
 select, input[type="text"], input[type="email"], textarea {
   background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm); padding: 8px 11px; font: inherit; min-width: 150px; outline: none;

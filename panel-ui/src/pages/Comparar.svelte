@@ -9,6 +9,8 @@
   import { gruposDeCurvas, numeros, nomeCurva, lugar, pontosDaVolta, deVoltaAntiga, pontoEm, naCurva } from "../lib/curvas.js";
 
   import MiniMapa from "../lib/MiniMapa.svelte";
+  import MapaMaisRapida from "../lib/MapaMaisRapida.svelte";
+  import { miniSetores } from "../lib/maisrapida.js";
   import { temposDasVoltas, trechosDaVolta, diferencas, escala, relogio } from "../lib/porcurva.js";
 
   let { ir, inicial = {}, guardar = () => {} } = $props();
@@ -86,6 +88,8 @@
   const ingles = $derived(lingua.atual !== "pt-BR");
   const grupos = $derived(gruposDeCurvas(dados[0]?.curvas));
   const voltas = $derived(dados.map((x) => pontosDaVolta(x.tracado)));
+
+  const maisRapida = $derived(voltas.length >= 2 ? miniSetores(voltas) : { setores: [], metros: [] });
   const fimDaVolta = $derived(Math.max(0, ...voltas.map((v) => v[v.length - 1]?.m || 0)));
   let janela = $state(inicial.janela ?? null);
   let escolhida = $state(inicial.escolhida ?? null);
@@ -335,6 +339,13 @@
   {/if}
 </div>
 
+{#if maisRapida.setores.length && tracadoMapa}
+  <div class="card" style="margin-top: 14px" data-teste="mapa-mais-rapida"><h2>{t("cmp.mapa.titulo")} <span class="nota-mapa">{t("cmp.mapa.sub")}</span></h2>
+    <MapaMaisRapida tracado={tracadoMapa} setores={maisRapida.setores} metros={maisRapida.metros}
+      cores={dados.map((_, i) => cor(i))} nomes={dados.map(nome)} />
+  </div>
+{/if}
+
 {#if opVel}
   {#if grupos.length}
     <div class="card" style="margin-top: 14px"><h2>{t("cmp.curvas")}</h2>
@@ -504,4 +515,5 @@
   .reserva .lado { background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 11px; padding: 2px 5px; }
   .reserva .lado:hover { color: var(--brand); }
   .explica { font-size: 12.5px; margin: 0 0 4px; }
+  .nota-mapa { font-size: 11px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-muted); margin-left: 8px; }
 </style>
