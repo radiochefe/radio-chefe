@@ -6,7 +6,7 @@
   import Classificacao from "../lib/Classificacao.svelte";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
-  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasSafetyCar } from "../lib/calculos.js";
+  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasSafetyCar, resumoDistancia } from "../lib/calculos.js";
 
   let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
@@ -93,41 +93,66 @@
     };
   });
 
-  const opDistancia = $derived.by(() => {
+  const distancia = $derived.by(() => {
     if (!d || !corrida) return null;
     const pilotos = distanciaLider(d.classificacao, d.voltas, s.multiclasse ? s.classe : null);
     if (pilotos.length < 2) return null;
-    const foco = (p) => (outro ? p.nome === linhaPiloto.nome && !p.voce : p.voce);
-    if (!pilotos.some(foco)) return null;
+    const i = pilotos.findIndex((p) => (outro ? p.nome === linhaPiloto.nome && !p.voce : p.voce));
+    if (i < 0) return null;
+
+    const [nFim, gFim] = pilotos[i].pts[pilotos[i].pts.length - 1];
+    const rivais = pilotos.filter((p, k) => k !== i && p.pts.some((x) => x[0] === nFim))
+      .sort((a, b) => Math.abs(a.pts.find((x) => x[0] === nFim)[1] - gFim) - Math.abs(b.pts.find((x) => x[0] === nFim)[1] - gFim))
+      .slice(0, 2);
     const faixas = voltasSafetyCar(d.eventos);
-    const ultima = Math.max(...pilotos.flatMap((p) => p.pts.map((x) => x[0])));
-    const doFoco = pilotos.find(foco).pts.map((x) => x[1]);
-    const teto = Math.max(30, Math.ceil(Math.max(...doFoco) * 1.4 / 10) * 10);
-    const series = pilotos.map((p) => {
-      const f = foco(p);
+    const naClasse = s.multiclasse && voltasVis.some((v) => v.posicao_classe);
+    const posicoes = voltasVis.map((v) => [v.n, naClasse ? v.posicao_classe : v.posicao]).filter((x) => x[1]);
+    return { pilotos, foco: pilotos[i], rivais, faixas, resumo: resumoDistancia(pilotos[i].pts, faixas, posicoes) };
+  });
+  const UMA = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+
+  const curto = (nome) => { const n = nome.split(" ")[0]; return n.length > 12 ? `${n.slice(0, 11)}…` : n; };
+  const nomeDe = (p) => (p.voce ? t("cor.voce") : p.nome);
+  const opDistancia = $derived.by(() => {
+    const D = distancia;
+    if (!D) return null;
+    const ultima = Math.max(...D.pilotos.flatMap((p) => p.pts.map((x) => x[0])));
+    const destaque = [D.foco, ...D.rivais].flatMap((p) => p.pts.map((x) => x[1]));
+    const teto = Math.max(30, Math.ceil(Math.max(...destaque) * 1.15 / 10) * 10);
+    const corDe = (p) => (p === D.foco ? C.series[0] : D.rivais.includes(p) ? C.series[D.rivais.indexOf(p) + 1] : null);
+    const series = D.pilotos.map((p) => {
+      const cor = corDe(p), f = p === D.foco;
       return {
-        type: "line", name: p.voce ? `${p.nome} (${t("cor.voce")})` : p.nome, z: f ? 5 : 2,
-        data: p.pts.map(([n, g, box]) => ({ value: [n, g], box, symbol: box ? "diamond" : "circle",
-          symbolSize: box ? 9 : 4, itemStyle: { color: f ? C.series[0] : C.axis } })),
-        showSymbol: f,
-        lineStyle: { width: f ? 3 : 1.5, color: f ? C.series[0] : C.axis },
-        emphasis: { focus: "series", lineStyle: { width: f ? 3 : 2.5, color: f ? C.series[0] : C.muted } },
-        markArea: f && faixas.length ? { silent: true, itemStyle: { color: C.warning, opacity: 0.12 },
-          label: { show: true, position: "insideTop", color: C.muted, formatter: t("cor.dist.sc") },
-          data: faixas.map(([a, b]) => [{ xAxis: a - 0.5 }, { xAxis: b + 0.5 }]) } : undefined,
+        type: "line", name: nomeDe(p), z: f ? 5 : cor ? 4 : 2, smooth: 0.15, smoothMonotone: "x",
+        data: p.pts.map(([n, g, box]) => ({ value: [n, g], box,
+          ...(f && box ? { symbol: "circle", symbolSize: 17, itemStyle: { color: C.surface, borderColor: cor, borderWidth: 2 },
+            label: { show: true, position: "inside", formatter: "B", color: cor, fontWeight: 700, fontSize: 10 } } : {}) })),
+        showSymbol: f, symbol: "none", symbolSize: 0,
+        lineStyle: { width: f ? 3.5 : cor ? 2.5 : 1.2, color: cor || C.axis, opacity: cor ? 1 : 0.7 },
+        itemStyle: { color: cor || C.axis },
+        endLabel: cor ? { show: true, formatter: curto(nomeDe(p)), color: cor, fontWeight: 600, distance: 8 } : undefined,
+        emphasis: { focus: "series", lineStyle: { width: f ? 3.5 : 2.5 } },
+        markArea: f && D.faixas.length ? { silent: true, itemStyle: { color: C.warning, opacity: 0.1 },
+          data: D.faixas.map(([a, b]) => [{ xAxis: a - 0.5 }, { xAxis: b + 0.5 }]) } : undefined,
       };
     });
     return {
-      grid: grade(),
-      tooltip: tooltip({ trigger: "item", formatter: (p) => {
-        const [n, g] = p.data.value;
-        const quanto = g === 0 ? t("cor.dist.lider") : t("cor.dist.atras", { s: g.toFixed(1) });
-        return `${p.seriesName}<br>${t("cor.volta_n", { n })}: <b>${quanto}</b>${p.data.box ? ` · ${t("cor.box")}` : ""}`;
+      grid: { ...grade(), right: 96 },
+      tooltip: tooltip({ trigger: "axis", formatter: (lista) => {
+        const n = lista[0].value[0];
+        const linhas = lista.filter((p) => p.value[0] === n).sort((a, b) => a.value[1] - b.value[1]).slice(0, 12)
+          .map((p) => {
+            const g = p.value[1];
+            const q = g === 0 ? t("cor.dist.lider") : `+${F.numero(g, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+            const forte = p.seriesName === nomeDe(D.foco);
+            return `${p.marker}${forte ? `<b>${p.seriesName}</b>` : p.seriesName}: ${forte ? `<b>${q}</b>` : q}${p.data.box ? ` · ${t("cor.box")}` : ""}`;
+          });
+        return `<b>${t("cor.volta_n", { n })}</b><br>${linhas.join("<br>")}`;
       } }),
-      xAxis: eixoX({ type: "value", name: t("cor.eixo_volta"), nameLocation: "middle", nameGap: 26, minInterval: 1,
+      xAxis: eixoX({ type: "value", name: t("cor.dist.eixo"), nameLocation: "middle", nameGap: 28, minInterval: 1,
         min: 1, max: ultima }),
       yAxis: eixoY({ type: "value", inverse: true, min: 0, max: teto,
-        axisLabel: { color: C.muted, formatter: (v) => `${v} s` } }),
+        axisLabel: { color: C.muted, formatter: (v) => (v === 0 ? t("cor.dist.lider") : `${v} s`) } }),
       series,
     };
   });
@@ -301,12 +326,30 @@
       {#if aba === "posicao" && opPosicao}
         <Chart option={opPosicao} height={300} />
       {:else if aba === "distancia" && opDistancia}
-        <Chart option={opDistancia} height={320} />
-        <div class="muted legenda-mini">
-          <span class="traco" style="background:{C.series[0]}" aria-hidden="true"></span> {outro ? linhaPiloto.nome : t("cor.voce")} &nbsp;
-          <span class="traco fino" style="background:{C.axis}" aria-hidden="true"></span> {t("cor.dist.outros")} &nbsp;
-          <span class="losango" style="background:{C.series[0]}" aria-hidden="true"></span> {t("cor.box")} &nbsp;
-          <span class="faixa-sc" aria-hidden="true"></span> {t("cor.dist.sc")}
+        {@const R = distancia.resumo}
+        <div class="dist-resumo">
+          <div class="dist-tile"><div class="label">{t("cor.dist.na_lideranca")}</div>
+            <div class="value">{t(R.lider === 1 ? "cor.dist.volta1" : "cor.dist.voltas", { n: R.lider })}</div></div>
+          {#if R.recuperou}
+            <div class="dist-tile"><div class="label">{t("cor.dist.recuperou")}</div>
+              <div class="value">P{R.recuperou.de} → P{R.recuperou.ate}</div></div>
+          {/if}
+          {#if R.pior}
+            <div class="dist-tile"><div class="label">{t("cor.dist.mais_perdeu")}</div>
+              <div class="value">{t("cor.volta_n", { n: R.pior.n })} <span class="secondary">+{F.numero(R.pior.s, UMA)} s</span></div></div>
+          {/if}
+          <div class="dist-tile"><div class="label">{t("cor.dist.no_fim")}</div>
+            <div class="value">{R.fim === 0 ? t("cor.dist.na_frente") : t("cor.dist.do_lider", { s: F.numero(R.fim, UMA) })}</div></div>
+        </div>
+        <Chart option={opDistancia} height={340} />
+        <div class="muted legenda-mini dist-legenda">
+          <span><span class="traco" style="background:{C.series[0]}" aria-hidden="true"></span>{nomeDe(distancia.foco)}</span>
+          {#each distancia.rivais as r, k (r.nome + k)}
+            <span><span class="traco medio" style="background:{C.series[k + 1]}" aria-hidden="true"></span>{nomeDe(r)}</span>
+          {/each}
+          <span><span class="traco fino" style="background:{C.axis}" aria-hidden="true"></span>{t("cor.dist.outros")}</span>
+          <span><span class="bola-b" style="color:{C.series[0]};border-color:{C.series[0]}" aria-hidden="true">B</span>{t("cor.box")}</span>
+          {#if distancia.faixas.length}<span><span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}</span>{/if}
         </div>
       {:else if aba === "tempos" && opRitmo}
         <Chart option={opRitmo} height={300} />
@@ -413,6 +456,15 @@
 <style>
   .traco { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: 3px; }
   .traco.fino { height: 2px; }
+  .traco.medio { height: 2.5px; }
+  .dist-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 4px 0 10px; }
+  .dist-tile { background: var(--surface-2); border-radius: 10px; padding: 9px 12px; }
+  .dist-tile .label { font-size: 12px; color: var(--text-secondary); }
+  .dist-tile .value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .dist-legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; }
+  .dist-legenda > span { display: inline-flex; align-items: center; gap: 6px; }
+  .bola-b { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%;
+    border: 1.5px solid; font-size: 8px; font-weight: 700; }
   .losango { display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); vertical-align: 1px; margin: 0 2px; }
   .faixa-sc { display: inline-block; width: 12px; height: 10px; background: var(--warning, #eda100); opacity: 0.3; vertical-align: -1px; }
   .abas-sessao { display: flex; gap: 6px; margin-top: 14px; background: var(--surface-1); border: 1px solid var(--border);

@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.78 (2026-12-19)
+
+- Distância para o líder com visual novo: resumo em cima (liderança, recuperação, onde mais perdeu), quem brigou com você em cor e o nome no fim da linha.
+- *Gap to leader has a new look: a summary on top (laps led, positions recovered, biggest loss), the drivers who fought with you in colour and their names at the end of the line.*
+
 ## 0.2.77 (2026-12-18)
 
 - Gráfico novo na corrida: "Distância para o líder", volta a volta, com as paradas e o safety car marcados. Dá para ver onde você perdeu e onde recuperou.

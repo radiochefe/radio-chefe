@@ -1,3 +1,10 @@
+- versao: 0.2.78
+  data: 2026-12-19
+  pt-BR:
+    - "Distância para o líder com visual novo: resumo em cima (liderança, recuperação, onde mais perdeu), quem brigou com você em cor e o nome no fim da linha."
+  en:
+    - "Gap to leader has a new look: a summary on top (laps led, positions recovered, biggest loss), the drivers who fought with you in colour and their names at the end of the line."
+
 - versao: 0.2.77
   data: 2026-12-18
   pt-BR:

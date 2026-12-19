@@ -115,3 +115,21 @@ export function voltasSafetyCar(eventos) {
   if (aberta != null) faixas.push([aberta, aberta]);
   return faixas;
 }
+
+export function resumoDistancia(pts, faixas = [], posicoes = []) {
+  const noSC = (n) => faixas.some(([a, b]) => n >= a && n <= b);
+  let pior = null;
+  for (let i = 1; i < pts.length; i++) {
+    const [n, g, box] = pts[i];
+    if (box || pts[i - 1][2] || noSC(n)) continue;
+    const perdeu = Math.round((g - pts[i - 1][1]) * 10) / 10;
+    if (perdeu > 0.5 && (!pior || perdeu > pior.s)) pior = { n, s: perdeu };
+  }
+  let recuperou = null;
+  if (posicoes.length > 1) {
+    const ruim = posicoes.slice(1).reduce((m, p) => (p[1] >= m[1] ? p : m), posicoes[1]);
+    const fim = posicoes[posicoes.length - 1][1];
+    if (fim < ruim[1]) recuperou = { de: ruim[1], ate: fim };
+  }
+  return { lider: pts.filter((p) => p[1] === 0).length, pior, fim: pts.length ? pts[pts.length - 1][1] : null, recuperou };
+}
