@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.81 (2026-12-19)
+
+- Estatísticas: sua evolução por pista. Um cartão por pista e carro com o recorde e quanto ele caiu; clicando, o gráfico do recorde sessão a sessão (treino, quali, corrida e time trial).
+- *Statistics: your progress by track. One card per track and car with your record and how much it dropped; click it to see the record session by session (practice, qualifying, race and time trial).*
+
 ## 0.2.80 (2026-12-19)
 
 - Tela Pistas com placas novas: quantas pistas diferentes (com o traçado delas passando uma por uma), km rodados no total e a pista que você mais roda.

@@ -45,7 +45,7 @@
       <div class="placa" data-teste="total-pistas">
 
         <span class="icone">
-          {#key girando?.pista_id}<span class="giro" in:fade={{ duration: 400 }}><Tracado pontos={girando?.contorno} tamanho={36} grosso={6} /></span>{/key}
+          {#key girando?.pista_id}<span class="giro" in:fade={{ duration: 400 }}><Tracado pontos={girando?.contorno} tamanho={36} grosso={6} carro={false} /><!-- só o traçado, sem o ponto do carro (piloto, 2026-12-19) --></span>{/key}
         </span>
         <div><div class="num digitos">{pistas.length}</div>
           <div class="rotulo">{t(pistas.length === 1 ? "pis.total1" : "pis.total")}</div></div>

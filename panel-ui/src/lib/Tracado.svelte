@@ -1,14 +1,14 @@
 <script>
 
   import { t } from "./i18n.svelte.js";
-  let { pontos = "", tamanho = 120, grosso = 3.2 } = $props();
+  let { pontos = "", tamanho = 120, grosso = 3.2, carro = true } = $props();
   const inicio = $derived(pontos ? pontos.split(" ")[0].split(",").map(Number) : null);
 </script>
 
 {#if pontos}
   <svg viewBox="-6 -6 112 112" width={tamanho} height={tamanho} aria-hidden="true">
     <polyline points={pontos} fill="none" stroke="url(#tr-g)" stroke-width={grosso} stroke-linejoin="round" stroke-linecap="round" />
-    {#if inicio}
+    {#if inicio && carro}
       <circle cx={inicio[0]} cy={inicio[1]} r={grosso * 1.35} fill="var(--track-dot)" />{/if}
     <defs>
       <linearGradient id="tr-g" x1="0" y1="0" x2="1" y2="1">

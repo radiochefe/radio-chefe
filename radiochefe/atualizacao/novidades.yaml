@@ -1,3 +1,10 @@
+- versao: 0.2.81
+  data: 2026-12-19
+  pt-BR:
+    - "Estatísticas: sua evolução por pista. Um cartão por pista e carro com o recorde e quanto ele caiu; clicando, o gráfico do recorde sessão a sessão (treino, quali, corrida e time trial)."
+  en:
+    - "Statistics: your progress by track. One card per track and car with your record and how much it dropped; click it to see the record session by session (practice, qualifying, race and time trial)."
+
 - versao: 0.2.80
   data: 2026-12-19
   pt-BR:

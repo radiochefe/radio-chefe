@@ -1151,7 +1151,34 @@ class Bridge:
             "por_carro": contar(lambda c: c["carro"])[:10],
             "chegadas": [{"pos": k, "n": chegadas.get(k, 0)} for k in ordem if chegadas.get(k)],
             "pistas": sorted({c["pista"] for c in corridas}),
+            "evolucao": self._evolucao(f, partes_iso[0][0] if periodo else "", partes_iso[-1][1] if periodo else ""),
         }
+
+    _TIPOS_EVOLUCAO = ("treino", "dia_teste", "classificacao", "corrida", "time_attack")
+
+    def _evolucao(self, f: dict, de: str = "", ate: str = "") -> list[dict]:
+        base = {k: f[k] for k in ("pista_id", "carro", "modo") if f.get(k)}
+        grupos: dict[tuple, list] = defaultdict(list)
+        for s in sorted(self.corridas(base), key=lambda x: x["inicio"] or ""):
+            dia = (s["inicio"] or "")[:10]
+            if s["tipo"] not in self._TIPOS_EVOLUCAO or not s["melhor_volta"] or s["melhor_volta"] <= 0:
+                continue
+            if de and not de <= dia <= ate:
+                continue
+            grupos[(s["pista_id"], s["carro"])].append(s)
+        cartoes = []
+        for (pista_id, carro), ss in grupos.items():
+            if len(ss) < 2 or not carro:
+                continue
+            recorde, pontos = None, []
+            for s in ss:
+                recorde = s["melhor_volta"] if recorde is None else min(recorde, s["melhor_volta"])
+                pontos.append({"id": s["id"], "inicio": s["inicio"], "tipo": s["tipo"],
+                               "melhor": round(s["melhor_volta"], 3), "recorde": round(recorde, 3)})
+            cartoes.append({"pista_id": pista_id, "pista": nome_pista(ss[-1]["pista"]), "carro": carro,
+                            "classe": ss[-1]["classe"], "recorde": round(recorde, 3),
+                            "caiu": round(ss[0]["melhor_volta"] - recorde, 3), "sessoes": pontos})
+        return sorted(cartoes, key=lambda c: c["sessoes"][-1]["inicio"] or "", reverse=True)
 
     def inicio(self) -> dict:
         return {"tem_dados": self._db() is not None, "ultimas": self.eventos()[:8],
