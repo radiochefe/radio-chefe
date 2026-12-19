@@ -3,6 +3,7 @@
   import * as F from "../lib/fmt.js";
   import Icon from "../lib/Icon.svelte";
   import Tracado from "../lib/Tracado.svelte";
+  import { fade } from "svelte/transition";
   import CampoBusca from "../lib/CampoBusca.svelte";
   import { t } from "../lib/i18n.svelte.js";
   import { ordenarPistas, procurarPistas } from "../lib/calculos.js";
@@ -14,6 +15,19 @@
   let ordem = $state(inicial.ordem ?? "recentes");
   let texto = $state(inicial.texto ?? "");
   $effect(() => guardar({ ordem, texto }));
+
+  const sorteio = $derived((pistas || []).filter((p) => p.contorno)
+    .map((p) => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => p));
+  let vez = $state(0);
+  $effect(() => {
+    const n = sorteio.length;
+    if (n < 2) return;
+    const id = setInterval(() => (vez = (vez + 1) % n), 3000);
+    return () => clearInterval(id);
+  });
+  const girando = $derived(sorteio[vez]);
+  const kmTotal = $derived((pistas || []).reduce((s, p) => s + (p.km || 0), 0));
+  const favorita = $derived((pistas || []).reduce((m, p) => (!m || (p.km || 0) > (m.km || 0) ? p : m), null));
   const lista = $derived(procurarPistas(ordenarPistas(pistas || [], ordem), texto, (p) => F.pista(p.pista)));
 </script>
 
@@ -26,14 +40,35 @@
   {:else if !pistas.length}
     <div class="card vazio">{t("pis.vazio")}</div>
   {:else}
+
+    <div class="placas">
+      <div class="placa" data-teste="total-pistas">
+
+        <span class="icone">
+          {#key girando?.pista_id}<span class="giro" in:fade={{ duration: 400 }}><Tracado pontos={girando?.contorno} tamanho={36} grosso={6} /></span>{/key}
+        </span>
+        <div><div class="num digitos">{pistas.length}</div>
+          <div class="rotulo">{t(pistas.length === 1 ? "pis.total1" : "pis.total")}</div></div>
+      </div>
+      <div class="placa">
+        <span class="icone"><Icon nome="distancia" tamanho={22} /></span>
+        <div><div class="num digitos">{F.numero(kmTotal, { maximumFractionDigits: 0 })} <small>km</small></div>
+          <div class="rotulo">{t("pis.km_total")}</div></div>
+      </div>
+      {#if favorita}
+        <div class="placa">
+          <span class="icone"><Icon nome="estrela" tamanho={22} /></span>
+          <div class="favorita"><div class="num nome">{F.pista(favorita.pista)}</div>
+            <div class="rotulo">{t("pis.favorita", { km: F.numero(favorita.km, { maximumFractionDigits: 0 }) })}</div></div>
+        </div>
+      {/if}
+    </div>
     <div class="filtros">
       <select bind:value={ordem} aria-label={t("pis.ordem")}>
         {#each ["recentes", "mais", "menos"] as o}<option value={o}>{t(`pis.ordem.${o}`)}</option>{/each}
       </select>
       <CampoBusca bind:value={texto} opcoes={(pistas || []).map((p) => F.pista(p.pista))} campo="pistas" placeholder={t("pis.procurar")} largura="260px" />
       {#if texto}<button class="btn" onclick={() => (texto = "")}>{t("hist.limpar")}</button>{/if}
-      <div class="total" data-teste="total-pistas"><span class="num">{pistas.length}</span>
-        <span>{t(pistas.length === 1 ? "pis.total1" : "pis.total")}</span></div>
     </div>
     {#if !lista.length}<div class="card vazio">{t("pis.nenhuma")}</div>{/if}
     <div class="cartoes">
@@ -54,11 +89,18 @@
 </div>
 
 <style>
-
-  .total { margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 6px 16px; border-radius: 12px; color: #fff;
-    background: linear-gradient(135deg, var(--logo-a), var(--logo-b)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
-    font-weight: 700; font-size: 13.5px; letter-spacing: 0.02em; white-space: nowrap; }
-  .num { font-size: 24px; line-height: 1.1; letter-spacing: -0.01em; }
+  .placas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 4px 0 16px; }
+  .placa { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px;
+    background: var(--surface-1); border: 1px solid var(--border); box-shadow: var(--shadow); min-width: 0; }
+  .placa .icone { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; flex: none;
+    color: var(--brand); background: var(--brand-soft); }
+  .placa .num { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: var(--text-primary); }
+  .placa .num small { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+  .placa .num.nome { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .placa .favorita { min-width: 0; }
+  .placa .rotulo { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .placa .icone { position: relative; overflow: hidden; }
+  .giro { position: absolute; inset: 0; display: grid; place-items: center; }
   .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
   .pista { display: flex; gap: 18px; align-items: center; padding: 16px 18px; }
   .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; align-items: flex-start; }

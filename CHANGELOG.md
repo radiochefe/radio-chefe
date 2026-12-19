@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.80 (2026-12-19)
+
+- Tela Pistas com placas novas: quantas pistas diferentes (com o traçado delas passando uma por uma), km rodados no total e a pista que você mais roda.
+- *Tracks screen with new tiles: how many different tracks (with their layouts cycling one by one), total km driven and the track you drive most.*
+
 ## 0.2.79 (2026-12-19)
 
 - Distância para o líder: uma marca por parada no box (antes a entrada e a saída marcavam duas) e uma linha explicando como ler o gráfico.

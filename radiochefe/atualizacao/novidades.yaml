@@ -1,3 +1,10 @@
+- versao: 0.2.80
+  data: 2026-12-19
+  pt-BR:
+    - "Tela Pistas com placas novas: quantas pistas diferentes (com o traçado delas passando uma por uma), km rodados no total e a pista que você mais roda."
+  en:
+    - "Tracks screen with new tiles: how many different tracks (with their layouts cycling one by one), total km driven and the track you drive most."
+
 - versao: 0.2.79
   data: 2026-12-19
   pt-BR:

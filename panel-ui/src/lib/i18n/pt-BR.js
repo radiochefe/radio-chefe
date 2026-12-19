@@ -484,8 +484,10 @@ export default {
   "cmp.antiga": "Voltas gravadas antes da versão 0.2.25 têm um ponto a cada 20 m. As novas têm um a cada 4 ou 5 m, e a frenagem aparece com mais detalhe.",
 
   "pis.sub": "Todas as pistas em que você já andou.",
-  "pis.total": "PISTAS DIFERENTES",
-  "pis.total1": "PISTA ATÉ AGORA",
+  "pis.total": "pistas diferentes",
+  "pis.total1": "pista até agora",
+  "pis.km_total": "rodados no total",
+  "pis.favorita": "a que você mais roda ({km} km)",
   "pis.vazio": "Nenhuma pista ainda.",
   "pis.ultima": "última vez em {dia}",
   "pis.procurar": "Procurar pista",
