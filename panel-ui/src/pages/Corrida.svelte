@@ -6,7 +6,7 @@
   import Classificacao from "../lib/Classificacao.svelte";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
-  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo } from "../lib/calculos.js";
+  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasSafetyCar } from "../lib/calculos.js";
 
   let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
@@ -93,10 +93,50 @@
     };
   });
 
+  const opDistancia = $derived.by(() => {
+    if (!d || !corrida) return null;
+    const pilotos = distanciaLider(d.classificacao, d.voltas, s.multiclasse ? s.classe : null);
+    if (pilotos.length < 2) return null;
+    const foco = (p) => (outro ? p.nome === linhaPiloto.nome && !p.voce : p.voce);
+    if (!pilotos.some(foco)) return null;
+    const faixas = voltasSafetyCar(d.eventos);
+    const ultima = Math.max(...pilotos.flatMap((p) => p.pts.map((x) => x[0])));
+    const doFoco = pilotos.find(foco).pts.map((x) => x[1]);
+    const teto = Math.max(30, Math.ceil(Math.max(...doFoco) * 1.4 / 10) * 10);
+    const series = pilotos.map((p) => {
+      const f = foco(p);
+      return {
+        type: "line", name: p.voce ? `${p.nome} (${t("cor.voce")})` : p.nome, z: f ? 5 : 2,
+        data: p.pts.map(([n, g, box]) => ({ value: [n, g], box, symbol: box ? "diamond" : "circle",
+          symbolSize: box ? 9 : 4, itemStyle: { color: f ? C.series[0] : C.axis } })),
+        showSymbol: f,
+        lineStyle: { width: f ? 3 : 1.5, color: f ? C.series[0] : C.axis },
+        emphasis: { focus: "series", lineStyle: { width: f ? 3 : 2.5, color: f ? C.series[0] : C.muted } },
+        markArea: f && faixas.length ? { silent: true, itemStyle: { color: C.warning, opacity: 0.12 },
+          label: { show: true, position: "insideTop", color: C.muted, formatter: t("cor.dist.sc") },
+          data: faixas.map(([a, b]) => [{ xAxis: a - 0.5 }, { xAxis: b + 0.5 }]) } : undefined,
+      };
+    });
+    return {
+      grid: grade(),
+      tooltip: tooltip({ trigger: "item", formatter: (p) => {
+        const [n, g] = p.data.value;
+        const quanto = g === 0 ? t("cor.dist.lider") : t("cor.dist.atras", { s: g.toFixed(1) });
+        return `${p.seriesName}<br>${t("cor.volta_n", { n })}: <b>${quanto}</b>${p.data.box ? ` · ${t("cor.box")}` : ""}`;
+      } }),
+      xAxis: eixoX({ type: "value", name: t("cor.eixo_volta"), nameLocation: "middle", nameGap: 26, minInterval: 1,
+        min: 1, max: ultima }),
+      yAxis: eixoY({ type: "value", inverse: true, min: 0, max: teto,
+        axisLabel: { color: C.muted, formatter: (v) => `${v} s` } }),
+      series,
+    };
+  });
+
   const abas = $derived.by(() => {
     if (!d) return [];
     const a = [];
     if (opPosicao) a.push(["posicao", s.multiclasse ? t("cor.aba.posicao_classe") : t("cor.aba.posicao")]);
+    if (opDistancia) a.push(["distancia", t("cor.aba.distancia")]);
     if (opRitmo) a.push(["tempos", t("cor.aba.tempos")]);
     if (voltasVis.length) a.push(["voltas", t("cor.aba.voltas")]);
     return a;
@@ -260,6 +300,14 @@
       {/if}
       {#if aba === "posicao" && opPosicao}
         <Chart option={opPosicao} height={300} />
+      {:else if aba === "distancia" && opDistancia}
+        <Chart option={opDistancia} height={320} />
+        <div class="muted legenda-mini">
+          <span class="traco" style="background:{C.series[0]}" aria-hidden="true"></span> {outro ? linhaPiloto.nome : t("cor.voce")} &nbsp;
+          <span class="traco fino" style="background:{C.axis}" aria-hidden="true"></span> {t("cor.dist.outros")} &nbsp;
+          <span class="losango" style="background:{C.series[0]}" aria-hidden="true"></span> {t("cor.box")} &nbsp;
+          <span class="faixa-sc" aria-hidden="true"></span> {t("cor.dist.sc")}
+        </div>
       {:else if aba === "tempos" && opRitmo}
         <Chart option={opRitmo} height={300} />
         <div class="muted legenda-mini">
@@ -363,6 +411,10 @@
 </div>
 
 <style>
+  .traco { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: 3px; }
+  .traco.fino { height: 2px; }
+  .losango { display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); vertical-align: 1px; margin: 0 2px; }
+  .faixa-sc { display: inline-block; width: 12px; height: 10px; background: var(--warning, #eda100); opacity: 0.3; vertical-align: -1px; }
   .abas-sessao { display: flex; gap: 6px; margin-top: 14px; background: var(--surface-1); border: 1px solid var(--border);
                  border-radius: 12px; padding: 5px; width: fit-content; }
   .abas-sessao button { background: none; border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; color: var(--text-secondary);

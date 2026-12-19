@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.77 (2026-12-18)
+
+- Gráfico novo na corrida: "Distância para o líder", volta a volta, com as paradas e o safety car marcados. Dá para ver onde você perdeu e onde recuperou.
+- *New race chart: "Gap to leader", lap by lap, with pit stops and the safety car marked. See where you lost time and where you got it back.*
+
 ## 0.2.76 (2026-12-18)
 
 - Chuva: antes da largada, a estratégia usa a previsão do tempo (quando pôr pneu de chuva e quando voltar ao slick), e na corrida o rádio diz volta a volta se quem trocou de pneu está compensando.

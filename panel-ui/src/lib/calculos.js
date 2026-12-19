@@ -80,3 +80,38 @@ export function procurarPistas(pistas, texto, nome = (p) => p.pista) {
     return palavras.every((w) => alvo.includes(w));
   });
 }
+
+export function distanciaLider(classificacao, voltasVoce = [], classe = null) {
+  const somas = [];
+  for (const l of classificacao || []) {
+    if (classe && l.classe && l.classe !== classe) continue;
+    const det = l.voce && voltasVoce.length ? voltasVoce.map((v) => [v.n, v.tempo, !!v.pit])
+      : (l.voltas_det || []).map((v) => [v[0], v[1], !!v[2]]);
+    let s = 0;
+    const pts = [];
+    for (const [n, tempo, box] of det) {
+      if (!(tempo > 0)) break;
+      s += tempo;
+      pts.push([n, s, box]);
+    }
+    if (pts.length) somas.push({ nome: l.nome, voce: !!l.voce, pts });
+  }
+  if (somas.length < 2) return [];
+  const lider = new Map();
+  for (const p of somas) for (const [n, s] of p.pts) if (!lider.has(n) || s < lider.get(n)) lider.set(n, s);
+  return somas.map((p) => ({ ...p, pts: p.pts.map(([n, s, box]) => [n, Math.round((s - lider.get(n)) * 10) / 10, box]) }));
+}
+
+export function voltasSafetyCar(eventos) {
+  const faixas = [];
+  let aberta = null;
+  for (const e of eventos || []) {
+    if (e.tipo !== "safety_car" || e.volta == null) continue;
+    if (e.detalhe === "saiu") {
+      if (aberta != null) faixas.push([aberta, Math.max(aberta, e.volta)]);
+      aberta = null;
+    } else if (aberta == null) aberta = e.volta;
+  }
+  if (aberta != null) faixas.push([aberta, aberta]);
+  return faixas;
+}
