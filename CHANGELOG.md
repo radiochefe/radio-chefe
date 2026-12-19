@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.83 (2026-12-19)
+
+- Nova aba Pneus na página da corrida: os 4 pneus de cada volta desenhados no carro, com a temperatura de dentro, do meio e de fora, pressão, vida e freio, e a vida dos pneus volta a volta.
+- *New Tyres tab on the race page: the 4 tyres of each lap drawn on the car, with inner, middle and outer temperature, pressure, life and brake, plus tyre life lap by lap.*
+
 ## 0.2.82 (2026-12-19)
 
 - Comparar voltas: mapa da pista pintado com a cor da volta que foi mais rápida em cada trecho, como na F1, e quanto da volta cada uma ganhou.

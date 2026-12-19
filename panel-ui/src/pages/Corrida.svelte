@@ -5,6 +5,8 @@
   import Chart from "../lib/Chart.svelte";
   import MapaPista from "../lib/MapaPista.svelte";
   import Classificacao from "../lib/Classificacao.svelte";
+  import PneusVolta from "../lib/PneusVolta.svelte";
+  import { voltasComPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
   import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasSafetyCar, resumoDistancia } from "../lib/calculos.js";
@@ -171,6 +173,7 @@
     if (opDistancia) a.push(["distancia", t("cor.aba.distancia")]);
     if (opRitmo) a.push(["tempos", t("cor.aba.tempos")]);
     if (voltasVis.length) a.push(["voltas", t("cor.aba.voltas")]);
+    if (voltasComPneus(d.voltas).length) a.push(["pneus", t("cor.aba.pneus")]);
     return a;
   });
   $effect(() => {
@@ -381,6 +384,8 @@
           <span style="color:{C.critical}">●</span> {t("cor.com_box")} &nbsp;
           {#if ritmoMedio}<span class="tracejado" aria-hidden="true"></span> {t("cor.ritmo", { tempo: F.tempo(ritmoMedio) })}{/if}
         </div>
+      {:else if aba === "pneus"}
+        <PneusVolta voltas={d.voltas} />
       {:else if aba === "voltas"}
         <div class="rolagem">
           <table>
