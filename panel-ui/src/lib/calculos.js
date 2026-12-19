@@ -87,19 +87,21 @@ export function distanciaLider(classificacao, voltasVoce = [], classe = null) {
     if (classe && l.classe && l.classe !== classe) continue;
     const det = l.voce && voltasVoce.length ? voltasVoce.map((v) => [v.n, v.tempo, !!v.pit])
       : (l.voltas_det || []).map((v) => [v[0], v[1], !!v[2]]);
+    const paradas = l.paradas?.length ? new Set(l.paradas)
+      : new Set(det.filter(([, , box], i) => box && !(i && det[i - 1][2])).map(([n]) => n));
     let s = 0;
     const pts = [];
     for (const [n, tempo, box] of det) {
       if (!(tempo > 0)) break;
       s += tempo;
-      pts.push([n, s, box]);
+      pts.push([n, s, box, paradas.has(n)]);
     }
     if (pts.length) somas.push({ nome: l.nome, voce: !!l.voce, pts });
   }
   if (somas.length < 2) return [];
   const lider = new Map();
   for (const p of somas) for (const [n, s] of p.pts) if (!lider.has(n) || s < lider.get(n)) lider.set(n, s);
-  return somas.map((p) => ({ ...p, pts: p.pts.map(([n, s, box]) => [n, Math.round((s - lider.get(n)) * 10) / 10, box]) }));
+  return somas.map((p) => ({ ...p, pts: p.pts.map(([n, s, box, parada]) => [n, Math.round((s - lider.get(n)) * 10) / 10, box, parada]) }));
 }
 
 export function voltasSafetyCar(eventos) {

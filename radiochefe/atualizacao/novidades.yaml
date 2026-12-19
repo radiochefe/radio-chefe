@@ -1,3 +1,10 @@
+- versao: 0.2.79
+  data: 2026-12-19
+  pt-BR:
+    - "Distância para o líder: uma marca por parada no box (antes a entrada e a saída marcavam duas) e uma linha explicando como ler o gráfico."
+  en:
+    - "Gap to leader: one mark per pit stop (pit entry and exit used to mark two) and a line explaining how to read the chart."
+
 - versao: 0.2.78
   data: 2026-12-19
   pt-BR:

@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.79 (2026-12-19)
+
+- Distância para o líder: uma marca por parada no box (antes a entrada e a saída marcavam duas) e uma linha explicando como ler o gráfico.
+- *Gap to leader: one mark per pit stop (pit entry and exit used to mark two) and a line explaining how to read the chart.*
+
 ## 0.2.78 (2026-12-19)
 
 - Distância para o líder com visual novo: resumo em cima (liderança, recuperação, onde mais perdeu), quem brigou com você em cor e o nome no fim da linha.

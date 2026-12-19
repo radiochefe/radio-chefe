@@ -118,14 +118,17 @@
     if (!D) return null;
     const ultima = Math.max(...D.pilotos.flatMap((p) => p.pts.map((x) => x[0])));
     const destaque = [D.foco, ...D.rivais].flatMap((p) => p.pts.map((x) => x[1]));
-    const teto = Math.max(30, Math.ceil(Math.max(...destaque) * 1.15 / 10) * 10);
+
+    const alto = Math.max(...destaque) * 1.15;
+    const passo = alto > 150 ? 60 : alto > 60 ? 30 : 10;
+    const teto = Math.max(30, Math.ceil(alto / passo) * passo);
     const corDe = (p) => (p === D.foco ? C.series[0] : D.rivais.includes(p) ? C.series[D.rivais.indexOf(p) + 1] : null);
     const series = D.pilotos.map((p) => {
       const cor = corDe(p), f = p === D.foco;
       return {
         type: "line", name: nomeDe(p), z: f ? 5 : cor ? 4 : 2, smooth: 0.15, smoothMonotone: "x",
-        data: p.pts.map(([n, g, box]) => ({ value: [n, g], box,
-          ...(f && box ? { symbol: "circle", symbolSize: 17, itemStyle: { color: C.surface, borderColor: cor, borderWidth: 2 },
+        data: p.pts.map(([n, g, , parada]) => ({ value: [n, g], box: parada,
+          ...(f && parada ? { symbol: "circle", symbolSize: 17, itemStyle: { color: C.surface, borderColor: cor, borderWidth: 2 },
             label: { show: true, position: "inside", formatter: "B", color: cor, fontWeight: 700, fontSize: 10 } } : {}) })),
         showSymbol: f, symbol: "none", symbolSize: 0,
         lineStyle: { width: f ? 3.5 : cor ? 2.5 : 1.2, color: cor || C.axis, opacity: cor ? 1 : 0.7 },
@@ -151,7 +154,7 @@
       } }),
       xAxis: eixoX({ type: "value", name: t("cor.dist.eixo"), nameLocation: "middle", nameGap: 28, minInterval: 1,
         min: 1, max: ultima }),
-      yAxis: eixoY({ type: "value", inverse: true, min: 0, max: teto,
+      yAxis: eixoY({ type: "value", inverse: true, min: 0, max: teto, interval: passo,
         axisLabel: { color: C.muted, formatter: (v) => (v === 0 ? t("cor.dist.lider") : `${v} s`) } }),
       series,
     };
@@ -328,8 +331,10 @@
       {:else if aba === "distancia" && opDistancia}
         {@const R = distancia.resumo}
         <div class="dist-resumo">
-          <div class="dist-tile"><div class="label">{t("cor.dist.na_lideranca")}</div>
-            <div class="value">{t(R.lider === 1 ? "cor.dist.volta1" : "cor.dist.voltas", { n: R.lider })}</div></div>
+          {#if R.lider}
+            <div class="dist-tile"><div class="label">{t("cor.dist.na_lideranca")}</div>
+              <div class="value">{t(R.lider === 1 ? "cor.dist.volta1" : "cor.dist.voltas", { n: R.lider })}</div></div>
+          {/if}
           {#if R.recuperou}
             <div class="dist-tile"><div class="label">{t("cor.dist.recuperou")}</div>
               <div class="value">P{R.recuperou.de} → P{R.recuperou.ate}</div></div>
@@ -341,6 +346,8 @@
           <div class="dist-tile"><div class="label">{t("cor.dist.no_fim")}</div>
             <div class="value">{R.fim === 0 ? t("cor.dist.na_frente") : t("cor.dist.do_lider", { s: F.numero(R.fim, UMA) })}</div></div>
         </div>
+
+        <div class="muted dist-ajuda">{t("cor.dist.ajuda")}</div>
         <Chart option={opDistancia} height={340} />
         <div class="muted legenda-mini dist-legenda">
           <span><span class="traco" style="background:{C.series[0]}" aria-hidden="true"></span>{nomeDe(distancia.foco)}</span>
@@ -348,7 +355,7 @@
             <span><span class="traco medio" style="background:{C.series[k + 1]}" aria-hidden="true"></span>{nomeDe(r)}</span>
           {/each}
           <span><span class="traco fino" style="background:{C.axis}" aria-hidden="true"></span>{t("cor.dist.outros")}</span>
-          <span><span class="bola-b" style="color:{C.series[0]};border-color:{C.series[0]}" aria-hidden="true">B</span>{t("cor.box")}</span>
+          <span><span class="bola-b" style="color:{C.series[0]};border-color:{C.series[0]}" aria-hidden="true">B</span>{t("cor.dist.parada")}</span>
           {#if distancia.faixas.length}<span><span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}</span>{/if}
         </div>
       {:else if aba === "tempos" && opRitmo}
@@ -461,6 +468,7 @@
   .dist-tile { background: var(--surface-2); border-radius: 10px; padding: 9px 12px; }
   .dist-tile .label { font-size: 12px; color: var(--text-secondary); }
   .dist-tile .value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .dist-ajuda { font-size: 12.5px; margin: 0 0 2px; }
   .dist-legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; }
   .dist-legenda > span { display: inline-flex; align-items: center; gap: 6px; }
   .bola-b { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%;

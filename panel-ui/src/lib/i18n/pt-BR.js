@@ -286,6 +286,8 @@ export default {
   "cor.dist.atras": "{s} s atrás do líder",
   "cor.dist.sc": "Safety car",
   "cor.dist.outros": "Outros pilotos",
+  "cor.dist.parada": "Parada no box",
+  "cor.dist.ajuda": "Cada linha é um piloto. Quanto mais para baixo, mais longe do líder: a linha descendo é tempo perdido, subindo é tempo recuperado. B = parada no box.",
   "cor.dist.eixo": "Voltas",
   "cor.dist.na_lideranca": "Na liderança",
   "cor.dist.volta1": "{n} volta",

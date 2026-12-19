@@ -285,6 +285,8 @@ export default {
   "cor.dist.atras": "{s} s behind the leader",
   "cor.dist.sc": "Safety car",
   "cor.dist.outros": "Other drivers",
+  "cor.dist.parada": "Pit stop",
+  "cor.dist.ajuda": "Each line is a driver. The lower it is, the further from the leader: a line going down is time lost, going up is time gained. B = pit stop.",
   "cor.dist.eixo": "Laps",
   "cor.dist.na_lideranca": "Leading",
   "cor.dist.volta1": "{n} lap",
