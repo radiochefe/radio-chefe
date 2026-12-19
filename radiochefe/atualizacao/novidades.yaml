@@ -1,3 +1,10 @@
+- versao: 0.2.84
+  data: 2026-12-19
+  pt-BR:
+    - "Comparar voltas: círculo de aderência (força G), com a freada mais forte, a curva mais forte e quanto da volta você andou perto do limite do pneu. Funciona também nas voltas antigas e na curva escolhida."
+  en:
+    - "Compare laps: friction circle (G force), with the hardest braking, the hardest cornering and how much of the lap you drove near the tyre limit. Works on old laps too and on the chosen corner."
+
 - versao: 0.2.83
   data: 2026-12-19
   pt-BR:

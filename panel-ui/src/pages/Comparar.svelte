@@ -10,6 +10,7 @@
 
   import MiniMapa from "../lib/MiniMapa.svelte";
   import MapaMaisRapida from "../lib/MapaMaisRapida.svelte";
+  import AderenciaG from "../lib/AderenciaG.svelte";
   import { miniSetores } from "../lib/maisrapida.js";
   import { temposDasVoltas, trechosDaVolta, diferencas, escala, relogio } from "../lib/porcurva.js";
 
@@ -382,6 +383,12 @@
       </select>
     {/if}</div>
     <Chart option={opPedais} height={alturaPedais} onzoom={zoomDoMouse} /></div>
+{/if}
+{#if dados.length && opVel}
+
+  <div class="card" style="margin-top: 14px"><h2>{t("ader.titulo")} <span class="nota-mapa">{t("ader.sub")}</span></h2>
+    <AderenciaG {dados} {cor} {nome} {janela} />
+  </div>
 {/if}
 {#if barras}
   <div class="card porcurva" style="margin-top: 14px"><h2>{t("cmp.por_curva")}</h2>

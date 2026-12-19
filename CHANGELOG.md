@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.84 (2026-12-19)
+
+- Comparar voltas: círculo de aderência (força G), com a freada mais forte, a curva mais forte e quanto da volta você andou perto do limite do pneu. Funciona também nas voltas antigas e na curva escolhida.
+- *Compare laps: friction circle (G force), with the hardest braking, the hardest cornering and how much of the lap you drove near the tyre limit. Works on old laps too and on the chosen corner.*
+
 ## 0.2.83 (2026-12-19)
 
 - Nova aba Pneus na página da corrida: os 4 pneus de cada volta desenhados no carro, com a temperatura de dentro, do meio e de fora, pressão, vida e freio, e a vida dos pneus volta a volta.
