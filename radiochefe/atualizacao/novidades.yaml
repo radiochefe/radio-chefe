@@ -1,3 +1,10 @@
+- versao: 0.2.85
+  data: 2026-12-19
+  pt-BR:
+    - "Configurações: mude a pasta dos seus dados para outro disco (D:, HD externo), como a Steam faz com os jogos. Tudo é copiado e conferido antes de apagar a pasta antiga."
+  en:
+    - "Settings: move your data folder to another drive (D:, external HD), like Steam does with games. Everything is copied and checked before the old folder is deleted."
+
 - versao: 0.2.84
   data: 2026-12-19
   pt-BR:

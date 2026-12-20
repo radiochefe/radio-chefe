@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.85 (2026-12-19)
+
+- Configurações: mude a pasta dos seus dados para outro disco (D:, HD externo), como a Steam faz com os jogos. Tudo é copiado e conferido antes de apagar a pasta antiga.
+- *Settings: move your data folder to another drive (D:, external HD), like Steam does with games. Everything is copied and checked before the old folder is deleted.*
+
 ## 0.2.84 (2026-12-19)
 
 - Comparar voltas: círculo de aderência (força G), com a freada mais forte, a curva mais forte e quanto da volta você andou perto do limite do pneu. Funciona também nas voltas antigas e na curva escolhida.

@@ -83,6 +83,7 @@ def preparar() -> Path | None:
             dados = Path(herdada)
             dados.mkdir(parents=True, exist_ok=True)
         else:
+            _mudanca(dados, notas)
             dados.mkdir(parents=True, exist_ok=True)
             if veio := pasta_unica.trazer(pasta_antiga(), dados):
                 notas.append(veio)
@@ -104,6 +105,27 @@ def preparar() -> Path | None:
     os.chdir(dados)
     _anotar(dados, notas)
     return dados
+
+
+def _mudanca(dados: Path, notas: list[str]) -> None:
+    from radiochefe import mudar_pasta
+
+    if (falta := mudar_pasta.destino_sumiu(dados)) is not None:
+        texto = (f"Seus dados do Rádio Chefe estão em {falta}, que não foi encontrado.\n"
+                 "Ligue o disco (HD externo ou pendrive) e abra o Rádio Chefe de novo.\n\n"
+                 f"Your Radio Chef data is in {falta}, which was not found.\nConnect the drive and open Radio Chef again.")
+        if os.environ.get("RC_SEM_JANELA") == "1":
+            print(texto)
+        else:
+            import ctypes
+
+            ctypes.windll.user32.MessageBoxW(None, texto, "Rádio Chefe", 0x30)
+        raise SystemExit(2)
+    try:
+        if feito := mudar_pasta.concluir(dados):
+            notas.append(f"  {feito}")
+    except OSError as e:
+        notas.append(f"  mudança de pasta adiada: {e!r}")
 
 
 def _anotar(dados: Path, notas: list[str]) -> None:

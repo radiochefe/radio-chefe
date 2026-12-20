@@ -539,6 +539,55 @@ class Bridge:
         return self._copia().comecar("trazendo", lambda andou: copia.trazer(raiz, pasta, andou),
                                       lambda: self.__dict__.pop("_caixas", None))
 
+    def _casa(self) -> Path | None:
+        from radiochefe import instalado
+
+        return instalado.pasta_dados() if instalado.instalado() else getattr(self, "_casa_teste", None)
+
+    def _mudanca(self):
+        if getattr(self, "_mud", None) is None:
+            from radiochefe.panel.copia import Copia
+
+            self._mud = Copia()
+        return self._mud
+
+    def pasta_info(self) -> dict:
+        from radiochefe import mudar_pasta
+
+        casa = self._casa()
+        return {"disponivel": False} if casa is None else {"disponivel": True, **mudar_pasta.info(casa)}
+
+    def pasta_estado(self) -> dict:
+        return self._mudanca().estado()
+
+    def pasta_mudar(self) -> dict:
+        from radiochefe import mudar_pasta
+        from radiochefe.panel import copia
+
+        casa = self._casa()
+        if casa is None:
+            return {"fase": "erro", "erro": "falhou"}
+        if control.running_pid(self.run) is not None:
+            return {"fase": "erro", "qual": "mudando", "erro": "radio"}
+        if self._mudanca().ocupado() or (pasta := self._escolher_pasta()) is None:
+            return self.pasta_estado()
+
+        def tarefa(andou):
+            try:
+                return mudar_pasta.copiar(casa, pasta, andou)
+            except mudar_pasta.Recusa as e:
+                raise copia.Recusa(str(e)) from e
+
+        return self._mudanca().comecar("mudando", tarefa)
+
+    def pasta_cancelar(self) -> dict:
+        from radiochefe import mudar_pasta
+
+        if (casa := self._casa()) is not None and not self._mudanca().ocupado():
+            mudar_pasta.cancelar(casa)
+            self._mud = None
+        return self.pasta_info()
+
     def radio_reiniciar(self) -> dict:
         self.radio_desligar("reiniciado para valer a configuração nova")
         return self.radio_ligar()

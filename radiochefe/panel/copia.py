@@ -197,7 +197,7 @@ class Copia:
         return dict(self._estado)
 
     def ocupado(self) -> bool:
-        return self._estado["fase"] in ("guardando", "trazendo")
+        return self._estado["fase"] in ("guardando", "trazendo", "mudando")
 
     def comecar(self, fase: str, tarefa: Callable[[Callable[[int, int], None]], dict],
                 no_fim: Callable[[], None] = lambda: None) -> dict:

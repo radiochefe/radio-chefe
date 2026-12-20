@@ -173,7 +173,8 @@
     if (opDistancia) a.push(["distancia", t("cor.aba.distancia")]);
     if (opRitmo) a.push(["tempos", t("cor.aba.tempos")]);
     if (voltasVis.length) a.push(["voltas", t("cor.aba.voltas")]);
-    if (voltasComPneus(d.voltas).length) a.push(["pneus", t("cor.aba.pneus")]);
+
+    if (!outro && voltasComPneus(d.voltas).length) a.push(["pneus", t("cor.aba.pneus")]);
     return a;
   });
   $effect(() => {

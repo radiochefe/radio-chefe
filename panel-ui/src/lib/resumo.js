@@ -14,7 +14,9 @@ export function resumoDoEngenheiro(sessao, voltas, { multiclasse = false } = {})
   const chegou = multiclasse ? sessao.chegada_classe || sessao.chegada : sessao.chegada;
 
   if (sessao.abandono) {
-    pontos.push({ chave: "resultado", texto: t("res.abandono", { v: voltas.length || sessao.voltas || 0 }) });
+
+    const feitas = voltas.length || sessao.voltas || 0;
+    pontos.push({ chave: "resultado", texto: feitas ? t(feitas === 1 ? "res.abandono1" : "res.abandono", { v: feitas }) : t("res.abandono0") });
   } else if (largou && chegou) {
     const n = largou - chegou;
     let texto = n > 0 ? t(n === 1 ? "res.ganhou1" : "res.ganhou", { l: F.pos(largou), c: F.pos(chegou), n })

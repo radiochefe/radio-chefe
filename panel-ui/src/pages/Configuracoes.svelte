@@ -6,6 +6,7 @@
   import { radio } from "../lib/radio.svelte.js";
   import { t, lingua, definirIdioma } from "../lib/i18n.svelte.js";
   import CopiaSeguranca from "../lib/CopiaSeguranca.svelte";
+  import PastaDados from "../lib/PastaDados.svelte";
   import TesteMicrofone from "../lib/TesteMicrofone.svelte";
   import * as F from "../lib/fmt.js";
   import { bytesParaApagar } from "../lib/armazenamento.js";
@@ -208,6 +209,7 @@
 </div>
 
 <CopiaSeguranca {mb} aoTrazer={carregarArm} />
+<PastaDados {mb} />
 
 {#if arm}
   <div class="card grupo armazenamento">
