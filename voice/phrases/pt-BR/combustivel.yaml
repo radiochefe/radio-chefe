@@ -96,3 +96,7 @@ voltas_restantes:
 acabando:
   - "Combustível acabando! Box nessa volta."
   - "{nome_}combustível no fim, entra no box!"
+
+na_obrigatoria:
+  - "O combustível do fim entra na parada obrigatória: na volta {volta}, coloca {abastecer}, já com margem."
+  - "{nome_}o que falta de combustível entra na obrigatória: volta {volta}, uns {abastecer}, com margem."

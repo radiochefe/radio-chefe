@@ -4,12 +4,13 @@
   import * as F from "./fmt.js";
   import { C, eixoX, eixoY, tooltip, grade, legenda } from "./theme.js";
   import { t } from "./i18n.svelte.js";
-  import { voltasComPneus, temperaturaNormal, faixa, psi, extremos } from "./pneus.js";
+  import { voltasComPneus, psi, extremos } from "./pneus.js";
 
-  let { voltas } = $props();
+  let { voltas, classe = "" } = $props();
+
+  const formula = $derived(/^(f-|f\d|formula|indy|kart)/i.test(classe || ""));
 
   const lista = $derived(voltasComPneus(voltas));
-  const normal = $derived(temperaturaNormal(voltas));
   let escolhida = $state(null);
   const n = $derived(lista.some((v) => v.n === escolhida) ? escolhida : lista.at(-1)?.n);
   const volta = $derived(lista.find((v) => v.n === n));
@@ -17,10 +18,19 @@
   const ext = $derived(volta ? extremos(volta.pneus) : null);
 
   const NOMES = ["de", "dd", "te", "td"];
-  const cor = (temp) => ({ frio: C.seq[1], morno: C.seq[3], ok: C.good, quente: C.warning, muito: C.critical })[faixa(temp, normal)] || C.axis;
+
+  const cor = (temp) => (temp == null ? C.axis : C.series[0]);
+  const corTexto = () => "inherit";
 
   const faixas = (i, p) => (i % 2 === 0 ? [p[2], p[1], p[0]] : [p[0], p[1], p[2]]);
   const grau = (v) => (v == null ? "—" : `${Math.round(v)}°`);
+  const media = (p) => { const xs = [p[0], p[1], p[2]].filter((x) => x != null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
+
+  const ALTURA = 64;
+  const cheio = (vida) => (vida == null ? ALTURA : Math.max(0, Math.min(1, vida / 100)) * ALTURA);
+
+  const freioMax = $derived(Math.max(1, ...lista.flatMap((v) => v.pneus.map((p) => p[5] ?? 0))));
+  const brilho = (fr) => (fr == null ? 0.15 : 0.2 + 0.8 * Math.max(0, Math.min(1, fr / freioMax)));
   const POS = [[0, 22], [110, 22], [0, 178], [110, 178]];
 
   const opVida = $derived.by(() => {
@@ -61,10 +71,11 @@
       {@const p = volta.pneus[i]}
       <div class="info" class:direita={i % 2 === 1} style="grid-area: {['a', 'b', 'c', 'd'][i]}">
         <div class="nome">{t(`pneus.${NOMES[i]}`)}{#if ext && ext.diferenca >= 4 && ext.quente === i}<span class="marca quente">{t("pneus.mais_quente")}</span>{/if}{#if ext && ext.diferenca >= 4 && ext.frio === i}<span class="marca frio">{t("pneus.mais_frio")}</span>{/if}</div>
+        <div class="media" title={t("pneus.media_t")}>{t("pneus.media")} <b style:color={corTexto()}>{grau(media(p))}</b></div>
         <div class="temps">
-          <span title={t("pneus.dentro")}>{t("pneus.dentro_c")} <b style:color={cor(p[0])}>{grau(p[0])}</b></span>
-          <span title={t("pneus.meio")}>{t("pneus.meio_c")} <b style:color={cor(p[1])}>{grau(p[1])}</b></span>
-          <span title={t("pneus.fora")}>{t("pneus.fora_c")} <b style:color={cor(p[2])}>{grau(p[2])}</b></span>
+          <span title={t("pneus.dentro")}>{t("pneus.dentro_c")} <b>{grau(p[0])}</b></span>
+          <span title={t("pneus.meio")}>{t("pneus.meio_c")} <b>{grau(p[1])}</b></span>
+          <span title={t("pneus.fora")}>{t("pneus.fora_c")} <b>{grau(p[2])}</b></span>
         </div>
         <div class="linha">
           {#if p[3] != null}<span>{F.numero(psi(p[3]), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} psi</span>{/if}
@@ -74,27 +85,54 @@
       </div>
     {/each}
     <svg viewBox="0 0 150 264" class="desenho" style="grid-area: m" role="img" aria-label={t("pneus.titulo")}>
-      <rect x="30" y="8" width="90" height="248" rx="34" fill="none" stroke={C.axis} stroke-width="2" />
-      <rect x="52" y="96" width="46" height="62" rx="10" fill="none" stroke={C.axis} stroke-width="1.5" />
-      <path d="M58 20 L75 8 L92 20" fill="none" stroke={C.axis} stroke-width="2" />
+      {#if formula}
+
+        <g fill={C.surface} stroke={C.axis} stroke-width="1.6" stroke-linejoin="round">
+          <path d="M40 54 L60 46 M40 54 L60 66 M110 54 L90 46 M110 54 L90 66" fill="none" stroke-width="1.4" />
+          <path d="M40 210 L58 200 M40 210 L58 222 M110 210 L92 200 M110 210 L92 222" fill="none" stroke-width="1.4" />
+          <path d="M6 4 H144 V12 Q75 18 6 12 Z" />
+          <path d="M68 10 Q75 2 82 10 L88 92 H62 Z" />
+          <path d="M62 92 Q52 104 46 120 L46 176 Q60 196 66 238 H84 Q90 196 104 176 L104 120 Q98 104 88 92 Z" />
+          <ellipse cx="75" cy="122" rx="10" ry="17" fill="none" />
+          <path d="M63 112 Q75 100 87 112" fill="none" stroke-width="2.4" />
+          <path d="M28 246 H122 V260 H28 Z" />
+          <path d="M70 238 V246 M80 238 V246" fill="none" />
+        </g>
+      {:else}
+
+        <g fill={C.surface} stroke={C.axis} stroke-width="1.8" stroke-linejoin="round">
+          <path d="M44 6 Q75 0 106 6 Q122 10 124 30 L126 96 Q128 132 126 168 L124 236 Q122 256 104 260 Q75 264 46 260 Q28 256 26 236 L24 168 Q22 132 24 96 L26 30 Q28 10 44 6 Z" />
+          <path d="M40 82 Q75 70 110 82 L104 108 Q75 100 46 108 Z" fill="none" stroke-width="1.4" />
+          <path d="M46 112 Q75 104 104 112 L104 172 Q75 178 46 172 Z" fill="none" stroke-width="1.2" />
+          <path d="M46 178 Q75 184 104 178 L108 202 Q75 212 42 202 Z" fill="none" stroke-width="1.4" />
+          <path d="M44 252 Q75 258 106 252" fill="none" stroke-width="1.2" />
+        </g>
+      {/if}
       {#each POS as [x, y], i}
+        {@const h = cheio(volta.pneus[i][4])}
+        <rect x={x} y={y} width="40" height={ALTURA} rx="4" fill={C.surface} />
         {#each faixas(i, volta.pneus[i]) as temp, k}
-          <rect x={x + k * 13.33} y={y} width="13.33" height="64" fill={cor(temp)}
-            rx={k === 0 || k === 2 ? 4 : 0} />
+          <rect x={x + k * 13.33} y={y + ALTURA - h} width="13.33" height={h} fill={cor(temp)} />
         {/each}
-        <rect x={x} y={y} width="40" height="64" rx="4" fill="none" stroke={C.surface} stroke-width="1.5" />
+        <path d="M{x + 13.33} {y + 3} V{y + ALTURA - 3} M{x + 26.67} {y + 3} V{y + ALTURA - 3}" stroke={C.surface} stroke-width="1.2" opacity="0.7" />
+        <rect x={x} y={y} width="40" height={ALTURA} rx="4" fill="none" stroke={C.axis} stroke-width="1.2" />
+
+        {@const dx = i % 2 === 0 ? x + 43 : x - 11}
+        {@const fr = volta.pneus[i][5]}
+        <g>
+          <title>{t("pneus.freio", { v: fr == null ? "—" : Math.round(fr) })}</title>
+          <rect x={dx} y={y + 8} width="8" height="48" rx="2" fill={C.surface} stroke={C.axis} stroke-width="1" />
+          <rect x={dx} y={y + 8} width="8" height="48" rx="2" fill={C.critical} fill-opacity={brilho(fr) * 0.85} />
+          {#each [16, 22, 28, 34, 40, 46] as vy}
+            <line x1={dx + 1.5} x2={dx + 6.5} y1={y + vy} y2={y + vy} stroke={C.surface} stroke-width="1" opacity="0.8" />
+          {/each}
+          <rect x={i % 2 === 0 ? dx + 4 : dx - 2} y={y + 22} width="6" height="20" rx="2" fill={C.axis} stroke={C.surface} stroke-width="1" />
+        </g>
       {/each}
     </svg>
   </div>
 
-  <div class="muted legenda-cores">
-    <span><i style:background={C.seq[1]}></i>{t("pneus.frio")}</span>
-    <span><i style:background={C.seq[3]}></i>{t("pneus.morno")}</span>
-    <span><i style:background={C.good}></i>{t("pneus.ok")}</span>
-    <span><i style:background={C.warning}></i>{t("pneus.quente")}</span>
-    <span><i style:background={C.critical}></i>{t("pneus.muito")}</span>
-    {#if normal != null}<span class="nota">{t("pneus.normal", { v: Math.round(normal) })}</span>{/if}
-  </div>
+  <div class="muted legenda-cores"><span class="nota">{t("pneus.normal")}</span></div>
 
   {#if opVida}
     <h3 class="sub-titulo">{t("pneus.vida_titulo")}</h3>
@@ -107,15 +145,16 @@
   .escolha strong { min-width: 70px; text-align: center; }
   .escolha input[type="range"] { flex: 1; min-width: 160px; max-width: 360px; accent-color: var(--accent, #3987e5); }
   .etiqueta { font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text2); }
-  .carro { display: grid; grid-template-columns: 1fr 170px 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
+  .carro { display: grid; grid-template-columns: 1fr 200px 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
     align-items: center; max-width: 760px; margin: 0 auto; }
-  .desenho { width: 150px; height: 264px; justify-self: center; }
+  .desenho { width: 190px; height: 334px; justify-self: center; }
   .info { text-align: right; }
   .info.direita { text-align: left; }
   .nome { font-weight: 600; margin-bottom: 4px; }
   .temps, .linha { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; }
   .info:not(.direita) .temps, .info:not(.direita) .linha { justify-content: flex-end; }
-  .temps b { font-variant-numeric: tabular-nums; }
+  .temps b, .media b { font-variant-numeric: tabular-nums; }
+  .media { font-size: 14px; margin-bottom: 2px; }
   .linha { margin-top: 3px; color: var(--text2); }
   .marca { font-size: 11px; font-weight: 500; margin-left: 6px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border); }
   .marca.quente { color: var(--warning, #fab219); }

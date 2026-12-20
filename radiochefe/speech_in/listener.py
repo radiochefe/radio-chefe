@@ -157,7 +157,7 @@ class VoiceListener:
             if intent is None and (not cs.chamada_parcial(text) or not cs.strip_wake(text)):
                 self.wake(now, parcial=cs.chamada_parcial(text))
         elif now < self.awake_until:
-            intent = self._procurar_piloto(text, cs.match(text, estrito=self.escuta_parcial))
+            intent = self._procurar_piloto(text, cs.match(text, estrito=self.escuta_parcial, janela=True))
         elif self.is_speaking():
             intent = cs.match(text, only_always_on=True)
         self.on_heard(text, intent)

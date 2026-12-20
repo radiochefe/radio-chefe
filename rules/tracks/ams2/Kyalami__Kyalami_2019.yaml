@@ -1,0 +1,75 @@
+track_id: Kyalami:Kyalami_2019
+circuito: Kyalami
+fonte: 'auto (volta dele) + nomes do mapa numerado que ele mandou (16 curvas; 3-4 e 10-11 juntas, 1 de pé embaixo)'
+comprimento_m: 4555
+curvas:
+- n: 1
+  nome: Crowthorne
+  ultrapassagem: true
+  inicio_m: 600
+  fim_m: 785
+  sentido: esquerda
+- n: 2
+  nome: Jukskei Sweep
+  inicio_m: 765
+  fim_m: 910
+  sentido: direita
+- n: 3
+  nome: Barbeque
+  inicio_m: 900
+  fim_m: 1155
+  sentido: esquerda
+- n: 4
+  nome: Sunset
+  inicio_m: 1495
+  fim_m: 1805
+  sentido: direita
+- n: 5
+  nome: Clubhouse
+  inicio_m: 1890
+  fim_m: 2085
+  sentido: esquerda
+- n: 6
+  nome: Esses
+  nome_en: The Esses
+  inicio_m: 2185
+  fim_m: 2345
+  sentido: esquerda
+- n: 7
+  nome: Esses
+  nome_en: The Esses
+  inicio_m: 2330
+  fim_m: 2575
+  sentido: direita
+- n: 8
+  nome: Leeukop
+  inicio_m: 2750
+  fim_m: 3090
+  sentido: esquerda
+- n: 9
+  nome: Mineshaft
+  inicio_m: 3305
+  fim_m: 3530
+  sentido: esquerda
+- n: 10
+  nome: Crocodiles
+  nome_en: The Crocodiles
+  inicio_m: 3585
+  fim_m: 3830
+  sentido: direita
+- n: 11
+  nome: Curva 14
+  nome_en: Turn 14
+  inicio_m: 3820
+  fim_m: 3940
+  sentido: esquerda
+- n: 12
+  nome: Cheetah
+  inicio_m: 3940
+  fim_m: 4115
+  sentido: direita
+- n: 13
+  nome: Ingwe
+  inicio_m: 4210
+  fim_m: 4355
+  sentido: esquerda

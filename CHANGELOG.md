@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.86 (2026-12-20)
+
+- Chuva: o rádio acompanha a nova escala de chuva do jogo, fala do clima de forma simples e trata o slick como sugestão (nunca logo depois de sair do box). Seu ritmo na chuva vem das últimas voltas.
+- Corrida: posição volta a volta de todos os pilotos (ou escolha até 5), faixas de chuva e safety car no tempo de cada volta, e a aba Pneus com o desenho do seu tipo de carro.
+- *Rain: the radio follows the game's new rain scale, keeps weather talk simple and treats slicks as a suggestion (never right after leaving the pits). Your rain pace comes from the latest laps.*
+- *Race: lap-by-lap position for every driver (or pick up to 5), rain and safety car bands on the lap times, and the Tyres tab drawn as your kind of car.*
+
 ## 0.2.85 (2026-12-19)
 
 - Configurações: mude a pasta dos seus dados para outro disco (D:, HD externo), como a Steam faz com os jogos. Tudo é copiado e conferido antes de apagar a pasta antiga.

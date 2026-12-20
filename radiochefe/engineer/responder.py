@@ -84,6 +84,10 @@ class Responder:
         ctx = self.e.ctx
         return bool(getattr(self.e, "fora_da_sessao", False) or ctx.frame is None or ctx.over)
 
+    def _planeja_a_corrida(self, name: str) -> bool:
+        f = self.e.ctx.frame
+        return name == "estrategia" and f is not None and f.session.kind is not SessionKind.RACE
+
     def _sem_sessao(self) -> bool:
         return bool(getattr(self.e, "fora_da_sessao", False) or self.e.ctx.frame is None)
 
@@ -116,7 +120,7 @@ class Responder:
             return []
         if name not in self.SEMPRE and not getattr(self.e, "jogo_aberto", True):
             out = self._say("fora", "jogo_fechado")
-        elif name not in self.SEMPRE and self.fora_da_sessao():
+        elif name not in self.SEMPRE and self.fora_da_sessao() and not self._planeja_a_corrida(name):
             out = (self._ultimo_resultado() if name in self.DE_POSICAO
                    else self._say("fora", "fora_da_sessao" if self._sem_sessao() else "sessao_acabou"))
         else:
@@ -228,6 +232,24 @@ class Responder:
             return None
         return fuel - use * remaining, mon.real_short(ctx, use), remaining, use
 
+    def _so_o_clima(self, sobra: float) -> Message | None:
+        from radiochefe.engineer.monitors.weather import NIVEIS, pneu_de_chuva
+
+        ctx = self.e.ctx
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or not pneu_de_chuva(p.tyre_compound) or (f.weather.rain or 0.0) >= NIVEIS[2][0]:
+            return None
+        if ctx.session_rules.mandatory_pit and p.index not in ctx.cars_stopped:
+            return None
+        feita = L("Parada obrigatória cumprida e c", "Mandatory stop done and f") if ctx.session_rules.mandatory_pit \
+            else L("C", "F")
+        texto = L(f"{feita}ombustível até o fim, sobrando {N.litros(sobra)}. Agora é só o clima: quando a pista secar e "
+                  "o pneu de chuva começar a cair, box para o slick.",
+                  f"{feita}uel to the end, with {N.litros(sobra)} to spare. Now it's all about the weather: when the "
+                  "track dries and the wet tyre starts to fade, box for slicks.")
+        return Message(key="resposta.estrategia", text=texto, priority=Priority.ALTA, level=1, created=f.t, ttl=25,
+                       post_race_ok=True)
+
     def _fuel_plan(self, key: str, **base):
         ctx, mon = self.e.ctx, self.e.fuel
         out = self._fuel_outlook()
@@ -239,6 +261,8 @@ class Responder:
         base["Faltam"] = base["faltam"][0].upper() + base["faltam"][1:]
         prefix = "combustivel" if key == "combustivel" else "estrategia"
         if short is None or short <= 0:
+            if prefix == "estrategia" and (clima := self._so_o_clima(sobra)):
+                return clima
             return self._say(key, f"{prefix}_chega" if prefix == "combustivel" else "estrategia_sem_parada",
                              sobra=N.litros(sobra), **base)
         if sobra >= 0:
@@ -275,12 +299,12 @@ class Responder:
             return self._say("estrategia", "estrategia_treino_sem_consumo")
         if not use or self.e.ctx.laps_remaining() is None:
             return self._say("estrategia", "estrategia_sem_dados")
-        ganho = self.e.weather.vale_slick(self.e.ctx)
-        if ganho:
-            seg = N.quantidade(max(round(ganho), 1), L("segundo", "second"), L("segundos", "seconds"))
+        if self.e.weather.vale_slick(self.e.ctx):
             return self._say("estrategia", "estrategia_plano", texto=L(
-                f"A pista está secando: box nesta volta, põe slick. Dá para ganhar uns {seg} por volta, e paga a parada.",
-                f"The track is drying: box this lap for slicks. That's about {seg} a lap, and it pays for the stop."))
+                "A pista parece estar secando e o pneu de chuva esquentando. Quando sentir a aderência voltando, vale pensar"
+                " no slick: as voltas que faltam pagam a parada.",
+                "The track seems to be drying and the wets are heating up. When you feel the grip coming back, think about"
+                " slicks: the laps left pay for the stop."))
         texto = self._estrategia_daqui(use)
         if texto:
             return self._say("estrategia", "estrategia_plano", texto=self._map_text() + texto)
@@ -571,7 +595,10 @@ class Responder:
         mine = ctx.my_pace() if f and p else None
         if not mine:
             return self._say("ritmo", "ritmo_sem_dados")
-        partes = [L(f"Seu ritmo, {N.tempo_volta(mine)}.", f"Your pace, {N.tempo_volta(mine)}.")]
+        if self.e.weather.level not in (None, "seco"):
+            partes = [L(f"Seu ritmo na chuva, {N.tempo_volta(mine)}.", f"Your pace in the rain, {N.tempo_volta(mine)}.")]
+        else:
+            partes = [L(f"Seu ritmo, {N.tempo_volta(mine)}.", f"Your pace, {N.tempo_volta(mine)}.")]
         classe = field.class_cars(f, p.car_class)
         idx = next((i for i, c in enumerate(classe) if c.is_player), None)
 

@@ -96,3 +96,7 @@ voltas_restantes:
 acabando:
   - "Fuel running out! Box this lap."
   - "{nome_}fuel's nearly gone, box now!"
+
+na_obrigatoria:
+  - "The fuel to the end goes in at the mandatory stop: lap {volta}, put in {abastecer}, with margin."
+  - "{nome_}the missing fuel goes in at the mandatory stop: lap {volta}, about {abastecer}, with margin."

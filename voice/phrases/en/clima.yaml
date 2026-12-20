@@ -1,14 +1,14 @@
 chuva_chegando:
-  - "Rain is on the way, it should start in the next few minutes."
-  - "{nome_}rain coming, in the next few minutes."
+  - "Rain is on the way, but it should still take a while to fall."
+  - "{nome_}rain coming, but it should take a while yet."
 
 chuva_chegando_parada:
-  - "Rain is on the way, it should start in the next few minutes. If you can, hold the stop so we don't need another one."
-  - "{nome_}rain coming, in the next few minutes. Hold the stop for now, so we don't have to pit twice."
+  - "Rain is on the way, but it should still take a while. If you can, hold the stop so we don't need another one."
+  - "{nome_}rain coming, but not yet. If you can, hold the stop so we don't have to pit twice."
 
 chuva_comecou:
-  - "It's starting to rain, {nivel} for now. The track will get slippery."
-  - "{nome_}rain starting: {nivel}. Careful under braking."
+  - "The first drops should be coming: {nivel} for now. The track will get slippery bit by bit."
+  - "{nome_}rain starting, {nivel} for now. Careful under braking."
 
 chuva_aumentou:
   - "Rain getting heavier: {nivel} now."
@@ -25,19 +25,19 @@ chuva_de_slick:
   - "You're on slicks in {nivel}. If the pace drops a lot, wets become worth it."
 
 troca_para_chuva:
-  - "Heavy rain and you're on slicks. Box this lap for wets."
+  - "Heavy rain and you're on slicks. If the car is sliding around, it's worth stopping for wets."
 
 troca_para_chuva_todos:
-  - "The class is pitting because of the rain. Box this lap for wets."
+  - "The class is pitting because of the rain. If the track feels wet for you too, it's worth stopping for wets."
 
 troca_para_chuva_rivais:
-  - "The cars that changed are about {ganho} a lap faster. Box this lap for wets."
+  - "The cars that changed are about {ganho} a lap faster. Worth thinking about stopping for wets."
 
 troca_para_slick:
-  - "The cars that stopped are about {ganho} a lap faster. Box this lap for slicks."
+  - "The cars that stopped are about {ganho} a lap faster on slicks. If the track feels good to you, it's worth stopping for slicks."
 
 secando_box:
-  - "The track is drying and the wets are past their window. Box this lap for slicks: that's about {ganho} a lap."
+  - "The rain has stopped and the wets are heating up: the track may be drying. When you feel the grip coming back, think about slicks."
 
 secando:
   - "Wets are heating up: the track is drying. Careful on corner exits."
@@ -98,3 +98,12 @@ trocou_perdendo_slick:
   - "Those back on slicks are about {dif} a lap slower than those still on wets. The track isn't dry yet."
 trocou_igual_slick:
   - "Those back on slicks and those still on wets are on the same pace."
+
+trocou_ganhando_chuva_voce:
+  - "The cars on wets are about {dif} a lap faster than you."
+trocou_perdendo_chuva_voce:
+  - "The cars on wets are about {dif} a lap slower than you. For now, slicks pay off."
+trocou_ganhando_slick_voce:
+  - "The cars back on slicks are about {dif} a lap faster than you."
+trocou_perdendo_slick_voce:
+  - "The cars back on slicks are about {dif} a lap slower than you. The track isn't dry yet."

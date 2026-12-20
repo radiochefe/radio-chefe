@@ -88,6 +88,9 @@ DEFAULT_BOX_BRAKE_LEAD_M = 30.0
 RACE_PACE_FACTOR = 1.02
 PACE_LAPS = 5
 PACE_OUTLIER = 1.04
+PACE_LAPS_CHUVA = 3
+PACE_OUTLIER_CHUVA = 1.15
+CHOVEU_ACIMA = 0.1
 
 
 DT_APAGA_S = 5.0
@@ -105,10 +108,15 @@ def _tranco(a: tuple, b: tuple, rodando: bool) -> tuple[float, float, float, flo
     return t1 - t0, x1 - x0, f1 - f0, giro
 
 
-def pace_of(times: list[float]) -> float | None:
-    vals = [t for t in times if t and t > 0][-PACE_LAPS:]
+def pace_of(times: list[float], chuva: bool = False) -> float | None:
+    vals = [t for t in times if t and t > 0][-(PACE_LAPS_CHUVA if chuva else PACE_LAPS):]
     if not vals:
         return None
+    if chuva:
+        med = sorted(vals)[len(vals) // 2]
+        kept = sorted(t for t in vals if t <= med * PACE_OUTLIER_CHUVA)
+        meio = len(kept) // 2
+        return kept[meio] if len(kept) % 2 else (kept[meio - 1] + kept[meio]) / 2
     best = min(vals)
     kept = sorted(t for t in vals if t <= best * PACE_OUTLIER)
     return kept[len(kept) // 2]
@@ -187,6 +195,7 @@ class RaceContext:
         self.start_position: int | None = None
         self.finished = False
         self.retired = False
+        self.choveu = False
         self.grid_announced = False
         self._formation_seen = False
         self._formation_m = 0.0
@@ -402,13 +411,19 @@ class RaceContext:
         return min(tempos)
 
     def my_pace(self) -> float | None:
-        return pace_of([lap.time for lap in self.laps if lap.time and not lap.pit and lap.green and not lap.first])
+        voltas = [(lap.number, lap.time) for lap in self.laps if lap.time and not lap.pit and lap.green and not lap.first]
+        return pace_of(self._recentes(voltas, self.laps_completed), self.choveu)
 
     def car_pace(self, car: CarState) -> float | None:
         if car.is_player:
             return self.my_pace()
-        laps = [t for n, t, pit in self.rival_laps.get(car.index, []) if not pit and n > 1]
-        return pace_of(laps)
+        laps = [(n, t) for n, t, pit in self.rival_laps.get(car.index, []) if not pit and n > 1]
+        return pace_of(self._recentes(laps, car.laps_completed), self.choveu)
+
+    def _recentes(self, voltas: list[tuple[int, float]], feitas: int) -> list[float]:
+        if not self.choveu:
+            return [t for _, t in voltas]
+        return [t for n, t in voltas if n > feitas - PACE_LAPS_CHUVA]
 
     def progress(self, car: CarState) -> float | None:
         f = self.frame
@@ -699,6 +714,8 @@ class RaceContext:
                 self.track_lengths[f.session.track_id] = float(tl)
                 self.save_learned()
         self.frame = f
+        if (f.weather.rain or 0.0) >= CHOVEU_ACIMA:
+            self.choveu = True
         prev = self.prev
         self.prev = f
         if prev is None or prev.player is None:

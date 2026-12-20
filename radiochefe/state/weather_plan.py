@@ -9,21 +9,17 @@ from radiochefe.telemetry.model import SessionKind
 
 SINCRONIZADO = -1
 CHOVE = {"chuva_fina", "chuva", "temporal", "tempestade", "neblina_chuva", "neblina_pesada_chuva"}
+SECOS = {"claro", "levemente_nublado", "parcialmente_nublado", "totalmente_nublado", "encoberto", "enevoado"}
 NOMES = {
-    "claro": ("tempo claro", "clear sky"),
-    "levemente_nublado": ("poucas nuvens", "light cloud"),
-    "parcialmente_nublado": ("parcialmente nublado", "medium cloud"),
-    "totalmente_nublado": ("nublado", "heavy cloud"),
-    "encoberto": ("encoberto", "overcast"),
+    "claro": ("tempo seco", "dry"),
     "chuva_fina": ("chuva fina", "light rain"),
     "chuva": ("chuva", "rain"),
-    "temporal": ("temporal", "storm"),
-    "tempestade": ("tempestade com raios", "thunderstorm"),
+    "temporal": ("tempestade", "storm"),
+    "tempestade": ("tempestade", "thunderstorm"),
     "neblina": ("neblina", "fog"),
     "neblina_chuva": ("neblina com chuva", "fog with rain"),
     "neblina_pesada": ("neblina pesada", "heavy fog"),
     "neblina_pesada_chuva": ("neblina pesada com chuva", "heavy fog with rain"),
-    "enevoado": ("névoa seca", "haze"),
     "aleatorio": ("um clima aleatório", "random weather"),
 }
 
@@ -40,7 +36,8 @@ def nome(clima: str) -> str:
 
 
 def _valem(climas: tuple[str, ...] | None, ritmo: int | None) -> tuple[str, ...]:
-    return (climas or ())[:1] if ritmo == 0 else climas or ()
+    climas = tuple("claro" if c in SECOS else c for c in climas or ())
+    return climas[:1] if ritmo == 0 else climas
 
 
 def _junta(partes: list[str]) -> str:
@@ -120,14 +117,8 @@ def texto_da_corrida(ctx: RaceContext) -> str:
     if len(passos) == 1:
         x = nome(passos[0].clima)
         return L(f"O clima não muda na corrida: {x}.", f"The weather doesn't change in the race: {x}.")
-    if passos[0].clima in CHOVE:
-        frase = L("A corrida começa com chuva.", "The race starts in the rain.")
-    elif any(x.clima in CHOVE for x in passos):
-        frase = L("Vai chover na corrida.", "It will rain during the race.")
-    elif any(x.clima == "aleatorio" for x in passos):
-        frase = L("Pode chover na corrida: tem clima aleatório.", "It may rain in the race: there's a random slot.")
-    else:
-        frase = L("O clima muda na corrida, mas não deve chover.", "The weather changes in the race, but no rain expected.")
+    if any(x.clima == "aleatorio" for x in passos):
+        return L("Pode chover na corrida: tem clima aleatório.", "It may rain in the race: there's a random slot.")
     lista = []
     for i, x in enumerate(passos):
         quando = ""
@@ -138,7 +129,12 @@ def texto_da_corrida(ctx: RaceContext) -> str:
         elif i and x.volta is not None:
             quando = L(f" lá pela volta {N.extenso(x.volta)}", f" around lap {N.extenso(x.volta)}")
         lista.append(nome(x.clima) + quando)
-    return frase + L(" Começa com ", " It starts with ") + lista[0] + L(", depois ", ", then ") + _junta(lista[1:]) + "."
+    texto = (L("Na corrida, começa com ", "In the race: ") + lista[0] + L(", depois provavelmente ", ", then probably ")
+             + _junta(lista[1:]) + ".")
+    if passos[0].clima not in CHOVE and any(x.clima in CHOVE for x in passos) and ctx.session_rules.mandatory_pit:
+        texto += L(" Se der, deixa a parada obrigatória para quando chover e já põe o pneu de chuva.",
+                   " If you can, save the mandatory stop for the rain and put the wets on then.")
+    return texto
 
 
 def _quando(x: Passo) -> str:
@@ -185,17 +181,22 @@ def texto_do_que_vem(ctx: RaceContext) -> str:
             return ""
         x = nome(passos[-1].clima)
         return L(f"Previsão: {x} até o fim.", f"Forecast: {x} to the end.")
-    lista = []
+    lista, parando = [], False
     for i, x in enumerate(vem):
+        j = len(passos) - len(vem) + i - 1
+        antes = passos[j].clima if 0 <= j < len(passos) else None
+        para = antes in CHOVE and x.clima not in CHOVE
+        parando = parando or para
+        o_que = (L("parando", "stopping") if i else L("a chuva parando", "the rain stopping")) if para else nome(x.clima)
         if x.em_s is not None:
             m = max(1, round(x.em_s / 60))
             unidade = L(" minuto" if m == 1 else " minutos", " minute" if m == 1 else " minutes") if i == 0 else ""
             uns = "em cerca de" if m == 1 else "em uns"
-            lista.append(nome(x.clima) + L(f" {uns} {N.extenso(m)}{unidade}", f" in about {N.extenso(m)}{unidade}"))
+            lista.append(o_que + L(f" {uns} {N.extenso(m)}{unidade}", f" in about {N.extenso(m)}{unidade}"))
         else:
-            lista.append(nome(x.clima) + L(f" lá pela volta {N.extenso(x.volta or 0)}",
-                                           f" around lap {N.extenso(x.volta or 0)}"))
-    return L("Previsão: ", "Forecast: ") + _junta(lista) + "."
+            lista.append(o_que + L(f" lá pela volta {N.extenso(x.volta or 0)}", f" around lap {N.extenso(x.volta or 0)}"))
+    seca = L(" Mesmo sem chuva, a pista demora para secar.", " Even without rain, the track takes a while to dry.")
+    return L("Previsão: ", "Forecast: ") + _junta(lista) + "." + (seca if parando else "")
 
 
 def texto_da_sessao(ctx: RaceContext) -> str:
@@ -210,7 +211,5 @@ def texto_da_sessao(ctx: RaceContext) -> str:
         if not any(c in CHOVE or c == "aleatorio" for c in climas):
             continue
         certo = all(c in CHOVE for c in climas)
-        ordem = L(", depois ", ", then ").join(nome(c) for i, c in enumerate(climas) if not i or climas[i - 1] != c)
-        out.append(onde + (L(" vai ter chuva: ", " there will be rain: ") if certo
-                           else L(" pode chover: ", " it may rain: ")) + ordem + ".")
+        out.append(onde + (L(" vai ter chuva.", " there will be rain.") if certo else L(" pode chover.", " it may rain.")))
     return " ".join(out)

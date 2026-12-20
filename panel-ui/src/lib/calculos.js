@@ -135,3 +135,21 @@ export function resumoDistancia(pts, faixas = [], posicoes = []) {
   }
   return { lider: pts.filter((p) => p[1] === 0).length, pior, fim: pts.length ? pts[pts.length - 1][1] : null, recuperou };
 }
+
+export function posicoesDeTodos(classificacao, voltasVoce = [], classe = null) {
+  const out = [];
+  for (const l of classificacao || []) {
+    if (classe && l.classe && l.classe !== classe) continue;
+    const det = l.voce && voltasVoce.length
+      ? voltasVoce.map((v) => [v.n, classe ? v.posicao_classe : v.posicao])
+      : (l.voltas_det || []).map((v) => [v[0], classe ? v[5] : v[4]]);
+    const pts = det.filter(([n, p]) => n != null && p);
+    if (!pts.length) continue;
+    out.push({ nome: l.nome, voce: !!l.voce, fora: !!l.fora, largada: l.largada ?? null, pts });
+  }
+
+  out.forEach((p, i) => { p.chegada = i + 1; });
+  const comLargada = out.filter((p) => p.largada).sort((a, b) => a.largada - b.largada);
+  comLargada.forEach((p, i) => { p.largadaGrupo = i + 1; p.pts = [[0, i + 1], ...p.pts]; });
+  return out;
+}

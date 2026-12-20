@@ -87,6 +87,8 @@ def open_db(path: Path, readonly: bool = False) -> sqlite3.Connection:
         con.execute("ALTER TABLE voltas ADD COLUMN desgaste_medio REAL")
     if "pneus" not in colunas:
         con.execute("ALTER TABLE voltas ADD COLUMN pneus TEXT")
+    if "chuva" not in colunas:
+        con.execute("ALTER TABLE voltas ADD COLUMN chuva REAL")
     if con.execute("PRAGMA user_version").fetchone()[0] < 1:
         con.execute("UPDATE sessoes SET tipo = ? WHERE tipo = 'treino' AND carros = 1 "
                     "AND COALESCE(regras, '') NOT LIKE '%\"duration\"%'", (DIA_TESTE,))
@@ -110,6 +112,7 @@ class _Sessao:
     tracados: dict[int, dict[str, list]] = field(default_factory=dict)
     pneus: dict[int, dict] = field(default_factory=dict)
     pneus_t: float = -1e9
+    chuva: dict[int, float] = field(default_factory=dict)
     pe: tuple[float, float, float, float] | None = None
     eventos: list[tuple[float, int, str, str]] = field(default_factory=list)
     classificacao: list[dict] = field(default_factory=list)
@@ -250,8 +253,11 @@ def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: d
     saiu = {i for i in todos if i not in agora}
 
     def abandonou(c) -> bool:
-        return c.status in fora or (c.index in saiu and c.status is not CarStatus.FINISHED)
+        voce = c.is_player and ctx.retired and not ctx.finished
+        return c.status in fora or (voce and c.status is not CarStatus.FINISHED) or (
+            c.index in saiu and c.status is not CarStatus.FINISHED)
 
+    pela_lista = bool(saiu)
     if f.session.kind is SessionKind.RACE:
         def cruzou_em(c) -> float:
             cruzou = ctx.lap_cross.get(c.index)
@@ -260,6 +266,9 @@ def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: d
             cars = _ordem_do_jogo(todos, agora, abandonou, visto_em or {}, cruzou_em)
         else:
             cars = sorted(todos.values(), key=lambda c: c.position)
+            if any(c.is_player and abandonou(c) for c in cars):
+                cars = sorted(cars, key=lambda c: c.is_player and abandonou(c))
+                pela_lista = True
     else:
         cars = sorted(todos.values(), key=lambda c: (c.index in saiu and not c.best_lap, c.best_lap is None,
                                                      c.best_lap or 0.0, c.position))
@@ -302,7 +311,7 @@ def classificacao(ctx: RaceContext, vistos: dict | None = None, voltas_carros: d
         gap = diff(c, lider) if c is not lider else (None, 0)
         inter = diff(c, prev) if prev is not None else (None, 0)
         rows.append({
-            "pos": pos if saiu else c.position, "nome": c.name, "carro": c.car_name, "classe": c.race_class,
+            "pos": pos if pela_lista else c.position, "nome": c.name, "carro": c.car_name, "classe": c.race_class,
             "voce": (c.name == ctx.my_name) if ctx.my_name else c.is_player,
             "largada": ctx.grid_positions.get(c.index), "voltas": voltas(c), "previsto": vem_vindo(c), "melhor": c.best_lap,
             "paradas": [n for n in ctx.car_stops.get(c.index, []) if n <= max(c.laps_completed, 1)],
@@ -403,6 +412,8 @@ class ReportWriter:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
         self._trace(ctx, s, lap_now)
         self._pneus(ctx, s, lap_now)
+        if f.weather.rain is not None:
+            s.chuva[lap_now] = max(s.chuva.get(lap_now, 0.0), round(f.weather.rain, 3))
         self._voltas_dos_carros(f, s)
         end = any(isinstance(e, ev.SessionFinished | ev.PlayerRetired) for e in events)
         if not end and s.meta and f.t - s.meta_t < 1.0:
@@ -567,9 +578,15 @@ class ReportWriter:
                 s._invalida[i] = True
             s._voltas_antes[i] = c.laps_completed
 
+    @staticmethod
+    def _sem_volta_mas_com_tempos(s: _Sessao) -> bool:
+        return s.meta.get("tipo") in ("treino", "classificacao") and any(
+            r.get("melhor") and not r.get("voce") for r in s.classificacao or [])
+
     def save(self, spoken: list) -> bool:
         s = self.cur
-        if s is None or not s.meta or (not s.laps and not (s.meta.get("tipo") == "corrida" and s.meta.get("abandono"))):
+        if s is None or not s.meta or (not s.laps and not (s.meta.get("tipo") == "corrida" and s.meta.get("abandono"))
+                                       and not self._sem_volta_mas_com_tempos(s)):
             return False
         db = self._conn()
         if db is None:
@@ -592,11 +609,12 @@ class ReportWriter:
                            f"VALUES ({','.join('?' * len(SESSION_COLUMNS))})", values)
                 db.executemany(
                     "INSERT OR REPLACE INTO voltas (sessao, n, tempo, combustivel, valida, pit, verde, primeira, posicao,"
-                    " setores, desgaste, vel_max, dano, posicao_classe, desgaste_medio, pneus)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    " setores, desgaste, vel_max, dano, posicao_classe, desgaste_medio, pneus, chuva)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     [(s.id, n, r.time, r.fuel_used, int(r.valid), int(r.pit), int(r.green), int(r.first),
                       s.posicoes.get(n, (None, None))[0], json.dumps(list(r.sectors)), r.wear, r.top_speed,
-                      int(r.damaged), s.posicoes.get(n, (None, None))[1], r.wear_avg, self._pneus_da_volta(s.pneus.get(n)))
+                      int(r.damaged), s.posicoes.get(n, (None, None))[1], r.wear_avg, self._pneus_da_volta(s.pneus.get(n)),
+                      s.chuva.get(n))
                      for n, r in numeradas])
                 db.executemany("INSERT OR REPLACE INTO tracados VALUES (?,?,?)",
                                [(s.id, n, json.dumps(tr, separators=(",", ":"))) for n, tr in s.tracados.items()

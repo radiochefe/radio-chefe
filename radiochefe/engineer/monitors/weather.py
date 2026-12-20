@@ -11,13 +11,13 @@ from radiochefe.state import field
 from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
-NIVEIS = [(0.0, "seco"), (0.1, "garoa"), (0.25, "chuva"), (0.35, "forte")]
+NIVEIS = [(0.0, "seco"), (0.2, "garoa"), (0.28, "chuva"), (0.36, "forte")]
 SECO_ABAIXO = 0.02
 CHEGANDO_S = 5.0
 CHEGANDO_SUBIU = 0.01
 HYST = 0.02
 STABLE_S = 10.0
-NOMES = {"seco": "seco", "garoa": "garoa", "chuva": "chuva", "forte": "chuva forte"}
+NOMES = {"seco": "seco", "garoa": "chuva fina", "chuva": "chuva", "forte": "chuva forte"}
 NOMES_EN = {"seco": "dry", "garoa": "drizzle", "chuva": "rain", "forte": "heavy rain"}
 WET_TYRE_WORDS = ("chuva", "wet", "rain", "intermedi", "molhad")
 SLICK_IN_RAIN_S = 60.0
@@ -31,6 +31,7 @@ SLICK_PERDENDO_PCT = 1.045
 CHUVA_PASSOU_C, CHUVA_QUENTE_C = 50.0, 62.0
 CHUVA_ESFRIOU_C = 46.0
 SECANDO_S = 10.0
+SAIU_DO_BOX_S = 120.0
 SLICK_SECANDO_PCT = 0.03
 ACOMPANHA_VOLTAS = 2
 ACOMPANHA_MUDOU_S = 1.0
@@ -114,7 +115,9 @@ class WeatherMonitor(Monitor):
         self.quente_desde: float | None = None
         self.secando = False
         self.secando_dito = False
+        self.saiu_do_box: float | None = None
         self.serve_dito = False
+        self.so_voce = False
         self.temp_ref: float | None = None
         self.temp_first_t: float | None = None
         self.temp_said_t = -1e9
@@ -267,6 +270,7 @@ class WeatherMonitor(Monitor):
                 trocou.append((volta, perdeu))
         if not fora or not trocou:
             return None
+        self.so_voce = len(fora) == 1 and ultima is not None and minhas and fora[0][0] == minhas[-1]
         def tipico(grupo: list[tuple[float, float]]) -> float:
             melhor = min(v for v, _ in grupo)
             return statistics.median(p for v, p in grupo if v <= melhor * VOLTA_FORA_PCT)
@@ -307,7 +311,13 @@ class WeatherMonitor(Monitor):
             if media is None:
                 self.secando_dito = False
             return None
-        if p.pit_mode is not PitMode.NONE or f.session.phase is not SessionPhase.GREEN or not f.in_car:
+        if p.pit_mode is not PitMode.NONE:
+            self.saiu_do_box, self.quente_desde = t, None
+            return None
+        if f.session.phase is not SessionPhase.GREEN or not f.in_car:
+            return None
+        if (self.saiu_do_box is not None and t - self.saiu_do_box < SAIU_DO_BOX_S) or self.level in ("chuva", "forte"):
+            self.quente_desde = None
             return None
         if media >= CHUVA_PASSOU_C and self.quente_desde is None:
             self.quente_desde = t
@@ -317,13 +327,11 @@ class WeatherMonitor(Monitor):
         corrida = f.session.kind is SessionKind.RACE
         ganho = self.vale_slick(ctx) if corrida else None
         if self.secando_dito:
-            if not (volta and ganho and self.box_ditos < BOX_MAX and ctx.laps_completed - self.box_volta >= BOX_REPETE_VOLTAS):
-                return None
+            return None
         self.secando_dito = self.wets_said = True
         if ganho:
             self.box_ditos, self.box_volta = self.box_ditos + 1, ctx.laps_completed
-            return self.msg(ctx, "troca", "secando_box", Priority.ALTA, level=1, ttl=40,
-                            ganho=N.quantidade(max(round(ganho), 1), L("segundo", "second"), L("segundos", "seconds")))
+            return self.msg(ctx, "troca", "secando_box", Priority.ALTA, level=1, ttl=40)
         left = ctx.laps_remaining()
         fim = corrida and left is not None and left <= SLICK_MIN_VOLTAS
         return self.msg(ctx, "pneu", "secando_fica" if fim else "secando", Priority.ALTA, level=2, ttl=40)
@@ -376,6 +384,8 @@ class WeatherMonitor(Monitor):
         ganho = self.ganho_de_quem_trocou(ctx)
         if ganho is None:
             return None
+        if pneu_de_chuva(p.tyre_compound) is (self.level != "seco"):
+            return None
         volta = ctx.laps_completed
         if self.acompanha is not None and (volta - self.acompanha[0] < ACOMPANHA_VOLTAS
                                            or abs(ganho - self.acompanha[1]) < ACOMPANHA_MUDOU_S):
@@ -384,7 +394,8 @@ class WeatherMonitor(Monitor):
         para = "chuva" if self.level != "seco" else "slick"
         frase = ("trocou_igual" if abs(ganho) < ACOMPANHA_IGUAL_S else
                  "trocou_ganhando" if ganho > 0 else "trocou_perdendo")
-        return self.msg(ctx, "acompanha", f"{frase}_{para}", Priority.NORMAL, level=3, ttl=30,
+        voce = "_voce" if self.so_voce and self.phrases.tem(f"{frase}_{para}_voce") else ""
+        return self.msg(ctx, "acompanha", f"{frase}_{para}{voce}", Priority.NORMAL, level=2, ttl=30,
                         dif=N.segundos(abs(ganho)))
 
     def _segura(self, ctx: RaceContext, ganho: float) -> Message | None:

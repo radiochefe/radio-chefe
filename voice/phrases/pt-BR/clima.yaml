@@ -1,14 +1,14 @@
 chuva_chegando:
-  - "A chuva está chegando, deve começar nos próximos minutos."
-  - "{nome_}vem chuva aí, nos próximos minutos."
+  - "A chuva está a caminho, mas ainda deve demorar um pouco para cair."
+  - "{nome_}vem chuva aí, mas ainda deve demorar um pouco."
 
 chuva_chegando_parada:
-  - "A chuva está chegando, deve começar nos próximos minutos. Se der, segura a parada para não precisar de outra."
-  - "{nome_}vem chuva aí, nos próximos minutos. Segura a parada por enquanto, para não ter que parar duas vezes."
+  - "A chuva está a caminho, mas ainda deve demorar um pouco. Se der, segura a parada para não precisar de outra."
+  - "{nome_}vem chuva aí, mas ainda deve demorar. Se der, segura a parada para não ter que parar duas vezes."
 
 chuva_comecou:
-  - "Começou a chover, {nivel} por enquanto. A pista vai ficar escorregadia."
-  - "{nome_}começou a chover: {nivel}. Cuidado nas freadas."
+  - "Os primeiros pingos devem estar chegando: {nivel} por enquanto. A pista vai ficar escorregadia aos poucos."
+  - "{nome_}começando a chover, {nivel} por enquanto. Cuidado nas freadas."
 
 chuva_aumentou:
   - "A chuva aumentou: {nivel} agora."
@@ -25,19 +25,19 @@ chuva_de_slick:
   - "Você está de slick com {nivel}. Se o ritmo cair muito, o pneu de chuva passa a valer."
 
 troca_para_chuva:
-  - "Chuva forte e você de slick. Box nesta volta, põe pneu de chuva."
+  - "Chuva forte e você de slick. Se o carro estiver escorregando, vale parar e pôr pneu de chuva."
 
 troca_para_chuva_todos:
-  - "A classe está parando por causa da chuva. Box nesta volta, põe pneu de chuva."
+  - "A classe está parando por causa da chuva. Se a pista estiver molhada para você também, vale parar e pôr pneu de chuva."
 
 troca_para_chuva_rivais:
-  - "Quem já trocou está virando uns {ganho} mais rápido por volta. Box nesta volta, põe pneu de chuva."
+  - "Quem já trocou está virando uns {ganho} mais rápido por volta. Vale pensar em parar e pôr pneu de chuva."
 
 troca_para_slick:
-  - "Quem já parou está virando uns {ganho} mais rápido por volta. Box nesta volta, põe slick."
+  - "Quem já parou está virando uns {ganho} mais rápido de slick. Se a pista já estiver boa para você, vale parar e pôr slick."
 
 secando_box:
-  - "A pista está secando, o pneu de chuva passou do ponto. Box nesta volta, põe slick: dá uns {ganho} por volta."
+  - "A chuva parou e o pneu de chuva está esquentando: a pista pode estar secando. Quando sentir a aderência voltando, vale pensar no slick."
 
 secando:
   - "Pneu de chuva esquentando: a pista está secando. Cuidado na saída das curvas."
@@ -98,3 +98,12 @@ trocou_perdendo_slick:
   - "Quem voltou para o slick está uns {dif} por volta mais lento que quem ficou de pneu de chuva. A pista ainda não secou."
 trocou_igual_slick:
   - "Quem voltou para o slick e quem ficou de pneu de chuva estão no mesmo ritmo."
+
+trocou_ganhando_chuva_voce:
+  - "Quem pôs pneu de chuva está virando uns {dif} por volta mais rápido que você."
+trocou_perdendo_chuva_voce:
+  - "Quem pôs pneu de chuva está uns {dif} por volta mais lento que você. Por enquanto, o slick compensa."
+trocou_ganhando_slick_voce:
+  - "Quem voltou para o slick está virando uns {dif} por volta mais rápido que você."
+trocou_perdendo_slick_voce:
+  - "Quem voltou para o slick está uns {dif} por volta mais lento que você. A pista ainda não secou."

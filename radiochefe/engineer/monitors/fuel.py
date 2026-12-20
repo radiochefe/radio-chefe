@@ -228,6 +228,11 @@ class FuelMonitor(Monitor):
                        f", and that's still about {N.litros(falta)} short: save fuel, or it's two stops")
         return texto
 
+    @staticmethod
+    def obrigatoria_pendente(ctx: RaceContext) -> bool:
+        p = ctx.player
+        return bool(ctx.session_rules.mandatory_pit) and p is not None and p.index not in ctx.cars_stopped
+
     def reaches_line(self, ctx: RaceContext, use: float) -> bool:
         remaining = ctx.laps_remaining()
         fuel = ctx.frame.car.fuel_l
@@ -369,10 +374,11 @@ class FuelMonitor(Monitor):
         if short is None or refill is None or remaining is None:
             return [m for m in out if m]
         lap = ctx.laps_completed
+        pendente = refuel_allowed and self.obrigatoria_pendente(ctx)
 
         mapa = not self.mapa_baixo()
         use_m = self.per_lap(ctx, media=True) or use
-        if short > 0.0 and self.reaches_line(ctx, use_m):
+        if short > 0.0 and self.reaches_line(ctx, use_m) and not pendente:
             if not self.said_tight and not recent_box_call:
                 self.said_tight = True
                 out.append(self.msg(ctx, "fim", "no_limite_mapa" if mapa else "no_limite", Priority.ALTA, level=2,
@@ -381,7 +387,7 @@ class FuelMonitor(Monitor):
             due = self.warned_short_at_lap is None or lap - self.warned_short_at_lap >= REPEAT_SHORT_EVERY_LAPS
             falta = max(use_m * remaining - (f.car.fuel_l or 0.0), 0.1)
             per_lap_saving = falta / max(remaining - 0.5, 1.0)
-            parar = refuel_allowed and (100 * per_lap_saving / use_m > self.rule.economia_maxima_pct
+            parar = pendente or refuel_allowed and (100 * per_lap_saving / use_m > self.rule.economia_maxima_pct
                                         or falta > self.rule.economia_maxima_voltas * use_m)
             folga = PLAN_CHANGE_LAPS * use if self.plano_dito and parar else use
             changed = self.last_short_litres is None or abs(short - self.last_short_litres) > max(3.0, folga)
@@ -400,7 +406,8 @@ class FuelMonitor(Monitor):
                             out.append(self.msg(ctx, "fim", "nao_chega_nem_tanque_cheio", Priority.ALTA, level=2,
                                                 ttl=60))
                     else:
-                        out.append(self.msg(ctx, "fim", "economia_nao_deu" if nao_deu else "nao_chega_precisa_parar",
+                        chave = "economia_nao_deu" if nao_deu else "na_obrigatoria" if pendente else "nao_chega_precisa_parar"
+                        out.append(self.msg(ctx, "fim", chave,
                                             Priority.ALTA, level=2, ttl=60, litros=N.litros(max(short, 0.5)),
                                             abastecer=N.litros(add),
                                             volta=N.extenso(self.planned_box_lap(ctx, use) or lap + 1, True)))

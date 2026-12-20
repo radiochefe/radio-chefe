@@ -1,0 +1,73 @@
+track_id: Istanbul:Istanbul_GP
+circuito: Istanbul
+fonte: 'auto (volta dele) + números oficiais (14 curvas, 8 à esquerda e 6 à direita, anti-horário: Wikipédia, McLaren e lapmeta). A 5 e a 6 saíram juntas na volta; a 8 é a de quatro tangências'
+comprimento_m: 5339
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 390
+  fim_m: 555
+  sentido: esquerda
+  ultrapassagem: true
+- n: 2
+  nome: Curva 2
+  inicio_m: 540
+  fim_m: 875
+  sentido: direita
+- n: 3
+  nome: Curva 3
+  inicio_m: 1100
+  fim_m: 1300
+  sentido: esquerda
+- n: 4
+  nome: Curva 4
+  inicio_m: 1285
+  fim_m: 1435
+  sentido: direita
+- n: 5
+  nome: Curva 5 e 6
+  nome_en: Turns 5 and 6
+  inicio_m: 1425
+  fim_m: 1700
+  sentido: esquerda
+- n: 6
+  nome: Curva 7
+  inicio_m: 2005
+  fim_m: 2210
+  sentido: direita
+- n: 7
+  nome: Curva 8
+  inicio_m: 2445
+  fim_m: 3025
+  sentido: esquerda
+- n: 8
+  nome: Curva 9
+  inicio_m: 3415
+  fim_m: 3555
+  sentido: esquerda
+- n: 9
+  nome: Curva 10
+  inicio_m: 3535
+  fim_m: 3645
+  sentido: direita
+- n: 10
+  nome: Curva 11
+  inicio_m: 4095
+  fim_m: 4240
+  sentido: direita
+- n: 11
+  nome: Curva 12
+  inicio_m: 4805
+  fim_m: 4965
+  sentido: esquerda
+  ultrapassagem: true
+- n: 12
+  nome: Curva 13
+  inicio_m: 4940
+  fim_m: 5050
+  sentido: direita
+- n: 13
+  nome: Curva 14
+  inicio_m: 5030
+  fim_m: 5185
+  sentido: esquerda

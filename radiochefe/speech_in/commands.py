@@ -33,6 +33,7 @@ _NUM_EN = {w: i for i, w in enumerate(_NUMEROS_EN, 1)} | {"to": 2, "too": 2, "fo
 NOME_CURTO = 6
 WAKE_MAX_ANTES = 1
 
+JANELA_MAX_PALAVRAS = 2
 _ENCHIMENTO = {"o", "a", "os", "as", "e", "ai", "ae", "me", "da", "de", "do", "na", "no", "pra", "por", "favor",
                "ta", "hey", "the", "uh", "please", "oh"}
 _MUDA_O_SENTIDO = {"devo", "deve", "vou", "vai", "quando", "tenho", "tem", "preciso", "precisa", "posso", "pode",
@@ -325,7 +326,7 @@ class CommandSet:
     def _sem_enchimento(texto: str) -> str:
         return " ".join(w for w in texto.split() if w not in _ENCHIMENTO)
 
-    def match(self, text: str, only_always_on: bool = False, estrito: bool = False) -> Intent | None:
+    def match(self, text: str, only_always_on: bool = False, estrito: bool = False, janela: bool = False) -> Intent | None:
         t = f" {self.strip_wake(text)} "
         if not t.strip():
             return None
@@ -355,6 +356,8 @@ class CommandSet:
                         return Intent(name, text, num)
             elif f" {key} " in t:
                 if parcial and resto != self._sem_enchimento(key):
+                    continue
+                if janela and " " not in key and len(resto.split()) > JANELA_MAX_PALAVRAS:
                     continue
                 return Intent(name, text)
         return None

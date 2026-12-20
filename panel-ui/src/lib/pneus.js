@@ -13,17 +13,14 @@ function mediana(xs) {
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 }
 
-export function temperaturaNormal(voltas) {
-  return mediana(voltasComPneus(voltas).flatMap((v) => v.pneus.flatMap((p) => [p[0], p[1], p[2]])));
-}
+export const FAIXAS = { frio: 55, morno: 70, quente: 90, muito: 105 };
 
-export function faixa(temp, normal) {
-  if (temp == null || normal == null) return null;
-  const d = temp - normal;
-  if (d <= -12) return "frio";
-  if (d <= -5) return "morno";
-  if (d < 5) return "ok";
-  if (d < 12) return "quente";
+export function faixa(temp) {
+  if (temp == null) return null;
+  if (temp < FAIXAS.frio) return "frio";
+  if (temp < FAIXAS.morno) return "morno";
+  if (temp < FAIXAS.quente) return "ok";
+  if (temp < FAIXAS.muito) return "quente";
   return "muito";
 }
 

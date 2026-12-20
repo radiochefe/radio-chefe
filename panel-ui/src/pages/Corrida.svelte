@@ -9,7 +9,7 @@
   import { voltasComPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
-  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasSafetyCar, resumoDistancia } from "../lib/calculos.js";
+  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasSafetyCar, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
 
   let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
@@ -44,7 +44,7 @@
     const timer = setTimeout(() => api("corrida", id).then((r) => { if (r) d = r; }), 4000);
     return () => clearTimeout(timer);
   });
-  $effect(() => guardar({ aba, voltaMapa, falasFiltro, voltasAbertas, piloto }));
+  $effect(() => guardar({ aba, voltaMapa, falasFiltro, voltasAbertas, piloto, modoPos, escolhidos }));
 
   $effect(() => {
     const n = voltaMapa;
@@ -60,6 +60,53 @@
   const largada = $derived(s ? s.largada_classe || s.largada : null);
   const validas = $derived(voltasVis.filter((v) => v.tempo > 0));
   const melhorN = $derived(melhorVolta(validas));
+
+  const MAX_ESCOLHA = 5;
+  let modoPos = $state(inicial.modoPos ?? "um");
+  let escolhidos = $state(inicial.escolhidos ?? []);
+  const todosPos = $derived(d && corrida ? posicoesDeTodos(d.classificacao, d.voltas, s.multiclasse ? s.classe : null) : []);
+  const alternar = (nome) => {
+    escolhidos = escolhidos.includes(nome) ? escolhidos.filter((x) => x !== nome)
+      : escolhidos.length < MAX_ESCOLHA ? [...escolhidos, nome] : escolhidos;
+  };
+  $effect(() => {
+    if (modoPos === "escolher" && !escolhidos.length && todosPos.length) {
+      const i = todosPos.findIndex((p) => p.voce);
+      escolhidos = todosPos.slice(Math.max(0, i - 1), Math.max(0, i - 1) + 3).map((p) => p.nome);
+    }
+  });
+  const corPos = (k, total) => (total <= C.series.length ? C.series[k] : `hsl(${Math.round((k * 137.5) % 360)} 62% 58%)`);
+  const curtoPos = (nome) => { const n = nome.split(" ").slice(-1)[0] || nome; return n.length > 11 ? `${n.slice(0, 10)}…` : n; };
+  const opPosicaoTodos = $derived.by(() => {
+    if (modoPos === "um" || todosPos.length < 2) return null;
+    const lista = modoPos === "todos" ? todosPos : todosPos.filter((p) => escolhidos.includes(p.nome));
+    if (!lista.length) return null;
+    const total = todosPos.length;
+    const naLargada = Object.fromEntries(todosPos.filter((p) => p.largadaGrupo).map((p) => [p.largadaGrupo, p]));
+    const naChegada = Object.fromEntries(todosPos.map((p) => [p.chegada, p]));
+    const mostrar = new Set(lista.map((p) => p.nome));
+    const rotulo = (p) => (p ? (mostrar.has(p.nome) ? `${p.voce ? t("cor.voce") : curtoPos(p.nome)}` : "") : "");
+    const fim = Math.max(...todosPos.flatMap((p) => p.pts.map((x) => x[0])));
+    const eixo = (lado, mapa) => eixoY({ type: "value", inverse: true, min: 1, max: total, interval: 1, position: lado,
+      axisLabel: { color: C.muted, fontSize: 11, formatter: (v) => `P${v} ${rotulo(mapa[v])}`.trim() },
+      splitLine: { show: lado === "left", lineStyle: { color: C.grid, opacity: 0.5 } } });
+    return {
+      animation: false,
+      grid: { ...grade(), left: 104, right: 104, top: 14, bottom: 40 },
+      tooltip: tooltip({ trigger: "item", formatter: (x) => `${x.seriesName}<br>${t("cor.volta_n", { n: x.value[0] })}: <b>P${x.value[1]}</b>` }),
+      xAxis: eixoX({ type: "value", min: 0, max: fim, minInterval: 1, name: t("cor.eixo_volta"), nameLocation: "middle", nameGap: 26,
+        axisLabel: { color: C.muted, formatter: (v) => (v === 0 ? t("cor.largada_curto") : v) } }),
+      yAxis: [eixo("left", naLargada), eixo("right", naChegada)],
+      series: lista.map((p) => {
+        const k = todosPos.indexOf(p);
+        const cor = modoPos === "escolher" ? C.series[escolhidos.indexOf(p.nome) % C.series.length] : corPos(k, total);
+        return { type: "line", name: p.voce ? `${p.nome} (${t("cor.voce")})` : p.nome, data: p.pts, smooth: 0.2,
+          showSymbol: false, symbolSize: 5, z: p.voce ? 5 : 3,
+          lineStyle: { width: p.voce ? 4 : modoPos === "escolher" ? 3 : 2, color: cor, opacity: p.fora ? 0.5 : 1 },
+          itemStyle: { color: cor }, emphasis: { focus: "series", lineStyle: { width: 4 } } };
+      }),
+    };
+  });
 
   const opPosicao = $derived.by(() => {
     if (!d || !corrida) return null;
@@ -134,13 +181,17 @@
       return {
         type: "line", name: nomeDe(p), z: f ? 5 : cor ? 4 : 2, smooth: 0.15, smoothMonotone: "x",
         data: p.pts.map(([n, g, , parada]) => ({ value: [n, g], box: parada,
-          ...(f && parada ? { symbol: "circle", symbolSize: 17, itemStyle: { color: C.surface, borderColor: cor, borderWidth: 2 },
-            label: { show: true, position: "inside", formatter: "B", color: cor, fontWeight: 700, fontSize: 10 } } : {}) })),
+          ...(f && parada ? { symbol: "circle", symbolSize: 8, itemStyle: { color: cor, borderColor: C.surface, borderWidth: 1.5 } } : {}) })),
         showSymbol: f, symbol: "none", symbolSize: 0,
         lineStyle: { width: f ? 3.5 : cor ? 2.5 : 1.2, color: cor || C.axis, opacity: cor ? 1 : 0.7 },
         itemStyle: { color: cor || C.axis },
         endLabel: cor ? { show: true, formatter: curto(nomeDe(p)), color: cor, fontWeight: 600, distance: 8 } : undefined,
         emphasis: { focus: "series", lineStyle: { width: f ? 3.5 : 2.5 } },
+        markLine: f ? (() => {
+          const box = p.pts.filter((x, k) => x[3] && !(k && p.pts[k - 1][3])).map((x) => ({ xAxis: x[0] }));
+          return box.length ? { symbol: "none", silent: true, label: { show: false },
+            lineStyle: { color: C.muted, type: [4, 4], width: 1.2, opacity: 0.9 }, data: box } : undefined;
+        })() : undefined,
         markArea: f && D.faixas.length ? { silent: true, itemStyle: { color: C.warning, opacity: 0.1 },
           data: D.faixas.map(([a, b]) => [{ xAxis: a - 0.5 }, { xAxis: b + 0.5 }]) } : undefined,
       };
@@ -182,6 +233,18 @@
   });
 
   const ritmoMedio = $derived(calcRitmo(validas));
+
+  const CHUVA_VOLTA = 0.2;
+  const faixasChuva = $derived.by(() => {
+    const out = [];
+    for (const v of voltasVis) {
+      if (!(v.chuva > CHUVA_VOLTA)) continue;
+      const ult = out[out.length - 1];
+      if (ult && ult[1] === v.n - 1) ult[1] = v.n; else out.push([v.n, v.n]);
+    }
+    return out;
+  });
+  const faixasSC = $derived(d ? voltasSafetyCar(d.eventos) : []);
   const opRitmo = $derived.by(() => {
     if (!d || validas.length < 2) return null;
     const med = ritmoMedio;
@@ -211,6 +274,10 @@
         type: "line", data: pts, lineStyle: { width: 2, color: C.series[0] }, symbolSize: 8,
         markLine: { symbol: "none", silent: true, data: [{ yAxis: med }], label: { show: false },
           lineStyle: { color: C.text, opacity: 0.75, type: "dashed", width: 1.5 } },
+        markArea: faixasChuva.length || faixasSC.length ? { silent: true, data: [
+          ...faixasChuva.map(([a, b]) => [{ xAxis: a - 0.5, itemStyle: { color: C.muted, opacity: 0.16 } }, { xAxis: b + 0.5 }]),
+          ...faixasSC.map(([a, b]) => [{ xAxis: a - 0.5, itemStyle: { color: C.warning, opacity: 0.12 } }, { xAxis: b + 0.5 }]),
+        ] } : undefined,
       }],
     };
   });
@@ -345,7 +412,26 @@
       {#if outro && !voltasVis.length}
         <div class="muted vazio-piloto">{t("cor.sem_dados_piloto", { nome: linhaPiloto.nome })}</div>
       {/if}
-      {#if aba === "posicao" && opPosicao}
+      {#if aba === "posicao" && corrida && todosPos.length > 1}
+        <div class="modo-pos" role="group" aria-label={t("cor.pos_modo")}>
+          {#each [["um", t("cor.pos_um")], ["todos", t("cor.pos_todos")], ["escolher", t("cor.pos_escolher", { n: MAX_ESCOLHA })]] as [m, nome]}
+            <button class="btn" class:ativo={modoPos === m} aria-pressed={modoPos === m} onclick={() => (modoPos = m)}>{nome}</button>
+          {/each}
+        </div>
+        {#if modoPos === "escolher"}
+          <div class="escolher-pos">
+            {#each todosPos as p, i (p.nome + i)}
+              {@const k = escolhidos.indexOf(p.nome)}
+              <button class="chip" class:on={k >= 0} disabled={k < 0 && escolhidos.length >= MAX_ESCOLHA}
+                style={k >= 0 ? `border-color:${C.series[k % C.series.length]};color:${C.series[k % C.series.length]}` : ""}
+                onclick={() => alternar(p.nome)}>P{p.chegada} {p.voce ? t("cor.voce") : p.nome}</button>
+            {/each}
+          </div>
+        {/if}
+      {/if}
+      {#if aba === "posicao" && opPosicaoTodos}
+        <Chart option={opPosicaoTodos} height={Math.max(320, 26 * todosPos.length + 60)} />
+      {:else if aba === "posicao" && opPosicao}
         <Chart option={opPosicao} height={300} />
       {:else if aba === "distancia" && opDistancia}
         {@const R = distancia.resumo}
@@ -374,7 +460,7 @@
             <span><span class="traco medio" style="background:{C.series[k + 1]}" aria-hidden="true"></span>{nomeDe(r)}</span>
           {/each}
           <span><span class="traco fino" style="background:{C.axis}" aria-hidden="true"></span>{t("cor.dist.outros")}</span>
-          <span><span class="bola-b" style="color:{C.series[0]};border-color:{C.series[0]}" aria-hidden="true">B</span>{t("cor.dist.parada")}</span>
+          <span><span class="traco-box" style="border-color:{C.muted}" aria-hidden="true"></span>{t("cor.dist.parada")}</span>
           {#if distancia.faixas.length}<span><span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}</span>{/if}
         </div>
       {:else if aba === "tempos" && opRitmo}
@@ -384,9 +470,11 @@
           <span style="color:{C.warning}">●</span> {t("cor.invalida")} &nbsp;
           <span style="color:{C.critical}">●</span> {t("cor.com_box")} &nbsp;
           {#if ritmoMedio}<span class="tracejado" aria-hidden="true"></span> {t("cor.ritmo", { tempo: F.tempo(ritmoMedio) })}{/if}
+          {#if faixasChuva.length}&nbsp; <span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")}{/if}
+          {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}{/if}
         </div>
       {:else if aba === "pneus"}
-        <PneusVolta voltas={d.voltas} />
+        <PneusVolta voltas={d.voltas} classe={s.classe} />
       {:else if aba === "voltas"}
         <div class="rolagem">
           <table>
@@ -492,8 +580,7 @@
   .dist-ajuda { font-size: 12.5px; margin: 0 0 2px; }
   .dist-legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; }
   .dist-legenda > span { display: inline-flex; align-items: center; gap: 6px; }
-  .bola-b { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%;
-    border: 1.5px solid; font-size: 8px; font-weight: 700; }
+  .traco-box { display: inline-block; width: 0; height: 12px; border-left: 2px dashed; margin: 0 6px -1px 4px; }
   .losango { display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); vertical-align: 1px; margin: 0 2px; }
   .faixa-sc { display: inline-block; width: 12px; height: 10px; background: var(--warning, #eda100); opacity: 0.3; vertical-align: -1px; }
   .abas-sessao { display: flex; gap: 6px; margin-top: 14px; background: var(--surface-1); border: 1px solid var(--border);
@@ -514,6 +601,15 @@
   .linha-titulo { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
   .linha-titulo h2 { margin: 0; margin-right: auto; }
   .legenda-mini { font-size: 12px; margin-top: 4px; }
+  .modo-pos { display: flex; gap: 6px; margin: 4px 0 10px; flex-wrap: wrap; }
+  .modo-pos .btn.ativo { border-color: var(--accent, #3987e5); color: var(--accent, #3987e5); }
+  .escolher-pos { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: none;
+    color: var(--text2); cursor: pointer; }
+  .chip.on { font-weight: 600; }
+  .chip:disabled { opacity: .4; cursor: default; }
+  .faixa-chuva { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px;
+    background: var(--text-secondary, #8a8f98); opacity: .35; }
   .compactada { margin-top: 14px; font-size: 13px; }
   .tracejado { display: inline-block; width: 18px; vertical-align: middle; border-top: 2px dashed var(--text-primary);
                opacity: .75; margin-right: 2px; }
