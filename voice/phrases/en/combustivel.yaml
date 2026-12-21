@@ -4,9 +4,9 @@ nao_chega_ao_fim:
   - "{nome_}on current consumption we end up {litros} short. Suggest saving {por_volta} a lap."
 
 nao_chega_precisa_parar:
-  - "{nome_}fuel doesn't add up and saving won't fix it. The plan is to stop on lap {volta} for {abastecer}, with margin."
-  - "On this consumption we won't make the finish. Stop on lap {volta}: {abastecer} gives us plenty."
-  - "{nome_}we'll need a stop: lap {volta}, for about {abastecer}, with margin."
+  - "{nome_}fuel may not add up, and saving won't fix it. I'd suggest stopping on lap {volta} for {abastecer}, with margin."
+  - "On this consumption we may not make the finish. Worth stopping on lap {volta}: {abastecer} gives us plenty."
+  - "{nome_}on this consumption we may need a stop: lap {volta}, for about {abastecer}, with margin."
 
 nao_chega_sem_reabastecer:
   - "Fuel doesn't add up and refuelling isn't allowed in this lobby: {litros} short. We need to save {por_volta} a lap."

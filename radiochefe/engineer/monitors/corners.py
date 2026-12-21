@@ -406,6 +406,8 @@ class CornersMonitor(Monitor):
     def _consistency(self, ctx: RaceContext, e: ev.LapCompleted) -> Message | None:
         if ctx.frame.session.kind is not SessionKind.RACE or e.number - self.consist_said_lap < CONSIST_REPEAT_LAPS:
             return None
+        if ctx.choveu:
+            return None
         g = self.consistency_grade(ctx)
         if g is None or g[1] == "media":
             return None

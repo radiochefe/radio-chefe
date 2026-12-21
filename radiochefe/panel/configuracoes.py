@@ -19,46 +19,46 @@ NIVEIS = [(1, "Silêncio (só o urgente)"), (2, "Essencial"), (3, "Normal"), (4,
 MODOS = [("completo", "Completo (fala e grava)"), ("analise", "Somente análise (grava sem falar)"), ("desligado", "Desligado")]
 
 CAMPOS: list[tuple[str, str, str, str, str, dict]] = [
-    ("Você e a voz", "nome", "Seu nome", "Como o engenheiro chama você durante a corrida.", "texto", {}),
-    ("Você e a voz", "voz", "Voz do engenheiro", "Use “Ouvir” para comparar as vozes disponíveis.", "voz", {}),
-    ("Você e a voz", "velocidade_voz", "Velocidade da fala", "1,00 é a velocidade normal.", "slider",
+    ("Voz", "nome", "Seu nome", "Como o engenheiro chama você durante a corrida.", "texto", {}),
+    ("Voz", "voz", "Voz do engenheiro", "Use “Ouvir” para comparar as vozes disponíveis.", "voz", {}),
+    ("Voz", "velocidade_voz", "Velocidade da fala", "1,00 é a velocidade normal.", "slider",
      {"min": 0.7, "max": 1.5, "passo": 0.05}),
-    ("Você e a voz", "volume", "Volume do rádio", "Ajusta apenas o Rádio Chefe, sem alterar o jogo ou a chamada.", "slider",
+    ("Voz", "volume", "Volume do rádio", "Ajusta apenas o Rádio Chefe, sem alterar o jogo ou a chamada.", "slider",
      {"min": 0.0, "max": 1.0, "passo": 0.05}),
-    ("Você e a voz", "alto_falante", "Alto-falante", "Por onde sai a voz do rádio: fone, caixa de som ou monitor.",
+    ("Voz", "alto_falante", "Alto-falante", "Por onde sai a voz do rádio: fone, caixa de som ou monitor.",
      "alto_falante", {}),
-    ("Você e a voz", "efeito_radio", "Efeito de rádio", "Bipe no início e no fim e voz com timbre de rádio.", "booleano", {}),
-    ("Você e a voz", "nivel_fala", "Quantidade de avisos", "Também pode ser alterada por voz durante a corrida.", "escolha",
+    ("Voz", "efeito_radio", "Efeito de rádio", "Bipe no início e no fim e voz com timbre de rádio.", "booleano", {}),
+    ("Voz", "nivel_fala", "Quantidade de avisos", "Também pode ser alterada por voz durante a corrida.", "escolha",
      {"opcoes": NIVEIS}),
-    ("Escuta e chamadas", "escuta", "Comandos de voz", "Permite que o rádio ouça o seu microfone.", "booleano", {}),
-    ("Escuta e chamadas", "microfone", "Microfone", "O microfone do seu headset.", "microfone", {}),
-    ("Escuta e chamadas", "botao_volante", "Botão para chamar o rádio", "Substitui dizer “Rádio Chefe”. Clique em “Detectar” e "
-     "pressione o botão.", "botao", {}),
-    ("Escuta e chamadas", "botao_mute_call", "Botão para falar só com o rádio",
+    ("Microfone e chamadas", "escuta", "Comandos de voz", "Permite que o rádio ouça o seu microfone.", "booleano", {}),
+    ("Microfone e chamadas", "microfone", "Microfone", "O microfone do seu headset.", "microfone", {}),
+    ("Microfone e chamadas", "botao_volante", "Botão para chamar o rádio", "Substitui dizer “Rádio Chefe”. Clique em "
+     "“Detectar” e pressione o botão.", "botao", {}),
+    ("Microfone e chamadas", "botao_mute_call", "Botão para falar só com o rádio",
      "Silencia o seu microfone apenas na chamada enquanto você fala com o rádio.", "botao", {}),
-    ("Escuta e chamadas", "calls", "Aguardar silêncio para falar", "O rádio não fala enquanto alguém estiver falando.",
+    ("Microfone e chamadas", "calls", "Aguardar silêncio para falar", "O rádio não fala enquanto alguém estiver falando.",
      "booleano", {}),
-    ("Escuta e chamadas", "esperar_call", "Considerar a voz dos participantes da chamada",
+    ("Microfone e chamadas", "esperar_call", "Considerar a voz dos participantes da chamada",
      "Quando desativado, o rádio aguarda apenas a sua voz.", "booleano", {}),
-    ("Escuta e chamadas", "falar_por_cima", "Falar por cima em avisos urgentes",
+    ("Microfone e chamadas", "falar_por_cima", "Falar por cima em avisos urgentes",
      "Emergências e avisos importantes falam mesmo com alguém falando.", "booleano", {}),
-    ("Escuta e chamadas", "ponte_call", "Microfone virtual para chamadas (VB-CABLE)",
+    ("Microfone e chamadas", "ponte_call", "Microfone virtual para chamadas (VB-CABLE)",
      "Encaminha o seu microfone para a chamada através do Rádio Chefe.", "booleano", {}),
-    ("Corrida e sistema", "modo", "Modo de funcionamento", "", "escolha", {"opcoes": MODOS}),
-    ("Corrida e sistema", "ler_tela", "Ler as regras da sala", "Identifica parada obrigatória, pneus, limite do pit e de "
+    ("Sistema", "modo", "Modo de funcionamento", "", "escolha", {"opcoes": MODOS}),
+    ("Sistema", "ler_tela", "Ler as regras da sala", "Identifica parada obrigatória, pneus, limite do pit e de "
      "pista na tela de configuração da sala.", "booleano", {}),
-    ("Corrida e sistema", "gravar", "Gravar as sessões", "Guarda a corrida inteira, para analisar depois o que o rádio falou.",
+    ("Sistema", "gravar", "Gravar as sessões", "Guarda a corrida inteira, para analisar depois o que o rádio falou.",
      "booleano", {}),
-    ("Corrida e sistema", "abrir_jogo", "Abrir o AMS2 ao ligar o rádio", "Inicia o jogo pela Steam.", "booleano", {}),
-    ("Corrida e sistema", "fechar_com_o_jogo", "Desligar o rádio ao fechar o jogo", "Quando desativado, o rádio aguarda o "
+    ("Sistema", "abrir_jogo", "Abrir o AMS2 ao ligar o rádio", "Inicia o jogo pela Steam.", "booleano", {}),
+    ("Sistema", "fechar_com_o_jogo", "Desligar o rádio ao fechar o jogo", "Quando desativado, o rádio aguarda o "
      "jogo ser aberto novamente.", "booleano", {}),
-    ("Corrida e sistema", "bandeja", "Ícone na área de notificação", "Acesso rápido ao rádio ao lado do relógio do Windows.",
+    ("Sistema", "bandeja", "Ícone na área de notificação", "Acesso rápido ao rádio ao lado do relógio do Windows.",
      "booleano", {}),
-    ("Corrida e sistema", "atualizar_automatico", "Atualizar automaticamente", "Instala a versão mais recente com o rádio "
+    ("Sistema", "atualizar_automatico", "Atualizar automaticamente", "Instala a versão mais recente com o rádio "
      "desligado.", "booleano", {}),
-    ("Corrida e sistema", "canal_beta", "Receber versões de teste", "Versões novas antes de todo mundo, para testar.",
+    ("Sistema", "canal_beta", "Receber versões de teste", "Versões novas antes de todo mundo, para testar.",
      "booleano", {}),
-    ("Corrida e sistema", "telemetria_hz", "Frequência de leitura do jogo", "Leituras por segundo. O recomendado é 15.", "slider",
+    ("Sistema", "telemetria_hz", "Frequência de leitura do jogo", "Leituras por segundo. O recomendado é 15.", "slider",
      {"min": 10, "max": 20, "passo": 1}),
 ]
 
@@ -114,8 +114,8 @@ DICAS: dict[str, str] = {
 }
 
 
-GRUPOS_EN = {"Você e a voz": "You and the voice", "Escuta e chamadas": "Listening and voice calls",
-             "Corrida e sistema": "Racing and system"}
+GRUPOS_EN = {"Voz": "Voice", "Microfone e chamadas": "Microphone and calls",
+             "Sistema": "System"}
 NIVEIS_EN = [(1, "Silence (urgent only)"), (2, "Essential"), (3, "Normal"), (4, "Detailed")]
 MODOS_EN = [("completo", "Full (talks and records)"), ("analise", "Analysis only (records without talking)"),
             ("desligado", "Off")]

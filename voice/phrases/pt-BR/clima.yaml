@@ -11,11 +11,11 @@ chuva_comecou:
   - "{nome_}começando a chover, {nivel} por enquanto. Cuidado nas freadas."
 
 chuva_aumentou:
-  - "A chuva aumentou: {nivel} agora."
-  - "{nome_}chuva aumentando: {nivel} agora."
+  - "A chuva está engrossando{nivel}."
+  - "{nome_}a chuva está engrossando{nivel}."
 
 chuva_diminuiu:
-  - "A chuva diminuiu: {nivel} agora."
+  - "A chuva diminuiu{nivel}."
 
 chuva_parou:
   - "A chuva parou. Fico de olho no seu pneu para saber quando a pista secar."

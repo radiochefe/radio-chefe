@@ -11,11 +11,11 @@ chuva_comecou:
   - "{nome_}rain starting, {nivel} for now. Careful under braking."
 
 chuva_aumentou:
-  - "Rain getting heavier: {nivel} now."
-  - "{nome_}rain picking up: {nivel} now."
+  - "The rain is getting heavier{nivel}."
+  - "{nome_}the rain is getting heavier{nivel}."
 
 chuva_diminuiu:
-  - "Rain easing: {nivel} now."
+  - "The rain has eased{nivel}."
 
 chuva_parou:
   - "The rain has stopped. I'll watch your tyres to see when the track dries."

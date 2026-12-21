@@ -14,6 +14,7 @@ from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
 PERDA_MAX_X = 3.0
 APPROACH_WARN_M = 450.0
+SAIDA_DE_NOVO_S = 40.0
 LIMITER_GRACE_S = 1.5
 FORGOT_LIMITER_S = 3.0
 MIN_SPEED_FOR_APPROACH = 28.0
@@ -34,6 +35,7 @@ class PitAssistMonitor(Monitor):
     name = "pit"
 
     def reset(self) -> None:
+        self.saida_t = -1e9
         self.was_requested = False
         self.request_said_t = -1e9
         self.approach_warned = False
@@ -426,7 +428,8 @@ class PitAssistMonitor(Monitor):
             self.entry_warned = True
             out.append(self.msg(ctx, "limitador", "limitador_ligar", Priority.EMERGENCIA, level=1, ttl=5))
 
-        if p.pit_mode is PitMode.EXITING and self.prev_pit is not PitMode.EXITING:
+        if p.pit_mode is PitMode.EXITING and self.prev_pit is not PitMode.EXITING and t - self.saida_t >= SAIDA_DE_NOVO_S:
+            self.saida_t = t
             if self.prev_pit is PitMode.GARAGE or ctx.tyres_changed_now():
                 m = self.msg(ctx, "saida", "saida_box_pneu_frio", Priority.ALTA, level=2, ttl=10)
                 if m is not None and pista_fria(ctx):

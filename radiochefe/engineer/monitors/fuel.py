@@ -13,6 +13,7 @@ from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
 SAFETY_MARGIN_LAPS = 0.3
+CEDO_VOLTAS = 4
 REPEAT_SHORT_EVERY_LAPS = 8
 PLAN_CHANGE_LAPS = 2.5
 QUIET_AFTER_BOX_CALL_S = 90.0
@@ -377,9 +378,10 @@ class FuelMonitor(Monitor):
         pendente = refuel_allowed and self.obrigatoria_pendente(ctx)
 
         mapa = not self.mapa_baixo()
+        cedo = ctx.laps_completed < CEDO_VOLTAS and remaining > 3 * CEDO_VOLTAS
         use_m = self.per_lap(ctx, media=True) or use
         if short > 0.0 and self.reaches_line(ctx, use_m) and not pendente:
-            if not self.said_tight and not recent_box_call:
+            if not self.said_tight and not recent_box_call and not cedo:
                 self.said_tight = True
                 out.append(self.msg(ctx, "fim", "no_limite_mapa" if mapa else "no_limite", Priority.ALTA, level=2,
                                     ttl=60))
@@ -392,13 +394,15 @@ class FuelMonitor(Monitor):
             folga = PLAN_CHANGE_LAPS * use if self.plano_dito and parar else use
             changed = self.last_short_litres is None or abs(short - self.last_short_litres) > max(3.0, folga)
             nao_deu = self.economizando and parar
+            cap = f.car.fuel_capacity_l
+            if cedo and refuel_allowed and (not parar or pendente and (not cap or refill <= cap / 2)):
+                return [m for m in out if m]
             if (changed or due or nao_deu) and not recent_box_call:
                 if not refuel_allowed:
                     out.append(self.msg(ctx, "fim", "nao_chega_sem_reabastecer", Priority.ALTA, level=2, ttl=60,
                                         litros=N.litros(short), por_volta=N.litros_por_volta(per_lap_saving)))
                 elif parar:
                     add = math.ceil(refill)
-                    cap = f.car.fuel_capacity_l
                     room = (cap - use * (SAFETY_MARGIN_LAPS + 0.5)) if cap else None
                     if room is not None and add > room:
                         if not self.said_full_tank_short:

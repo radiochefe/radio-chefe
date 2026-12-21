@@ -43,6 +43,9 @@ COR_MIN_LEITURAS = 8
 FRIO_S = 40.0
 FRIO_CERTEZA = 1.5
 ABAIXO_FRACAO = 0.7
+DIF_SOZINHO_C = 6.0
+PARES = (((0, 2), "os dois da esquerda", "both left tyres"), ((1, 3), "os dois da direita", "both right tyres"),
+         ((0, 1), "os dois dianteiros", "both fronts"), ((2, 3), "os dois traseiros", "both rears"))
 KPA_PER_PSI = 6.89476
 RETA_S, RETA_MS = 3.0, 40.0
 SOLTO, PISOU = 0.03, 0.3
@@ -272,6 +275,11 @@ class TyresBrakesMonitor(Monitor):
         use = ctx.known_fuel_per_lap()
         fuel_laps = f.car.fuel_l / use if use and f.car.fuel_l is not None else None
         mandatory = bool(ctx.session_rules.mandatory_pit) and ctx.stops_done == 0
+        precisa = mandatory or (fuel_laps is not None and remaining is not None and fuel_laps < remaining)
+        if precisa and remaining is not None and ctx.stops_done == 0:
+            metade = (ctx.laps_completed + remaining) / 2 - ctx.laps_completed
+            if metade >= 1:
+                return metade if fuel_laps is None else min(metade, fuel_laps)
         if fuel_laps is not None and remaining is not None and fuel_laps < remaining:
             return fuel_laps
         if mandatory and remaining is not None:
@@ -517,6 +525,31 @@ class TyresBrakesMonitor(Monitor):
     def last_lap_pressures(self) -> list[float] | None:
         return self._pressures
 
+    def frio_sozinho(self, ctx: RaceContext) -> str | None:
+        f = ctx.frame
+        if f is None or len(f.car.tyres or ()) != 4 or any(w.temp_c is None for w in f.car.tyres):
+            return None
+        temps = [w.temp_c for w in f.car.tyres]
+        cores, normal, folga = self.cores(ctx), self.normal(ctx), self.cold_limit(ctx)
+        bom = [cores[i] <= COR_NO_PONTO if cores else self.sem_referencia(ctx) or normal[i] - temps[i] <= folga for i in range(4)]
+        frios = [i for i in range(4) if sum(temps[j] for j in range(4) if j != i) / 3 - temps[i] >= DIF_SOZINHO_C]
+        if len(frios) == 1:
+            i = frios[0]
+            if not all(bom[j] for j in range(4) if j != i):
+                return None
+            return L(f"Só o {SP.RODAS_PT[i]} está mais frio, os outros três estão melhores. Deve ser o traçado da pista, "
+                     "que usa menos ele. Não precisa forçar mais por causa disso.",
+                     f"Only the {SP.RODAS_EN[i]} is colder, the other three are better. It's probably the track layout, "
+                     "which works it less. No need to push harder because of that.")
+        for par, pt, en in PARES:
+            resto = [j for j in range(4) if j not in par]
+            media = sum(temps[j] for j in resto) / 2 - sum(temps[i] for i in par) / 2
+            folga_par = min(temps[j] for j in resto) - max(temps[i] for i in par)
+            if all(bom[j] for j in resto) and folga_par >= DIF_SOZINHO_C * 0.6 and media >= DIF_SOZINHO_C:
+                return L(f"{pt[0].upper() + pt[1:]} estão mais frios que os outros dois. Deve ser o traçado da pista.",
+                         f"{en[0].upper() + en[1:]} are colder than the other two. It's probably the track layout.")
+        return None
+
     def _restart(self, ctx: RaceContext) -> Message | None:
         if self.temp_state(ctx) != "frios":
             return None
@@ -531,6 +564,11 @@ class TyresBrakesMonitor(Monitor):
         return sum(x for _t, x in m[-n:]) / n - sum(x for _t, x in m[:n]) / n >= SUBINDO_C
 
     def _frio(self, ctx: RaceContext, frase: str, prio: Priority, ttl: float) -> Message | None:
+        if frase in ("pneus_abaixo_do_ponto", "pneus_esfriaram", "pneus_ainda_frios") and (qual := self.frio_sozinho(ctx)):
+            m = self.msg(ctx, "temp", frase, prio, level=3, ttl=ttl)
+            if m is not None:
+                m.text = qual
+            return m
         if not pista_fria(ctx) or frase == "pneus_frios_molhado":
             return self.msg(ctx, "temp", frase, prio, level=3, ttl=ttl)
         ritmo = (L("Está esquentando aos poucos, continua nesse ritmo.", "They're warming up slowly, keep this pace.")

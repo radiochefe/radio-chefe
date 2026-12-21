@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.87 (2026-12-20)
+
+- Chuva: o rádio diz sozinho se quem trocou de pneu está mais rápido ou mais lento, o ritmo na chuva e o plano novo depois da troca. A estratégia sempre leva o clima em conta, como sugestão.
+- Pneus e combustível: se só um pneu está frio, ele diz qual, em vez de mandar forçar; e não fala de economia no começo da corrida nem com a parada obrigatória pela frente.
+- *Rain: on its own, the radio tells you if those who changed tyres are faster or slower, your rain pace and the new plan after the change. Strategy always takes the weather into account, as a suggestion.*
+- *Tyres and fuel: if only one tyre is cold, it says which one instead of telling you to push; and no fuel saving talk early in the race or with the mandatory stop still to come.*
+
 ## 0.2.86 (2026-12-20)
 
 - Chuva: o rádio acompanha a nova escala de chuva do jogo, fala do clima de forma simples e trata o slick como sugestão (nunca logo depois de sair do box). Seu ritmo na chuva vem das últimas voltas.

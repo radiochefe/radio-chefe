@@ -232,21 +232,40 @@ class Responder:
             return None
         return fuel - use * remaining, mon.real_short(ctx, use), remaining, use
 
+    def plano_do_clima(self) -> str:
+        out = self._fuel_outlook() if self.e.ctx.frame is not None else None
+        if out is None or out[0] < 0:
+            return ""
+        m = self._so_o_clima(out[0])
+        return m.text if m is not None else ""
+
     def _so_o_clima(self, sobra: float) -> Message | None:
-        from radiochefe.engineer.monitors.weather import NIVEIS, pneu_de_chuva
+        from radiochefe.engineer.monitors.weather import pneu_de_chuva
 
         ctx = self.e.ctx
         f, p = ctx.frame, ctx.player
-        if f is None or p is None or not pneu_de_chuva(p.tyre_compound) or (f.weather.rain or 0.0) >= NIVEIS[2][0]:
+        if f is None or p is None or (wet := pneu_de_chuva(p.tyre_compound)) is None:
             return None
         if ctx.session_rules.mandatory_pit and p.index not in ctx.cars_stopped:
             return None
+        chove = (f.weather.rain or 0.0) >= 0.2
+        vem_chuva = any(x.clima in weather_plan.CHOVE for x in weather_plan.faltam(ctx))
+        if not wet and not chove and not vem_chuva:
+            return None
+        previsto = weather_plan.texto_do_que_vem(ctx)
+        previsto = f" {previsto}" if previsto else ""
         feita = L("Parada obrigatória cumprida e c", "Mandatory stop done and f") if ctx.session_rules.mandatory_pit \
             else L("C", "F")
-        texto = L(f"{feita}ombustível até o fim, sobrando {N.litros(sobra)}. Agora é só o clima: quando a pista secar e "
-                  "o pneu de chuva começar a cair, box para o slick.",
-                  f"{feita}uel to the end, with {N.litros(sobra)} to spare. Now it's all about the weather: when the "
-                  "track dries and the wet tyre starts to fade, box for slicks.")
+        if wet:
+            depois = L(" Quando a pista secar e o pneu de chuva começar a cair, vale parar para o slick.",
+                       " When the track dries and the wet tyre starts to fade, it's worth stopping for slicks.")
+        else:
+            depois = L(" Se a chuva apertar e o slick não segurar, vale parar para o pneu de chuva.",
+                       " If the rain gets heavier and the slick can't hold on, it's worth stopping for wets.")
+        texto = L(f"{feita}ombustível até o fim, sobrando {N.litros(sobra)}. Agora a estratégia depende do clima."
+                  f"{previsto}{depois}",
+                  f"{feita}uel to the end, with {N.litros(sobra)} to spare. Now the strategy depends on the weather."
+                  f"{previsto}{depois}")
         return Message(key="resposta.estrategia", text=texto, priority=Priority.ALTA, level=1, created=f.t, ttl=25,
                        post_race_ok=True)
 
@@ -265,10 +284,11 @@ class Responder:
                 return clima
             return self._say(key, f"{prefix}_chega" if prefix == "combustivel" else "estrategia_sem_parada",
                              sobra=N.litros(sobra), **base)
-        if sobra >= 0:
+        pendente = mon.obrigatoria_pendente(ctx) and ctx.session_rules.refuel_allowed is not False
+        if sobra >= 0 and not pendente:
             return self._say(key, f"{prefix}_chega_justo", sobra=N.litros(sobra), **base)
         per_lap_saving = short / max(remaining - 0.5, 1.0)
-        if 100 * per_lap_saving / use <= mon.rule.economia_maxima_pct:
+        if not pendente and 100 * per_lap_saving / use <= mon.rule.economia_maxima_pct:
             frase = f"{prefix}_nao_chega_economia" if prefix == "combustivel" else "estrategia_economia"
             return self._say(key, frase, por_volta=N.litros_por_volta(per_lap_saving), falta=N.litros(-sobra),
                              **base)
@@ -1126,6 +1146,10 @@ class Responder:
         elif life is not None and life < 200:
             vida = L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them.")
         vida += self._cambagem_dos_pneus()
+        if mon.temp_state(ctx) in ("frios", "quase", "no ponto") and (sozinho := mon.frio_sozinho(ctx)):
+            return self._say("pneus", "pneus", estado="", frente=N.extenso(round((temps[0] + temps[1]) / 2)),
+                             tras=N.extenso(round((temps[2] + temps[3]) / 2)),
+                             desgaste=N.extenso(max(0, round((1 - wear) * 100))), vida=" " + sozinho + vida)
         if pista_fria(ctx) and mon.temp_state(ctx) in ("frios", "quase"):
             g = graus_da_pista(ctx)
             vida = L(f" {g[0].upper() + g[1:]}: com esse frio demora mais a esquentar.",

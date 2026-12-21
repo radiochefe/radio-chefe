@@ -155,6 +155,8 @@ class Engine:
         self.report = ReportWriter(report_path)
         self.someone_talking = False
         self.responder = Responder(self)
+        self.weather.plano_do_clima = self.responder.plano_do_clima
+        self.race_pace.ritmo_resposta = lambda: self.responder._ritmo(None)
         self._intents: queue.Queue[Intent] = queue.Queue()
         self.level = settings.nivel_fala
         self.last_spoken_at = -1e9

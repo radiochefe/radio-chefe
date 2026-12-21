@@ -208,12 +208,9 @@
 {/if}
 </div>
 
-<CopiaSeguranca {mb} aoTrazer={carregarArm} />
-<PastaDados {mb} />
-
-{#if arm}
-  <div class="card grupo armazenamento">
-    <h2>{t("arm.titulo")}</h2>
+<div class="card grupo armazenamento">
+  <h2>{t("arm.titulo")}</h2>
+  {#if arm}
     <div class="arm-itens">
       <div class="arm-item"><div class="muted">{t("arm.gravacoes")}</div><div class="arm-valor">{mb(arm.gravacoes.bytes)}</div>
         <div class="sub-mini muted">{t("arm.n_gravacoes", { n: arm.gravacoes.n })}</div></div>
@@ -221,6 +218,12 @@
         <div class="sub-mini muted">{t("arm.n_sessoes", { n: arm.relatorios.n })}</div></div>
       <div class="arm-item"><div class="muted">{t("arm.total")}</div><div class="arm-valor">{mb(arm.total_bytes)}</div></div>
     </div>
+  {/if}
+  <PastaDados {mb} />
+  <CopiaSeguranca {mb} aoTrazer={carregarArm} />
+  {#if arm}
+   <section class="secao limpeza">
+    <h3>{t("arm.limpeza")}</h3>
     <p class="muted dica-arm">{t("arm.dica")}</p>
     {#if anos.length}
       <table class="arm-meses">
@@ -252,8 +255,9 @@
     </div>
     <p class="muted sub-mini">{t("arm.fica")}</p>
     {#if limpeza}<div class="sub-mini feito">{limpeza}</div>{/if}
-  </div>
-{/if}
+   </section>
+  {/if}
+</div>
 
 {#if confirmar}
   <div class="fundo" role="presentation" onclick={() => !limpando && (confirmar = null)}>
@@ -354,6 +358,9 @@
   .arm-valor { font-size: 22px; font-weight: 650; font-family: var(--num); font-variant-numeric: tabular-nums; }
   .sub-mini { font-size: 12px; margin-top: 2px; }
   .dica-arm { font-size: 12.5px; margin: 4px 0 10px; }
+  .armazenamento :global(.secao) { border-top: 1px solid var(--grid); margin-top: 16px; padding-top: 14px; }
+  .armazenamento :global(.secao h3) { margin: 0 0 4px; font-size: 14px; font-weight: 650; color: var(--text-primary); }
+  .armazenamento :global(.secao > p.muted) { font-size: 12.5px; margin: 0 0 6px; }
   .arm-limpar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 10px; }
   .arm-limpar .check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-secondary); }
   .arm-limpar .btn { margin-left: auto; }

@@ -4,6 +4,7 @@ import statistics
 from collections.abc import Callable
 
 from radiochefe.engineer.monitor_base import Monitor
+from radiochefe.engineer.monitors.weather import pneu_de_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -40,6 +41,7 @@ ANIMO_ATE = 5
 PREVISAO_PERTO_VOLTAS = 0.03
 RITMO_VALE_POSICOES = 3
 RITMO_VALE_DE_NOVO_VOLTAS = 8
+CHUVA_RITMO_VOLTAS = {3: 3, 4: 2}
 
 
 class RacePaceMonitor(Monitor):
@@ -49,12 +51,15 @@ class RacePaceMonitor(Monitor):
         super().__init__(phrases)
         self.strategy, self.corners = strategy, corners
         self.nivel: Callable[[], int] = lambda: 3
+        self.ritmo_resposta: Callable[[], Message | None] = lambda: None
         self.reset()
 
     def reset(self) -> None:
         self.dist: dict[int, dict[int, float]] = {}
         self.dito_t = -1e9
         self.alerta_volta = self.elogio_volta = self.previsao_volta = self.ritmo_vale_volta = -99
+        self.chuva_volta = -99
+        self.chove_desde: int | None = None
         self.transito: dict[int, float] = {}
         self.olhou_t: float | None = None
         self.pista_c: dict[int, float] = {}
@@ -83,7 +88,8 @@ class RacePaceMonitor(Monitor):
                 or p.pit_mode is not PitMode.NONE or f.session.phase is not SessionPhase.GREEN
                 or f.flags.full_course_yellow or f.t - self.dito_t < INTERVALO_S[nivel]):
             return []
-        m = (self._alerta(ctx, volta.number) or self._rivais(ctx, volta.number, nivel)
+        m = (self._ritmo_na_chuva(ctx, volta.number, nivel)
+             or self._alerta(ctx, volta.number) or self._rivais(ctx, volta.number, nivel)
              or self._ritmo_vale(ctx, volta.number) or self._elogio(ctx, volta.number)
              or self._previsao(ctx, volta.number))
         if m is None:
@@ -278,6 +284,30 @@ class RacePaceMonitor(Monitor):
         w = ctx.frame.weather if ctx.frame is not None else None
         return bool(w and ((w.rain or 0) > 0.05 or (w.track_wetness or 0) > 0.05))
 
+    def _ritmo_na_chuva(self, ctx: RaceContext, volta: int, nivel: int) -> Message | None:
+        w = ctx.frame.weather
+        chovendo = ((w.rain or 0.0) >= 0.2 or (w.track_wetness or 0.0) >= 0.15
+                    or bool(pneu_de_chuva(ctx.player.tyre_compound)))
+        if not chovendo:
+            self.chove_desde = None
+            return None
+        if self.chove_desde is None:
+            self.chove_desde = volta
+        if volta - self.chove_desde < 3 or volta - self.chuva_volta < CHUVA_RITMO_VOLTAS[nivel]:
+            return None
+        if sum(1 for r in ctx.laps[-3:] if r.time and not r.pit and r.green and not r.first) < 3:
+            return None
+        classe = field.class_cars(ctx.frame, ctx.player.car_class)
+        eu = next((i for i, c in enumerate(classe) if c.is_player), 0)
+        for c in classe[max(eu - 1, 0):eu + 2]:
+            if not c.is_player and any(pit for _, _, pit in ctx.rival_laps.get(c.index, [])[-3:]):
+                return None
+        resp = self.ritmo_resposta()
+        if resp is None:
+            return None
+        self.chuva_volta = volta
+        return self.msg(ctx, "chuva", "rival_resposta", Priority.NORMAL, level=3, ttl=40, texto=resp.text)
+
     def _ritmo_vale(self, ctx: RaceContext, volta: int) -> Message | None:
         p, meu, atual = ctx.player, ctx.my_pace(), ctx.class_position()
         if volta - self.ritmo_vale_volta < RITMO_VALE_DE_NOVO_VOLTAS or meu is None or atual is None or self._molhado(ctx):
@@ -313,6 +343,8 @@ class RacePaceMonitor(Monitor):
                         variacao=N.segundos(max(tempos) - min(tempos)))
 
     def _previsao(self, ctx: RaceContext, volta: int) -> Message | None:
+        if self.chove_desde is not None and volta - self.chove_desde < 3:
+            return None
         p, faltam = ctx.player, ctx.laps_remaining()
         if (volta - self.previsao_volta < PREVISAO_DE_NOVO_VOLTAS or faltam is None or faltam < 2
                 or volta / (volta + faltam) < PREVISAO_DESDE or ctx.my_pace() is None):

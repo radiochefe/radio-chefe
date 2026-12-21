@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import statistics
+from collections.abc import Callable
 
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.idioma import L
@@ -16,6 +17,7 @@ SECO_ABAIXO = 0.02
 CHEGANDO_S = 5.0
 CHEGANDO_SUBIU = 0.01
 HYST = 0.02
+PAROU_PELA_CHUVA_S = 150.0
 STABLE_S = 10.0
 NOMES = {"seco": "seco", "garoa": "chuva fina", "chuva": "chuva", "forte": "chuva forte"}
 NOMES_EN = {"seco": "dry", "garoa": "drizzle", "chuva": "rain", "forte": "heavy rain"}
@@ -96,10 +98,13 @@ class WeatherMonitor(Monitor):
     name = "clima"
 
     def reset(self) -> None:
+        self.tipo_pneu: bool | None = None
+        self.plano_falta = False
         self.level: str | None = None
         self.menor_no_seco: float | None = None
         self.subindo_desde: float | None = None
         self.chegando = False
+        self.chegando_desde: float | None = None
         self.cand: str | None = None
         self.cand_since: float | None = None
         self.raining_since: float | None = None
@@ -131,6 +136,7 @@ class WeatherMonitor(Monitor):
     def __init__(self, phrases) -> None:
         super().__init__(phrases)
         self.strategy = None
+        self.plano_do_clima: Callable[[], str] = lambda: ""
         self.reset()
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
@@ -146,6 +152,7 @@ class WeatherMonitor(Monitor):
         if rain is not None:
             out += self._chuva(ctx, t, rain)
             out.append(self._chegando(ctx, t, rain))
+            out.append(self._plano_novo(ctx, events))
             troca = self._vale_trocar(ctx, t, any(isinstance(e, ev.LapCompleted) for e in events))
             secou = self._pista_secando(ctx, t, any(isinstance(e, ev.LapCompleted) for e in events))
             volta = any(isinstance(e, ev.LapCompleted) for e in events)
@@ -183,7 +190,16 @@ class WeatherMonitor(Monitor):
         antes, self.level = self.level, lv
         self.cand = self.cand_since = None
         if "seco" in (antes, lv):
-            self.foi_ao_box, self.volta_do_box = {}, {}
+            desde = self.chegando_desde if antes == "seco" and self.chegando else None
+            if desde is None:
+                self.foi_ao_box, self.volta_do_box = {}, {}
+            else:
+                desde = max(desde, t - PAROU_PELA_CHUVA_S)
+                fica = {i for i, x in self.foi_ao_box.items() if x >= desde}
+                if ctx.player is None or 2 * len(fica) < len(field.class_cars(ctx.frame, ctx.player.car_class)) - 1:
+                    fica = set()
+                self.foi_ao_box = {i: x for i, x in self.foi_ao_box.items() if i in fica}
+                self.volta_do_box = {i: v for i, v in self.volta_do_box.items() if i in fica}
             self.segura_dito = self.serve_dito = False
             if not self.secando_dito:
                 self.box_ditos, self.box_volta = 0, -99
@@ -203,7 +219,32 @@ class WeatherMonitor(Monitor):
         else:
             self.wets_said = False
         prio = Priority.ALTA if frase in ("chuva_comecou", "chuva_aumentou") else Priority.NORMAL
-        return [self.msg(ctx, "chuva", frase, prio, level=2, ttl=30, nivel=L(NOMES[lv], NOMES_EN[lv]))]
+        diz = lv != "chuva"
+        nome = L(NOMES[lv], NOMES_EN[lv])
+        if frase == "chuva_aumentou":
+            nome = L(f": já é {nome}", f": it's {nome} now") if diz else ""
+        elif frase == "chuva_diminuiu":
+            nome = L(f": {nome} agora", f": {nome} now") if diz else L(" um pouco", " a little")
+        return [self.msg(ctx, "chuva", frase, prio, level=2, ttl=30, nivel=nome)]
+
+    def _plano_novo(self, ctx: RaceContext, events: list[ev.Event]) -> Message | None:
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or f.session.kind is not SessionKind.RACE:
+            self.tipo_pneu, self.plano_falta = None, False
+            return None
+        wet = pneu_de_chuva(p.tyre_compound)
+        if wet is not None:
+            if self.tipo_pneu is not None and wet != self.tipo_pneu:
+                self.plano_falta = True
+            self.tipo_pneu = wet
+        volta = next((e for e in events if isinstance(e, ev.LapCompleted)), None)
+        if not self.plano_falta or volta is None or volta.pit or ctx.over or p.pit_mode is not PitMode.NONE:
+            return None
+        texto = self.plano_do_clima()
+        if not texto:
+            return None
+        self.plano_falta = False
+        return self.msg(ctx, "plano", "rival_resposta", Priority.NORMAL, level=2, ttl=60, texto=texto)
 
     def _chegando(self, ctx: RaceContext, t: float, rain: float) -> Message | None:
         if self.level != "seco":
@@ -212,7 +253,7 @@ class WeatherMonitor(Monitor):
         if self.menor_no_seco is None or rain < self.menor_no_seco:
             self.menor_no_seco = rain
         if rain <= 0.001:
-            self.chegando = False
+            self.chegando, self.chegando_desde = False, None
         if self.chegando:
             return None
         if not CHEGANDO_SUBIU <= rain - self.menor_no_seco or rain >= NIVEIS[1][0]:
@@ -222,7 +263,7 @@ class WeatherMonitor(Monitor):
             self.subindo_desde = t
         if t - self.subindo_desde < CHEGANDO_S:
             return None
-        self.chegando = True
+        self.chegando, self.chegando_desde = True, t
         segura = self.strategy is not None and self.strategy.da_para_segurar(ctx)
         m = self.msg(ctx, "chegando", "chuva_chegando_parada" if segura else "chuva_chegando", Priority.ALTA, level=2, ttl=40)
         if m is not None:
@@ -387,9 +428,11 @@ class WeatherMonitor(Monitor):
         if pneu_de_chuva(p.tyre_compound) is (self.level != "seco"):
             return None
         volta = ctx.laps_completed
-        if self.acompanha is not None and (volta - self.acompanha[0] < ACOMPANHA_VOLTAS
-                                           or abs(ganho - self.acompanha[1]) < ACOMPANHA_MUDOU_S):
-            return None
+        if self.acompanha is not None:
+            virou = ganho * self.acompanha[1] < 0 and min(abs(ganho), abs(self.acompanha[1])) >= PERDA_TROCA_S
+            if not virou and (volta - self.acompanha[0] < ACOMPANHA_VOLTAS
+                              or abs(ganho - self.acompanha[1]) < ACOMPANHA_MUDOU_S):
+                return None
         self.acompanha = (volta, ganho)
         para = "chuva" if self.level != "seco" else "slick"
         frase = ("trocou_igual" if abs(ganho) < ACOMPANHA_IGUAL_S else

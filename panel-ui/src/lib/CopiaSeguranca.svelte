@@ -42,8 +42,8 @@
 </script>
 
 {#if info}
-  <div class="card copia">
-    <h2>{t("cop.titulo")}</h2>
+  <section class="secao copia">
+    <h3>{t("cop.titulo")}</h3>
     <p class="muted">{t("cop.dica")}</p>
     <div class="linha">
       <label class="check"><input type="checkbox" bind:checked={comGravacoes} disabled={ocupado} />
@@ -72,11 +72,10 @@
         <span class="muted">{info.ultima ? t("cop.ultima", { quando: quando(info.ultima) }) : t("cop.nunca")}</span>
       {/if}
     </div>
-  </div>
+  </section>
 {/if}
 
 <style>
-  .copia { margin-bottom: 14px; }
   .linha { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin-top: 8px; }
   .check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-secondary); }
   .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
