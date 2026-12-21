@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.95 (2026-12-21)
+
+- Aba Pneus: carro de turismo, protótipo e fórmula têm cada um o seu desenho, mais detalhado, e todos mostram o dano da frente e o da traseira.
+- *Tyres tab: touring cars, prototypes and formula cars each have their own, more detailed drawing, and all of them show front and rear damage.*
+
 ## 0.2.94 (2026-12-21)
 
 - Aba Pneus: o desenho do carro foi refeito, com asas, suspensão e motor; a temperatura do freio fica embaixo dele; o dano de cada asa é o número que a HUD do jogo mostra, e a volta do abandono também aparece. Passe o mouse numa peça para ver o nome dela.

@@ -35,6 +35,8 @@ export function extremos(pneus) {
 
 export function asas(classe, carro) {
   const x = `${classe || ""} ${carro || ""}`.toLowerCase();
-  const traseira = /gt3|gt4|gte|gt1|gt2|gt open|lmdh|hypercar|lmp|prototipo|protótipo|\bp[1-4]|sprint ?race|dpi|group c|stock car|stockcar|cup|carrera/.test(x);
-  return { traseira, dianteira: /mclaren.*(720s|gt3)/.test(x) };
+
+  const prototipo = /lmdh|hypercar|lmp|gtp|prototipo|protótipo|dpi|group[ _-]?c/.test(x) || /^p[1-4]/i.test((classe || "").trim());
+  const traseira = prototipo || /gt3|gt4|gte|gt1|gt2|gt open|sprint ?race|stock car|stockcar|cup|carrera/.test(x);
+  return { traseira, prototipo };
 }

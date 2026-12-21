@@ -11,7 +11,8 @@
   const formula = $derived(/^(f-|f\d|formula|indy|kart)/i.test(classe || ""));
 
   const asaTraseira = $derived(!formula && asas(classe, carro).traseira);
-  const asaDianteira = $derived(!formula && asas(classe, carro).dianteira);
+
+  const prototipo = $derived(!formula && asas(classe, carro).prototipo);
 
   const lista = $derived(voltasComPneus(voltas));
   let escolhida = $state(null);
@@ -33,25 +34,27 @@
   const media = (p) => { const xs = [p[0], p[1], p[2]].filter((x) => x != null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
 
   const ALTURA = 86;
-  const LARGO = $derived(formula ? 42 : 46);
+  const LARGO = $derived(formula ? 42 : prototipo ? 41 : 46);
   const cheio = (vida) => (vida == null ? ALTURA : Math.max(0, Math.min(1, vida / 100)) * ALTURA);
 
   const freioMax = $derived(Math.max(1, ...lista.flatMap((v) => v.pneus.map((p) => p[5] ?? 0))));
   const brilho = (fr) => (fr == null ? 0.15 : 0.2 + 0.8 * Math.max(0, Math.min(1, fr / freioMax)));
 
   const K = 1.35, MEIO = 101;
-  const LUGARES = $derived(formula
-    ? { asas: [[MEIO, -16], [MEIO, 368]], motor: [MEIO, 226], susp: [[86, 108], [116, 108], [86, 318], [116, 318]] }
-    : { asas: [[MEIO, asaDianteira ? -23 : -9], [MEIO, asaTraseira ? 397 : 364]], motor: [MEIO, 192], susp: [[86, 108], [116, 108], [86, 318], [116, 318]] });
 
-  const SUSP = $derived([[LARGO + 16, 73, 1], [186 - LARGO, 73, -1], [LARGO + 16, 283, 1], [186 - LARGO, 283, -1]]);
+  const LADO = $derived(prototipo ? 5 : 0), ATRAS = $derived(prototipo || formula ? 74 : 0);
+  const LUGARES = $derived(formula
+    ? { asas: [[MEIO, -33], [MEIO, 437]], motor: [MEIO, 250], susp: [[86, 108], [116, 108], [86, 318 + ATRAS], [116, 318 + ATRAS]] }
+    : { asas: [[MEIO, prototipo ? -53 : -23], [MEIO, prototipo ? 481 : asaTraseira ? 397 : 364]], motor: [MEIO, prototipo ? 264 : 192], susp: [[86, 108], [116, 108], [86, 318 + ATRAS], [116, 318 + ATRAS]] });
+
+  const SUSP = $derived([73, 283 + ATRAS].flatMap((y) => [[LADO + LARGO + 16, y, 1], [186 - LADO - LARGO, y, -1]]));
   const danoSusp = (i) => Math.round(volta?.danos?.susp?.[i] || 0);
   const corSusp = (i) => (danoSusp(i) >= 1 ? corDano(danoSusp(i)) : C.muted);
   const textoSusp = (i) => t(danoSusp(i) ? "dano.dica" : "dano.dica_ok", { nome: t(`dano.susp${i}`), v: danoSusp(i) });
   const corDano = (v) => (v < 1 ? "#2fb457" : v < 10 ? "#e8c61a" : v < 40 ? "#f08a24" : C.critical);
   const pecas = (d) => (d ? [
     ...(d.asas ? [] : [{ v: d.aero, nome: t("dano.carroceria") }]),
-    ...(d.asas || []).map((v, i) => ({ v, xy: LUGARES.asas[i], nome: t(formula || (i ? asaTraseira : asaDianteira) ? `dano.asa${i}` : `dano.parte${i}`) })),
+    ...(d.asas || []).map((v, i) => ({ v, xy: LUGARES.asas[i], nome: t(formula || (i && asaTraseira) ? `dano.asa${i}` : `dano.parte${i}`) })),
     { v: d.motor, xy: [LUGARES.motor[0] + 13, LUGARES.motor[1]], nome: t("dano.motor"), motor: true },
     ...d.susp.map((v, i) => ({ v, xy: LUGARES.susp[i], nome: t(`dano.susp${i}`) })),
   ].map((x) => ({ ...x, v: Math.round(x.v || 0) })) : []);
@@ -78,7 +81,7 @@
     const a = lista[pos - 1]?.danos, d = volta?.danos;
     return !!a && !!d && [[a.aero, d.aero], [a.motor, d.motor], ...a.susp.map((x, k) => [x, d.susp[k]])].some(([x, y]) => x - y >= 2);
   });
-  const POS = $derived([[0, 30], [202 - LARGO, 30], [0, 240], [202 - LARGO, 240]]);
+  const POS = $derived([30, 240 + ATRAS].flatMap((y) => [[LADO, y], [202 - LADO - LARGO, y]]));
 
   const opVida = $derived.by(() => {
     if (lista.length < 2) return null;
@@ -130,48 +133,121 @@
         </div>
       </div>
     {/each}
-    <svg viewBox={formula ? "-4 -28 210 408" : "-4 -34 210 442"} class="desenho" class:fechado={!formula} style="grid-area: m" role="img" aria-label={t("pneus.titulo")}>
+    <svg viewBox={formula ? "-8 -45 218 494" : prototipo ? "-12 -66 226 558" : "-4 -34 210 442"} class="desenho" class:fechado={!formula} class:prototipo class:formula style="grid-area: m" role="img" aria-label={t("pneus.titulo")}>
       {#if formula}
 
-        <g transform="scale({K})" fill={C.surface} stroke={C.axis} stroke-width="1.3" stroke-linejoin="round">
-          <path d="M69 8 Q75 1 81 8 L84 44 L88 92 H62 L66 44 Z" />
-          <path d="M62 92 Q52 104 47 120 L46 164 Q50 186 64 204 L68 244 H82 L86 204 Q100 186 104 164 L103 120 Q98 104 88 92 Z" />
-          <path d="M50 124 Q54 112 61 106 V130 Q54 133 49 141 Z M100 124 Q96 112 89 106 V130 Q96 133 101 141 Z" fill="none" stroke-width="1" />
-          <path d="M75 98 Q86 102 86 120 Q86 136 75 140 Q64 136 64 120 Q64 102 75 98 Z" fill="none" stroke-width="1.1" />
-          <circle cx="75" cy="122" r="6" fill="none" stroke-width="1.1" />
-          <path d="M75 98 V109 M66 128 Q64 109 75 109 Q86 109 84 128" fill="none" stroke-width="2.1" />
+        <g transform="scale({K})" fill={C.axis} stroke={C.axis} stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+
+          {#each ["", "translate(150 0) scale(-1 1)"] as lado}
+            <g transform={lado}>
+
+              <path d="M45 108 Q31 112 28 128 L28 204 Q30 224 46 234 L60 240 Q50 216 43 196 Q37 172 38 148 Q38 122 45 108 Z" fill-opacity="0.2" stroke-width="0.9" />
+
+              <path d="M75 94 H62 Q52 99 46 111 L40 126 Q38 150 40 172 Q44 196 56 214 Q64 228 66 252 Q68 262 75 264 Z" fill-opacity="0.42" />
+
+              <path d="M46 112 Q50 104 60 100 L61 113 Q52 115 48 123 Z" fill-opacity="0.95" stroke="none" />
+              <path d="M47 150 H57 M46.5 156 H57 M47 162 H57.5 M48 168 H58" fill="none" stroke-width="1.3" />
+              <path d="M55 109 L45 104" fill="none" stroke-width="1.2" /><path d="M37 100 L44 102 L43 107 L36.5 105 Z" fill-opacity="0.9" stroke="none" />
+            </g>
+          {/each}
+
+          <path d="M71 -4 Q75 -11 79 -4 L82 60 Q84 84 88 96 H62 Q66 84 68 60 Z" fill-opacity="0.5" />
+
+          <path d="M75 96 Q87.5 98 88 116 Q88 136 75 143 Q62 136 62 116 Q62.5 98 75 96 Z" fill="#0c0e12" fill-opacity="1" />
+
+          <path d="M65.5 139 Q63.5 121 67 114 H83 Q86.5 121 84.5 139" fill={C.muted} fill-opacity="0.1" stroke={C.muted} stroke-opacity="0.35" stroke-width="1" />
+          <path d="M67.5 133 Q75 128 82.5 133" fill="none" stroke={C.muted} stroke-opacity="0.7" stroke-width="3" />
+          <path d="M67.5 131 Q65 121 69.5 109 M82.5 131 Q85 121 80.5 109" fill="none" stroke={C.muted} stroke-opacity="0.6" stroke-width="1.6" />
+          <rect x="67.5" y="104.5" width="15" height="4.5" rx="2" fill="none" stroke={C.muted} stroke-width="1.4" />
+          <rect x="73" y="105.6" width="4" height="2.3" rx="0.6" fill={C.muted} stroke="none" />
+          <circle cx="75" cy="127" r="5.6" fill={C.muted} stroke="none" />
+          <path d="M71 124.5 Q75 121 79 124.5" fill="none" stroke={C.surface} stroke-width="2" />
+          <path d="M68 138 Q75 134 82 138 L80 250 Q75 254 70 250 Z" fill-opacity="0.3" stroke-width="1" />
+          <path d="M71.5 136.5 H78.5 L77.5 145 H72.5 Z" fill-opacity="0.95" stroke="none" />
+          <path d="M75 146 V250 M72 264 H78 V298 H72 Z" fill="none" stroke-width="1.6" />
         </g>
 
-        <g transform="scale({K})" data-teste="asa-dianteira" fill={tinta(0)} fill-opacity="0.28" stroke={tinta(0)} stroke-width="1.2"
+        <g transform="scale({K})" data-teste="asa-dianteira" fill={tinta(0)} fill-opacity="0.3" stroke={tinta(0)} stroke-width="1.1"
           stroke-linejoin="round" stroke-dasharray={danoAsa(0) >= 100 ? "4 3" : null}>
-          <path d="M18 8 Q46 -3 75 -3 Q104 -3 132 8 V18 Q108 9 90 9 H60 Q42 9 18 18 Z" />
-          <path d="M18 13 Q46 3 75 3 Q104 3 132 13" fill="none" stroke-width="0.9" />
-          <path d="M13.5 4 H18 V21 H13.5 Z M132 4 H136.5 V21 H132 Z" />
+          <path d="M2 0 Q36 -11 75 -13 Q114 -11 148 0 V19 Q132 17 120 7 Q98 -2 75 -2 Q52 -2 30 7 Q18 17 2 19 Z" />
+          <path d="M3 6 Q38 -5 75 -7 Q112 -5 147 6 M3 12 Q24 4 44 0" fill="none" stroke-width="0.8" />
+          <path d="M147 12 Q126 4 106 0" fill="none" stroke-width="0.8" />
+          <path d="M-2 -3 H2 V22 H-2 Z M148 -3 H152 V22 H148 Z" />
         </g>
 
-        <g transform="scale({K})" data-teste="asa-traseira" fill={tinta(1)} fill-opacity="0.28" stroke={tinta(1)} stroke-width="1.2"
+        <g transform="scale({K})" data-teste="asa-traseira" fill={tinta(1)} fill-opacity="0.3" stroke={tinta(1)} stroke-width="1.1"
           stroke-linejoin="round" stroke-dasharray={danoAsa(1) >= 100 ? "4 3" : null}>
-          <path d="M75 238 V248" fill="none" stroke-width="2.2" />
-          <path d="M32 248 H118 V261 H32 Z" />
-          <path d="M32 256.5 H118" fill="none" stroke-width="0.9" />
-          <path d="M28 243 H32 V264 H28 Z M118 243 H122 V264 H118 Z" />
+          <path d="M75 262 V302" fill="none" stroke-width="2.2" />
+          <path d="M44 300 Q75 297 106 300 V313 Q75 310 44 313 Z" />
+          <path d="M44 306.5 Q75 303.5 106 306.5" fill="none" stroke-width="0.8" />
+          <path d="M39 296 Q43 295 44 297 V316 Q42 318 39 317 Z M111 296 Q107 295 106 297 V316 Q108 318 111 317 Z" />
+        </g>
+      {:else if prototipo}
+
+        <g transform="scale({K})" fill={C.axis} stroke={C.axis} stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+
+          <path d="M8 112 H142 L145 214 H5 Z" fill-opacity="0.22" stroke="none" />
+
+          {#each ["", "translate(150 0) scale(-1 1)"] as lado}
+            <g transform={lado}>
+              <path d="M75 -20 Q58 -20 46 -14 L44 60 Q43 96 39 112 Q33 126 20 138 Q9 148 7 176 L3 214 Q-1 226 -1 240 L0 302 Q1 319 12 322 H75" fill-opacity="0.42" />
+              <path d="M46 -14 Q18 -12 6 2 Q-1 12 -1 30 L0 78 Q1 102 10 113 Q17 121 25 115 Q37 106 40 88 Q45 50 46 -14 Z" fill-opacity="0.45" />
+
+              <path d="M13 3 Q21 -6 35 -9 L35 -5 Q24 -2 17 6 Z" fill={C.muted} fill-opacity="0.55" stroke="none" />
+              <path d="M11 13 H28 M11 17 H28 M10 305 H29 M10 309.5 H29 M10 314 H29" fill="none" stroke-width="1.5" />
+              <path d="M38 122 Q31 160 38 214 Q43 262 40 320" fill="none" stroke-width="1" />
+
+              <path d="M37 118 Q32 128 22 136 L30 137 Q37 130 39 122 Z" fill-opacity="0.9" stroke="none" />
+              <path d="M51 113 L45 109" fill="none" stroke-width="1.2" /><path d="M41 105 L47 107 L45.5 111 L40 109 Z" fill-opacity="0.9" stroke="none" />
+            </g>
+          {/each}
+
+          <path d="M75 86 Q96 88 99 118 Q101 150 98 184 Q95 212 75 236 Q55 212 52 184 Q49 150 51 118 Q54 88 75 86 Z" fill={C.surface} />
+          <path d="M75 86 Q96 88 99 118 Q101 150 98 184 Q95 212 75 236 Q55 212 52 184 Q49 150 51 118 Q54 88 75 86 Z" fill-opacity="0.3" />
+          <path d="M75 89 Q93 91 96 116 Q97 126 96 135 Q87 121 75 121 Q63 121 54 135 Q53 126 54 116 Q57 91 75 89 Z" fill="#6da7ec" fill-opacity="0.22" />
+          <path d="M53.5 141 Q57 132 62 128 L63 150 L54.5 162 Z M96.5 141 Q93 132 88 128 L87 150 L95.5 162 Z" fill="#6da7ec" fill-opacity="0.16" stroke-width="1" />
+          <path d="M67 164 H83 L80 175 H70 Z" fill-opacity="0.9" stroke-width="1" />
+          <path d="M75 222 V318" stroke-width="3" />
+        </g>
+
+        <g transform="scale({K})" data-teste="asa-dianteira" stroke={tinta(0)} stroke-width="1.2" stroke-linejoin="round"
+          stroke-dasharray={danoAsa(0) >= 100 ? "5 4" : null} fill={tinta(0)} fill-opacity="0.3">
+          <path d="M-6 17 Q-6 -8 17 -19 Q44 -30 75 -30 Q106 -30 133 -19 Q156 -8 156 17 L149.5 17 Q149.5 8 142 0 Q130 -12 104 -14 Q92 -19 75 -19 Q58 -19 46 -14 Q20 -12 8 0 Q0.5 8 0.5 17 Z" />
+        </g>
+
+        <g transform="scale({K})" data-teste="asa-traseira" fill={C.surface} stroke={tinta(1)} stroke-width="1.4" stroke-linejoin="round"
+          stroke-dasharray={danoAsa(1) >= 100 ? "5 4" : null}>
+          <path d="M52 314 V328 M98 314 V328" fill="none" stroke-width="2.4" />
+          <path d="M3 326 H147 V343 H3 Z" fill={tinta(1)} fill-opacity={danoAsa(1) >= 1 ? 0.24 : 0.28} />
+          <path d="M3 338 H147" fill="none" stroke-width="1" />
+          <path d="M-2 318 H3 V346 H-2 Z M147 318 H152 V346 H147 Z" />
         </g>
       {:else}
 
-        <g transform="scale({K})" fill={C.surface} stroke={C.axis} stroke-width="1.4" stroke-linejoin="round">
-          <path d="M44 6 Q75 0 106 6 Q122 10 124 30 L126 96 Q128 132 126 168 L124 236 Q122 256 104 260 Q75 264 46 260 Q28 256 26 236 L24 168 Q22 132 24 96 L26 30 Q28 10 44 6 Z" />
-          <path d="M40 82 Q75 70 110 82 L104 108 Q75 100 46 108 Z" fill="none" stroke-width="1.4" />
-          <path d="M46 112 Q75 104 104 112 L104 172 Q75 178 46 172 Z" fill="none" stroke-width="1.2" />
-          <path d="M46 176 Q75 181 104 176 L105 184 Q75 191 45 184 Z" fill="none" stroke-width="1.4" />
-          <path d="M44 252 Q75 258 106 252" fill="none" stroke-width="1" />
+        <g transform="scale({K})" fill={C.axis} stroke={C.axis} stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+          {#each ["", "translate(150 0) scale(-1 1)"] as lado}
+            <g transform={lado}>
+              <path d="M75 2 Q56 2 44 6 Q28 10 25 26 Q22 56 23 88 Q26 98 26 112 L26 160 Q26 170 23 180 Q21 212 23 238 Q26 256 44 260 Q60 263 75 263" fill-opacity="0.42" />
+              <path d="M29 13 Q35 6 45 5 L44.5 9.5 Q37 11 32.5 16.5 Z" fill={C.muted} fill-opacity="0.6" stroke="none" />
+              <path d="M28 252 Q35 257 45 258.5 L45 254.5 Q37 253.5 31 248.5 Z" fill={C.critical} fill-opacity="0.6" stroke="none" />
+              <path d="M40 106 L46 112 L46 150 L37 141 Q36 122 40 106 Z" fill="#6da7ec" fill-opacity="0.16" stroke-width="1" />
+              <path d="M39 99 L30.5 95.5 L29.5 101.5 L37.5 104 Z" fill-opacity="0.95" stroke="none" />
+              <path d="M27.5 112 Q35 140 29.5 168" fill="none" stroke-width="1" />
+              <path d="M27.5 170 L36 171.5 L34.5 179 L26.5 177 Z" fill-opacity="0.95" stroke="none" />
+              <path d="M30 246 H44 M30.5 250 H44" fill="none" stroke-width="1.2" />
+            </g>
+          {/each}
+          <path d="M66 12 Q75 9 84 12 L82 70 Q75 72 68 70 Z" fill-opacity="0.22" stroke-width="1" />
+          <path d="M40 82 Q75 70 110 82 L104 108 Q75 100 46 108 Z" fill="#6da7ec" fill-opacity="0.22" />
+          <path d="M46 112 Q75 104 104 112 L104 172 Q75 178 46 172 Z" fill-opacity="0.55" stroke-width="1.1" />
+          <path d="M70 113 H80 L79 122 H71 Z" fill-opacity="0.95" stroke="none" />
+          <path d="M46 176 Q75 181 104 176 L105 184 Q75 191 45 184 Z" fill="#6da7ec" fill-opacity="0.16" stroke-width="1.1" />
         </g>
-        {#if asaDianteira}
 
-          <g transform="scale({K})" data-teste="asa-dianteira" stroke={tinta(0)} stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"
-            stroke-dasharray={danoAsa(0) >= 100 ? "5 4" : null} fill={tinta(0)} fill-opacity={danoAsa(0) >= 1 ? 0.3 : 0.32}>
-            <path d="M19 20 Q22 2 45 -3 Q75 -9 105 -3 Q128 2 131 20 L125 20 Q121 9 104 5 Q75 0 46 5 Q29 9 25 20 Z" />
-          </g>
-        {/if}
+        <g transform="scale({K})" data-teste="asa-dianteira" stroke={tinta(0)} stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"
+          stroke-dasharray={danoAsa(0) >= 100 ? "5 4" : null} fill={tinta(0)} fill-opacity={danoAsa(0) >= 1 ? 0.3 : 0.32}>
+          <path d="M19 20 Q22 2 45 -3 Q75 -9 105 -3 Q128 2 131 20 L125 20 Q121 9 104 5 Q75 0 46 5 Q29 9 25 20 Z" />
+        </g>
         {#if asaTraseira}
 
           <g transform="scale({K})" data-teste="asa-traseira" fill={C.surface} stroke={tinta(1)} stroke-width="1.4" stroke-linejoin="round"
@@ -275,10 +351,12 @@
   .escolha strong { min-width: 70px; text-align: center; }
   .escolha input[type="range"] { flex: 1; min-width: 160px; max-width: 360px; accent-color: var(--accent, #3987e5); }
   .etiqueta { font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text2); }
-  .carro { position: relative; display: grid; grid-template-columns: 1fr 262px 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
+  .carro { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
     align-items: center; max-width: 800px; margin: 0 auto; }
   .desenho { width: 252px; height: 490px; justify-self: center; }
+  .desenho.formula { width: 248px; height: 562px; }
   .desenho.fechado { height: 530px; }
+  .desenho.prototipo { width: 248px; height: 614px; }
   .toca { cursor: pointer; }
   .dica { position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); background: var(--surface-2);
     color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font-size: 12.5px; white-space: nowrap; z-index: 2; }
