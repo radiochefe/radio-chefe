@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
@@ -61,7 +63,13 @@ class FlagsMonitor(Monitor):
                 out.append(self._safety_car(ctx, e))
             elif isinstance(e, ev.DriveThroughReceived):
                 self.dt_last_lap_warned = False
-                if self.drive_through_laps:
+                acaba = self.corrida_acaba_em(ctx)
+                if acaba is not None:
+                    ultima = acaba <= 1
+                    self.dt_last_lap_warned = ultima
+                    out.append(self.msg(ctx, "dt", "drive_through_ultima" if ultima else "drive_through_no_fim",
+                                        Priority.ALTA, level=1, ttl=20, voltas=N.voltas(acaba)))
+                elif self.drive_through_laps:
                     out.append(self.msg(ctx, "dt", "drive_through", Priority.ALTA, level=1, ttl=20,
                                         voltas=N.quantidade(self.drive_through_laps, L("volta", "lap"), L("voltas",
                                                                                                           "laps"), True)))
@@ -73,7 +81,8 @@ class FlagsMonitor(Monitor):
                 out.append(self.msg(ctx, "sg", "stop_go", Priority.ALTA, level=1, ttl=20))
             elif isinstance(e, ev.LapCompleted) and ctx.dt_received_lap is not None and self.drive_through_laps:
                 deadline = ctx.dt_received_lap + self.drive_through_laps
-                if not self.dt_last_lap_warned and e.number >= deadline - 1:
+                acaba = self.corrida_acaba_em(ctx)
+                if not self.dt_last_lap_warned and (e.number >= deadline - 1 or acaba == 1):
                     self.dt_last_lap_warned = True
                     self.dt_warn_pending = True
         if self.dt_warn_pending and ctx.player and not ctx.pagando_drive_through():
@@ -81,6 +90,14 @@ class FlagsMonitor(Monitor):
             if ctx.dt_received_lap is not None:
                 out.append(self.msg(ctx, "dt", "drive_through_ultima", Priority.EMERGENCIA, level=1, ttl=30))
         return out
+
+    def corrida_acaba_em(self, ctx: RaceContext) -> int | None:
+        faltam = ctx.laps_remaining()
+        if faltam is None or not self.drive_through_laps:
+            return None
+        n = max(math.ceil(faltam - 0.2), 1)
+        usadas = ctx.laps_completed - ctx.dt_received_lap if ctx.dt_received_lap is not None else 0
+        return n if n < self.drive_through_laps - usadas else None
 
     def _flag(self, ctx: RaceContext, e: ev.FlagChanged, quali_lap: bool) -> list[Message | None]:
         t = e.t

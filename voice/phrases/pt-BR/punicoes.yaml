@@ -29,6 +29,10 @@ drive_through:
   - "Drive-through. Temos {voltas} para cumprir."
   - "{nome_}tomamos drive-through, são {voltas} para pagar."
 
+drive_through_no_fim:
+  - "Drive-through. A corrida acaba antes do prazo: só temos {voltas} para pagar."
+  - "{nome_}tomamos drive-through e só faltam {voltas}: paga antes da bandeirada."
+
 drive_through_sem_prazo:
   - "Drive-through para cumprir."
 

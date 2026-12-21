@@ -241,20 +241,26 @@ def ligar_leitura_da_hud(engine: Engine, live: LiveLog):
         print(f"[hud] {msg}", flush=True)
         live.write("hud", msg)
 
+    def com_dano() -> bool:
+        f = engine.ctx.frame
+        return f is not None and (f.car.damage.aero or 0.0) > 0.0
+
     asas_antes: list[tuple[int, ...]] = [()]
 
-    def asas(matizes) -> None:
+    def asas(matizes, numeros) -> None:
         f = engine.ctx.frame
         if f is None:
             return
         engine.ctx.asas_hud = (f.t, matizes)
+        engine.ctx.asas_numeros = (f.t, numeros) if numeros is not None else None
         aero = f.car.damage.aero or 0.0
         agora = (round(aero * 100), *(round(m / 10) for m in matizes))
         if aero > 0 and agora != asas_antes[0]:
             asas_antes[0] = agora
-            live.write("hud", f"asas {matizes[0]:.0f}/{matizes[1]:.0f}, carroceria {aero * 100:.0f}%")
+            lido = f", lido {numeros[0].argmax()}/{numeros[1].argmax()}" if numeros is not None else ""
+            live.write("hud", f"asas {matizes[0]:.0f}/{matizes[1]:.0f}, carroceria {aero * 100:.0f}%{lido}")
 
-    vigia = TyreHudWatcher(("AMS2AVX.exe", "AMS2.exe"), na_pista, cores, achou, asas)
+    vigia = TyreHudWatcher(("AMS2AVX.exe", "AMS2.exe"), na_pista, cores, achou, asas, com_dano)
     vigia.start()
     return vigia
 

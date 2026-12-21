@@ -85,6 +85,22 @@
     return todosPos.filter((p) => escolhidos.includes(p.nome)).map((p) => ({ ...p, cor: corPos(escolhidos.indexOf(p.nome), escolhidos.length) }));
   });
 
+  const CHUVA_VOLTA = 0.2;
+  const faixasChuva = $derived.by(() => {
+    const out = [];
+    for (const v of d?.voltas || []) {
+      if (!(v.chuva > CHUVA_VOLTA)) continue;
+      const ult = out[out.length - 1];
+      if (ult && ult[1] === v.n - 1) ult[1] = v.n; else out.push([v.n, v.n]);
+    }
+    return out;
+  });
+  const faixasSC = $derived(d ? voltasSafetyCar(d.eventos) : []);
+  const areas = $derived(faixasChuva.length || faixasSC.length ? { silent: true, data: [
+    ...faixasChuva.map(([a, b]) => [{ xAxis: a - 0.5, itemStyle: { color: C.muted, opacity: 0.16 } }, { xAxis: b + 0.5 }]),
+    ...faixasSC.map(([a, b]) => [{ xAxis: a - 0.5, itemStyle: { color: C.warning, opacity: 0.12 } }, { xAxis: b + 0.5 }]),
+  ] } : undefined);
+
   const opPosicao = $derived.by(() => {
     if (!d || !corrida) return null;
 
@@ -119,6 +135,7 @@
         markLine: pits.length ? { symbol: "none", silent: true,
           label: { formatter: t("cor.box"), color: C.muted, position: "start" },
           lineStyle: { color: C.axis, type: "dashed", width: 1 }, data: pits } : undefined,
+        markArea: areas,
       }],
     };
   });
@@ -178,8 +195,7 @@
           return box.length ? { symbol: "none", silent: true, label: { show: false },
             lineStyle: { color: C.muted, type: [4, 4], width: 1.2, opacity: 0.9 }, data: box } : undefined;
         })() : undefined,
-        markArea: f && D.faixas.length ? { silent: true, itemStyle: { color: C.warning, opacity: 0.1 },
-          data: D.faixas.map(([a, b]) => [{ xAxis: a - 0.5 }, { xAxis: b + 0.5 }]) } : undefined,
+        markArea: f ? areas : undefined,
       };
     });
     return {
@@ -203,6 +219,9 @@
     };
   });
 
+  const voltasPneus = $derived(d?.volta_aberta && !d.voltas.some((v) => v.n === d.volta_aberta.n)
+    ? [...d.voltas, { ...d.volta_aberta, aberta: true }] : d?.voltas || []);
+
   const abas = $derived.by(() => {
     if (!d) return [];
     const a = [];
@@ -211,7 +230,7 @@
     if (voltasVis.length) a.push(["voltas", t("cor.aba.voltas")]);
     if (opDistancia) a.push(["distancia", t("cor.aba.distancia")]);
 
-    if (!outro && voltasComPneus(d.voltas).length) a.push(["pneus", t("cor.aba.pneus")]);
+    if (!outro && voltasComPneus(voltasPneus).length) a.push(["pneus", t("cor.aba.pneus")]);
     return a;
   });
   $effect(() => {
@@ -219,18 +238,6 @@
   });
 
   const ritmoMedio = $derived(calcRitmo(validas));
-
-  const CHUVA_VOLTA = 0.2;
-  const faixasChuva = $derived.by(() => {
-    const out = [];
-    for (const v of voltasVis) {
-      if (!(v.chuva > CHUVA_VOLTA)) continue;
-      const ult = out[out.length - 1];
-      if (ult && ult[1] === v.n - 1) ult[1] = v.n; else out.push([v.n, v.n]);
-    }
-    return out;
-  });
-  const faixasSC = $derived(d ? voltasSafetyCar(d.eventos) : []);
   const opRitmo = $derived.by(() => {
     if (!d || validas.length < 2) return null;
     const med = ritmoMedio;
@@ -260,10 +267,7 @@
         type: "line", data: pts, lineStyle: { width: 2, color: C.series[0] }, symbolSize: 8,
         markLine: { symbol: "none", silent: true, data: [{ yAxis: med }], label: { show: false },
           lineStyle: { color: C.text, opacity: 0.75, type: "dashed", width: 1.5 } },
-        markArea: faixasChuva.length || faixasSC.length ? { silent: true, data: [
-          ...faixasChuva.map(([a, b]) => [{ xAxis: a - 0.5, itemStyle: { color: C.muted, opacity: 0.16 } }, { xAxis: b + 0.5 }]),
-          ...faixasSC.map(([a, b]) => [{ xAxis: a - 0.5, itemStyle: { color: C.warning, opacity: 0.12 } }, { xAxis: b + 0.5 }]),
-        ] } : undefined,
+        markArea: areas,
       }],
     };
   });
@@ -303,6 +307,15 @@
     else comparar(id, n);
   }
 </script>
+
+{#snippet legendaFaixas()}
+  {#if faixasChuva.length || faixasSC.length}
+    <div class="muted legenda-mini" data-teste="legenda-faixas">
+      {#if faixasChuva.length}<span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")} &nbsp;{/if}
+      {#if faixasSC.length}<span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}{/if}
+    </div>
+  {/if}
+{/snippet}
 <div class="tela">
 
 <button class="btn" onclick={voltar}>← {t("bv.voltar")}</button>
@@ -418,11 +431,13 @@
         {/if}
       {/if}
       {#if aba === "posicao" && listaPos.length}
-        <PosicoesTodos todos={todosPos} lista={listaPos} height={Math.max(320, 26 * todosPos.length + 60)} />
+        <PosicoesTodos todos={todosPos} lista={listaPos} {areas} height={Math.max(320, 26 * todosPos.length + 60)} />
+        {@render legendaFaixas()}
       {:else if aba === "posicao" && modoPos === "escolher" && todosPos.length > 1}
         <div class="muted vazio-piloto">{t("cor.pos_vazio")}</div>
       {:else if aba === "posicao" && opPosicao}
         <Chart option={opPosicao} height={300} />
+        {@render legendaFaixas()}
       {:else if aba === "distancia" && opDistancia}
         {@const R = distancia.resumo}
         <div class="dist-resumo">
@@ -451,6 +466,7 @@
           {/each}
           <span><span class="traco fino" style="background:{C.axis}" aria-hidden="true"></span>{t("cor.dist.outros")}</span>
           <span><span class="traco-box" style="border-color:{C.muted}" aria-hidden="true"></span>{t("cor.dist.parada")}</span>
+          {#if faixasChuva.length}<span><span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")}</span>{/if}
           {#if distancia.faixas.length}<span><span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}</span>{/if}
         </div>
       {:else if aba === "tempos" && opRitmo}
@@ -464,7 +480,7 @@
           {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}{/if}
         </div>
       {:else if aba === "pneus"}
-        <PneusVolta voltas={d.voltas} classe={s.classe} />
+        <PneusVolta voltas={voltasPneus} classe={s.classe} carro={s.carro} />
       {:else if aba === "voltas"}
         <div class="rolagem">
           <table>

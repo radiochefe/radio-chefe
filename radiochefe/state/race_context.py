@@ -42,6 +42,7 @@ PLAYER_CAUSED_WINDOW_S = 8.0
 DAMAGE_MIN_STEP = 0.01
 HARD_HIT_AERO = 0.12
 LADO_MIN_AERO = 0.08
+ASA_CAIU = 1 / 3
 LADO_CLARO = 1.5
 HARD_HIT_SUSP = 0.15
 HARD_HIT_ENGINE = 0.08
@@ -233,6 +234,7 @@ class RaceContext:
         self.penalties: dict[str, float] = {}
         self.time_penalty_s = 0.0
         self.damage_zones: list[str] = []
+        self.asa_caiu = False
         self.rival_lap_tops: dict[int, list[float]] = {}
         self._rival_top_now: dict[int, float] = {}
         self._rival_laps_prev: dict[int, int] = {}
@@ -265,6 +267,7 @@ class RaceContext:
         self._stop_fuel: list[tuple[float, float, float]] = []
         self.cor_hud: tuple[float, tuple[float, ...]] | None = None
         self.asas_hud: tuple[float, tuple[float, float]] | None = None
+        self.asas_numeros: tuple[float, tuple] | None = None
         self.cars_stopped: set[int] = set()
         self.rival_stops: dict[int, list[int]] = {}
         self.pit_losses: list[float] = []
@@ -1241,12 +1244,17 @@ class RaceContext:
             self.damaged_since_lap = None
             self.damage_direction = None
             self.damage_zones = []
+            self.asa_caiu = False
             return [ev.DamageRepaired(t)]
         if max([aero, eng, *susp, *brk, 0.0]) < DAMAGE_MIN_STEP:
             return []
         same_hit = self._last_damage_t is not None and t - self._last_damage_t < 1.0
         self._last_damage_t = t
         direction = self._impact_direction() if aero >= LADO_MIN_AERO and not same_hit else None
+        if abs(aero - ASA_CAIU) < 0.001:
+            direction = "traseira"
+        if direction == "traseira" and cur[0] >= ASA_CAIU - 0.001:
+            self.asa_caiu = True
         if direction:
             self.damage_direction = direction
             if direction not in self.damage_zones:

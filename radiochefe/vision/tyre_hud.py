@@ -8,6 +8,8 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from radiochefe.vision import hud_numeros
+
 log = logging.getLogger(__name__)
 
 MIN_W, MAX_W = 8, 90
@@ -139,6 +141,17 @@ def _asas(img: np.ndarray, hud: Hud) -> tuple[float, float] | None:
     return out[0], out[1]
 
 
+def numeros(img: np.ndarray, hud: Hud) -> tuple[np.ndarray, np.ndarray] | None:
+    if hud.modelo != "original":
+        return None
+    de, dd, te, td = hud.pneus
+    w = (dd.cx - de.cx + td.cx - te.cx) / 2 / MODELOS[0].dx
+    cx = sum(b.cx for b in hud.pneus) / 4
+    lidos = [hud_numeros.semelhanca(img, cx, (a.y1 + b.y1) / 2 + sobe * w, w)
+             for a, b, sobe in ((de, dd, hud_numeros.SOBE[0]), (te, td, hud_numeros.SOBE[1]))]
+    return None if lidos[0] is None or lidos[1] is None else (lidos[0], lidos[1])
+
+
 def achar(img: np.ndarray) -> Hud | None:
     blocos = _blocos(img)
     melhor: tuple[float, Hud] | None = None
@@ -175,12 +188,15 @@ class TyreHudWatcher:
 
     def __init__(self, process_names: tuple[str, ...], na_pista: Callable[[], bool],
                  on_cores: Callable[[tuple[float, ...]], None], on_achou: Callable[[Hud, float], None] | None = None,
-                 on_asas: Callable[[tuple[float, float]], None] | None = None) -> None:
+                 on_asas: Callable[[tuple[float, float], tuple[np.ndarray, np.ndarray] | None], None] | None = None,
+                 com_dano: Callable[[], bool] = lambda: False) -> None:
         self.process_names = process_names
         self.na_pista = na_pista
         self.on_cores = on_cores
         self.on_achou = on_achou
         self.on_asas = on_asas
+        self.com_dano = com_dano
+        self.img: np.ndarray | None = None
         self.caixa: tuple[int, int, int, int] | None = None
         self.tamanho: tuple[int, int] | None = None
         self.falhas = 0
@@ -209,7 +225,7 @@ class TyreHudWatcher:
     def _entregar(self, hud: Hud) -> None:
         self.on_cores(hud.matizes)
         if self.on_asas and hud.asas is not None:
-            self.on_asas(hud.asas)
+            self.on_asas(hud.asas, numeros(self.img, hud) if self.img is not None and self.com_dano() else None)
 
     def passo(self, agora: float) -> None:
         from radiochefe.vision.screen_ocr import capture, find_game_window, window_client_rect
@@ -226,7 +242,8 @@ class TyreHudWatcher:
 
         def ler(caixa) -> Hud | None:
             x, y, w, h = caixa
-            return achar(np.asarray(capture((esq + x, topo + y, w, h))))
+            self.img = np.asarray(capture((esq + x, topo + y, w, h)))
+            return achar(self.img)
 
         if self.caixa is not None:
             hud = ler(self.caixa)

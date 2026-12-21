@@ -409,7 +409,13 @@ class Responder:
         if ctx.drive_through_pending() and ctx.dt_received_lap is not None:
             prazo = self.e.flags.drive_through_laps
             restam = ctx.dt_received_lap + prazo - ctx.laps_completed if prazo else None
-            if restam is None:
+            acaba = self.e.flags.corrida_acaba_em(ctx)
+            if acaba is not None and acaba > 1:
+                quando = L(f" A corrida acaba antes do prazo: só {N.voltas(acaba)} para pagar, contando esta.",
+                           f" The race ends before the deadline: only {N.voltas(acaba)} to do it, counting this one.")
+            elif acaba == 1:
+                quando = L(" Tem que ser nesta volta.", " It has to be this lap.")
+            elif restam is None:
                 quando = ""
             elif restam <= 1:
                 quando = L(" Tem que ser nesta volta.", " It has to be this lap.")
@@ -936,6 +942,8 @@ class Responder:
             return field.spoken_name(c.name) or L(f"o pê {N.extenso(ctx.class_position(c))}",
                                                   f"P {N.extenso(ctx.class_position(c))}")
 
+        sem_parada = (not ctx.session_rules.mandatory_pit and p.index not in ctx.cars_stopped
+                      and ctx.laps_remaining() is not None and self.e.strategy.needs_stop(ctx) is None)
         partes = []
         if not frente:
             partes.append(L("Ninguém da sua classe na sua frente.", "Nobody from your class ahead of you.") if ctx.multiclass()
@@ -958,17 +966,22 @@ class Responder:
                 lista = ", ".join(nome(c) for c in falta[:4])
                 if idioma.ingles():
                     partes.append(f"Of the {n} cars ahead of you, {N.extenso(len(ja))} {'has' if len(ja) == 1 else 'have'}"
-                                  f" stopped. Still to stop: {lista}.")
+                                  f" stopped. {'No stop yet' if sem_parada else 'Still to stop'}: {lista}.")
                 else:
                     verbo = "já parou" if len(ja) == 1 else "já pararam"
-                    partes.append(f"Dos {n} da sua frente, {N.extenso(len(ja))} {verbo}. Ainda falta parar: {lista}.")
+                    falta = "Não parou" if sem_parada else "Ainda falta parar"
+                    partes.append(f"Dos {n} da sua frente, {N.extenso(len(ja))} {verbo}. {falta}: {lista}.")
         if tras:
             falta_tras = [c for c in tras if c.index not in ctx.cars_stopped]
             if falta_tras:
-                partes.append(L("Atrás, ainda falta parar: ", "Behind, still to stop: ")
+                partes.append((L("Atrás, ainda não parou: ", "Behind, no stop yet: ") if sem_parada
+                               else L("Atrás, ainda falta parar: ", "Behind, still to stop: "))
                               + ", ".join(nome(c) for c in falta_tras) + ".")
             else:
                 partes.append(L("Os logo atrás de você já pararam.", "The cars just behind you have stopped."))
+        if sem_parada and any(c.index not in ctx.cars_stopped for c in frente + tras):
+            partes.append(L("O nosso combustível dá até o fim, então eles também podem ir direto.",
+                            "Our fuel makes the end, so they may go straight through too."))
         if self.e.strategy.needs_stop(ctx) == "obrigatoria":
             partes.append(L("Nós ainda temos a parada obrigatória.", "We still have the mandatory stop to make."))
         if ctx.joined_late:

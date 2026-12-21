@@ -5,7 +5,7 @@
   import { t } from "./i18n.svelte.js";
   import { posicaoNaVolta, maisPerto, sobrenome } from "./posicoes.js";
 
-  let { todos, lista, height = 400 } = $props();
+  let { todos, lista, areas = undefined, height = 400 } = $props();
 
   let sobre = $state(null);
   let dica = $state(null);
@@ -37,9 +37,9 @@
     xAxis: eixoX({ type: "value", min: 0, max: fim, minInterval: 1, name: t("cor.eixo_volta"), nameLocation: "middle", nameGap: 26,
       axisLabel: { color: C.muted, formatter: (v) => (v === 0 ? t("cor.largada_curto") : v) } }),
     yAxis: [eixo("left", naLargada), eixo("right", naChegada)],
-    series: lista.map((p) => {
+    series: lista.map((p, i) => {
       const meu = destaque === p.nome, apagado = destaque && !meu;
-      return { type: "line", name: p.nome, data: p.pts, smooth: 0.2, showSymbol: false, silent: true,
+      return { type: "line", name: p.nome, data: p.pts, smooth: 0.2, showSymbol: false, silent: true, markArea: i ? undefined : areas,
         z: meu ? 9 : p.voce ? 5 : 3,
         lineStyle: { width: meu ? 5 : p.voce ? 4 : 2, color: p.cor, opacity: apagado ? 0.13 : p.fora ? 0.55 : 1 } };
     }),

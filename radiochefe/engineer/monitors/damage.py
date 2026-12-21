@@ -11,7 +11,7 @@ from radiochefe.speech_out.message import Message, Priority
 from radiochefe.speech_out.phrases import Phrases
 from radiochefe.state import events as ev
 from radiochefe.state import field
-from radiochefe.state.race_context import RaceContext
+from radiochefe.state.race_context import ASA_CAIU, RaceContext
 from radiochefe.telemetry.model import SessionKind
 
 CONTATO_ANTES_S = 3.0
@@ -92,6 +92,8 @@ class DamageMonitor(Monitor):
         worst = max(range(len(d.suspension or ())), key=lambda i: d.suspension[i], default=None)
         if worst is not None and d.suspension[worst] >= SEVERE_SUSP:
             return L(f"{car_parts.suspension_part(worst)} muito danificada", f"{car_parts.suspension_part(worst)} badly damaged")
+        if ctx.asa_caiu and (d.aero or 0) >= ASA_CAIU - 0.001:
+            return self.carroceria(ctx, d.aero)[0]
         if (d.aero or 0) >= car_parts.aero_destruida(self.kind(ctx), ctx.damage_direction, ctx.damage_zones):
             return car_parts.aero_state(self.kind(ctx), ctx.damage_direction, d.aero, ctx.damage_zones)
         if (d.engine or 0) >= SEVERE_ENGINE:
@@ -197,6 +199,16 @@ class DamageMonitor(Monitor):
         p = ctx.player
         return car_parts.car_type(p.car_class, p.car_name, self.car_types) if p else "carro"
 
+    def carroceria(self, ctx: RaceContext, aero: float) -> list[str]:
+        kind = self.kind(ctx)
+        if not ctx.asa_caiu or aero < ASA_CAIU - 0.001:
+            return [car_parts.aero_state(kind, ctx.damage_direction, aero, ctx.damage_zones)]
+        out, resto = [car_parts.aero_state(kind, "traseira", ASA_CAIU)], aero - ASA_CAIU
+        outros = [z for z in ctx.damage_zones if z != "traseira"]
+        if resto >= MIN_PART and outros:
+            out.append(car_parts.aero_state(kind, outros[-1], resto, outros))
+        return out
+
     def parts(self, ctx: RaceContext) -> list[str]:
         f = ctx.frame
         if f is None or f.car.damage.aero is None:
@@ -204,7 +216,7 @@ class DamageMonitor(Monitor):
         d = f.car.damage
         out = []
         if (d.aero or 0) >= MIN_PART:
-            out.append(car_parts.aero_state(self.kind(ctx), ctx.damage_direction, d.aero, ctx.damage_zones))
+            out += self.carroceria(ctx, d.aero)
         if (d.engine or 0) >= MIN_PART:
             out.append(L(f"motor com {N.extenso(round(d.engine * 100))} por cento",
                          f"engine at {N.extenso(round(d.engine * 100))} percent"))

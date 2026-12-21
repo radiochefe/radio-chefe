@@ -600,6 +600,14 @@ class ReportWriter:
         return s.meta.get("tipo") in ("treino", "classificacao") and any(
             r.get("melhor") and not r.get("voce") for r in s.classificacao or [])
 
+    def _volta_aberta(self, s: _Sessao, n: int) -> tuple | None:
+        danos = s.danos.da_volta(n)
+        if not s.meta.get("abandono") or danos is None:
+            return None
+        pneus = self._pneus_da_volta(s.pneus.get(n))
+        return round(s.meta_t - s.t0, 2), n, "volta_aberta", json.dumps(
+            {"n": n, "pneus": json.loads(pneus) if pneus else None, "danos": json.loads(danos)})
+
     def save(self, spoken: list) -> bool:
         s = self.cur
         if s is None or not s.meta or (not s.laps and not (s.meta.get("tipo") == "corrida" and s.meta.get("abandono"))
@@ -637,6 +645,9 @@ class ReportWriter:
                                [(s.id, n, json.dumps(tr, separators=(",", ":"))) for n, tr in s.tracados.items()
                                 if n in done and len(tr["d"]) >= 10])
                 db.executemany("INSERT INTO eventos VALUES (?,?,?,?,?)", [(s.id, *e) for e in s.eventos])
+                aberta = self._volta_aberta(s, max(done, default=0) + 1)
+                if aberta:
+                    db.execute("INSERT INTO eventos VALUES (?,?,?,?,?)", (s.id, *aberta))
                 if s.classificacao:
                     db.execute("INSERT OR REPLACE INTO classificacao VALUES (?,?)",
                                (s.id, json.dumps(s.classificacao, ensure_ascii=False)))

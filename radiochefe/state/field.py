@@ -73,6 +73,7 @@ def spoken_name(name: str) -> str:
     if "|" in n:
         n = n.split("|")[-1]
     n = re.sub(r"[\[\(\{].*?[\]\)\}]", " ", n)
+    n = re.sub(r"[:;=][-']?[\]\[()DPp|/\\]+(?=\s|$)", " ", n)
     n = re.sub(r"[_#*~^=+<>]", " ", n)
     n = re.sub(r"\s+", " ", n).strip(" .-")
     return n if sum(ch.isalpha() for ch in n) >= 2 else ""

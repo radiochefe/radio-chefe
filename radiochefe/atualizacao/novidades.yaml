@@ -1,3 +1,12 @@
+- versao: 0.2.94
+  data: 2026-12-21
+  pt-BR:
+    - "Aba Pneus: o desenho do carro foi refeito, com asas, suspensão e motor; a temperatura do freio fica embaixo dele; o dano de cada asa é o número que a HUD do jogo mostra, e a volta do abandono também aparece. Passe o mouse numa peça para ver o nome dela."
+    - "A área de chuva e o safety car agora aparecem também na Posição volta a volta e na Distância para o líder."
+  en:
+    - "Tyres tab: the car drawing is new, with wings, suspension and engine; brake temperature sits under each brake; each wing's damage is the number on the game HUD, and the lap you retired on is there too. Hover a part to see its name."
+    - "Rain and safety car areas now also show in Position lap by lap and Gap to the leader."
+
 - versao: 0.2.93
   data: 2026-12-21
   pt-BR:

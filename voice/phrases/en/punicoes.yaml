@@ -29,6 +29,10 @@ drive_through:
   - "Drive-through. We have {voltas} to serve it."
   - "{nome_}we've got a drive-through, {voltas} to serve it."
 
+drive_through_no_fim:
+  - "Drive-through. The race ends before the deadline: we only have {voltas} to serve it."
+  - "{nome_}we've got a drive-through with only {voltas} left: serve it before the flag."
+
 drive_through_sem_prazo:
   - "Drive-through to serve."
 
