@@ -510,7 +510,7 @@
   {/if}
 
   {#if !s.compactada}
-    <OndeGanha {id} ordem={(d.classificacao || []).map((l) => l.nome)} inicialRival={rivalMapa} guardar={(n) => (rivalMapa = n)} />
+    <OndeGanha {id} ordem={(d.classificacao || []).map((l) => l.nome)} inicialRival={rivalMapa} guardar={(n) => (rivalMapa = n)} abrir={(v) => { comparacao.voltas = v; ir("comparar"); }} />
   {/if}
 
   {#if !s.compactada && d.tracados.length}

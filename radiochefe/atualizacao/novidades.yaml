@@ -1,3 +1,10 @@
+- versao: 0.2.92
+  data: 2026-12-21
+  pt-BR:
+    - "Comparar voltas: agora dá para pôr a volta de um rival contra a sua, com o mapa, a velocidade e o tempo em cada curva. Escolha o rival na lista ou vá direto pelo Comparativo de pilotos da corrida."
+  en:
+    - "Compare laps: you can now put a rival's lap against yours, with the map, the speed and the time in each corner. Pick the rival from the list or go straight from the race's Driver comparison."
+
 - versao: 0.2.91
   data: 2026-12-21
   pt-BR:

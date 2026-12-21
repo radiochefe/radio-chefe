@@ -74,3 +74,27 @@ class Rastros:
         if len(self.melhor) < 2:
             return None
         return {"passo": PASSO_M, "pilotos": [{"nome": n, **x} for n, x in self.melhor.items()]}
+
+
+def velocidades(t_ms: list[int], passo: float, metros: list[float]) -> list[int]:
+    ts = [0, *t_ms]
+    fim = len(ts) - 1
+    if fim < 2:
+        return [0 for _ in metros]
+    nos = []
+    for k in range(fim + 1):
+        a, b = max(k - 1, 0), min(k + 1, fim)
+        nos.append((b - a) * passo / max(ts[b] - ts[a], 1) * 3600)
+    out = []
+    for m in metros:
+        x = min(max(m / passo, 0.0), float(fim))
+        k = min(int(x), fim - 1)
+        out.append(round(nos[k] + (x - k) * (nos[k + 1] - nos[k])))
+    return out
+
+
+def velocidades_do_rival(rival_ms: list[int], meu_ms: list[int], passo: float, metros: list[float],
+                         minha: list[float]) -> list[int]:
+    calc = velocidades(meu_ms, passo, metros)
+    return [round(v * max(0.6, min(1.6, real / c)) if c > 0 and real > 0 else v)
+            for v, c, real in zip(velocidades(rival_ms, passo, metros), calc, minha, strict=True)]

@@ -71,7 +71,7 @@ export function preencherBuracos(pts, passo = 20, max = 400) {
   return out;
 }
 
-export const deVoltaAntiga = (tr) => !((tr.fd || []).length > tr.d.length);
+export const deVoltaAntiga = (tr) => !tr.rival && !((tr.fd || []).length > tr.d.length);
 
 export function pontoEm(pontos, m) {
   if (!pontos.length) return null;

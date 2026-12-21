@@ -11,7 +11,7 @@
   import MiniMapa from "../lib/MiniMapa.svelte";
   import MapaMaisRapida from "../lib/MapaMaisRapida.svelte";
   import AderenciaG from "../lib/AderenciaG.svelte";
-  import { miniSetores } from "../lib/maisrapida.js";
+  import { miniSetores, miniSetoresDosRelogios } from "../lib/maisrapida.js";
   import { temposDasVoltas, trechosDaVolta, diferencas, escala, relogio } from "../lib/porcurva.js";
 
   let { ir, inicial = {}, guardar = () => {} } = $props();
@@ -80,18 +80,35 @@
     return [...new Set(r.map((x) => pistas.find((p) => p.pista_id === x.pista_id)?.pista_id).filter(Boolean))];
   }
 
-  const nome = (x) => `${t("cor.volta_n", { n: x.n })} · ${F.tempo(x.tempo)} · ${F.carroCurto(x.carro)} · ${F.dia(x.inicio)}`;
+  let sessoesRivais = $state([]), sessaoRival = $state("");
+  $effect(() => {
+    const pista = pistaEscolhida;
+    sessoesRivais = [];
+    if (pista) api("rivais_para_comparar", pista).then((l) => {
+      if (pista !== pistaEscolhida) return;
+      sessoesRivais = l || [];
+      sessaoRival = (sessoesRivais.find((s) => comparacao.voltas.some((v) => v[0] === s.sessao)) || sessoesRivais[0])?.sessao ?? "";
+    });
+  });
+  const rivais = $derived(sessoesRivais.find((s) => s.sessao === sessaoRival)?.rivais ?? []);
+  const quem = (x) => x.rival || t("cor.volta_n", { n: x.n });
+  const naFrase = (x) => x.rival || t("cmp.a_volta_n", { n: x.n });
+  const nome = (x) => `${quem(x)} · ${F.tempo(x.tempo)} · ${F.carroCurto(x.carro)} · ${F.dia(x.inicio)}`;
   const cor = (i) => C.duelo[i];
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-  const limitesSetor = $derived(dados.length ? limitesSetores(tempoAcumulado(dados[0].tracado), dados[0].setores) : null);
+  const iBase = $derived(Math.max(0, dados.findIndex((x) => !x.rival)));
+  const limitesSetor = $derived(dados.length ? limitesSetores(tempoAcumulado(dados[iBase].tracado), dados[iBase].setores) : null);
+  const minhas = $derived(dados.map((x, i) => ({ x, i })).filter(({ x }) => !x.rival));
+  const temRival = $derived(minhas.length < dados.length);
 
   const ingles = $derived(lingua.atual !== "pt-BR");
   const grupos = $derived(gruposDeCurvas(dados[0]?.curvas));
   const voltas = $derived(dados.map((x) => pontosDaVolta(x.tracado)));
 
-  const maisRapida = $derived(voltas.length >= 2 ? miniSetores(voltas) : { setores: [], metros: [] });
   const fimDaVolta = $derived(Math.max(0, ...voltas.map((v) => v[v.length - 1]?.m || 0)));
+  const maisRapida = $derived(voltas.length < 2 ? { setores: [], metros: [] }
+    : temRival && dados.every((x) => x.tempo > 0) ? miniSetoresDosRelogios(temposDasVoltas(dados, fimDaVolta), fimDaVolta) : miniSetores(voltas));
   let janela = $state(inicial.janela ?? null);
   let escolhida = $state(inicial.escolhida ?? null);
   let largura = $state(1000);
@@ -158,11 +175,11 @@
     const m = ps[0].axisValue;
     const linhas = dados.map((x, i) => {
       const p = pontoEm(voltas[i], m);
-      return p ? `<tr><td style="padding-right:12px">${bolinha(cor(i))}${esc(F.tempo(x.tempo))}</td>`
+      return p ? `<tr><td style="padding-right:12px">${bolinha(cor(i))}${x.rival ? `${esc(x.rival)} ` : ""}${esc(F.tempo(x.tempo))}</td>`
         + `<td style="text-align:right;padding-right:12px">${Math.round(p.v)} km/h</td>`
-        + `<td style="padding-right:12px">${esc(t("mp.marcha", { n: p.g }))}</td>`
+        + (x.rival ? `<td colspan="3" style="color:${C.muted}">${esc(t("cmp.rival_aprox"))}</td></tr>` : `<td style="padding-right:12px">${esc(t("mp.marcha", { n: p.g }))}</td>`
         + `<td style="text-align:right;color:${C.good};padding-right:12px">${esc(t("cmp.acelerador"))} <b>${pct(p.a)}</b></td>`
-        + `<td style="text-align:right;color:${C.freio}">${esc(t("cmp.freio"))} <b>${pct(p.f)}</b></td></tr>` : "";
+        + `<td style="text-align:right;color:${C.freio}">${esc(t("cmp.freio"))} <b>${pct(p.f)}</b></td></tr>`) : "";
     }).join("");
     return `${onde(m)}<table style="width:auto;margin-top:4px;font-size:12.5px;border-spacing:0">${linhas}</table>`;
   }
@@ -180,22 +197,22 @@
     })),
   } : null);
 
-  const FAIXA = $derived(dados.length > 1 ? 130 : 230);
+  const FAIXA = $derived(minhas.length > 1 ? 130 : 230);
   const VAO = 52;
-  const alturaPedais = $derived(dados.length * (FAIXA + VAO) + 46);
+  const alturaPedais = $derived(minhas.length * (FAIXA + VAO) + 46);
 
   let ordemPedais = $state(inicial.ordemPedais ?? "comparacao");
   const ordem = $derived.by(() => {
-    const idx = dados.map((_, i) => i);
+    const idx = minhas.map(({ i }) => i);
     if (ordemPedais === "comparacao") return idx;
     const s = ordemPedais === "rapida" ? 1 : -1;
     const tem = (i) => dados[i].tempo > 0;
     return idx.sort((a, b) => (tem(b) - tem(a)) || s * (dados[a].tempo - dados[b].tempo) || a - b);
   });
   const opPedais = $derived.by(() => {
-    if (!dados.length) return null;
-    const todos = dados.map((_, k) => k);
-    const ultimo = dados.length - 1;
+    if (!minhas.length) return null;
+    const todos = minhas.map((_, k) => k);
+    const ultimo = minhas.length - 1;
     const pedal = (k, campo, nomeP, c, extra = {}) => ({
       name: nomeP, type: "line", showSymbol: false, xAxisIndex: k, yAxisIndex: k, lineStyle: { width: 2.2, color: c },
       itemStyle: { color: c }, areaStyle: { color: c, opacity: 0.1 },
@@ -205,7 +222,7 @@
       legend: legenda({ data: [t("cmp.acelerador"), t("cmp.freio")], selectedMode: false, right: 18 }),
       axisPointer: { link: [{ xAxisIndex: "all" }] },
       title: todos.map((k) => ({ text: nome(dados[ordem[k]]), left: 46, top: 2 + k * (FAIXA + VAO),
-        textStyle: { color: dados.length > 1 ? cor(ordem[k]) : C.text2, fontSize: 12, fontWeight: 600, ...fonte } })),
+        textStyle: { color: minhas.length > 1 ? cor(ordem[k]) : C.text2, fontSize: 12, fontWeight: 600, ...fonte } })),
       grid: todos.map((i) => grade({ top: VAO - 4 + i * (FAIXA + VAO), height: FAIXA, bottom: undefined })),
       xAxis: todos.map((i) => eixoMetros({ gridIndex: i, ...(i === ultimo ? {} : { name: "", axisLabel: { show: false } }) })),
       yAxis: todos.map((i) => eixoY({ type: "value", gridIndex: i, min: 0, max: 100, interval: 50,
@@ -218,7 +235,7 @@
 
   const comTempo = $derived(dados.length && dados[0].tempo > 0
     ? dados.map((x, i) => ({ x, i })).filter(({ x }) => x.tempo > 0 && x.pista_id === dados[0].pista_id) : []);
-  const trechos = $derived(grupos.length && comTempo.length > 1 ? trechosDaVolta(grupos, voltas[0], fimDaVolta) : []);
+  const trechos = $derived(grupos.length && comTempo.length > 1 ? trechosDaVolta(grupos, voltas[iBase], fimDaVolta) : []);
   const tempos = $derived(trechos.length ? temposDasVoltas(comTempo.map(({ x }) => x), fimDaVolta) : []);
 
   const chave = (x) => `${x.sessao}:${x.n}`;
@@ -314,7 +331,7 @@
     </select>
 
     <CampoBusca opcoes={pistasVisiveis.map((p) => ({ texto: F.pista(p.pista), valor: p.pista_id }))} campo="comparar_pista"
-                placeholder={t("pis.procurar")} largura="220px" limparAoEscolher
+                placeholder={t("cmp.procurar_pista")} largura="220px" limparAoEscolher
                 aoEscolher={(o) => { if (o.valor) pistaEscolhida = o.valor; }} />
 
     <select class="carro" bind:value={carroEscolhido} aria-label={t("tab.carro")}>
@@ -337,11 +354,26 @@
   {:else if pistaEscolhida}
     <div class="muted" style="margin-top: 10px">{t("cmp.nenhuma")}</div>
   {/if}
+  {#if rivais.length}
+    <div class="rivais" data-teste="rivais">
+      <div class="titulo-ordem"><h3>{t("cmp.rivais")}</h3>
+        <select bind:value={sessaoRival} aria-label={t("cmp.rivais_sessao")}>
+          {#each sessoesRivais as s (s.sessao)}<option value={s.sessao}>{F.tipo(s.tipo)} · {F.data(s.inicio)}</option>{/each}
+        </select></div>
+      <div class="lista-rivais">
+        {#each rivais as p, i (p.nome + i)}
+          <button class="btn" disabled={comparacao.voltas.some((c) => c[0] === sessaoRival && c[1] === `r:${p.nome}`)}
+            onclick={() => escolher({ sessao: sessaoRival, n: `r:${p.nome}` })} title={p.carro}>
+            <span class="quem">{p.nome}</span><span class="num">{F.tempo(p.tempo)}</span></button>
+        {/each}
+      </div>
+    </div>
+  {/if}
   {/if}
 </div>
 
 {#if maisRapida.setores.length && tracadoMapa}
-  <div class="card" style="margin-top: 14px" data-teste="mapa-mais-rapida"><h2>{t("cmp.mapa.titulo")} <span class="nota-mapa">{t("cmp.mapa.sub")}</span></h2>
+  <div class="card" style="margin-top: 14px" data-teste="mapa-mais-rapida"><h2>{t("cmp.mapa.titulo")} <span class="nota-mapa">{t(temRival ? "cmp.mapa.sub_rival" : "cmp.mapa.sub")}</span></h2>
     <MapaMaisRapida tracado={tracadoMapa} setores={maisRapida.setores} metros={maisRapida.metros}
       cores={dados.map((_, i) => cor(i))} nomes={dados.map(nome)} />
   </div>
@@ -362,7 +394,8 @@
           <tbody>
             {#each analise as { x, r }, i (x.sessao + x.n)}
               <tr><td><span class="bolinha" style="background:{cor(i)}"></span> {nome(x)}</td>
-                {#if r}<td>{freada(r.freada)}</td><td>{r.freada == null ? "—" : pct(r.freio)}</td><td>{Math.round(r.vmin)} km/h</td>
+                {#if x.rival && r}<td colspan="2" class="muted">{t("cmp.rival_sem_pedal")}</td><td>≈ {Math.round(r.vmin)} km/h</td><td class="muted">—</td>
+                {:else if r}<td>{freada(r.freada)}</td><td>{r.freada == null ? "—" : pct(r.freio)}</td><td>{Math.round(r.vmin)} km/h</td>
                   <td>{r.fundo == null ? t("cmp.sem_fundo") : t("cmp.depois", { m: Math.round(r.fundo) })}</td>
                 {:else}<td colspan="4">—</td>{/if}</tr>
             {/each}
@@ -373,9 +406,11 @@
     </div>
   {/if}
   <div class="card" style="margin-top: 14px" bind:clientWidth={largura}><h2>{t("cmp.velocidade")}</h2>
-    <Chart option={opVel} height={260 + topo(dados.length)} onzoom={zoomDoMouse} /></div>
+    <Chart option={opVel} height={260 + topo(dados.length)} onzoom={zoomDoMouse} />
+    {#if temRival}<div class="muted setores" style="margin: 8px 0 0" data-teste="nota-rival">{t("cmp.rival_nota")}</div>{/if}</div>
+  {#if opPedais}
   <div class="card" style="margin-top: 14px" data-ordem={ordem.map((i) => dados[i].tempo).join(" ")}><div class="titulo-ordem"><h2>{t("cmp.pedais")}</h2>
-    {#if dados.length > 1}
+    {#if minhas.length > 1}
       <select bind:value={ordemPedais} aria-label={t("cmp.ordem")}>
         <option value="comparacao">{t("cmp.ordem_comparacao")}</option>
         <option value="rapida">{t("cmp.ordem_rapida")}</option>
@@ -383,11 +418,12 @@
       </select>
     {/if}</div>
     <Chart option={opPedais} height={alturaPedais} onzoom={zoomDoMouse} /></div>
+  {/if}
 {/if}
-{#if dados.length && opVel}
+{#if minhas.length && opVel}
 
   <div class="card" style="margin-top: 14px"><h2>{t("ader.titulo")} <span class="nota-mapa">{t("ader.sub")}</span></h2>
-    <AderenciaG {dados} {cor} {nome} {janela} />
+    <AderenciaG dados={minhas.map((m) => m.x)} cor={(k) => cor(minhas[k].i)} {nome} {janela} />
   </div>
 {/if}
 {#if barras}
@@ -399,13 +435,13 @@
            ondragend={() => (arrastando = sobre = null)} ondragover={(e) => { e.preventDefault(); sobre = lado; }}
            ondragleave={() => (sobre = null)} ondrop={(e) => soltar(lado, e)} style="--cor:{cor(i)}">
         <span class="papel">{t(lado === "A" ? "cmp.lado_a" : "cmp.lado_b")}</span>
-        <span class="volta">{t("cor.volta_n", { n: x.n })}</span>
+        <span class="volta">{quem(x)}</span>
         <span class="tempo">{F.tempo(x.tempo)}</span>
         <span class="detalhe">{F.carroCurto(x.carro)} · {F.dia(x.inicio)}</span>
         {#if comTempo.length > 2}
           <select aria-label={t("cmp.trocar_por")} value="" onchange={(e) => { colocar(lado, e.currentTarget.value); e.currentTarget.value = ""; }}>
             <option value="">{t("cmp.trocar_por")}</option>
-            {#each comTempo as o, k (chave(o.x))}{#if k !== iA && k !== iB}<option value={chave(o.x)}>{t("cor.volta_n", { n: o.x.n })} · {F.tempo(o.x.tempo)}</option>{/if}{/each}
+            {#each comTempo as o, k (chave(o.x))}{#if k !== iA && k !== iB}<option value={chave(o.x)}>{quem(o.x)} · {F.tempo(o.x.tempo)}</option>{/if}{/each}
           </select>
         {/if}
       </div>
@@ -422,13 +458,14 @@
                 ondragstart={(e) => { arrastando = chave(x); e.dataTransfer.setData("text/plain", chave(x)); }}
                 ondragend={() => (arrastando = sobre = null)}>
             <button class="lado" onclick={() => colocar("A", chave(x))} title={t("cmp.por_na_esquerda")} aria-label={t("cmp.por_na_esquerda")}>◀</button>
-            <span class="bolinha" style="background:{cor(i)}"></span>{t("cor.volta_n", { n: x.n })} · {F.tempo(x.tempo)}
+            <span class="bolinha" style="background:{cor(i)}"></span>{quem(x)} · {F.tempo(x.tempo)}
             <button class="lado" onclick={() => colocar("B", chave(x))} title={t("cmp.por_na_direita")} aria-label={t("cmp.por_na_direita")}>▶</button>
           </span>
         {/each}
       </div>
     {/if}
-    <p class="explica muted">{t("cmp.explica_barras", { b: comTempo[iB].x.n, a: comTempo[iA].x.n })}</p>
+    <p class="explica muted">{t(comTempo[iA].x.rival || comTempo[iB].x.rival ? "cmp.explica_rival" : "cmp.explica_barras",
+      comTempo[iA].x.rival || comTempo[iB].x.rival ? { b: naFrase(comTempo[iB].x), a: naFrase(comTempo[iA].x) } : { b: comTempo[iB].x.n, a: comTempo[iA].x.n })}</p>
     {#if barras.resumo}<p class="resumo">{barras.resumo}</p>{/if}
     <div class="muted cores"><span><i class="ganhou"></i>{t("cmp.ganhou")}</span><span><i class="perdeu"></i>{t("cmp.perdeu")}</span></div>
     {#snippet barra(l, classe)}
@@ -499,6 +536,11 @@
   .barra.total { margin-top: 6px; padding-top: 6px; height: 40px; border-top: 1px solid var(--border-strong); font-size: 14px; }
   .barra.total .nome, .barra.total .valor { font-weight: 700; color: var(--text-primary); }
   .btn.mini { padding: 2px 8px; font-size: 12px; }
+  .rivais { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .rivais h3 { margin: 0; font-size: 14px; }
+  .lista-rivais { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 10px; }
+  .lista-rivais .btn { display: flex; justify-content: space-between; gap: 10px; font-weight: 500; font-size: 13px; }
+  .lista-rivais .quem { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: stretch; margin: 6px 0 10px; }
   .lutador { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 12px; cursor: grab;

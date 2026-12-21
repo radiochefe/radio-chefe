@@ -13,6 +13,7 @@ from pathlib import Path
 
 from radiochefe.core import control
 from radiochefe.panel.algarismos import algarismos
+from radiochefe.storage.rastros import velocidades, velocidades_do_rival
 from radiochefe.storage.reports import DB_PATH, TRACE_STEP_M, open_db
 from radiochefe.telemetry.model import MODOS_DE_TEMPO
 
@@ -915,7 +916,7 @@ class Bridge:
         if not tr:
             return None
         return {**json.loads(r[0]["dados"]), "curvas": self._curvas(r[0]["pista_id"]),
-                "tracado": tr}
+                "volta_sua": ns[0]["n"], "tracado": tr}
 
     def _caixa_da_sessao(self, sid: str, pista_id: str) -> list | None:
         cache = self.__dict__.setdefault("_caixas", {})
@@ -937,6 +938,11 @@ class Bridge:
     def comparar(self, voltas: list) -> list[dict]:
         out = []
         for sid, n in voltas[:4]:
+            if str(n).startswith("r:"):
+                rival = self._volta_do_rival(sid, str(n)[2:])
+                if rival:
+                    out.append(rival)
+                continue
             tr = self.tracado(sid, n)
             meta = self._q("SELECT s.pista, s.pista_id, s.carro, s.tipo, s.inicio, v.tempo, v.setores FROM sessoes s "
                            "LEFT JOIN voltas v ON v.sessao = s.id AND v.n = ? WHERE s.id = ?", (int(n), sid))
@@ -944,6 +950,43 @@ class Bridge:
                 m = dict(meta[0])
                 m["setores"] = json.loads(m["setores"] or "[]")
                 out.append({"sessao": sid, "n": n, **m, "tracado": tr, "curvas": self._curvas(m["pista_id"])})
+        return out
+
+    def _volta_do_rival(self, sid: str, nome: str) -> dict | None:
+        d = self.pilotos_no_tracado(sid)
+        p = next((p for p in d["pilotos"] if p["nome"] == nome and not p["voce"]), None) if d else None
+        if not d or not p:
+            return None
+        m = self._q("SELECT pista, pista_id, tipo, inicio FROM sessoes WHERE id = ?", (sid,))[0]
+        meu, passo = d["tracado"], d["passo"]
+        tr = {k: meu.get(k) for k in ("d", "x", "z", "mx", "my", "caixa")}
+        metros = [x * TRACE_STEP_M for x in meu["d"]]
+        eu = next((q for q in d["pilotos"] if q["voce"]), None)
+        volta = self.tracado(sid, eu["n"]) if eu else None
+        if eu and volta:
+            real = dict(zip(volta["d"], volta["v"], strict=True))
+            tr["v"] = velocidades_do_rival(p["t"], eu["t"], passo, metros, [real.get(x, 0) for x in meu["d"]])
+        else:
+            tr["v"] = velocidades(p["t"], passo, metros)
+        tr["a"], tr["f"], tr["m"], tr["rival"] = [], [], [], True
+        tr["fd"], tr["ft"] = [(k + 1) * passo for k in range(len(p["t"]))], [x / 1000 for x in p["t"]]
+        return {"sessao": sid, "n": f"r:{nome}", "rival": nome, **m, "carro": self._carros_da_tabela(sid).get(nome, ""),
+                "tempo": p["tempo"], "setores": [], "tracado": tr, "curvas": d["curvas"]}
+
+    def _carros_da_tabela(self, sid: str) -> dict[str, str]:
+        r = self._q("SELECT dados FROM classificacao WHERE sessao = ?", (sid,))
+        return {x.get("nome", ""): x.get("carro") or "" for x in (json.loads(r[0]["dados"]) if r else [])}
+
+    def rivais_para_comparar(self, pista_id: str) -> list[dict]:
+        out = []
+        for s in self._q("SELECT r.dados, s.id, s.tipo, s.inicio FROM rastros r JOIN sessoes s ON s.id = r.sessao "
+                         "WHERE s.pista_id = ? AND EXISTS (SELECT 1 FROM tracados t WHERE t.sessao = s.id) "
+                         "ORDER BY s.inicio DESC LIMIT 20", (pista_id,)):
+            carros = self._carros_da_tabela(s["id"])
+            rivais = sorted(({"nome": p["nome"], "tempo": p["tempo"], "carro": carros.get(p["nome"], "")}
+                             for p in json.loads(s["dados"])["pilotos"] if not p["voce"]), key=lambda p: p["tempo"])
+            if rivais:
+                out.append({"sessao": s["id"], "tipo": s["tipo"], "inicio": s["inicio"], "rivais": rivais})
         return out
 
     def melhores_voltas(self, pista_id: str, carro: str | None = None, limite: int = 12) -> list[dict]:

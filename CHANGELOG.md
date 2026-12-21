@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.92 (2026-12-21)
+
+- Comparar voltas: agora dá para pôr a volta de um rival contra a sua, com o mapa, a velocidade e o tempo em cada curva. Escolha o rival na lista ou vá direto pelo Comparativo de pilotos da corrida.
+- *Compare laps: you can now put a rival's lap against yours, with the map, the speed and the time in each corner. Pick the rival from the list or go straight from the race's Driver comparison.*
+
 ## 0.2.91 (2026-12-21)
 
 - Vai chover na corrida? A estratégia já conta com isso: na chuva a volta é mais lenta e gasta menos, então ele pede menos combustível. E aprende o consumo na chuva de cada carro.

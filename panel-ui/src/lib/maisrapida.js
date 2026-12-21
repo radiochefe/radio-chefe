@@ -1,5 +1,7 @@
 
 
+import { tempoEm } from "./porcurva.js";
+
 export function relogioDaVolta(pontos) {
   const out = [];
   let t = 0;
@@ -50,6 +52,20 @@ export function miniSetoresPilotos(pilotos, passo, tamanho = 100) {
   for (let de = 0; de < fim - 1; de += tamanho) {
     const ate = Math.min(de + tamanho, fim);
     const tempos = pilotos.map((p) => tempoDoPiloto(p, passo, ate) - tempoDoPiloto(p, passo, de));
+    let vencedor = 0;
+    tempos.forEach((x, i) => { if (x < tempos[vencedor]) vencedor = i; });
+    metros[vencedor] += ate - de;
+    setores.push({ de, ate, vencedor, tempos });
+  }
+  return { setores, metros };
+}
+
+export function miniSetoresDosRelogios(relogios, fim, tamanho = 100) {
+  const setores = [], metros = relogios.map(() => 0);
+  if (relogios.length < 2) return { setores, metros };
+  for (let de = 0; de < fim - 1; de += tamanho) {
+    const ate = Math.min(de + tamanho, fim);
+    const tempos = relogios.map((r) => tempoEm(r, ate) - tempoEm(r, de));
     let vencedor = 0;
     tempos.forEach((x, i) => { if (x < tempos[vencedor]) vencedor = i; });
     metros[vencedor] += ate - de;

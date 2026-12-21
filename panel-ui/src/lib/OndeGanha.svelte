@@ -9,7 +9,7 @@
   import { miniSetoresPilotos, tempoDoPiloto } from "./maisrapida.js";
   import MapaMaisRapida from "./MapaMaisRapida.svelte";
 
-  let { id, ordem = [], inicialRival = null, guardar = () => {} } = $props();
+  let { id, ordem = [], inicialRival = null, guardar = () => {}, abrir = null } = $props();
   let r = $state(null);
   let a = $state(""), b = $state("");
   $effect(() => {
@@ -66,6 +66,7 @@
         <select bind:value={b} aria-label={t("ong.piloto_b")}>
           {#each r.pilotos as p, i (p.nome + i)}<option value={p.nome} disabled={p.nome === a}>{nomeDe(p)}</option>{/each}
         </select> <span class="num">{F.tempo(pb.tempo)}</span></label>
+      {#if abrir}<button class="btn" onclick={() => abrir([pa, pb].map((p) => [id, p.voce ? r.volta_sua : `r:${p.nome}`]))}>{t("ong.abrir")}</button>{/if}
       <span class="total">{Math.abs(dif) < 0.0005 ? t("ong.iguais") : t("ong.total", { nome: dif > 0 ? pa.nome : pb.nome, s: seg(dif, 3) })}</span>
     </div>
     <div class="corpo">
