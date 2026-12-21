@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.89 (2026-12-21)
+
+- Comparações em azul e vermelho, mais fáceis de ver, em Comparar voltas e no Comparativo de pilotos da corrida.
+- *Comparisons now in blue and red, easier to tell apart, in Compare laps and in the race's Driver comparison.*
+
 ## 0.2.88 (2026-12-21)
 
 - Corrida: "Onde cada piloto é mais rápido" pinta a pista comparando a sua melhor volta com a de qualquer piloto da classe e mostra quanto cada um ganha em cada curva.

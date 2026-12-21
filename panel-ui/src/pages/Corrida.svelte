@@ -509,6 +509,10 @@
     </div>
   {/if}
 
+  {#if !s.compactada}
+    <OndeGanha {id} ordem={(d.classificacao || []).map((l) => l.nome)} inicialRival={rivalMapa} guardar={(n) => (rivalMapa = n)} />
+  {/if}
+
   {#if !s.compactada && d.tracados.length}
     <div class="card" style="margin-top: 14px">
       <div class="linha-titulo">
@@ -526,10 +530,6 @@
       </div>
       <MapaPista {tracado} setores={d.voltas.find((v) => v.n === voltaMapa)?.setores} />
     </div>
-  {/if}
-
-  {#if !s.compactada}
-    <OndeGanha {id} ordem={(d.classificacao || []).map((l) => l.nome)} inicialRival={rivalMapa} guardar={(n) => (rivalMapa = n)} />
   {/if}
 
   {#if !s.compactada}

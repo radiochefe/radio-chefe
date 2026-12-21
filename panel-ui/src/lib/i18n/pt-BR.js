@@ -323,7 +323,7 @@ export default {
   "cor.pos_marcar": "Marcar todos",
   "cor.pos_limpar": "Limpar",
   "cor.pos_vazio": "Escolha pelo menos um piloto.",
-  "ong.titulo": "Onde cada piloto é mais rápido",
+  "ong.titulo": "Comparativo de pilotos",
   "ong.sub": "A melhor volta de cada um: a pista fica com a cor de quem passou mais rápido em cada trecho.",
   "ong.piloto_a": "Primeiro piloto",
   "ong.piloto_b": "Segundo piloto",

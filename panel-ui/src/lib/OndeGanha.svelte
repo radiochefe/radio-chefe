@@ -28,7 +28,7 @@
   });
   $effect(() => { if (r) guardar(b); });
   const pa = $derived(r?.pilotos.find((p) => p.nome === a)), pb = $derived(r?.pilotos.find((p) => p.nome === b));
-  const cores = $derived([C.series[0], C.series[1]]);
+  const cores = $derived(C.duelo.slice(0, 2));
   const nomeDe = (p) => (p.voce ? `${p.nome} (${t("cor.voce")})` : p.nome);
   const mapa = $derived(pa && pb ? miniSetoresPilotos([pa, pb], r.passo) : null);
   const grupos = $derived(gruposDeCurvas(r?.curvas));

@@ -1,3 +1,10 @@
+- versao: 0.2.89
+  data: 2026-12-21
+  pt-BR:
+    - "Comparações em azul e vermelho, mais fáceis de ver, em Comparar voltas e no Comparativo de pilotos da corrida."
+  en:
+    - "Comparisons now in blue and red, easier to tell apart, in Compare laps and in the race's Driver comparison."
+
 - versao: 0.2.88
   data: 2026-12-21
   pt-BR:

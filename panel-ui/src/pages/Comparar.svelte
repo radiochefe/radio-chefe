@@ -81,7 +81,7 @@
   }
 
   const nome = (x) => `${t("cor.volta_n", { n: x.n })} · ${F.tempo(x.tempo)} · ${F.carroCurto(x.carro)} · ${F.dia(x.inicio)}`;
-  const cor = (i) => C.series[[0, 1, 4, 3][i]];
+  const cor = (i) => C.duelo[i];
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
   const limitesSetor = $derived(dados.length ? limitesSetores(tempoAcumulado(dados[0].tracado), dados[0].setores) : null);

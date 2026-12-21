@@ -322,7 +322,7 @@ export default {
   "cor.pos_marcar": "Select all",
   "cor.pos_limpar": "Clear",
   "cor.pos_vazio": "Pick at least one driver.",
-  "ong.titulo": "Where each driver is faster",
+  "ong.titulo": "Driver comparison",
   "ong.sub": "Each driver's best lap: the track takes the color of whoever was faster in each stretch.",
   "ong.piloto_a": "First driver",
   "ong.piloto_b": "Second driver",
