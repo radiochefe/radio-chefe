@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.90 (2026-12-21)
+
+- Corrida, aba Pneus: o desenho do carro agora mostra os danos de cada volta (asas, motor e suspensões) e quando foram consertados. Com a HUD do jogo na tela, ele sabe qual das asas quebrou.
+- Comparativo de pilotos: passe o mouse numa curva para vê-la em destaque na pista, ou clique para deixar marcada.
+- *Race, Tyres tab: the car drawing now shows the damage on each lap (wings, engine and suspension) and when it was repaired. With the game HUD on screen, it knows which wing broke.*
+- *Driver comparison: hover a corner to see it highlighted on the track, or click to keep it.*
+
 ## 0.2.89 (2026-12-21)
 
 - Comparações em azul e vermelho, mais fáceis de ver, em Comparar voltas e no Comparativo de pilotos da corrida.

@@ -4,7 +4,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -23,9 +23,10 @@ class Modelo:
     dx: float
     dy: float
     alto: float
+    asas: tuple[float, float]
 
 
-MODELOS = (Modelo("original", 7.4, 1.9, 1.65), Modelo("beta", 17.6, 5.2, 2.1))
+MODELOS = (Modelo("original", 7.4, 1.9, 1.65, (-1.52, -0.15)), Modelo("beta", 17.6, 5.2, 2.1, (-2.42, -0.05)))
 TOL_W, TOL_X, TOL_Y = 0.16, 0.16, 0.22
 
 
@@ -50,6 +51,7 @@ class Bloco:
 class Hud:
     modelo: str
     pneus: tuple[Bloco, Bloco, Bloco, Bloco]
+    asas: tuple[float, float] | None = None
 
     @property
     def matizes(self) -> tuple[float, ...]:
@@ -117,6 +119,26 @@ def _blocos(img: np.ndarray) -> list[Bloco]:
     return out
 
 
+def _asas(img: np.ndarray, hud: Hud) -> tuple[float, float] | None:
+    m = next(x for x in MODELOS if x.nome == hud.modelo)
+    de, dd, te, td = hud.pneus
+    w = sum(b.w for b in hud.pneus) / 4
+    cx = sum(b.cx for b in hud.pneus) / 4
+    out = []
+    for base, sobe in ((de.y1 + dd.y1) / 2, m.asas[0]), ((te.y1 + td.y1) / 2, m.asas[1]):
+        y = base + sobe * w
+        faixa = img[max(0, int(y - 0.2 * w)):int(y + 0.2 * w) + 1, int(cx - 0.55 * w):int(cx + 0.55 * w)]
+        p = faixa.reshape(-1, 3).astype(np.int16)
+        if not len(p):
+            return None
+        mx = p.max(axis=1)
+        viva = (mx >= 100) & ((mx - p.min(axis=1)) >= 0.5 * mx)
+        if viva.mean() < 0.25:
+            return None
+        out.append(matiz(np.median(p[viva], axis=0)))
+    return out[0], out[1]
+
+
 def achar(img: np.ndarray) -> Hud | None:
     blocos = _blocos(img)
     melhor: tuple[float, Hud] | None = None
@@ -142,7 +164,7 @@ def achar(img: np.ndarray) -> Hud | None:
             nota = w - erro
             if melhor is None or nota > melhor[0]:
                 melhor = (nota, Hud(m.nome, q))
-    return melhor[1] if melhor else None
+    return replace(melhor[1], asas=_asas(img, melhor[1])) if melhor else None
 
 
 class TyreHudWatcher:
@@ -152,11 +174,13 @@ class TyreHudWatcher:
     FALHAS = 5
 
     def __init__(self, process_names: tuple[str, ...], na_pista: Callable[[], bool],
-                 on_cores: Callable[[tuple[float, ...]], None], on_achou: Callable[[Hud, float], None] | None = None) -> None:
+                 on_cores: Callable[[tuple[float, ...]], None], on_achou: Callable[[Hud, float], None] | None = None,
+                 on_asas: Callable[[tuple[float, float]], None] | None = None) -> None:
         self.process_names = process_names
         self.na_pista = na_pista
         self.on_cores = on_cores
         self.on_achou = on_achou
+        self.on_asas = on_asas
         self.caixa: tuple[int, int, int, int] | None = None
         self.tamanho: tuple[int, int] | None = None
         self.falhas = 0
@@ -182,6 +206,11 @@ class TyreHudWatcher:
                 log.exception("Não consegui ler a HUD dos pneus")
                 self._stop.wait(30)
 
+    def _entregar(self, hud: Hud) -> None:
+        self.on_cores(hud.matizes)
+        if self.on_asas and hud.asas is not None:
+            self.on_asas(hud.asas)
+
     def passo(self, agora: float) -> None:
         from radiochefe.vision.screen_ocr import capture, find_game_window, window_client_rect
 
@@ -203,7 +232,7 @@ class TyreHudWatcher:
             hud = ler(self.caixa)
             if hud is not None:
                 self.falhas = 0
-                self.on_cores(hud.matizes)
+                self._entregar(hud)
                 return
             self.falhas += 1
             if self.falhas >= self.FALHAS:
@@ -226,4 +255,4 @@ class TyreHudWatcher:
         self.caixa, self.falhas, self.procuras = caixa, 0, 0
         if self.on_achou:
             self.on_achou(hud, custo)
-        self.on_cores(hud.matizes)
+        self._entregar(hud)

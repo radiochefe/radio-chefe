@@ -34,6 +34,24 @@
 
   const freioMax = $derived(Math.max(1, ...lista.flatMap((v) => v.pneus.map((p) => p[5] ?? 0))));
   const brilho = (fr) => (fr == null ? 0.15 : 0.2 + 0.8 * Math.max(0, Math.min(1, fr / freioMax)));
+
+  const LUGARES = $derived(formula
+    ? { asas: [[75, 10], [75, 253]], motor: [75, 206], susp: [[57, 92], [93, 92], [57, 170], [93, 170]] }
+    : { asas: [[75, 18], [75, 247]], motor: [75, 221], susp: [[63, 52], [87, 52], [63, 194], [87, 194]] });
+  const corDano = (v) => (v < 1 ? "#2fb457" : v < 10 ? "#e8c61a" : v < 30 ? "#f08a24" : C.critical);
+  const pecas = (d) => (d ? [
+    ...(d.asas ? [] : [{ v: d.aero, xy: [75, 140], nome: t("dano.carroceria") }]),
+    ...(d.asas || []).map((v, i) => ({ v, xy: LUGARES.asas[i], nome: t(formula ? `dano.asa${i}` : `dano.parte${i}`) })),
+    { v: d.motor, xy: LUGARES.motor, nome: t("dano.motor") },
+    ...d.susp.map((v, i) => ({ v, xy: LUGARES.susp[i], nome: t(`dano.susp${i}`) })),
+  ].map((x) => ({ ...x, v: Math.round(x.v || 0) })) : []);
+  const danos = $derived(pecas(volta?.danos));
+  const danificadas = $derived(danos.filter((x) => x.v >= 1).sort((a, b) => b.v - a.v));
+
+  const consertou = $derived.by(() => {
+    const a = lista[pos - 1]?.danos, d = volta?.danos;
+    return !!a && !!d && [[a.aero, d.aero], [a.motor, d.motor], ...a.susp.map((x, k) => [x, d.susp[k]])].some(([x, y]) => x - y >= 2);
+  });
   const POS = [[0, 22], [110, 22], [0, 178], [110, 178]];
 
   const opVida = $derived.by(() => {
@@ -135,10 +153,27 @@
           <rect x={i % 2 === 0 ? dx + 4 : dx - 2} y={y + 22} width="6" height="20" rx="2" fill={C.axis} stroke={C.surface} stroke-width="1" />
         </g>
       {/each}
+      {#each danos as x}
+        {@const larg = x.v >= 100 ? 27 : x.v >= 10 ? 21 : 15}
+        <g class="dano">
+          <title>{x.nome}: {x.v}%</title>
+          <rect x={x.xy[0] - larg / 2} y={x.xy[1] - 7.5} width={larg} height="15" rx="4.5" fill={C.surface} stroke={corDano(x.v)} stroke-width="1.5" />
+          <text x={x.xy[0]} y={x.xy[1] + 4} text-anchor="middle" fill={corDano(x.v)}>{x.v}</text>
+        </g>
+      {/each}
     </svg>
   </div>
 
-  <div class="muted legenda-cores"><span class="nota">{t("pneus.normal")} {t(temCor ? "pneus.cor_hud" : "pneus.sem_cor")}</span></div>
+  {#if danos.length}
+    <div class="danos" data-teste="danos-volta">
+      <span class="titulo-danos">{t("dano.titulo")}</span>
+      {#each danificadas as x}<span class="etiqueta-dano" style="--d:{corDano(x.v)}">{x.nome} <b>{x.v}%</b></span>
+      {:else}<span class="etiqueta-dano" style="--d:{corDano(0)}">{t("dano.nenhum")}</span>{/each}
+      {#if consertou}<span class="etiqueta">{t("dano.consertou")}</span>{/if}
+    </div>
+  {/if}
+
+  <div class="muted legenda-cores"><span class="nota">{t("pneus.normal")} {t(temCor ? "pneus.cor_hud" : "pneus.sem_cor")}{danos.length ? ` ${t("dano.nota")}` : ""}</span></div>
 
   {#if opVida}
     <h3 class="sub-titulo">{t("pneus.vida_titulo")}</h3>
@@ -156,6 +191,11 @@
   .desenho { width: 190px; height: 334px; justify-self: center; }
   .vida { fill: var(--text-primary); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; paint-order: stroke;
     stroke: var(--surface-1); stroke-width: 4px; stroke-linejoin: round; }
+  .dano text { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .danos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; }
+  .titulo-danos { font-weight: 600; margin-right: 2px; }
+  .etiqueta-dano { padding: 3px 9px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--d) 45%, transparent);
+    background: color-mix(in srgb, var(--d) 12%, transparent); }
   .info { text-align: right; }
   .info.direita { text-align: left; }
   .nome { font-weight: 600; margin-bottom: 4px; }

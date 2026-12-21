@@ -1,3 +1,12 @@
+- versao: 0.2.90
+  data: 2026-12-21
+  pt-BR:
+    - "Corrida, aba Pneus: o desenho do carro agora mostra os danos de cada volta (asas, motor e suspensões) e quando foram consertados. Com a HUD do jogo na tela, ele sabe qual das asas quebrou."
+    - "Comparativo de pilotos: passe o mouse numa curva para vê-la em destaque na pista, ou clique para deixar marcada."
+  en:
+    - "Race, Tyres tab: the car drawing now shows the damage on each lap (wings, engine and suspension) and when it was repaired. With the game HUD on screen, it knows which wing broke."
+    - "Driver comparison: hover a corner to see it highlighted on the track, or click to keep it."
+
 - versao: 0.2.89
   data: 2026-12-21
   pt-BR:

@@ -39,11 +39,15 @@
     const fim = pa.t.length * r.passo;
     const xs = trechosDaVolta(grupos, pontosDaVolta(r.tracado), fim).map((x) => {
       const dt = (p) => tempoDoPiloto(p, r.passo, x.ate) - tempoDoPiloto(p, r.passo, x.de);
-      return { nome: x.curva == null ? t("cmp.reta_inicial") : oficial(grupos[x.curva]), v: dt(pb) - dt(pa) };
+      return { de: x.de, ate: x.ate, nome: x.curva == null ? t("cmp.reta_inicial") : oficial(grupos[x.curva]), v: dt(pb) - dt(pa) };
     });
     const max = Math.max(0.05, ...xs.map((x) => Math.abs(x.v)));
     return xs.map((x) => ({ ...x, w: (Math.abs(x.v) / max) * 50 }));
   });
+
+  let sobre = $state(null), fixa = $state(null);
+  $effect(() => { id; sobre = fixa = null; });
+  const acesa = $derived(sobre ?? fixa);
   const dif = $derived(pa && pb ? pb.tempo - pa.tempo : 0);
   const seg = (v, casas = 2) => F.numero(Math.abs(v), { minimumFractionDigits: casas, maximumFractionDigits: casas });
 </script>
@@ -65,17 +69,18 @@
       <span class="total">{Math.abs(dif) < 0.0005 ? t("ong.iguais") : t("ong.total", { nome: dif > 0 ? pa.nome : pb.nome, s: seg(dif, 3) })}</span>
     </div>
     <div class="corpo">
-      <MapaMaisRapida tracado={r.tracado} setores={mapa.setores} metros={mapa.metros} {cores} nomes={[pa.nome, pb.nome]} dica="ong.dica" titulo={t("ong.titulo")} />
+      <MapaMaisRapida tracado={r.tracado} setores={mapa.setores} metros={mapa.metros} {cores} nomes={[pa.nome, pb.nome]} dica="ong.dica" titulo={t("ong.titulo")} foco={linhas[acesa] ?? null} />
       {#if linhas.length}
         <div class="curvas">
           <div class="cab"><b style:color={cores[0]}>{pa.nome}</b><span class="muted">{t("ong.ganha")}</span><b style:color={cores[1]}>{pb.nome}</b></div>
           {#each linhas as x, i (i)}
-            <div class="curva">
+            <button class="curva" class:acesa={acesa === i} aria-pressed={fixa === i} onclick={() => (fixa = fixa === i ? null : i)}
+              onmouseenter={() => (sobre = i)} onmouseleave={() => (sobre = null)}>
               <span class="nome">{x.nome}</span>
               <span class="trilho"><span class="barra" style:background={x.v > 0 ? cores[0] : cores[1]}
                 style:width="{x.w}%" style:left={x.v > 0 ? `${50 - x.w}%` : "50%"}></span></span>
               <span class="valor num" style:color={Math.abs(x.v) < 0.005 ? "var(--text-secondary)" : x.v > 0 ? cores[0] : cores[1]}>{seg(x.v)} s</span>
-            </div>
+            </button>
           {/each}
         </div>
       {/if}
@@ -92,9 +97,12 @@
   .cor { width: 14px; height: 6px; border-radius: 3px; flex: none; }
   .total { margin-left: auto; font-weight: 600; font-size: 14px; }
   .corpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; align-items: center; }
-  .curvas { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .cab { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 4px; }
-  .curva { display: grid; grid-template-columns: 130px 1fr 56px; gap: 10px; align-items: center; font-size: 13px; }
+  .curvas { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .cab { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 4px; padding: 0 8px; }
+  .curva { display: grid; grid-template-columns: 130px 1fr 56px; gap: 10px; align-items: center; font: inherit; font-size: 13px;
+    width: 100%; padding: 3px 8px; border: 0; border-radius: 7px; background: none; color: inherit; text-align: left; cursor: pointer; }
+  .curva.acesa { background: var(--surface-3); }
+  .curva[aria-pressed="true"] .nome { font-weight: 700; }
   .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .trilho { position: relative; height: 10px; background: var(--surface-2); border-radius: 4px; }
   .trilho::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-secondary); opacity: .5; }

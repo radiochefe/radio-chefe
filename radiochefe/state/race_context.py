@@ -255,6 +255,7 @@ class RaceContext:
         self.grid_positions: dict[int, int] = {}
         self._stop_fuel: list[tuple[float, float, float]] = []
         self.cor_hud: tuple[float, tuple[float, ...]] | None = None
+        self.asas_hud: tuple[float, tuple[float, float]] | None = None
         self.cars_stopped: set[int] = set()
         self.rival_stops: dict[int, list[int]] = {}
         self.pit_losses: list[float] = []
