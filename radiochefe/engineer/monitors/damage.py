@@ -335,7 +335,6 @@ class DamageMonitor(Monitor):
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         out: list[Message | None] = []
-        leve: Message | None = None
         f = ctx.frame
         for e in events:
             if isinstance(e, ev.SessionReset):
@@ -362,6 +361,14 @@ class DamageMonitor(Monitor):
         on_track = ctx.player is not None and ctx.player.pit_mode is PitMode.NONE and f.in_car and not f.menu_open
         self._track_steering(ctx)
 
+        self._flat(ctx, on_track, out)
+        self._pull(ctx, on_track, out)
+        leve = self._relatorio_da_batida(ctx, on_track, out)
+        self._quem_e_fila(ctx, out, leve)
+        return out
+
+    def _flat(self, ctx: RaceContext, on_track: bool, out: list[Message | None]) -> None:
+        f = ctx.frame
         for i, t in enumerate(f.car.tyres):
             if t.inflated is False and t.attached is not False and i not in self.flat_said and on_track:
                 self.flat_said.add(i)
@@ -375,6 +382,8 @@ class DamageMonitor(Monitor):
             elif t.inflated:
                 self.flat_said.discard(i)
 
+
+    def _pull(self, ctx: RaceContext, on_track: bool, out: list[Message | None]) -> None:
         if ctx.damaged_since_lap is not None and not self.pull_said and not self.severe_said and on_track \
                 and self.pulling():
             self.pull_said = self.severe_said = True
@@ -390,49 +399,57 @@ class DamageMonitor(Monitor):
             else:
                 out.append(self.msg(ctx, "grave", "carro_torto", Priority.ALTA, level=1, ttl=30, lado=lado))
 
-        if self.pending_report_t is not None and f.t >= self.pending_report_t:
-            self.pending_report_t = None
-            hard, self.pending_hard = self.pending_hard, False
-            partes = self.parts(ctx)
-            severe = self.severe_reason(ctx)
-            fim = self.late_no_stop(ctx) if partes or severe else None
-            if fim and on_track and not self.is_light(ctx) and not self.suspension_hit(ctx) or fim and severe and on_track:
-                relatorio = ", ".join(partes) or severe or ""
-                if relatorio != self.fim_dito:
-                    self.fim_dito, self.segue_dito = relatorio, True
-                    grave = bool(severe or self.suspension_hit(ctx))
-                    out.append(self.msg(ctx, "batida", "dano_fim", Priority.ALTA if grave else Priority.NORMAL,
-                                        level=1, ttl=25 if grave else 60, relatorio=relatorio, conselho=fim))
-            elif severe and not self.severe_said and on_track:
-                self.severe_said = True
-                out.append(self.msg(ctx, "grave", "dano_grave", Priority.EMERGENCIA, level=1, ttl=30, motivo=severe))
-            elif partes and self.suspension_hit(ctx) and not self.susp_said and on_track:
-                self.susp_said = True
-                if fim:
-                    self.segue_dito = True
-                    out.append(self.msg(ctx, "batida", "dano_suspensao_fim", Priority.ALTA, level=1, ttl=25,
-                                        relatorio=", ".join(partes), conselho=fim))
-                else:
-                    out.append(self.msg(ctx, "batida", "batida_suspensao" if hard else "dano_suspensao",
-                                        Priority.ALTA, level=1, ttl=25, relatorio=", ".join(partes)))
-            elif partes and self.treino(ctx) and not self.is_light(ctx) and not self.susp_said and on_track:
-                self.susp_said = True
-                out.append(self.msg(ctx, "batida", "dano_treino", Priority.ALTA, level=1, ttl=30,
-                                    relatorio=", ".join(partes), na_sessao=self._na_sessao(ctx)))
-            elif partes and (hard or self.total(ctx) >= NOTABLE_TOTAL):
-                relatorio = ", ".join(partes)
-                if self.is_light(ctx) and not hard and relatorio == self.leve_dito:
-                    pass
-                elif self.is_light(ctx) and not hard:
-                    self.leve_dito = relatorio
-                    leve = self.msg(ctx, "batida", "dano_leve", Priority.ALTA, level=2, ttl=90, relatorio=relatorio)
-                    out.append(leve)
-                elif hard:
-                    out.append(self.msg(ctx, "batida", "batida_forte", Priority.ALTA, level=2, ttl=20,
-                                        relatorio=relatorio))
-                else:
-                    out.append(self.msg(ctx, "batida", "dano_tomado", Priority.NORMAL, level=3, ttl=30,
-                                        relatorio=relatorio))
+
+    def _relatorio_da_batida(self, ctx: RaceContext, on_track: bool, out: list[Message | None]) -> Message | None:
+        f = ctx.frame
+        leve: Message | None = None
+        if self.pending_report_t is None or f.t < self.pending_report_t:
+            return None
+        self.pending_report_t = None
+        hard, self.pending_hard = self.pending_hard, False
+        partes = self.parts(ctx)
+        severe = self.severe_reason(ctx)
+        fim = self.late_no_stop(ctx) if partes or severe else None
+        if fim and on_track and not self.is_light(ctx) and not self.suspension_hit(ctx) or fim and severe and on_track:
+            relatorio = ", ".join(partes) or severe or ""
+            if relatorio != self.fim_dito:
+                self.fim_dito, self.segue_dito = relatorio, True
+                grave = bool(severe or self.suspension_hit(ctx))
+                out.append(self.msg(ctx, "batida", "dano_fim", Priority.ALTA if grave else Priority.NORMAL,
+                                    level=1, ttl=25 if grave else 60, relatorio=relatorio, conselho=fim))
+        elif severe and not self.severe_said and on_track:
+            self.severe_said = True
+            out.append(self.msg(ctx, "grave", "dano_grave", Priority.EMERGENCIA, level=1, ttl=30, motivo=severe))
+        elif partes and self.suspension_hit(ctx) and not self.susp_said and on_track:
+            self.susp_said = True
+            if fim:
+                self.segue_dito = True
+                out.append(self.msg(ctx, "batida", "dano_suspensao_fim", Priority.ALTA, level=1, ttl=25,
+                                    relatorio=", ".join(partes), conselho=fim))
+            else:
+                out.append(self.msg(ctx, "batida", "batida_suspensao" if hard else "dano_suspensao",
+                                    Priority.ALTA, level=1, ttl=25, relatorio=", ".join(partes)))
+        elif partes and self.treino(ctx) and not self.is_light(ctx) and not self.susp_said and on_track:
+            self.susp_said = True
+            out.append(self.msg(ctx, "batida", "dano_treino", Priority.ALTA, level=1, ttl=30,
+                                relatorio=", ".join(partes), na_sessao=self._na_sessao(ctx)))
+        elif partes and (hard or self.total(ctx) >= NOTABLE_TOTAL):
+            relatorio = ", ".join(partes)
+            if self.is_light(ctx) and not hard and relatorio == self.leve_dito:
+                pass
+            elif self.is_light(ctx) and not hard:
+                self.leve_dito = relatorio
+                leve = self.msg(ctx, "batida", "dano_leve", Priority.ALTA, level=2, ttl=90, relatorio=relatorio)
+                out.append(leve)
+            elif hard:
+                out.append(self.msg(ctx, "batida", "batida_forte", Priority.ALTA, level=2, ttl=20,
+                                    relatorio=relatorio))
+            else:
+                out.append(self.msg(ctx, "batida", "dano_tomado", Priority.NORMAL, level=3, ttl=30,
+                                    relatorio=relatorio))
+        return leve
+
+    def _quem_e_fila(self, ctx: RaceContext, out: list[Message | None], leve: Message | None) -> None:
         if self.batida_t is not None:
             toque = ctx.ultimo_contato(desde=self.batida_t - CONTATO_ANTES_S)
             nome = field.spoken_name(toque.nome) if toque is not None and toque.t <= self.batida_t + 1.0 else ""
@@ -443,7 +460,6 @@ class DamageMonitor(Monitor):
             if (m is not None and m.key.split(".")[-1] in ("batida", "grave", "furo") and m.priority <= Priority.ALTA
                     and m is not leve):
                 m.fura_fila = True
-        return out
 
     def _evaluate(self, ctx: RaceContext) -> Message | None:
         if self.severe_said or self.susp_said or self.segue_dito:

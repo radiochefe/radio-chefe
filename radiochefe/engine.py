@@ -298,6 +298,20 @@ class Engine:
         key = (frame.session.track_id, frame.session.kind)
         if key != self._session_seen or any(isinstance(e, ev.SessionReset) for e in events):
             self._session_seen, self._session_began = key, time.monotonic()
+        self._eventos(frame, events)
+        watching = self._assistindo(frame)
+        tocando = self.speaker.playing or self.speaker.preparando
+        self.guided.radio_ocupado = (self.speaker.busy(frame.t) and tocando is not None
+                                     and not tocando.key.startswith("guia."))
+        self._monitores(frame, events, watching)
+        self._process_intents(frame.t)
+
+        if not self.talking_enabled:
+            self.scheduler.clear()
+            return None
+        return self._maybe_speak(frame.t)
+
+    def _eventos(self, frame: TelemetryFrame, events: list) -> None:
         if self.on_track_limit is not None:
             for e in events:
                 if isinstance(e, ev.TrackLimitWarning):
@@ -332,6 +346,8 @@ class Engine:
             for m in self.monitors:
                 m.reset()
 
+
+    def _assistindo(self, frame: TelemetryFrame) -> str | None:
         watching = getattr(frame, "spectating", None)
         if watching != self.watching:
             if watching:
@@ -349,10 +365,9 @@ class Engine:
                 self.live.write("sistema", L("De volta no seu carro", "Back in your car"))
         else:
             self.watching_end_t = None
-        watching = self.watching
-        tocando = self.speaker.playing or self.speaker.preparando
-        self.guided.radio_ocupado = (self.speaker.busy(frame.t) and tocando is not None
-                                     and not tocando.key.startswith("guia."))
+        return self.watching
+
+    def _monitores(self, frame: TelemetryFrame, events: list, watching: str | None) -> None:
         for mon in self.monitors:
             try:
                 for msg in mon.on_tick(self.ctx, events):
@@ -370,12 +385,6 @@ class Engine:
                         mon.reset()
                     except Exception:  # noqa: BLE001
                         self.registrar_erro(f"reiniciar {mon.name}")
-        self._process_intents(frame.t)
-
-        if not self.talking_enabled:
-            self.scheduler.clear()
-            return None
-        return self._maybe_speak(frame.t)
 
     def _talking(self) -> bool:
         if self.voice_activity is not None:

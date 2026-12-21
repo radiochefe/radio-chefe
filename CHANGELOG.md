@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.96 (2026-12-21)
+
+- Aba Pneus: kart e caminhão ganharam o seu desenho, todo carro tem uma miniatura de lado no canto e os pneus ficaram arredondados.
+- *Tyres tab: karts and trucks get their own drawing, every car has a small side view in the corner, and the tyres are rounded.*
+
 ## 0.2.95 (2026-12-21)
 
 - Aba Pneus: carro de turismo, protótipo e fórmula têm cada um o seu desenho, mais detalhado, e todos mostram o dano da frente e o da traseira.

@@ -546,23 +546,31 @@ class StrategyMonitor(Monitor):
             return self.sc_loss(ctx, loss)
         return loss
 
-    def virtual_detail(self, ctx: RaceContext):
+    def _virtual_scan(self, ctx: RaceContext):
         f, p = ctx.frame, ctx.player
         mine, lap = ctx.progress(p), ctx.my_pace() or ctx.fastest_lap_time()
         if mine is None or not lap or not ctx.session_rules.mandatory_pit:
             return None
         my_loss, rloss = self.stop_loss(ctx)[0], self.rival_loss(ctx)
         my_stops = self.stops_left(ctx, p)
-        ahead, pend = 0, []
+        ahead, pend, pending = 0, [], 0
         for c in field.class_cars(f, p.car_class):
             if c.is_player or not field.running(c) or ctx.progress(c) is None:
                 continue
             n = self.stops_left(ctx, c)
+            pending += n
             raw = (ctx.progress(c) - mine) * lap
             gap = raw - n * rloss + my_stops * my_loss
             ahead += gap > 0
             if n and raw > 0:
                 pend.append((c, gap))
+        return ahead, pend, pending, my_stops, rloss
+
+    def virtual_detail(self, ctx: RaceContext):
+        scan = self._virtual_scan(ctx)
+        if scan is None:
+            return None
+        ahead, pend, _pending, _mine, rloss = scan
         return ahead + 1, pend, rloss
 
     def virtual_text(self, ctx: RaceContext) -> str:
@@ -613,20 +621,10 @@ class StrategyMonitor(Monitor):
         return field.spoken_name(c.name) or L(f"o pê {N.extenso(c.position or 0)}", f"P {N.extenso(c.position or 0)}")
 
     def virtual_position(self, ctx: RaceContext) -> int | None:
-        f, p = ctx.frame, ctx.player
-        mine, lap = ctx.progress(p), ctx.my_pace() or ctx.fastest_lap_time()
-        if mine is None or not lap or not ctx.session_rules.mandatory_pit:
+        scan = self._virtual_scan(ctx)
+        if scan is None:
             return None
-        loss, rloss = self.stop_loss(ctx)[0], self.rival_loss(ctx)
-        my_stops = self.stops_left(ctx, p)
-        ahead, pending = 0, 0
-        for c in field.class_cars(f, p.car_class):
-            if c.is_player or not field.running(c) or ctx.progress(c) is None:
-                continue
-            n = self.stops_left(ctx, c)
-            pending += n
-            gap = (ctx.progress(c) - mine) * lap - n * rloss + my_stops * loss
-            ahead += gap > 0
+        ahead, _pend, pending, my_stops, _rloss = scan
         if not pending and not my_stops:
             return None
         return ahead + 1

@@ -330,6 +330,15 @@ class FuelMonitor(Monitor):
             return [m for m in out if m]
         is_race = f.session.kind is SessionKind.RACE and ctx.race_start_t is not None
 
+        refuel_allowed = ctx.session_rules.refuel_allowed is not False
+        if self._box_calls(ctx, use, fuel, is_race, refuel_allowed, out):
+            return [m for m in out if m]
+        self._plan(ctx, events, use, provisional, is_race, refuel_allowed, refueled, out)
+        return [m for m in out if m]
+
+    def _box_calls(self, ctx: RaceContext, use: float, fuel: float, is_race: bool, refuel_allowed: bool,
+                   out: list[Message | None]) -> bool:
+        f = ctx.frame
         driving = f.in_car and f.car.speed > 5.0 and f.session.phase is SessionPhase.GREEN
         left = ctx.laps_remaining() if is_race else None
         reaches_line = left is not None and fuel >= use * left
@@ -338,7 +347,6 @@ class FuelMonitor(Monitor):
             self.last_box_call_t = f.t
             out.append(self.msg(ctx, "box", "acabando", Priority.EMERGENCIA, level=1, ttl=10))
 
-        refuel_allowed = ctx.session_rules.refuel_allowed is not False
         if is_race and refuel_allowed and not self.reaches_end(ctx, use) and not self.reaches_line(ctx, use):
             box_lap = self.box_lap(ctx, use)
             if box_lap is not None:
@@ -347,7 +355,7 @@ class FuelMonitor(Monitor):
                     recent = f.t - self.last_box_call_t < 60.0
                     self.last_box_until = until
                     if until == 1 and self.box_warned and recent:
-                        return [m for m in out if m]
+                        return True
                     self.last_box_call_t = f.t
                     if until <= 0:
                         out.append(self.msg(ctx, "box", "box_nessa_volta", Priority.EMERGENCIA, level=1, ttl=40))
@@ -367,15 +375,20 @@ class FuelMonitor(Monitor):
                         self.last_short_litres = short
                     self.box_warned = True
 
+        return False
+
+    def _plan(self, ctx: RaceContext, events: list[ev.Event], use: float, provisional: bool, is_race: bool,
+              refuel_allowed: bool, refueled: bool, out: list[Message | None]) -> None:
+        f = ctx.frame
         lap_done = any(isinstance(e, ev.LapCompleted) for e in events)
         if provisional or not is_race or not (lap_done or refueled):
-            return [m for m in out if m]
+            return
         recent_box_call = f.t - self.last_box_call_t < QUIET_AFTER_BOX_CALL_S
         refill = self.litres_short(ctx, use)
         short = self.real_short(ctx, use)
         remaining = ctx.laps_remaining()
         if short is None or refill is None or remaining is None:
-            return [m for m in out if m]
+            return
         lap = ctx.laps_completed
         pendente = refuel_allowed and self.obrigatoria_pendente(ctx)
 
@@ -398,7 +411,7 @@ class FuelMonitor(Monitor):
             nao_deu = self.economizando and parar
             cap = f.car.fuel_capacity_l
             if cedo and refuel_allowed and (not parar or pendente and (not cap or refill <= cap / 2)):
-                return [m for m in out if m]
+                return
             if (changed or due or nao_deu) and not recent_box_call:
                 if not refuel_allowed:
                     out.append(self.msg(ctx, "fim", "nao_chega_sem_reabastecer", Priority.ALTA, level=2, ttl=60,
@@ -443,8 +456,14 @@ class FuelMonitor(Monitor):
             self.economizando = self.plano_dito = False
 
         if recent_box_call:
-            return [m for m in out if m]
+            return
 
+        self._milestones(ctx, use, short, refill, remaining, lap, lap_done, refuel_allowed, out)
+
+    def _milestones(self, ctx: RaceContext, use: float, short: float, refill: float, remaining: float, lap: int,
+                    lap_done: bool, refuel_allowed: bool, out: list[Message | None]) -> None:
+        f = ctx.frame
+        fuel = f.car.fuel_l or 0.0
         vai_parar = short > 0.3 and refill > 0 and refuel_allowed and not self.economizando and not self.said_tight
 
         total = (f.session.laps_total or 0) or (lap + remaining)
@@ -467,4 +486,3 @@ class FuelMonitor(Monitor):
                      else "meio_tanque_chega")
             out.append(self.msg(ctx, "meio_tanque", frase, Priority.NORMAL, level=3, ttl=60,
                                 litros=N.litros(max(short, 0)), abastecer=self.abastecer_txt(ctx, use, max(refill, 0))))
-        return [m for m in out if m]
