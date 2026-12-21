@@ -150,11 +150,14 @@ volta_guiada_armada:
   - "Guided lap of {circuito}: it starts next time across the line."
   - "Alright, next lap I'll call out the name of every corner at {circuito}."
 
-volta_guiada_sem_curvas:
-  - "I don't have the corners for this track yet. Do three clean laps so I can map it, then we check the names."
+volta_guiada_pista_nova:
+  - "This track isn't in Radio Chef yet, so I don't have a guided lap for it. Just race as normal: afterwards, the bell in the program gives you the option to send the track, so it can be added in a future update."
 
-volta_guiada_sem_curvas_longa:
-  - "I don't have the corners for this track yet. Do one full lap, no rush and no spins, and I'll map it."
+volta_guiada_numeros:
+  - "I don't have the corner names here yet, so I'll go by the numbers. It starts next time across the line.{enviar}"
+
+volta_guiada_falta_medir:
+  - "I already have the corner names for {circuito}, I just need to pin down where each one is. {voltas}, no spins, then ask me for the guided lap again."
 
 volta_guiada_fim:
   - "That was a full guided lap of {circuito}."

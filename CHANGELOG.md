@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.93 (2026-12-21)
+
+- O rádio volta a responder aos comandos na sala online e no menu, depois de uma corrida: ele ouvia e ficava calado.
+- Parou de chover? Ele só fala em slick quando a pista dá sinal de que secou; antes disso, segue de pneu de chuva.
+- *The radio answers voice commands again in the online lobby and menus after a race: it heard you but stayed silent.*
+- *Rain stopped? It only suggests slicks once the track shows signs of drying; until then, it keeps you on wets.*
+
 ## 0.2.92 (2026-12-21)
 
 - Comparar voltas: agora dá para pôr a volta de um rival contra a sua, com o mapa, a velocidade e o tempo em cada curva. Escolha o rival na lista ou vá direto pelo Comparativo de pilotos da corrida.

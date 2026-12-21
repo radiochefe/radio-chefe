@@ -27,6 +27,8 @@ SPIN_CONFIRM_S = 0.1
 SIDEWAYS_RECENT_S = 3.0
 OFF_FAR_S = 6.0
 SAME_INCIDENT_S = 10.0
+AMARELA_PERTO_M = 1000.0
+AMARELA_LENTO = 8.0
 SPIN_DROP = 0.4
 OFF_TRACK_M = 16.0
 OFF_TRACK_FAR_M = 25.0
@@ -91,6 +93,7 @@ class HazardMonitor(Monitor):
         self.pit_warned: set[int] = set()
         self.prev_pit: dict[int, PitMode] = {}
         self.exited_t: dict[int, float] = {}
+        self.amarela_atras = False
 
     def _bins(self, ctx: RaceContext) -> list[_Bin] | None:
         f = ctx.frame
@@ -221,7 +224,7 @@ class HazardMonitor(Monitor):
             if kind:
                 candidates.append((ahead, c, kind))
 
-        if candidates and f.flags.player not in (Flag.YELLOW, Flag.DOUBLE_YELLOW):
+        if candidates and (self.amarela_atras or f.flags.player not in (Flag.YELLOW, Flag.DOUBLE_YELLOW)):
             out.append(self._avisar(ctx, t, candidates))
         else:
             self.longe_desde = None
@@ -281,6 +284,25 @@ class HazardMonitor(Monitor):
         if c is None or p is None or c.lap_distance is None or p.lap_distance is None or not f.session.track_length:
             return False
         return 0 < (c.lap_distance - p.lap_distance) % f.session.track_length < f.session.track_length / 2
+
+    def onde_foi(self, ctx: RaceContext) -> str | None:
+        f, p = ctx.frame, ctx.player
+        bins = self._bins(ctx) if f is not None else None
+        if p is None or p.lap_distance is None or not bins:
+            return None
+        length, atras = f.session.track_length, False
+        for c in f.cars:
+            if (c.is_player or c.speed is None or c.pit_mode is not PitMode.NONE or not field.distancia_confiavel(c)
+                    or c.status in (CarStatus.IN_GARAGE, CarStatus.FINISHED)):
+                continue
+            normal = self._bin_of(bins, c.lap_distance).normal_speed()
+            if c.speed >= max(AMARELA_LENTO, SLOW_RATIO * (normal or 0.0)):
+                continue
+            d = (c.lap_distance - p.lap_distance + length / 2) % length - length / 2
+            if 0 < d <= AMARELA_PERTO_M:
+                return "frente"
+            atras = atras or -AMARELA_PERTO_M <= d <= 0
+        return "atras" if atras else None
 
     def ja_avisado(self, ctx: RaceContext) -> bool:
         t = ctx.frame.t

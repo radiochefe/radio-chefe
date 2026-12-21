@@ -84,19 +84,26 @@ class FlagsMonitor(Monitor):
 
     def _flag(self, ctx: RaceContext, e: ev.FlagChanged, quali_lap: bool) -> list[Message | None]:
         t = e.t
+        if self.hazards is not None:
+            self.hazards.amarela_atras = False
         if e.new in _YELLOWS:
             if e.player_caused or t - self.last_yellow_t < YELLOW_REPEAT_S:
                 self.last_yellow_t = t
                 return []
+            onde = self.hazards.onde_foi(ctx) if self.hazards is not None and e.reason in _ACCIDENT_REASONS else None
+            if onde == "atras":
+                self.hazards.amarela_atras = True
+                self.yellow_announced = False
+                return []
             self.last_yellow_t = t
             self.yellow_announced = True
-            if e.reason in _ACCIDENT_REASONS:
-                if self.hazards is not None and self.hazards.ja_avisado(ctx):
-                    self.yellow_announced = False
-                    return []
+            if e.reason in _ACCIDENT_REASONS and self.hazards is not None and self.hazards.ja_avisado(ctx):
+                self.yellow_announced = False
+                return []
+            if e.reason in _ACCIDENT_REASONS and (onde == "frente" or self.hazards is None):
                 m = self.msg(ctx, "amarela", "amarela_acidente", Priority.EMERGENCIA, level=1, ttl=8)
                 if m is not None and self.hazards is not None:
-                    m.still_valid = lambda: not self.hazards.ja_avisado(ctx)
+                    m.still_valid = lambda: not self.hazards.ja_avisado(ctx) and self.hazards.onde_foi(ctx) != "atras"
                 return [m]
             if quali_lap:
                 return []

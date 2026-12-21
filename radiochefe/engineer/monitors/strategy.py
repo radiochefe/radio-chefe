@@ -953,6 +953,9 @@ class StrategyMonitor(Monitor):
         tipo = self.pit_assist.troca_de_tipo(ctx) if self.pit_assist is not None else None
         troca = {"slick": "põe slick", "chuva": "põe pneu de chuva"}.get(tipo or "", "troca os pneus")
         change = {"slick": "fit slicks", "chuva": "fit wets"}.get(tipo or "", "change tyres")
+        molhada = self.pit_assist is not None and self.pit_assist.segue_de_chuva(ctx)
+        if molhada:
+            troca, change = "segue de pneu de chuva", "stay on wets"
         simples = L(f"Box nesta volta: conserta o carro e {troca}.", f"Box this lap: repair the car and {change}.")
         if w is None or now is None:
             texto = simples
@@ -974,7 +977,7 @@ class StrategyMonitor(Monitor):
                       f" parada, lá pela volta {volta}.", f"Box this lap: repair, {change} and fill the tank. We'll"
                       f" still need one more stop, around lap {volta}.")
         if not self.needs_stop(ctx) and (w is None or w[1] < 1):
-            if self.pit_assist is not None and not self.pit_assist.vale_trocar_pneus(ctx):
+            if self.pit_assist is not None and not molhada and not self.pit_assist.vale_trocar_pneus(ctx):
                 texto = L("Box nesta volta só para consertar. Pneus e combustível não precisa.",
                           "Box this lap just to repair. No tyres or fuel needed.")
             else:
@@ -983,7 +986,11 @@ class StrategyMonitor(Monitor):
         if rules.refuel_allowed is False:
             texto = simples
         if tipo == "slick":
-            texto += L(" A pista está secando.", " The track is drying.")
+            texto += L(" A pista está secando. Se ainda sentir ela molhada, fica de pneu de chuva.",
+                       " The track is drying. If it still feels wet, stay on wets.")
+        elif molhada:
+            texto += L(" A pista ainda deve estar molhada. Se já sentir aderência, o slick passa a valer.",
+                       " The track should still be wet. If you already feel the grip, slicks become an option.")
         return self.msg(ctx, "dano_box", "sc_estrategia", Priority.ALTA, level=1, ttl=40, texto=texto)
 
     def options_text(self, ctx: RaceContext) -> str:

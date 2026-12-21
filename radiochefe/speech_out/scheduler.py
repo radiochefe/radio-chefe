@@ -34,6 +34,7 @@ class Scheduler:
         self.queue: list[Message] = []
         self.last_spoken_at: float = -1e9
         self.dropped: list[tuple[Message, str]] = []
+        self.n_dropped = 0
 
     def submit(self, msg: Message) -> None:
         self.queue = [m for m in self.queue if m.key != msg.key]
@@ -46,6 +47,7 @@ class Scheduler:
         self.queue.remove(msg)
         self.dropped.append((msg, why))
         del self.dropped[:-50]
+        self.n_dropped += 1
 
     def next_message(self, ctx: SpeakContext, allow=None) -> Message | None:
         for m in list(self.queue):

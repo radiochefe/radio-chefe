@@ -46,10 +46,10 @@ secando_fica:
   - "Pneu de chuva esquentando, a pista está secando. Faltam poucas voltas, não compensa parar: poupa o pneu na saída das curvas."
 
 slick_ainda_segura:
-  - "Chuva forte, mas o slick ainda está segurando o ritmo. Fica na pista, eu aviso quando valer trocar."
+  - "Chuva forte, mas a sua última volta de slick ainda foi boa. Se o carro começar a escorregar, vale parar e pôr pneu de chuva."
 
 segura_de_slick:
-  - "Quem já parou está virando uns {perda} mais lento. Segura de slick por enquanto."
+  - "Quem já parou está virando uns {perda} mais lento. Por enquanto o slick ainda está melhor."
 
 chuva_no_seco:
   - "{nome_}atenção: saímos com pneu de chuva e a pista está seca. Se não foi escolha sua, o jogo trocou sozinho: vale voltar ao box e pôr slick."

@@ -15,6 +15,7 @@ from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import field, weather_plan
 from radiochefe.telemetry.model import CarStatus, PitMode, SessionKind, SessionPhase
+from radiochefe.tracks.model import load_track
 
 if TYPE_CHECKING:
     from radiochefe.engine import Engine
@@ -1116,10 +1117,22 @@ class Responder:
         if ctx.frame is None:
             return self._say("guia", "sem_dados")
         track = guia.track(ctx)
+        tid = ctx.frame.session.track_id
+        do_programa = load_track(tid, guia.game) if tid else None
         if track is None or not track.corners:
+            if do_programa is None or not do_programa.corners:
+                return self._say("guia", "volta_guiada_pista_nova")
             longa = (ctx.frame.session.track_length or 0) >= LONGA_M
-            return self._say("guia", "volta_guiada_sem_curvas_longa" if longa else "volta_guiada_sem_curvas")
+            return self._say("guia", "volta_guiada_falta_medir", circuito=do_programa.circuito,
+                             voltas=L("Dá uma volta completa", "Do one full lap") if longa
+                             else L("Dá três voltas completas", "Do three full laps"))
         self.e.speaker.prefetch(guia.arm(ctx))
+        if do_programa is None:
+            from radiochefe.panel.enviar_pista import situacoes
+
+            return self._say("guia", "volta_guiada_numeros", enviar="" if tid in situacoes() else
+                             L(" Para receber os nomes numa próxima atualização, envia a pista pelo sininho do programa.",
+                               " To get the names in a future update, send the track from the bell in the program."))
         return self._say("guia", "volta_guiada_armada", circuito=track.circuito)
 
     def _pneus(self, _i: Intent):

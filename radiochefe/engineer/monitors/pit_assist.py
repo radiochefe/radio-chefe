@@ -100,10 +100,17 @@ class PitAssistMonitor(Monitor):
     def troca_de_tipo(self, ctx: RaceContext) -> str | None:
         return self.weather.troca_de_tipo(ctx) if self.weather is not None else None
 
+    def segue_de_chuva(self, ctx: RaceContext) -> bool:
+        return self.weather is not None and self.weather.segue_de_chuva(ctx)
+
     def _tipo_part(self, ctx: RaceContext) -> str:
+        if self.segue_de_chuva(ctx):
+            return L(" A chuva parou, mas a pista ainda deve estar molhada: segue de pneu de chuva. Se já sentir aderência, o"
+                     " slick passa a valer.", " The rain has stopped, but the track should still be wet: stay on wets. If you"
+                     " already feel the grip, slicks become an option.")
         return {"chuva": L(" Põe pneu de chuva.", " Fit wet tyres."),
-                "slick": L(" A chuva parou e a pista está secando: aproveita e põe slick.",
-                           " The rain has stopped and the track is drying: take the chance and fit slicks."),
+                "slick": L(" A pista está secando: se já sentir aderência, põe slick.",
+                           " The track is drying: if you already feel the grip, fit slicks."),
                 }.get(self.troca_de_tipo(ctx) or "", "")
 
     def _tyre_part(self, ctx: RaceContext) -> str:

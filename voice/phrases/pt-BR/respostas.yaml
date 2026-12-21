@@ -150,11 +150,14 @@ volta_guiada_armada:
   - "Volta guiada em {circuito}: começa na próxima passagem pela linha."
   - "Beleza, na próxima volta eu te falo o nome de cada curva de {circuito}."
 
-volta_guiada_sem_curvas:
-  - "Ainda não tenho as curvas dessa pista. Dá três voltas limpas que eu mapeio, e depois a gente confere os nomes."
+volta_guiada_pista_nova:
+  - "Esta pista ainda não está no Rádio Chefe, então não tenho a volta guiada dela. Pode correr normalmente: depois, o sininho do programa mostra a opção de enviar a pista, para ela entrar numa próxima atualização."
 
-volta_guiada_sem_curvas_longa:
-  - "Ainda não tenho as curvas dessa pista. Dá uma volta inteira, sem pressa e sem rodar, que eu mapeio."
+volta_guiada_numeros:
+  - "Ainda não tenho o nome das curvas daqui, então vou pelos números. Começa na próxima passagem pela linha.{enviar}"
+
+volta_guiada_falta_medir:
+  - "Já tenho o nome das curvas de {circuito}, só falta acertar o ponto de cada uma. {voltas}, sem rodar, e pede a volta guiada de novo."
 
 volta_guiada_fim:
   - "Essa foi uma volta guiada completa no circuito de {circuito}."

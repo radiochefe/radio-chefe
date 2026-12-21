@@ -57,10 +57,14 @@ class SessionRules:
             kind = next((k for _, (fname, k) in LABELS.items() if fname == name), "")
             if kind == "text" and not same_screen:
                 continue
+            if name in CLIMA_DA_TELA:
+                continue
             if getattr(self, name) != getattr(other, name):
                 out.append(name)
         return out
 
+
+CLIMA_DA_TELA = {"race_weather", "weather_rate", "practice_weather", "practice_rate", "quali_weather", "quali_rate"}
 
 LABELS: dict[str, tuple[str, str]] = {
     "avisos de limite de pista antes de punicao": ("track_limits_max", "int"),
@@ -210,6 +214,7 @@ def parse_value(name: str, kind: str, value: str):
 
 
 _SESSAO = re.compile(r"^(?:\S{1,2}\s+)?(treino|qualificacao|aquecimento|corrida(?:\s*[\dil|])?)$")
+TITULO_ATE_CLIMA = 320
 COLUMN_MARGIN = 60
 
 
@@ -222,6 +227,9 @@ def race_column(lines: list[OcrLine]) -> list[OcrLine]:
     i = corridas[0]
     ini = titulos[i][1].x - COLUMN_MARGIN
     fim = titulos[i + 1][1].x - COLUMN_MARGIN if i + 1 < len(titulos) else float("inf")
+    so_dela = [ln.x for ln in lines if (m := _match_label(ln.text)) and m[0] in SO_DA_CORRIDA]
+    if so_dela and not ini <= min(so_dela) < fim:
+        return _coluna_pelos_campos(lines)
     topo = min(ln.y for _, ln in titulos) - 10
     return [ln for ln in lines if ini <= ln.x < fim and ln.y >= topo]
 
@@ -288,7 +296,7 @@ def read_weather(img, lines: list[OcrLine], rules: SessionRules) -> None:
         if len(na_corrida) == 1 and col is na_corrida[0]:
             campos = ("race_weather", "weather_rate")
         else:
-            antes = [nome for nome, x in titulos if x - COLUMN_MARGIN <= col.titulo.x]
+            antes = [nome for nome, x in titulos if 0 <= col.titulo.x - x + COLUMN_MARGIN <= TITULO_ATE_CLIMA * col.escala]
             campos = {"treino": ("practice_weather", "practice_rate"),
                       "qualificacao": ("quali_weather", "quali_rate")}.get(antes[-1] if antes else "", ())
         if not campos:

@@ -285,10 +285,14 @@ class WeatherMonitor(Monitor):
         left = ctx.laps_remaining()
         if self.secando and (left is None or left >= 2):
             return "slick"
-        if self.level != "seco":
+        if self.level != "seco" or (left is not None and left < SLICK_MIN_VOLTAS):
             return None
-        secando_ha = ctx.frame.t - self.dry_since if self.dry_since is not None else 0.0
-        return "slick" if left is None or left >= SLICK_MIN_VOLTAS or secando_ha >= WETS_ON_DRY_S else None
+        ganho = self.ganho_de_quem_trocou(ctx)
+        return "slick" if ganho is not None and ganho >= 0 else None
+
+    def segue_de_chuva(self, ctx: RaceContext) -> bool:
+        return (self.level == "seco" and ctx.player is not None and pneu_de_chuva(ctx.player.tyre_compound) is True
+                and self.molhou and self.troca_de_tipo(ctx) is None)
 
     def ganho_de_quem_trocou(self, ctx: RaceContext) -> float | None:
         f, p = ctx.frame, ctx.player

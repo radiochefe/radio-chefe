@@ -24,6 +24,7 @@ class RulesWatcher:
         self.on_tela: Callable | None = None
         self.rules = SessionRules()
         self._last_screen: set[str] = set()
+        self._anotou = False
         self.last_read_at = 0.0
         self.race_happened = False
         self._stop = threading.Event()
@@ -52,9 +53,16 @@ class RulesWatcher:
         found = parse(lines)
         self._retry_missing(img, lines, found)
         read_weather(img, lines, found)
+        self._anota_leitura_pela_metade(lines, found)
         if not found.known():
             return None
         return self.accept(found)
+
+    def _anota_leitura_pela_metade(self, lines, found: SessionRules) -> None:
+        if self._anotou or found.mandatory_pit is not None or found.practice_weather is None:
+            return
+        self._anotou = True
+        log.info("Tela Sessões lida pela metade: %s", " | ".join(f"{ln.x:.0f},{ln.y:.0f} {ln.text}" for ln in lines[:90]))
 
     def accept(self, found: SessionRules) -> SessionRules:
         now = time.monotonic()

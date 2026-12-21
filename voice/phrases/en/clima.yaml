@@ -46,10 +46,10 @@ secando_fica:
   - "Wets are heating up, the track is drying. Only a few laps left, not worth stopping: save the tyres on corner exits."
 
 slick_ainda_segura:
-  - "Heavy rain, but the slicks are still holding the pace. Stay out, I'll tell you when it's worth changing."
+  - "Heavy rain, but your last lap on slicks was still good. If the car starts to slide, it's worth stopping for wets."
 
 segura_de_slick:
-  - "The cars that stopped are about {perda} a lap slower. Stay on slicks for now."
+  - "The cars that stopped are about {perda} a lap slower. For now the slicks are still better."
 
 chuva_no_seco:
   - "{nome_}heads up: we left on wet tyres and the track is dry. If you didn't choose them, the game did: worth coming back in for slicks."

@@ -250,7 +250,7 @@ class Engine:
     def submit_intent(self, intent: Intent) -> None:
         self._intents.put(intent)
 
-    def _process_intents(self) -> None:
+    def _process_intents(self, now: float) -> None:
         while True:
             try:
                 intent = self._intents.get_nowait()
@@ -263,11 +263,12 @@ class Engine:
                 continue
             self.live.write("entendeu", intent.text, comando=intent.name, numero=intent.number)
             for m in msgs:
+                m.created = now
                 self.scheduler.submit(m)
 
     def idle(self, now: float) -> Message | None:
         self.fora_da_sessao = True
-        self._process_intents()
+        self._process_intents(now)
         if not self.talking_enabled:
             return None
         return self._maybe_speak(now)
@@ -369,7 +370,7 @@ class Engine:
                         mon.reset()
                     except Exception:  # noqa: BLE001
                         self.registrar_erro(f"reiniciar {mon.name}")
-        self._process_intents()
+        self._process_intents(frame.t)
 
         if not self.talking_enabled:
             self.scheduler.clear()
@@ -556,7 +557,7 @@ class Engine:
                 return None
         elif not urgent and now - self.last_speech_end < PAUSE_BETWEEN_S:
             return None
-        n_dropped = len(self.scheduler.dropped)
+        n_dropped = self.scheduler.n_dropped
         allow = None
         if self.guided.active:
             self.guided.guardar(self.scheduler.queue, now)
@@ -574,7 +575,8 @@ class Engine:
         msg = self.scheduler.next_message(speak_ctx, allow)
         if msg is None and talking:
             self._adiantar(now)
-        for m, why in self.scheduler.dropped[n_dropped:]:
+        novas = self.scheduler.n_dropped - n_dropped
+        for m, why in self.scheduler.dropped[-novas:] if novas else ():
             self.live.write("descartou", m.text, motivo=why, chave=m.key)
         if msg is not None:
             curto = self._na_call(msg, now)
