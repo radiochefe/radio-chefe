@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.91 (2026-12-21)
+
+- Vai chover na corrida? A estratégia já conta com isso: na chuva a volta é mais lenta e gasta menos, então ele pede menos combustível. E aprende o consumo na chuva de cada carro.
+- Pistas: escolha o país pela bandeira, ou digite o nome dele na procura.
+- *Rain in the race? The strategy now counts on it: in the rain laps are slower and use less fuel, so it asks for less. And it learns each car's fuel use in the rain.*
+- *Tracks: pick a country by its flag, or type its name in the search box.*
+
 ## 0.2.90 (2026-12-21)
 
 - Corrida, aba Pneus: o desenho do carro agora mostra os danos de cada volta (asas, motor e suspensões) e quando foram consertados. Com a HUD do jogo na tela, ele sabe qual das asas quebrou.

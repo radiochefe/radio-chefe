@@ -73,6 +73,8 @@ class LapRecord:
     full_throttle: float | None = None
     stopped: bool = False
     wot_per_rev: float | None = None
+    rain: float = 0.0
+    wet: bool = False
 
 
 WOT_MIN_S = 20.0
@@ -91,6 +93,11 @@ PACE_OUTLIER = 1.04
 PACE_LAPS_CHUVA = 3
 PACE_OUTLIER_CHUVA = 1.15
 CHOVEU_ACIMA = 0.1
+MOLHADA_ACIMA = 0.28
+MOLHADA_VOLTOU = 1.05
+CHUVA_RITMO = 1.10
+CHUVA_CONSUMO = 0.97
+CHUVA_VOLTAS_MIN = 3
 
 
 DT_APAGA_S = 5.0
@@ -149,6 +156,7 @@ class RaceContext:
         self.tyre_normal_by_class: dict[str, list[float]] = {}
         self.pit_lane_loss_by_track: dict[str, list[float]] = {}
         self.fuel_by_track_car: dict[str, list[float]] = {}
+        self.wet_by_car: dict[str, list[list[float]]] = {}
         self.fuel_dist_by_track_car: dict[str, list[float]] = {}
         self._fd_prev: tuple[float, float] | None = None
         self.track_lengths: dict[str, float] = {}
@@ -204,6 +212,7 @@ class RaceContext:
         self.stops_done = 0
         self.fuel_at_lap_start: float | None = None
         self.fuel_at_race_start: float | None = None
+        self._lap_rain = 0.0
         self.track_temp_at_start: float | None = None
         self.day = DayClock()
         self.lap_invalid = False
@@ -422,6 +431,19 @@ class RaceContext:
         laps = [(n, t) for n, t, pit in self.rival_laps.get(car.index, []) if not pit and n > 1]
         return pace_of(self._recentes(laps, car.laps_completed), self.choveu)
 
+    def _ritmo_ou(self, car: CarState | None) -> float | None:
+        if car is not None and (ritmo := self.car_pace(car)) is not None:
+            return ritmo
+        if self.choveu and car is not None and self.frame is not None:
+            classe = sorted(r for c in field.competitors(self.frame)
+                            if c.race_class == car.race_class and c.index != car.index and (r := self.car_pace(c)))
+            if len(classe) >= 3:
+                return classe[len(classe) // 2]
+            minhas = [lap.time for lap in self.laps if lap.time and not lap.pit and lap.green and not lap.first]
+            if minhas:
+                return pace_of(minhas, True)
+        return self.fastest_lap_time()
+
     def _recentes(self, voltas: list[tuple[int, float]], feitas: int) -> list[float]:
         if not self.choveu:
             return [t for _, t in voltas]
@@ -446,7 +468,7 @@ class RaceContext:
         if not f or not lead:
             return None
         prog = self.progress(lead)
-        lap = self.car_pace(lead) or self.fastest_lap_time()
+        lap = self._ritmo_ate_o_fim(lead)
         if prog is None or not lap:
             return None
         s = f.session
@@ -471,12 +493,12 @@ class RaceContext:
         left = self.race_time_left()
         if left is None:
             return None
-        lead_lap = self.car_pace(self.leader()) or self.fastest_lap_time()
+        lead_lap = self._ritmo_ate_o_fim(self.leader())
         if p.position == 1:
             return max(left / lead_lap, 0.0) if lead_lap else None
         if left <= 0:
             return max(math.ceil(mine) - mine, 0.0)
-        my_lap = self.my_pace() or self.fastest_lap_time()
+        my_lap = self._ritmo_ate_o_fim(p)
         if not my_lap:
             return None
         ahead = left / my_lap
@@ -716,6 +738,7 @@ class RaceContext:
                 self.track_lengths[f.session.track_id] = float(tl)
                 self.save_learned()
         self.frame = f
+        self._lap_rain = max(self._lap_rain, f.weather.rain or 0.0)
         if (f.weather.rain or 0.0) >= CHOVEU_ACIMA:
             self.choveu = True
         prev = self.prev
@@ -966,9 +989,10 @@ class RaceContext:
                 damaged=self.damaged_since_lap is not None, wear=self.tyre_wear_max(),
                 wear_avg=self.tyre_wear_avg(),
                 full_throttle=self._lap_ft[0] / self._lap_ft[1] if self._lap_ft[1] >= 50 else None,
-                stopped=self._lap_stopped,
+                stopped=self._lap_stopped, rain=self._lap_rain,
                 wot_per_rev=self._lap_wot[0] / self._lap_wot[1] if self._lap_wot[2] >= WOT_MIN_S else None))
             self._lap_stopped = False
+            self._lap_rain = 0.0
             self._lap_wot = [0.0, 0.0, 0.0]
             self._lap_ft = [0, 0]
             self.fuel_at_lap_start = f.car.fuel_l
@@ -981,6 +1005,7 @@ class RaceContext:
             if t >= rec.end_t + LAP_TIME_DELAY_S:
                 self._pending_laps.remove(rec)
                 rec.time = p.last_lap
+                rec.wet = self._volta_molhada(rec)
                 self.laps.append(rec)
                 self._update_reference(f, rec)
                 self._learn_fuel(f, rec)
@@ -1049,6 +1074,9 @@ class RaceContext:
         for key, v in (data.get("consumo") or {}).items():
             if isinstance(v, list):
                 self.fuel_by_track_car[key] = [float(x) for x in v][-12:]
+        for key, v in (data.get("na_chuva") or {}).items():
+            if isinstance(v, list):
+                self.wet_by_car[key] = [[float(x[0]), float(x[1])] for x in v if isinstance(x, list) and len(x) == 2][-20:]
         for tid, v in (data.get("perda_pit_lane") or {}).items():
             if isinstance(v, list):
                 self.pit_lane_loss_by_track[tid] = [float(x) for x in v][-12:]
@@ -1095,6 +1123,7 @@ class RaceContext:
                 "perda_pit_lane": {t: [round(x, 1) for x in v] for t, v in sorted(self.pit_lane_loss_by_track.items())
                                    if t},
                 "consumo": {k: [round(x, 2) for x in v] for k, v in sorted(self.fuel_by_track_car.items()) if k},
+                "na_chuva": {k: [[round(a, 3), round(b, 3)] for a, b in v] for k, v in sorted(self.wet_by_car.items())},
                 "pit": {t: {"entrada": round(self.pit_entry_by_track[t], 1) if t in self.pit_entry_by_track else None,
                             "vagas": {str(g): round(d, 1) for g, d in sorted(self.box_obs_by_track.get(t, {}).items())}}
                         for t in sorted(set(self.pit_entry_by_track) | set(self.box_obs_by_track)) if t},
@@ -1324,9 +1353,54 @@ class RaceContext:
         f, p = self.frame, self.player
         return f"{f.session.track_id}|{p.car_name}" if f and p else ""
 
+    def _secas(self) -> list[LapRecord]:
+        return [x for x in self.laps if x.time and x.fuel_used and not (x.wet or x.pit or x.first or x.stopped) and x.green]
+
+    def _volta_molhada(self, rec: LapRecord) -> bool:
+        if rec.rain >= MOLHADA_ACIMA:
+            return True
+        secas = [x.time for x in self._secas() if x.time]
+        return bool(self.laps and self.laps[-1].wet and (not secas or not rec.time or rec.time > min(secas) * MOLHADA_VOLTOU))
+
+    def _aprender_na_chuva(self, rec: LapRecord) -> None:
+        secas = self._secas()
+        if len(secas) < 2 or not rec.time or not rec.fuel_used or self.player is None:
+            return
+        consumo = rec.fuel_used / sorted(x.fuel_used or 0.0 for x in secas)[len(secas) // 2]
+        tempo = rec.time / min(x.time or 1e9 for x in secas)
+        if 0.7 <= consumo <= 1.1 and 0.95 <= tempo <= 1.4:
+            vals = self.wet_by_car.setdefault(self._car_base(self.player.car_name or ""), [])
+            vals.append([consumo, tempo])
+            del vals[:-20]
+
+    def na_chuva(self) -> tuple[float, float]:
+        vals = self.wet_by_car.get(self._car_base(self.player.car_name or ""), []) if self.player else []
+        if len(vals) < CHUVA_VOLTAS_MIN:
+            return CHUVA_CONSUMO, CHUVA_RITMO
+        consumo, tempo = sorted(a for a, _ in vals), sorted(b for _, b in vals)
+        return min(consumo[int(0.75 * len(consumo))], 1.0), min(max(tempo[len(tempo) // 4], 1.0), 1.15)
+
+    def chuva_na_conta(self) -> float:
+        from radiochefe.state import weather_plan
+
+        return 0.0 if self.session_rules.refuel_allowed is False else weather_plan.parte_com_chuva(self)
+
+    def _ritmo_ate_o_fim(self, car: CarState | None) -> float | None:
+        ritmo, rapida = self._ritmo_ou(car), self.fastest_lap_time()
+        if not ritmo or not rapida or car is None or self.player is None or car.race_class != self.player.race_class:
+            return ritmo
+        parte = self.chuva_na_conta()
+        if parte <= 0:
+            return ritmo
+        molhado = max(ritmo, rapida * self.na_chuva()[1])
+        return 1.0 / ((1 - parte) / ritmo + parte / molhado)
+
     def _learn_fuel(self, f: TelemetryFrame, rec: LapRecord) -> None:
         if (not rec.fuel_used or rec.fuel_used <= 0 or rec.pit or not rec.green or rec.first or rec.stopped
                 or not self._fuel_key()):
+            return
+        if rec.wet:
+            self._aprender_na_chuva(rec)
             return
         vals = self.fuel_by_track_car.setdefault(self._fuel_key(), [])
         vals.append(rec.fuel_used)

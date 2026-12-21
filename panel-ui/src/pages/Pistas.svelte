@@ -5,7 +5,10 @@
   import Tracado from "../lib/Tracado.svelte";
   import { fade } from "svelte/transition";
   import CampoBusca from "../lib/CampoBusca.svelte";
-  import { t } from "../lib/i18n.svelte.js";
+  import Bandeira from "../lib/Bandeira.svelte";
+  import SeletorPais from "../lib/SeletorPais.svelte";
+  import { t, lingua } from "../lib/i18n.svelte.js";
+  import { nomePais, paisDaPista, paisesDasPistas, palavraDoPais } from "../lib/paises.js";
   import { ordenarPistas, procurarPistas } from "../lib/calculos.js";
 
   let { ir, inicial = {}, guardar = () => {} } = $props();
@@ -14,7 +17,10 @@
 
   let ordem = $state(inicial.ordem ?? "recentes");
   let texto = $state(inicial.texto ?? "");
-  $effect(() => guardar({ ordem, texto }));
+  let pais = $state(inicial.pais ?? "");
+  $effect(() => guardar({ ordem, texto, pais }));
+  const ingles = $derived(lingua.atual !== "pt-BR");
+  const paises = $derived(paisesDasPistas(pistas, ingles));
 
   const sorteio = $derived((pistas || []).filter((p) => p.contorno)
     .map((p) => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => p));
@@ -28,7 +34,8 @@
   const girando = $derived(sorteio[vez]);
   const kmTotal = $derived((pistas || []).reduce((s, p) => s + (p.km || 0), 0));
   const favorita = $derived((pistas || []).reduce((m, p) => (!m || (p.km || 0) > (m.km || 0) ? p : m), null));
-  const lista = $derived(procurarPistas(ordenarPistas(pistas || [], ordem), texto, (p) => F.pista(p.pista)));
+  const lista = $derived(procurarPistas(ordenarPistas(pistas || [], ordem).filter((p) => !pais || paisDaPista(p) === pais), texto,
+    (p) => F.pista(p.pista), (p, w) => palavraDoPais(paisDaPista(p), w)));
 </script>
 
 <div class="tela">
@@ -67,16 +74,19 @@
       <select bind:value={ordem} aria-label={t("pis.ordem")}>
         {#each ["recentes", "mais", "menos"] as o}<option value={o}>{t(`pis.ordem.${o}`)}</option>{/each}
       </select>
-      <CampoBusca bind:value={texto} opcoes={(pistas || []).map((p) => F.pista(p.pista))} campo="pistas" placeholder={t("pis.procurar")} largura="260px" />
-      {#if texto}<button class="btn" onclick={() => (texto = "")}>{t("hist.limpar")}</button>{/if}
+      {#if paises.length}<SeletorPais bind:value={pais} {paises} total={pistas.length} />{/if}
+      <CampoBusca bind:value={texto} opcoes={[...paises.map((p) => p.nome), ...(pistas || []).map((p) => F.pista(p.pista))]} campo="pistas" placeholder={t("pis.procurar")} largura="260px" />
+      {#if texto || pais}<button class="btn" onclick={() => { texto = ""; pais = ""; }}>{t("hist.limpar")}</button>{/if}
     </div>
     {#if !lista.length}<div class="card vazio">{t("pis.nenhuma")}</div>{/if}
     <div class="cartoes">
       {#each lista as p (p.pista_id)}
+        {@const c = paisDaPista(p)}
         <div class="card pista">
           <div class="desenho"><Tracado pontos={p.contorno} tamanho={112} /></div>
           <div class="info">
             <h3>{F.pista(p.pista)}</h3>
+            {#if c}<div class="pais"><Bandeira pais={c} tamanho={18} />{nomePais(c, ingles)}</div>{/if}
             <div class="km digitos">{p.comprimento ? `${(p.comprimento / 1000).toFixed(2)} km` : "—"}</div>
             <div class="rodados">{t("pis.rodados", { km: F.numero(p.km, { maximumFractionDigits: 0 }) })}</div>
             <div class="muted ultima">{t("pis.ultima", { dia: F.dia(p.ultima) })}</div>
@@ -106,6 +116,7 @@
   .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; align-items: flex-start; }
   h3 { margin: 0; font-size: 16px; }
   .km { font-size: 22px; font-weight: 600; margin-top: 2px; }
+  .pais { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
   .rodados { font-size: 13px; color: var(--text-secondary); }
   .ultima { font-size: 12px; margin-bottom: 10px; }
   .btn :global(.icone) { transform: rotate(180deg); }

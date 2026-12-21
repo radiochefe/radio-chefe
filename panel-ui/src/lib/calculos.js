@@ -73,11 +73,12 @@ export function ganho(l) {
 }
 
 export const simples = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[_:,.?!-]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
-export function procurarPistas(pistas, texto, nome = (p) => p.pista) {
+
+export function procurarPistas(pistas, texto, nome = (p) => p.pista, doPais = () => false) {
   const palavras = simples(texto).split(/\s+/).filter(Boolean);
   return pistas.filter((p) => {
     const alvo = simples(`${nome(p)} ${p.pista} ${p.pista_id}`);
-    return palavras.every((w) => alvo.includes(w));
+    return palavras.every((w) => alvo.includes(w) || doPais(p, w));
   });
 }
 

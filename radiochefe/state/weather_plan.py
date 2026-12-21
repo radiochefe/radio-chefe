@@ -9,6 +9,7 @@ from radiochefe.telemetry.model import SessionKind
 
 SINCRONIZADO = -1
 CHOVE = {"chuva_fina", "chuva", "temporal", "tempestade", "neblina_chuva", "neblina_pesada_chuva"}
+MOLHA = CHOVE - {"chuva_fina", "neblina_chuva"}
 SECOS = {"claro", "levemente_nublado", "parcialmente_nublado", "totalmente_nublado", "encoberto", "enevoado"}
 NOMES = {
     "claro": ("tempo seco", "dry"),
@@ -96,6 +97,33 @@ def faltam(ctx: RaceContext) -> list[Passo]:
         else:
             return []
     return out
+
+
+def parte_com_chuva(ctx: RaceContext) -> float:
+    from radiochefe.vision.session_rules import parse_duration
+
+    passos, r, s = plano(ctx), ctx.session_rules, ctx.frame.session if ctx.frame else None
+    if not any(x.clima in MOLHA for x in passos) or any(x.clima == "aleatorio" for x in passos):
+        return 0.0
+    minutos, voltas, _ = parse_duration(r.duration)
+    na_corrida = s is not None and s.kind is SessionKind.RACE
+    if na_corrida and s is not None:
+        minutos, voltas = s.time_total / 60 if s.time_total else minutos, s.laps_total or voltas
+    if all(x.em_s is not None for x in passos) and minutos:
+        inicios = [x.em_s or 0.0 for x in passos]
+        fim, agora = minutos * 60.0, (andou_s(ctx) or 0.0)
+        if r.weather_rate and r.weather_rate > 0:
+            inicios.append(inicios[-1] + 3600.0 / r.weather_rate)
+    elif voltas and all(x.volta is not None for x in passos[1:]):
+        inicios = [float(x.volta or 0) for x in passos]
+        fim, agora = float(voltas), float((ctx.player.laps_completed or 0) if na_corrida and ctx.player else 0)
+    else:
+        return 0.0
+    if fim <= agora:
+        return 0.0
+    ate = [*inicios[1:], fim]
+    molha = sum(max(min(b, fim) - max(a, agora), 0.0) for x, a, b in zip(passos, inicios, ate, strict=False) if x.clima in MOLHA)
+    return min(molha / (fim - agora), 1.0)
 
 
 def vem_chuva(ctx: RaceContext) -> bool | None:

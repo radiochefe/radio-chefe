@@ -1,3 +1,12 @@
+- versao: 0.2.91
+  data: 2026-12-21
+  pt-BR:
+    - "Vai chover na corrida? A estratégia já conta com isso: na chuva a volta é mais lenta e gasta menos, então ele pede menos combustível. E aprende o consumo na chuva de cada carro."
+    - "Pistas: escolha o país pela bandeira, ou digite o nome dele na procura."
+  en:
+    - "Rain in the race? The strategy now counts on it: in the rain laps are slower and use less fuel, so it asks for less. And it learns each car's fuel use in the rain."
+    - "Tracks: pick a country by its flag, or type its name in the search box."
+
 - versao: 0.2.90
   data: 2026-12-21
   pt-BR:

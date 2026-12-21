@@ -1040,7 +1040,7 @@ class StrategyMonitor(Monitor):
         full = self._race_plan_full(ctx)
         clima = weather_plan.estrategia_do_clima(ctx, bool(ctx.session_rules.mandatory_pit)) if full else ""
         if full is not None and ctx.frame.session.kind is SessionKind.RACE:
-            full = self._short or full
+            full = (self._short or full) + (self._com_chuva if self._short else "")
         return f"{full} {clima}" if clima else full
 
     def _race_plan_full(self, ctx: RaceContext) -> str | None:
@@ -1055,14 +1055,19 @@ class StrategyMonitor(Monitor):
         if not use or not best or not cap:
             return None
         pace = best * RACE_PACE_FACTOR
-        laps, mins = self._race_length(ctx, pace)
-        if not laps:
+        chuva, (consumo_c, ritmo_c) = ctx.chuva_na_conta(), ctx.na_chuva()
+        laps_seco, _ = self._race_length(ctx, pace)
+        laps, mins = self._race_length(ctx, pace / (1 - chuva + chuva / ritmo_c))
+        if not laps or not laps_seco:
             return None
-        self._short = None
+        self._short, self._com_chuva = None, ""
         rules = ctx.session_rules
         formation = FORMATION_FUEL_LAPS if (rules.formation_lap or rules.rolling_start) else 0.0
         reserve = self.fuel.reserve_laps(ctx)
-        need = use * (laps + formation + reserve)
+        need_seco = use * (laps_seco + formation + reserve)
+        need = use * (laps * (1 - chuva * (1 - consumo_c)) + formation + reserve)
+        com_chuva = (L(" Já contei a chuva da previsão: menos voltas e menos consumo.", " That already counts the forecast"
+                       " rain: fewer laps and lower consumption.") if need_seco - need >= 1 else "")
         dur = L(f"{N.extenso(mins)} minutos", f"{N.extenso(mins)} minute") if mins else N.voltas(laps)
         if mins and f.session.kind is not SessionKind.RACE and rules.duration:
             from radiochefe.vision.session_rules import duration_spoken
@@ -1082,6 +1087,8 @@ class StrategyMonitor(Monitor):
             head = (f"Plano para a corrida de {dur}: no seu ritmo da classificação, umas {N.extenso(laps, True)} voltas"
                     + (", mais a de apresentação" if formation else "")
                     + f". {gasto}, precisamos de uns {cheio} litros e o tanque leva {litros}.")
+        head += com_chuva
+        self._com_chuva = com_chuva
         larga = N.extenso(math.ceil(need))
         if rules.refuel_allowed is False:
             if need <= cap:
@@ -1133,7 +1140,8 @@ class StrategyMonitor(Monitor):
                                f" litres about {N.extenso(round(add / rate))}.")
                 else:
                     texto += L(" Os pneus trocam junto, enquanto abastece.", " The tyres get changed while refuelling.")
-            if rules.refuel_allowed is None and add > 0 and need <= cap:
+            if rules.refuel_allowed is None and add > 0 and need_seco <= cap:
+                larga = N.extenso(math.ceil(need_seco))
                 sem = L(f" Se o reabastecimento estiver proibido, larga com {larga} litros e na parada só troca os pneus.",
                         f" If refuelling is banned, start with {larga} litres and only change tyres at the stop.")
                 texto += sem

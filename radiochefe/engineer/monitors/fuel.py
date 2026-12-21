@@ -199,7 +199,9 @@ class FuelMonitor(Monitor):
             return None
         good = [lap.fuel_used for lap in ctx.laps if lap.fuel_used and not lap.pit and lap.green and not lap.first]
         use_refill = max([use, good[-1]] if good else [use])
-        return use_refill * (remaining + self.reserve_laps(ctx)) - fuel
+        seco = not (ctx.laps and ctx.laps[-1].wet)
+        desconto = ctx.chuva_na_conta() * (1 - ctx.na_chuva()[0]) if seco else 0.0
+        return use_refill * (remaining * (1 - desconto) + self.reserve_laps(ctx)) - fuel
 
     def real_short(self, ctx: RaceContext, use: float) -> float | None:
         remaining = ctx.laps_remaining()
