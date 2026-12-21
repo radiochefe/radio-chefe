@@ -37,3 +37,23 @@ export function miniSetores(voltas, tamanho = 50) {
   }
   return { setores, metros };
 }
+
+export function tempoDoPiloto(p, passo, m) {
+  const x = Math.max(0, Math.min(m / passo, p.t.length)), k = Math.floor(x);
+  const em = (i) => (i <= 0 ? 0 : p.t[Math.min(i, p.t.length) - 1] / 1000);
+  return em(k) + (x - k) * (em(k + 1) - em(k));
+}
+
+export function miniSetoresPilotos(pilotos, passo, tamanho = 100) {
+  const fim = Math.min(...pilotos.map((p) => p.t.length)) * passo;
+  const setores = [], metros = pilotos.map(() => 0);
+  for (let de = 0; de < fim - 1; de += tamanho) {
+    const ate = Math.min(de + tamanho, fim);
+    const tempos = pilotos.map((p) => tempoDoPiloto(p, passo, ate) - tempoDoPiloto(p, passo, de));
+    let vencedor = 0;
+    tempos.forEach((x, i) => { if (x < tempos[vencedor]) vencedor = i; });
+    metros[vencedor] += ate - de;
+    setores.push({ de, ate, vencedor, tempos });
+  }
+  return { setores, metros };
+}

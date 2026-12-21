@@ -904,6 +904,18 @@ class Bridge:
         tr["caixa"] = self._caixa_da_sessao(sid, r[0]["pista_id"])
         return tr
 
+    def pilotos_no_tracado(self, sid: str) -> dict | None:
+        r = self._q("SELECT r.dados, s.pista_id FROM rastros r JOIN sessoes s ON s.id = r.sessao WHERE r.sessao = ?", (sid,))
+        if not r:
+            return None
+        ns = self._q("SELECT t.n FROM tracados t LEFT JOIN voltas v ON v.sessao = t.sessao AND v.n = t.n WHERE t.sessao = ? "
+                     "ORDER BY COALESCE(v.valida, 0) DESC, COALESCE(v.pit, 1), v.tempo", (sid,))
+        tr = self.tracado(sid, ns[0]["n"]) if ns else None
+        if not tr:
+            return None
+        return {**json.loads(r[0]["dados"]), "curvas": self._curvas(r[0]["pista_id"]),
+                "tracado": tr}
+
     def _caixa_da_sessao(self, sid: str, pista_id: str) -> list | None:
         cache = self.__dict__.setdefault("_caixas", {})
         if sid in cache:

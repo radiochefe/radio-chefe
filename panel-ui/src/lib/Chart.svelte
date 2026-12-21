@@ -11,13 +11,14 @@
     MarkLineComponent, MarkAreaComponent, MarkPointComponent, VisualMapComponent, DataZoomComponent,
     AxisPointerComponent, TitleComponent, CanvasRenderer]);
 
-  let { option, height = 280, onclick = null, onzoom = null } = $props();
+  let { option, height = 280, onclick = null, onzoom = null, pronto = null } = $props();
   let el;
   let chart;
 
   onMount(() => {
     chart = echarts.init(el, null, { renderer: "canvas" });
     el.grafico = chart;
+    pronto?.(chart);
     if (onclick) chart.on("click", (p) => onclick(p));
 
     let espera;

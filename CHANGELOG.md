@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.88 (2026-12-21)
+
+- Corrida: "Onde cada piloto é mais rápido" pinta a pista comparando a sua melhor volta com a de qualquer piloto da classe e mostra quanto cada um ganha em cada curva.
+- Pneus com a cor que o jogo mostra na HUD e a vida ao lado de cada um. Posição volta a volta: passe o mouse para destacar um piloto e escolha quantos quiser.
+- *Race: "Where each driver is faster" paints the track comparing your best lap with any driver's in your class, and shows how much each one gains in every corner.*
+- *Tyres in the color the game HUD shows, with the life next to each one. Lap-by-lap position: hover to highlight a driver, and pick as many as you like.*
+
 ## 0.2.87 (2026-12-20)
 
 - Chuva: o rádio diz sozinho se quem trocou de pneu está mais rápido ou mais lento, o ritmo na chuva e o plano novo depois da troca. A estratégia sempre leva o clima em conta, como sugestão.

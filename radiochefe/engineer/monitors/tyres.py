@@ -143,12 +143,13 @@ class TyresBrakesMonitor(Monitor):
         self.setup_conselho: SP.Conselho | None = None
         self.setup_pedido: str | None = None
 
-    def _receber_cor(self, t: float, conta: bool) -> None:
+    def _receber_cor(self, ctx: RaceContext, t: float, conta: bool) -> None:
         nova, self.cor_nova = self.cor_nova, None
         if nova is None:
             return
         nova = tuple(m - 360 if m > 300 else m for m in nova)
         self._cores = [*self._cores[-2:], (t, nova)]
+        ctx.cor_hud = (t, nova)
         if conta:
             self._cor_n += 1
             self._cor_abaixo += max(nova) > COR_NO_PONTO
@@ -305,7 +306,7 @@ class TyresBrakesMonitor(Monitor):
         on_track = p.pit_mode is PitMode.NONE
         green = f.session.phase is SessionPhase.GREEN and not f.flags.full_course_yellow
         temps = [ty.temp_c for ty in car.tyres]
-        self._receber_cor(t, on_track and green and car.speed > 15)
+        self._receber_cor(ctx, t, on_track and green and car.speed > 15)
         if not on_track:
             self._medias = []
         elif all(x is not None for x in temps) and (not self._medias or t - self._medias[-1][0] >= 5.0):

@@ -19,7 +19,10 @@
 
   const NOMES = ["de", "dd", "te", "td"];
 
-  const cor = (temp) => (temp == null ? C.axis : C.series[0]);
+  const SEM_COR = "#7d8590";
+  const cor = (p) => (p[6] == null ? SEM_COR : `hsl(${Math.round((p[6] + 360) % 360)} 78% 46%)`);
+  const temCor = $derived(!!volta?.pneus.some((p) => p[6] != null));
+  const vidaTxt = (v) => (v == null ? "" : `${F.numero(v, { maximumFractionDigits: 0 })}%`);
   const corTexto = () => "inherit";
 
   const faixas = (i, p) => (i % 2 === 0 ? [p[2], p[1], p[0]] : [p[0], p[1], p[2]]);
@@ -79,7 +82,6 @@
         </div>
         <div class="linha">
           {#if p[3] != null}<span>{F.numero(psi(p[3]), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} psi</span>{/if}
-          {#if p[4] != null}<span>{t("pneus.vida", { v: F.numero(p[4], { maximumFractionDigits: 0 }) })}</span>{/if}
           {#if p[5] != null}<span class="muted">{t("pneus.freio", { v: Math.round(p[5]) })}</span>{/if}
         </div>
       </div>
@@ -111,11 +113,15 @@
       {#each POS as [x, y], i}
         {@const h = cheio(volta.pneus[i][4])}
         <rect x={x} y={y} width="40" height={ALTURA} rx="4" fill={C.surface} />
-        {#each faixas(i, volta.pneus[i]) as temp, k}
-          <rect x={x + k * 13.33} y={y + ALTURA - h} width="13.33" height={h} fill={cor(temp)} />
+        {#each faixas(i, volta.pneus[i]) as _, k}
+          <rect x={x + k * 13.33} y={y + ALTURA - h} width="13.33" height={h} fill={cor(volta.pneus[i])} />
         {/each}
         <path d="M{x + 13.33} {y + 3} V{y + ALTURA - 3} M{x + 26.67} {y + 3} V{y + ALTURA - 3}" stroke={C.surface} stroke-width="1.2" opacity="0.7" />
         <rect x={x} y={y} width="40" height={ALTURA} rx="4" fill="none" stroke={C.axis} stroke-width="1.2" />
+
+        {#if volta.pneus[i][4] != null}
+          <text x={x + 20} y={i < 2 ? y + ALTURA + 15 : y - 7} text-anchor="middle" class="vida">{vidaTxt(volta.pneus[i][4])}<title>{t("pneus.vida", { v: Math.round(volta.pneus[i][4]) })}</title></text>
+        {/if}
 
         {@const dx = i % 2 === 0 ? x + 43 : x - 11}
         {@const fr = volta.pneus[i][5]}
@@ -132,7 +138,7 @@
     </svg>
   </div>
 
-  <div class="muted legenda-cores"><span class="nota">{t("pneus.normal")}</span></div>
+  <div class="muted legenda-cores"><span class="nota">{t("pneus.normal")} {t(temCor ? "pneus.cor_hud" : "pneus.sem_cor")}</span></div>
 
   {#if opVida}
     <h3 class="sub-titulo">{t("pneus.vida_titulo")}</h3>
@@ -148,6 +154,8 @@
   .carro { display: grid; grid-template-columns: 1fr 200px 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
     align-items: center; max-width: 760px; margin: 0 auto; }
   .desenho { width: 190px; height: 334px; justify-self: center; }
+  .vida { fill: var(--text-primary); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; paint-order: stroke;
+    stroke: var(--surface-1); stroke-width: 4px; stroke-linejoin: round; }
   .info { text-align: right; }
   .info.direita { text-align: left; }
   .nome { font-weight: 600; margin-bottom: 4px; }

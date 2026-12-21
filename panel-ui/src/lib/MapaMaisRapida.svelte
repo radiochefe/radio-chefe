@@ -4,7 +4,7 @@
   import * as F from "./fmt.js";
   import { t } from "./i18n.svelte.js";
 
-  let { tracado, setores = [], metros = [], cores = [], nomes = [], lado = 420 } = $props();
+  let { tracado, setores = [], metros = [], cores = [], nomes = [], lado = 420, dica = "cmp.mapa.dica", titulo = null } = $props();
 
   const pontos = $derived.by(() => {
     if (!tracado?.d?.length) return [];
@@ -46,11 +46,11 @@
 
 {#if desenho}
   <div class="mapa">
-    <svg viewBox="0 0 {lado} {lado}" width={lado} height={lado} role="img" aria-label={t("cmp.mapa.titulo")}>
+    <svg viewBox="0 0 {lado} {lado}" width={lado} height={lado} role="img" aria-label={titulo || t("cmp.mapa.titulo")}>
       <polyline points={desenho.base} class="base" />
       {#each desenho.pedacos as s (s.de)}
         <polyline points={s.linha} class="pedaco" style:stroke={cores[s.vencedor]}>
-          <title>{t("cmp.mapa.dica", { m0: Math.round(s.de), m1: Math.round(s.ate), qual: nomes[s.vencedor], s: segundos(ganhou(s)) })}</title>
+          <title>{t(dica, { m0: Math.round(s.de), m1: Math.round(s.ate), qual: nomes[s.vencedor], s: segundos(ganhou(s)) })}</title>
         </polyline>
       {/each}
       <line x1={desenho.chegada[0]} y1={desenho.chegada[1]} x2={desenho.chegada[2]} y2={desenho.chegada[3]} class="chegada" />

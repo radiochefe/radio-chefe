@@ -1,3 +1,12 @@
+- versao: 0.2.88
+  data: 2026-12-21
+  pt-BR:
+    - "Corrida: \"Onde cada piloto é mais rápido\" pinta a pista comparando a sua melhor volta com a de qualquer piloto da classe e mostra quanto cada um ganha em cada curva."
+    - "Pneus com a cor que o jogo mostra na HUD e a vida ao lado de cada um. Posição volta a volta: passe o mouse para destacar um piloto e escolha quantos quiser."
+  en:
+    - "Race: \"Where each driver is faster\" paints the track comparing your best lap with any driver's in your class, and shows how much each one gains in every corner."
+    - "Tyres in the color the game HUD shows, with the life next to each one. Lap-by-lap position: hover to highlight a driver, and pick as many as you like."
+
 - versao: 0.2.87
   data: 2026-12-20
   pt-BR:

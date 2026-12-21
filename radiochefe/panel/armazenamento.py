@@ -17,6 +17,7 @@ _DETALHE_SQL = ("(SELECT COALESCE(SUM(length(dados)), 0) FROM tracados WHERE ses
                 "(SELECT COALESCE(SUM(length(texto)) + 40 * COUNT(*), 0) FROM falas WHERE sessao = s.id) + "
                 "(SELECT COALESCE(SUM(length(setores)) + 120 * COUNT(*), 0) FROM voltas WHERE sessao = s.id) + "
                 "(SELECT COALESCE(SUM(length(detalhe)) + 40 * COUNT(*), 0) FROM eventos WHERE sessao = s.id) + "
+                "(SELECT COALESCE(SUM(length(dados)), 0) FROM rastros WHERE sessao = s.id) + "
                 "(SELECT COALESCE(SUM(length(dados)) / 2, 0) FROM classificacao WHERE sessao = s.id)")
 
 
@@ -203,6 +204,7 @@ def apagar(meses: list, o_que: list, db: Path, pasta: Path) -> dict:
                                     (sid, *fica))
                     con.execute("DELETE FROM falas WHERE sessao = ?", (sid,))
                     con.execute("DELETE FROM eventos WHERE sessao = ?", (sid,))
+                    con.execute("DELETE FROM rastros WHERE sessao = ?", (sid,))
                     row = con.execute("SELECT c.dados, s.tipo FROM classificacao c JOIN sessoes s ON s.id = c.sessao "
                                       "WHERE c.sessao = ?", (sid,)).fetchone()
                     if row:

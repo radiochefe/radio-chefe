@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
+import statistics
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
@@ -12,6 +13,7 @@ from radiochefe.state import events as ev
 from radiochefe.state import field as fld
 from radiochefe.state.race_context import LapRecord, RaceContext
 from radiochefe.storage import sala
+from radiochefe.storage.rastros import Rastros
 from radiochefe.telemetry.model import DIA_TESTE, MODOS_DE_TEMPO, PitMode, SessionKind
 
 log = logging.getLogger(__name__)
@@ -46,6 +48,9 @@ CREATE TABLE IF NOT EXISTS tracados (
 CREATE TABLE IF NOT EXISTS classificacao (
     sessao TEXT PRIMARY KEY, dados TEXT
 );
+CREATE TABLE IF NOT EXISTS rastros (
+    sessao TEXT PRIMARY KEY, dados TEXT
+);
 CREATE TABLE IF NOT EXISTS eventos (
     sessao TEXT, t REAL, volta INTEGER, tipo TEXT, detalhe TEXT
 );
@@ -55,6 +60,7 @@ CREATE INDEX IF NOT EXISTS eventos_sessao ON eventos (sessao);
 TABELA_S = 3.0
 TABELA_PROVA_S = 20.0
 PAIS_MIN_S = 30.0
+COR_VALE_S = 5.0
 PAUSA_MIN_S = 2.0
 
 NEW_SESSION_COLUMNS = [("origem", "TEXT"), ("melhor_sessao", "REAL"), ("largada_classe", "INTEGER"),
@@ -112,6 +118,7 @@ class _Sessao:
     tracados: dict[int, dict[str, list]] = field(default_factory=dict)
     pneus: dict[int, dict] = field(default_factory=dict)
     pneus_t: float = -1e9
+    rastros: Rastros = field(default_factory=Rastros)
     chuva: dict[int, float] = field(default_factory=dict)
     pe: tuple[float, float, float, float] | None = None
     eventos: list[tuple[float, int, str, str]] = field(default_factory=list)
@@ -412,6 +419,8 @@ class ReportWriter:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
         self._trace(ctx, s, lap_now)
         self._pneus(ctx, s, lap_now)
+        if modo not in MODOS_DE_TEMPO:
+            s.rastros.observe(f, p.race_class)
         if f.weather.rain is not None:
             s.chuva[lap_now] = max(s.chuva.get(lap_now, 0.0), round(f.weather.rain, 3))
         self._voltas_dos_carros(f, s)
@@ -485,8 +494,10 @@ class ReportWriter:
             return
         s.pneus_t = f.t
         acc = s.pneus.setdefault(lap, {"n": 0, "soma": [[0.0] * 4 for _ in range(4)], "cont": [[0] * 4 for _ in range(4)],
-                                       "vida": [None] * 4, "freio": [None] * 4})
+                                       "vida": [None] * 4, "freio": [None] * 4, "cor": []})
         acc["n"] += 1
+        if ctx.cor_hud is not None and f.t - ctx.cor_hud[0] <= COR_VALE_S:
+            acc["cor"].append(ctx.cor_hud[1])
         for i, ty in enumerate(car.tyres):
             for k, v in enumerate((ty.temp_inner_c, ty.temp_mid_c, ty.temp_outer_c, ty.pressure_kpa)):
                 if v is not None and v > 0:
@@ -505,8 +516,9 @@ class ReportWriter:
         def media(i, k):
             return round(acc["soma"][i][k] / acc["cont"][i][k], 1) if acc["cont"][i][k] else None
         fr = acc["freio"]
+        cor = [round(statistics.median(x[i] for x in acc["cor"])) for i in range(4)] if len(acc["cor"]) >= 5 else [None] * 4
         return json.dumps([[media(i, 0), media(i, 1), media(i, 2), media(i, 3), acc["vida"][i],
-                            round(fr[i]) if fr[i] is not None else None] for i in range(4)])
+                            round(fr[i]) if fr[i] is not None else None, cor[i]] for i in range(4)])
 
     def _trace(self, ctx: RaceContext, s: _Sessao, lap: int) -> None:
         f, p = ctx.frame, ctx.player
@@ -603,7 +615,7 @@ class ReportWriter:
                   m["comprimento"], s.provas()]
         try:
             with db:
-                for table in ("voltas", "falas", "tracados", "eventos", "classificacao"):
+                for table in ("voltas", "falas", "tracados", "eventos", "classificacao", "rastros"):
                     db.execute(f"DELETE FROM {table} WHERE sessao = ?", (s.id,))  # nosec B608 - tabela fixa
                 db.execute(f"INSERT OR REPLACE INTO sessoes ({','.join(SESSION_COLUMNS)}) "
                            f"VALUES ({','.join('?' * len(SESSION_COLUMNS))})", values)
@@ -625,6 +637,10 @@ class ReportWriter:
                                (s.id, json.dumps(s.classificacao, ensure_ascii=False)))
                     if m["tipo"] == "corrida":
                         quali_pelo_grid(db, m["pista_id"], s.inicio, s.classificacao)
+                rastros = s.rastros.dados()
+                if rastros:
+                    db.execute("INSERT OR REPLACE INTO rastros VALUES (?,?)",
+                               (s.id, json.dumps(rastros, ensure_ascii=False, separators=(",", ":"))))
                 db.executemany("INSERT INTO falas VALUES (?,?,?,?,?)",
                                [(s.id, round(t - s.t0, 2), k, pr, tx) for t, k, pr, tx in falas])
         except sqlite3.Error:

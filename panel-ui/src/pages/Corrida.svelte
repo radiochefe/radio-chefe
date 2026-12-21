@@ -5,6 +5,8 @@
   import Chart from "../lib/Chart.svelte";
   import MapaPista from "../lib/MapaPista.svelte";
   import Classificacao from "../lib/Classificacao.svelte";
+  import PosicoesTodos from "../lib/PosicoesTodos.svelte";
+  import OndeGanha from "../lib/OndeGanha.svelte";
   import PneusVolta from "../lib/PneusVolta.svelte";
   import { voltasComPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
@@ -19,6 +21,7 @@
   let falasFiltro = $state(inicial.falasFiltro ?? "todas");
 
   const LIMITE_VOLTAS = 10;
+  let rivalMapa = $state(inicial.rivalMapa ?? null);
   let voltasAbertas = $state(inicial.voltasAbertas ?? false);
 
   let piloto = $state(inicial.piloto ?? "");
@@ -44,7 +47,7 @@
     const timer = setTimeout(() => api("corrida", id).then((r) => { if (r) d = r; }), 4000);
     return () => clearTimeout(timer);
   });
-  $effect(() => guardar({ aba, voltaMapa, falasFiltro, voltasAbertas, piloto, modoPos, escolhidos }));
+  $effect(() => guardar({ aba, voltaMapa, falasFiltro, voltasAbertas, piloto, modoPos, escolhidos, rivalMapa }));
 
   $effect(() => {
     const n = voltaMapa;
@@ -61,51 +64,25 @@
   const validas = $derived(voltasVis.filter((v) => v.tempo > 0));
   const melhorN = $derived(melhorVolta(validas));
 
-  const MAX_ESCOLHA = 5;
   let modoPos = $state(inicial.modoPos ?? "um");
   let escolhidos = $state(inicial.escolhidos ?? []);
   const todosPos = $derived(d && corrida ? posicoesDeTodos(d.classificacao, d.voltas, s.multiclasse ? s.classe : null) : []);
   const alternar = (nome) => {
     escolhidos = escolhidos.includes(nome) ? escolhidos.filter((x) => x !== nome)
-      : escolhidos.length < MAX_ESCOLHA ? [...escolhidos, nome] : escolhidos;
+      : [...escolhidos, nome];
   };
+  let limpou = false;
   $effect(() => {
-    if (modoPos === "escolher" && !escolhidos.length && todosPos.length) {
+    if (modoPos === "escolher" && !escolhidos.length && todosPos.length && !limpou) {
       const i = todosPos.findIndex((p) => p.voce);
       escolhidos = todosPos.slice(Math.max(0, i - 1), Math.max(0, i - 1) + 3).map((p) => p.nome);
     }
   });
   const corPos = (k, total) => (total <= C.series.length ? C.series[k] : `hsl(${Math.round((k * 137.5) % 360)} 62% 58%)`);
-  const curtoPos = (nome) => { const n = nome.split(" ").slice(-1)[0] || nome; return n.length > 11 ? `${n.slice(0, 10)}…` : n; };
-  const opPosicaoTodos = $derived.by(() => {
-    if (modoPos === "um" || todosPos.length < 2) return null;
-    const lista = modoPos === "todos" ? todosPos : todosPos.filter((p) => escolhidos.includes(p.nome));
-    if (!lista.length) return null;
-    const total = todosPos.length;
-    const naLargada = Object.fromEntries(todosPos.filter((p) => p.largadaGrupo).map((p) => [p.largadaGrupo, p]));
-    const naChegada = Object.fromEntries(todosPos.map((p) => [p.chegada, p]));
-    const mostrar = new Set(lista.map((p) => p.nome));
-    const rotulo = (p) => (p ? (mostrar.has(p.nome) ? `${p.voce ? t("cor.voce") : curtoPos(p.nome)}` : "") : "");
-    const fim = Math.max(...todosPos.flatMap((p) => p.pts.map((x) => x[0])));
-    const eixo = (lado, mapa) => eixoY({ type: "value", inverse: true, min: 1, max: total, interval: 1, position: lado,
-      axisLabel: { color: C.muted, fontSize: 11, formatter: (v) => `P${v} ${rotulo(mapa[v])}`.trim() },
-      splitLine: { show: lado === "left", lineStyle: { color: C.grid, opacity: 0.5 } } });
-    return {
-      animation: false,
-      grid: { ...grade(), left: 104, right: 104, top: 14, bottom: 40 },
-      tooltip: tooltip({ trigger: "item", formatter: (x) => `${x.seriesName}<br>${t("cor.volta_n", { n: x.value[0] })}: <b>P${x.value[1]}</b>` }),
-      xAxis: eixoX({ type: "value", min: 0, max: fim, minInterval: 1, name: t("cor.eixo_volta"), nameLocation: "middle", nameGap: 26,
-        axisLabel: { color: C.muted, formatter: (v) => (v === 0 ? t("cor.largada_curto") : v) } }),
-      yAxis: [eixo("left", naLargada), eixo("right", naChegada)],
-      series: lista.map((p) => {
-        const k = todosPos.indexOf(p);
-        const cor = modoPos === "escolher" ? C.series[escolhidos.indexOf(p.nome) % C.series.length] : corPos(k, total);
-        return { type: "line", name: p.voce ? `${p.nome} (${t("cor.voce")})` : p.nome, data: p.pts, smooth: 0.2,
-          showSymbol: false, symbolSize: 5, z: p.voce ? 5 : 3,
-          lineStyle: { width: p.voce ? 4 : modoPos === "escolher" ? 3 : 2, color: cor, opacity: p.fora ? 0.5 : 1 },
-          itemStyle: { color: cor }, emphasis: { focus: "series", lineStyle: { width: 4 } } };
-      }),
-    };
+  const listaPos = $derived.by(() => {
+    if (modoPos === "um" || todosPos.length < 2) return [];
+    if (modoPos === "todos") return todosPos.map((p, k) => ({ ...p, cor: corPos(k, todosPos.length) }));
+    return todosPos.filter((p) => escolhidos.includes(p.nome)).map((p) => ({ ...p, cor: corPos(escolhidos.indexOf(p.nome), escolhidos.length) }));
   });
 
   const opPosicao = $derived.by(() => {
@@ -166,6 +143,7 @@
 
   const curto = (nome) => { const n = nome.split(" ")[0]; return n.length > 12 ? `${n.slice(0, 11)}…` : n; };
   const nomeDe = (p) => (p.voce ? t("cor.voce") : p.nome);
+  const ALTURA_DIST = 230;
   const opDistancia = $derived.by(() => {
     const D = distancia;
     if (!D) return null;
@@ -176,6 +154,14 @@
     const passo = alto > 150 ? 60 : alto > 60 ? 30 : 10;
     const teto = Math.max(30, Math.ceil(alto / passo) * passo);
     const corDe = (p) => (p === D.foco ? C.series[0] : D.rivais.includes(p) ? C.series[D.rivais.indexOf(p) + 1] : null);
+
+    const px = (p) => (p.pts[p.pts.length - 1][1] / teto) * ALTURA_DIST;
+    const nomes = [D.foco, ...D.rivais].filter((p) => p.pts[p.pts.length - 1][0] >= ultima - 1).sort((a, b) => px(a) - px(b));
+    const desce = new Map();
+    nomes.forEach((p, k) => {
+      const antes = k ? px(nomes[k - 1]) + desce.get(nomes[k - 1]) : -Infinity;
+      desce.set(p, Math.max(0, antes + 16 - px(p)));
+    });
     const series = D.pilotos.map((p) => {
       const cor = corDe(p), f = p === D.foco;
       return {
@@ -185,7 +171,7 @@
         showSymbol: f, symbol: "none", symbolSize: 0,
         lineStyle: { width: f ? 3.5 : cor ? 2.5 : 1.2, color: cor || C.axis, opacity: cor ? 1 : 0.7 },
         itemStyle: { color: cor || C.axis },
-        endLabel: cor ? { show: true, formatter: curto(nomeDe(p)), color: cor, fontWeight: 600, distance: 8 } : undefined,
+        endLabel: cor ? { show: true, formatter: curto(nomeDe(p)), color: cor, fontWeight: 600, distance: 8, offset: [0, desce.get(p) || 0] } : undefined,
         emphasis: { focus: "series", lineStyle: { width: f ? 3.5 : 2.5 } },
         markLine: f ? (() => {
           const box = p.pts.filter((x, k) => x[3] && !(k && p.pts[k - 1][3])).map((x) => ({ xAxis: x[0] }));
@@ -221,9 +207,9 @@
     if (!d) return [];
     const a = [];
     if (opPosicao) a.push(["posicao", s.multiclasse ? t("cor.aba.posicao_classe") : t("cor.aba.posicao")]);
-    if (opDistancia) a.push(["distancia", t("cor.aba.distancia")]);
     if (opRitmo) a.push(["tempos", t("cor.aba.tempos")]);
     if (voltasVis.length) a.push(["voltas", t("cor.aba.voltas")]);
+    if (opDistancia) a.push(["distancia", t("cor.aba.distancia")]);
 
     if (!outro && voltasComPneus(d.voltas).length) a.push(["pneus", t("cor.aba.pneus")]);
     return a;
@@ -414,23 +400,27 @@
       {/if}
       {#if aba === "posicao" && corrida && todosPos.length > 1}
         <div class="modo-pos" role="group" aria-label={t("cor.pos_modo")}>
-          {#each [["um", t("cor.pos_um")], ["todos", t("cor.pos_todos")], ["escolher", t("cor.pos_escolher", { n: MAX_ESCOLHA })]] as [m, nome]}
+          {#each [["um", t("cor.pos_um")], ["todos", t("cor.pos_todos")], ["escolher", t("cor.pos_escolher")]] as [m, nome]}
             <button class="btn" class:ativo={modoPos === m} aria-pressed={modoPos === m} onclick={() => (modoPos = m)}>{nome}</button>
           {/each}
         </div>
         {#if modoPos === "escolher"}
           <div class="escolher-pos">
+            <button class="btn mini" disabled={escolhidos.length === todosPos.length} onclick={() => (escolhidos = todosPos.map((p) => p.nome))}>{t("cor.pos_marcar")}</button>
+            <button class="btn mini" disabled={!escolhidos.length} onclick={() => { limpou = true; escolhidos = []; }}>{t("cor.pos_limpar")}</button>
             {#each todosPos as p, i (p.nome + i)}
               {@const k = escolhidos.indexOf(p.nome)}
-              <button class="chip" class:on={k >= 0} disabled={k < 0 && escolhidos.length >= MAX_ESCOLHA}
-                style={k >= 0 ? `border-color:${C.series[k % C.series.length]};color:${C.series[k % C.series.length]}` : ""}
+              <button class="chip" class:on={k >= 0} aria-pressed={k >= 0}
+                style={k >= 0 ? `border-color:${corPos(k, escolhidos.length)};color:${corPos(k, escolhidos.length)}` : ""}
                 onclick={() => alternar(p.nome)}>P{p.chegada} {p.voce ? t("cor.voce") : p.nome}</button>
             {/each}
           </div>
         {/if}
       {/if}
-      {#if aba === "posicao" && opPosicaoTodos}
-        <Chart option={opPosicaoTodos} height={Math.max(320, 26 * todosPos.length + 60)} />
+      {#if aba === "posicao" && listaPos.length}
+        <PosicoesTodos todos={todosPos} lista={listaPos} height={Math.max(320, 26 * todosPos.length + 60)} />
+      {:else if aba === "posicao" && modoPos === "escolher" && todosPos.length > 1}
+        <div class="muted vazio-piloto">{t("cor.pos_vazio")}</div>
       {:else if aba === "posicao" && opPosicao}
         <Chart option={opPosicao} height={300} />
       {:else if aba === "distancia" && opDistancia}
@@ -539,6 +529,10 @@
   {/if}
 
   {#if !s.compactada}
+    <OndeGanha {id} ordem={(d.classificacao || []).map((l) => l.nome)} inicialRival={rivalMapa} guardar={(n) => (rivalMapa = n)} />
+  {/if}
+
+  {#if !s.compactada}
   <div class="duas" style="margin-top: 14px">
     <div class="card">
       <h2>{t("cor.aconteceu")}</h2>
@@ -607,7 +601,6 @@
   .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: none;
     color: var(--text2); cursor: pointer; }
   .chip.on { font-weight: 600; }
-  .chip:disabled { opacity: .4; cursor: default; }
   .faixa-chuva { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px;
     background: var(--text-secondary, #8a8f98); opacity: .35; }
   .compactada { margin-top: 14px; font-size: 13px; }
