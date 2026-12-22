@@ -13,6 +13,19 @@ travando_sempre:
 patinando_sempre:
   - "You keep getting wheelspin {onde}: be smoother on the throttle there."
 
+travando_chegando:
+  - "Heads up: you keep locking up into {na_proxima}. Brake a bit earlier."
+  - "You lock up a lot into {na_proxima}. Be gentler on the brakes."
+
+travando_chegando_curto:
+  - "Careful braking for {da_proxima}."
+
+patinando_chegando:
+  - "Heads up: you keep getting wheelspin out of {da_proxima}. Easy on the throttle."
+
+patinando_chegando_curto:
+  - "Easy on the throttle at {na_proxima}."
+
 disputa_curvas:
   - "{texto}"
 
@@ -56,6 +69,13 @@ guia_sem_perfil:
 guia_emenda:
   - "Straight into {na_proxima}."
   - "And straight into {proxima}."
+
+guia_dupla:
+  - "Coming up now: {nas_curvas}, back to back."
+  - "Next, {curva}, one straight into the other."
+
+guia_dupla_freada:
+  - "Get ready to brake: {curva}, back to back."
 
 guia_curto:
   - "Now {curva}."

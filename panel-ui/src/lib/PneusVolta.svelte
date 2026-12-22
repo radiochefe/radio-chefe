@@ -36,13 +36,14 @@
   const grau = (v) => (v == null ? "—" : `${Math.round(v)}°`);
   const media = (p) => { const xs = [p[0], p[1], p[2]].filter((x) => x != null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
 
-  const ALTURA = $derived(kart ? 60 : 86), DY = $derived((86 - ALTURA) / 2);
+  const ALTURA = $derived(kart ? 60 : formula ? 72 : 86), DY = $derived((86 - ALTURA) / 2);
 
-  const RAIO = $derived(kart ? 13 : 11);
+  const RAIO = $derived(kart ? 13 : formula ? 8 : 11);
   const uid = Math.random().toString(36).slice(2, 8);
-  const VB = $derived(kart ? "-14 -52 230 432" : caminhao ? "-14 -50 230 508" : formula ? "-8 -45 218 494" : prototipo ? "-12 -66 226 558" : "-4 -34 210 442");
+  const VB = $derived(kart ? "-14 -52 230 432" : caminhao ? "-14 -50 230 508" : formula ? "-8 -76 218 562" : prototipo ? "-12 -66 226 558" : "-4 -34 210 442");
   const TIPO = $derived(kart ? "kart" : caminhao ? "caminhao" : formula ? "formula" : prototipo ? "prototipo" : "turismo");
-  const LARGO = $derived(kart ? 34 : formula ? 42 : prototipo ? 41 : 46);
+  const LARGO = $derived(kart ? 34 : prototipo ? 41 : 46);
+  const largo = (i) => (formula ? (i < 2 ? 31 : 40) : LARGO);
   const cheio = (vida) => (vida == null ? ALTURA : Math.max(0, Math.min(1, vida / 100)) * ALTURA);
 
   const freioMax = $derived(Math.max(1, ...lista.flatMap((v) => v.pneus.map((p) => p[5] ?? 0))));
@@ -50,16 +51,16 @@
 
   const K = 1.35, MEIO = 101;
 
-  const LADO = $derived(prototipo ? 5 : 0), ATRAS = $derived(prototipo || formula ? 74 : caminhao ? 64 : kart ? -14 : 0);
+  const LADO = $derived(prototipo ? 5 : 0), ATRAS = $derived(formula ? 84 : prototipo ? 74 : caminhao ? 64 : kart ? -14 : 0);
   const LUGARES = $derived(kart
     ? { asas: [[MEIO, -38], [MEIO, 364]], motor: [MEIO + 20, 254], susp: [[86, 108], [116, 108], [86, 318 + ATRAS], [116, 318 + ATRAS]] }
     : caminhao
     ? { asas: [[MEIO, -33], [MEIO, 444]], motor: [MEIO + 26, 300], susp: [[86, 108], [116, 108], [86, 318 + ATRAS], [116, 318 + ATRAS]] }
     : formula
-    ? { asas: [[MEIO, -33], [MEIO, 437]], motor: [MEIO, 250], susp: [[86, 108], [116, 108], [86, 318 + ATRAS], [116, 318 + ATRAS]] }
+    ? { asas: [[MEIO, -62], [MEIO, 471]], motor: [MEIO, 262], susp: [[70, 112], [132, 112], [73, 401], [129, 401]] }
     : { asas: [[MEIO, prototipo ? -53 : -23], [MEIO, prototipo ? 481 : asaTraseira ? 397 : 364]], motor: [MEIO, prototipo ? 264 : 192], susp: [[86, 108], [116, 108], [86, 318 + ATRAS], [116, 318 + ATRAS]] });
 
-  const SUSP = $derived([73, 283 + ATRAS].flatMap((y) => [[LADO + LARGO + 16, y, 1], [186 - LADO - LARGO, y, -1]]));
+  const SUSP = $derived([73, 283 + ATRAS].flatMap((y, k) => [[LADO + largo(k * 2) + 16, y, 1], [186 - LADO - largo(k * 2), y, -1]]));
   const danoSusp = (i) => Math.round(volta?.danos?.susp?.[i] || 0);
   const corSusp = (i) => (danoSusp(i) >= 1 ? corDano(danoSusp(i)) : C.muted);
   const textoSusp = (i) => t(danoSusp(i) ? "dano.dica" : "dano.dica_ok", { nome: t(`dano.susp${i}`), v: danoSusp(i) });
@@ -93,7 +94,7 @@
     const a = lista[pos - 1]?.danos, d = volta?.danos;
     return !!a && !!d && [[a.aero, d.aero], [a.motor, d.motor], ...a.susp.map((x, k) => [x, d.susp[k]])].some(([x, y]) => x - y >= 2);
   });
-  const POS = $derived([30 + DY, 240 + ATRAS + DY].flatMap((y) => [[LADO, y], [202 - LADO - LARGO, y]]));
+  const POS = $derived([30 + DY, 240 + ATRAS + DY].flatMap((y, k) => [[LADO, y], [202 - LADO - largo(k * 2), y]]));
 
   const opVida = $derived.by(() => {
     if (lista.length < 2) return null;
@@ -151,51 +152,62 @@
     <svg viewBox={VB} class="desenho" class:fechado={!formula && !kart} class:prototipo class:formula class:kart class:caminhao style="grid-area: m" role="img" aria-label={t("pneus.titulo")}>
       {#if formula}
 
-        <g transform="scale({K})" fill={C.axis} stroke={C.axis} stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+        <g fill={C.axis} stroke={C.axis} stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
 
-          {#each ["", "translate(150 0) scale(-1 1)"] as lado}
+          {#each ["", "translate(202 0) scale(-1 1)"] as lado}
             <g transform={lado}>
-
-              <path d="M45 108 Q31 112 28 128 L28 204 Q30 224 46 234 L60 240 Q50 216 43 196 Q37 172 38 148 Q38 122 45 108 Z" fill-opacity="0.2" stroke-width="0.9" />
-
-              <path d="M75 94 H62 Q52 99 46 111 L40 126 Q38 150 40 172 Q44 196 56 214 Q64 228 66 252 Q68 262 75 264 Z" fill-opacity="0.42" />
-
-              <path d="M46 112 Q50 104 60 100 L61 113 Q52 115 48 123 Z" fill-opacity="0.95" stroke="none" />
-              <path d="M47 150 H57 M46.5 156 H57 M47 162 H57.5 M48 168 H58" fill="none" stroke-width="1.3" />
-              <path d="M55 109 L45 104" fill="none" stroke-width="1.2" /><path d="M37 100 L44 102 L43 107 L36.5 105 Z" fill-opacity="0.9" stroke="none" />
+              <path d="M101 160 H81 Q74 158 69 151 Q67.5 149 67 151.5 L66 158 Q61 158 56.5 153 Q55 151.5 54.5 154 L53.5 162 Q48.5 162.5 44 158.5 Q42.5 157 41.5 159.5 Q32 176 29 198 Q26 216 26 240 Q26 274 30 292 Q34 310 47 322 L52 328 V398 L48 414 H101 Z" fill="#1a1e24" fill-opacity="1" stroke="#474d57" stroke-width="1.1"/>
+              <path d="M66 158 Q63 172 60 184 M53.5 162 Q49 178 47 196" fill="none" stroke="#454b55" stroke-width=".9"/>
+              <path d="M36 184 Q32 204 31.5 226 M31.5 234 Q31 262 34.5 286 M39 299 Q43 310 52 319" fill="none" stroke="#454b55" stroke-width=".9"/>
+              <path d="M26.5 230 H33 M29 288 L36 290" fill="none" stroke="#454b55" stroke-width=".9"/>
+              <path d="M58 414 L61 396 M68 414 L70 398 M79 414 L80 398 M52 380 L60 372" fill="none" stroke="#454b55" stroke-width=".9"/>
+              <path d="M82 170 L60 172 Q47 174 44 188 Q41 206 45 226 Q50 252 62 278 Q74 302 80 326 Q85 350 87 378 V400 H101 V170 Z" fill="#262b32" fill-opacity="1" stroke="#59606b" stroke-width="1.3"/>
+              <path d="M80 173 L61 175 Q51 177 49 189 L79 186 Z" fill="#090b0e" fill-opacity="1" stroke="#59606b" stroke-width="1"/>
+              <path d="M66 175 V187" fill="none" stroke="#454b55" stroke-width=".9"/>
+              <path d="M50 196 Q49 214 55 234 Q62 258 74 280 Q84 304 88 332" fill="none" stroke="#454b55" stroke-width=".9"/>
+              <path d="M58 206 L74 210 M59 213 L75 217 M61 220 L76 224 M63 227 L77.5 231 M65.5 234 L79 238 M68 241 L80.5 245 M71 248 L82 252" fill="none" stroke="#14171b" stroke-width="2.2"/>
+              <path d="M58 207.6 L74 211.6 M59 214.6 L75 218.6 M61 221.6 L76 225.6 M63 228.6 L77.5 232.6 M65.5 235.6 L79 239.6 M68 242.6 L80.5 246.6 M71 249.6 L82 253.6" fill="none" stroke="#454b55" stroke-width=".9"/>
+              <path d="M88 340 L94 342 M88.5 347 L94 349 M89 354 L94.5 356 M89.5 361 L95 363" fill="none" stroke="#454b55" stroke-width=".9"/>
+              <path d="M82 151 L63 146" fill="none" stroke="#59606b" stroke-width="1.6"/><path d="M52 140 L63.5 143 V150 L53 148 Z" fill="#3a4049" fill-opacity="1" stroke="#59606b" stroke-width=".9"/>
             </g>
           {/each}
-
-          <path d="M71 -4 Q75 -11 79 -4 L82 60 Q84 84 88 96 H62 Q66 84 68 60 Z" fill-opacity="0.5" />
-
-          <path d="M75 96 Q87.5 98 88 116 Q88 136 75 143 Q62 136 62 116 Q62.5 98 75 96 Z" fill="#0c0e12" fill-opacity="1" />
-
-          <path d="M65.5 139 Q63.5 121 67 114 H83 Q86.5 121 84.5 139" fill={C.muted} fill-opacity="0.1" stroke={C.muted} stroke-opacity="0.35" stroke-width="1" />
-          <path d="M67.5 133 Q75 128 82.5 133" fill="none" stroke={C.muted} stroke-opacity="0.7" stroke-width="3" />
-          <path d="M67.5 131 Q65 121 69.5 109 M82.5 131 Q85 121 80.5 109" fill="none" stroke={C.muted} stroke-opacity="0.6" stroke-width="1.6" />
-          <rect x="67.5" y="104.5" width="15" height="4.5" rx="2" fill="none" stroke={C.muted} stroke-width="1.4" />
-          <rect x="73" y="105.6" width="4" height="2.3" rx="0.6" fill={C.muted} stroke="none" />
-          <circle cx="75" cy="127" r="5.6" fill={C.muted} stroke="none" />
-          <path d="M71 124.5 Q75 121 79 124.5" fill="none" stroke={C.surface} stroke-width="2" />
-          <path d="M68 138 Q75 134 82 138 L80 250 Q75 254 70 250 Z" fill-opacity="0.3" stroke-width="1" />
-          <path d="M71.5 136.5 H78.5 L77.5 145 H72.5 Z" fill-opacity="0.95" stroke="none" />
-          <path d="M75 146 V250 M72 264 H78 V298 H72 Z" fill="none" stroke-width="1.6" />
         </g>
 
-        <g transform="scale({K})" data-teste="asa-dianteira" fill={tinta(0)} fill-opacity="0.3" stroke={tinta(0)} stroke-width="1.1"
+        <g data-teste="asa-dianteira" fill={tinta(0)} stroke={tinta(0)} stroke-width="1.2"
           stroke-linejoin="round" stroke-dasharray={danoAsa(0) >= 100 ? "4 3" : null}>
-          <path d="M2 0 Q36 -11 75 -13 Q114 -11 148 0 V19 Q132 17 120 7 Q98 -2 75 -2 Q52 -2 30 7 Q18 17 2 19 Z" />
-          <path d="M3 6 Q38 -5 75 -7 Q112 -5 147 6 M3 12 Q24 4 44 0" fill="none" stroke-width="0.8" />
-          <path d="M147 12 Q126 4 106 0" fill="none" stroke-width="0.8" />
-          <path d="M-2 -3 H2 V22 H-2 Z M148 -3 H152 V22 H148 Z" />
+          {#each ["", "translate(202 0) scale(-1 1)"] as lado}
+            <g transform={lado}>
+              <path d="M91 -37 Q46 -33 7 -13 V19 Q50 -6 91 -11 Z" fill-opacity=".3"/>
+              <path d="M91.0 -27.6 Q47.4 -23.3 7.0 -1.5" fill="none" stroke-width="1"/>
+              <path d="M91.0 -20.9 Q48.5 -16.3 7.0 6.8" fill="none" stroke-width="1"/>
+              <path d="M91.0 -15.7 Q49.3 -10.9 7.0 13.2" fill="none" stroke-width="1"/>
+              <path d="M3 -15 Q5 -18 8 -17 V24 H4 Q1 6 3 -15 Z" fill-opacity=".55"/>
+            </g>
+          {/each}
         </g>
 
-        <g transform="scale({K})" data-teste="asa-traseira" fill={tinta(1)} fill-opacity="0.3" stroke={tinta(1)} stroke-width="1.1"
+        <g data-teste="asa-traseira" fill={tinta(1)} stroke={tinta(1)} stroke-width="1.2"
           stroke-linejoin="round" stroke-dasharray={danoAsa(1) >= 100 ? "4 3" : null}>
-          <path d="M75 262 V302" fill="none" stroke-width="2.2" />
-          <path d="M44 300 Q75 297 106 300 V313 Q75 310 44 313 Z" />
-          <path d="M44 306.5 Q75 303.5 106 306.5" fill="none" stroke-width="0.8" />
-          <path d="M39 296 Q43 295 44 297 V316 Q42 318 39 317 Z M111 296 Q107 295 106 297 V316 Q108 318 111 317 Z" />
+          <g transform="translate(0 9)"><path d="M97 388 V404 M105 388 V404" fill="none" stroke-width="2.4"/>
+          <path d="M54 409 Q101 405 148 409 V425 Q101 421 54 425 Z" fill-opacity=".3"/>
+          <path d="M54 427.5 Q101 423.5 148 427.5 V439 Q101 435 54 439 Z" fill-opacity=".5"/>
+          <rect x="98.5" y="417" width="5" height="13" rx="1.5" fill-opacity="1" stroke="none"/>
+          <path d="M49 400 Q53 399 54 402 V443 Q52 446 49 445 Z M153 400 Q149 399 148 402 V443 Q150 446 153 445 Z" fill-opacity=".55"/></g>
+        </g>
+
+        <g fill={C.axis} stroke={C.axis} stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M94 -40 Q101 -50 108 -40 Q109 -8 112 30 L119 112 Q124 150 124 182 Q122 200 113 206 H89 Q80 200 78 182 Q78 150 83 112 L90 30 Q93 -8 94 -40 Z" fill="#262b32" stroke="#59606b" stroke-width="1.3"/>
+          <path d="M96 -30 Q95 40 92 118 M106 -30 Q107 40 110 118" fill="none" stroke="#3f454e" stroke-width=".9"/>
+          <path d="M93 4 H109 M91 60 L101 66 L111 60" fill="none" stroke="#3f454e" stroke-width=".9"/>
+          <path d="M101 136 Q115 138 116 160 Q117 184 109 193 H93 Q85 184 86 160 Q87 138 101 136 Z" fill="#0c0e12" stroke-width="1.6"/>
+          <rect x="92" y="147" width="18" height="5.5" rx="2.4" fill="none" stroke={C.muted} stroke-width="1.6"/>
+          <path d="M91 179 Q88 164 94 152 M111 179 Q114 164 108 152" fill="none" stroke={C.muted} stroke-opacity=".6" stroke-width="2"/>
+          <path d="M90 183 Q101 176 112 183" fill="none" stroke={C.muted} stroke-opacity=".7" stroke-width="4"/>
+          <circle cx="101" cy="174" r="7.6" fill={C.muted} stroke="none"/>
+          <path d="M95.6 170.5 Q101 166 106.4 170.5" fill="none" stroke={C.surface} stroke-width="2.6"/>
+          <path d="M90 195 H112 L110 212 Q109 300 105 388 H97 Q93 300 92 212 Z" fill="#2b3138" stroke="#59606b" stroke-width="1.1"/>
+          <path d="M95 197 H107 L105.5 206 H96.5 Z" fill="#0c0e12" stroke-width="1"/>
+          <path d="M101 214 V386" stroke-width="2"/>
         </g>
       {:else if kart}
 
@@ -398,12 +410,9 @@
           transform="translate({x} {y}) scale({lado} 1)" stroke={corSusp(i)} fill="none" stroke-linecap="round" stroke-linejoin="round">
           {#if formula}
 
-            <g fill={corSusp(i)} fill-opacity="0.35" stroke-width="1.4">
-              <path d="M0 -5 Q17 -10 31 -25 V-15 Q17 -4 0 -1 Z" />
-              <path d="M0 5 Q17 10 31 25 V15 Q17 4 0 1 Z" />
-            </g>
-            <path d="M1 0 H30" stroke-width="2.6" />
-            <circle cx="31" cy="0" r="2.6" fill={C.surface} stroke-width="1.6" />
+            {@const c = i < 2 ? 39 : 30}
+            <path d="M0 -4 L{c} -29 V-24 L9 0 L{c} 20 V25 L0 4 Z" fill={corSusp(i)} fill-opacity="0.4" stroke-width="1.3" />
+            <path d="M0 0 L{c + 1} -3" stroke-width="2.4" />
           {:else if kart}
 
             <path d="M1 0 H22" stroke-width="3" />
@@ -425,22 +434,23 @@
       {/each}
       {#each POS as [x, y], i}
         {@const h = cheio(volta.pneus[i][4])}
-        <clipPath id="pneu-{uid}-{i}"><rect x={x} y={y} width={LARGO} height={ALTURA} rx={RAIO} /></clipPath>
-        <rect x={x} y={y} width={LARGO} height={ALTURA} rx={RAIO} fill={C.surface} />
+        {@const L = largo(i)}
+        <clipPath id="pneu-{uid}-{i}"><rect x={x} y={y} width={L} height={ALTURA} rx={RAIO} /></clipPath>
+        <rect x={x} y={y} width={L} height={ALTURA} rx={RAIO} fill={C.surface} />
         <g clip-path="url(#pneu-{uid}-{i})">
           {#each faixas(i, volta.pneus[i]) as _, k}
-            <rect x={x + (k * LARGO) / 3} y={y + ALTURA - h} width={LARGO / 3} height={h} fill={cor(volta.pneus[i])} />
+            <rect x={x + (k * L) / 3} y={y + ALTURA - h} width={L / 3} height={h} fill={cor(volta.pneus[i])} />
           {/each}
         </g>
-        <path d="M{x + LARGO / 3} {y + 5} V{y + ALTURA - 5} M{x + (LARGO * 2) / 3} {y + 5} V{y + ALTURA - 5}" stroke={C.surface} stroke-width="1.2" opacity="0.7" />
-        <rect x={x} y={y} width={LARGO} height={ALTURA} rx={RAIO} fill="transparent" stroke={C.axis} stroke-width="1.2" class="toca"
+        <path d="M{x + L / 3} {y + 5} V{y + ALTURA - 5} M{x + (L * 2) / 3} {y + 5} V{y + ALTURA - 5}" stroke={C.surface} stroke-width="1.2" opacity="0.7" />
+        <rect x={x} y={y} width={L} height={ALTURA} rx={RAIO} fill="transparent" stroke={C.axis} stroke-width="1.2" class="toca"
           role="img" aria-label={textoPneu(i, volta.pneus[i])} {...mostrar(textoPneu(i, volta.pneus[i]))} />
 
         {#if volta.pneus[i][4] != null}
-          <text x={x + LARGO / 2} y={i < 2 ? y + ALTURA + 15 : y - 7} text-anchor="middle" class="vida">{vidaTxt(volta.pneus[i][4])}<title>{t("pneus.vida", { v: Math.round(volta.pneus[i][4]) })}</title></text>
+          <text x={x + L / 2} y={i < 2 ? y + ALTURA + 15 : y - 7} text-anchor="middle" class="vida">{vidaTxt(volta.pneus[i][4])}<title>{t("pneus.vida", { v: Math.round(volta.pneus[i][4]) })}</title></text>
         {/if}
 
-        {@const dx = i % 2 === 0 ? x + LARGO + 4 : x - 12}
+        {@const dx = i % 2 === 0 ? x + L + 4 : x - 12}
         {@const fr = volta.pneus[i][5]}
         <g class="toca" role="img" aria-label={textoFreio(i, volta.pneus[i])} {...mostrar(textoFreio(i, volta.pneus[i]))}>
           <rect x={dx} y={y + ALTURA * 0.19} width="8" height={ALTURA * 0.63} rx="2" fill={C.surface} stroke={C.axis} stroke-width="1" />
@@ -450,7 +460,7 @@
           {/each}
           <rect x={i % 2 === 0 ? dx + 4 : dx - 2} y={y + ALTURA * 0.55} width="6" height={ALTURA * 0.21} rx="2" fill={C.axis} stroke={C.surface} stroke-width="1" />
         </g>
-        {#if fr != null}<text x={dx + (i % 2 === 0 ? 11 : -3)} y={y + ALTURA - 4} text-anchor="middle" class="temp-freio">{Math.round(fr)}°</text>{/if}
+        {#if fr != null}<text x={dx + (i % 2 === 0 ? 1 : -1) * (formula && i > 1 ? 9 : 11) + (i % 2 === 0 ? 0 : 8)} y={y + ALTURA - 4} text-anchor="middle" class="temp-freio">{Math.round(fr)}°</text>{/if}
       {/each}
       {#each danos.filter((p) => p.xy) as x}
         {@const larg = x.v >= 100 ? 27 : x.v >= 10 ? 21 : 15}
@@ -500,7 +510,7 @@
     align-items: center; max-width: 800px; margin: 0 auto; }
   .lado { grid-area: b; align-self: start; min-width: 0; }
   .desenho { width: 252px; height: 490px; justify-self: center; }
-  .desenho.formula { width: 248px; height: 562px; }
+  .desenho.formula { width: 248px; height: 639px; }
   .desenho.fechado { height: 530px; }
   .desenho.prototipo { width: 248px; height: 614px; }
   .desenho.kart { width: 252px; height: 473px; }

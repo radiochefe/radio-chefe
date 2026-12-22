@@ -56,6 +56,15 @@ FAMOSAS = {_norm(n) for n in (
 )}
 
 
+def numeros_falados(corners: list[Corner]) -> list[tuple[Corner, int | str]]:
+    def do_nome(c: Corner) -> int | None:
+        return int(c.nome[6:]) if c.nome.lower().startswith("curva ") and c.nome[6:].isdigit() else None
+
+    ordem = sorted(corners, key=lambda c: c.inicio_m)
+    tomados = {n for c in ordem if (n := do_nome(c)) is not None}
+    return [(c, do_nome(c) or ("•" if c.n in tomados else c.n)) for c in ordem]
+
+
 @dataclass
 class TrackMap:
     track_id: str

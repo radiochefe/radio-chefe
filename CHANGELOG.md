@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.0 (2026-12-22)
+
+- Dica de curva na hora certa: se você trava ou patina sempre no mesmo lugar, o rádio avisa chegando na curva. As famosas, como o S do Senna, vão pelo nome.
+- Na volta guiada, curvas emendadas são apresentadas juntas, e o painel mostra o mesmo número de curva que o rádio fala.
+- Desenho novo do Fórmula 1 na aba Pneus, nas proporções do carro de verdade.
+- *Corner tips at the right time: if you keep locking up or spinning the wheels in the same place, the radio tells you on the way to that corner. Famous ones, like the Senna S, go by name.*
+- *On the guided lap, back-to-back corners are introduced together, and the app shows the same corner number the radio says.*
+- *New Formula 1 drawing in the Tyres tab, with the proportions of a real car.*
+
 ## 0.2.99 (2026-12-22)
 
 - A voz do rádio não engasga mais, nem com o computador ocupado.

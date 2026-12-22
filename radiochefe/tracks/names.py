@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import unicodedata
 
 from radiochefe import idioma
@@ -41,6 +42,9 @@ COM_THE = {"s", "esses", "hairpin", "horseshoe", "chicane", "corkscrew", "stop",
            "chute", "boot", "carousel", "triangle", "coaster"}
 
 
+PLURAL = re.compile(r"curvas (\d+) e (\d+)", re.I)
+
+
 def _sem_acento(nome: str) -> str:
     return "".join(ch for ch in unicodedata.normalize("NFKD", nome) if not unicodedata.combining(ch))
 
@@ -50,13 +54,17 @@ def falado(nome: str) -> str:
         return nome
     if nome.lower().startswith("curva ") and nome[6:].strip().isdigit():
         return f"Turn {nome[6:].strip()}"
+    if PLURAL.search(nome):
+        return PLURAL.sub(r"turns \1 and \2", nome).replace("chicane das", "chicane at")
     return _sem_acento(nome)
 
 
 def com_artigo(nome: str) -> str:
     if not idioma.ingles():
-        return f"{'o' if masculino(nome) else 'a'} {nome}"
+        return f"{'as' if PLURAL.match(nome) else 'o' if masculino(nome) else 'a'} {nome}"
     f = falado(nome)
+    if f.startswith("chicane at"):
+        return f"the {f}"
     ultima = f.split(" ")[-1].lower() if f else ""
     return f"the {f}" if ultima in COM_THE else f
 
@@ -64,10 +72,10 @@ def com_artigo(nome: str) -> str:
 def no(nome: str) -> str:
     if idioma.ingles():
         return f"at {com_artigo(nome)}"
-    return f"{'no' if masculino(nome) else 'na'} {nome}"
+    return f"{'nas' if PLURAL.match(nome) else 'no' if masculino(nome) else 'na'} {nome}"
 
 
 def do(nome: str) -> str:
     if idioma.ingles():
         return f"of {com_artigo(nome)}"
-    return f"{'do' if masculino(nome) else 'da'} {nome}"
+    return f"{'das' if PLURAL.match(nome) else 'do' if masculino(nome) else 'da'} {nome}"

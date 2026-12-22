@@ -13,6 +13,19 @@ travando_sempre:
 patinando_sempre:
   - "Está patinando sempre {onde}: acelera mais progressivo ali."
 
+travando_chegando:
+  - "Atenção: {na_proxima} você vem travando a roda. Freia um pouco antes."
+  - "{na_proxima} você trava bastante. Freia com mais cuidado."
+
+travando_chegando_curto:
+  - "Cuidado com a freada {da_proxima}."
+
+patinando_chegando:
+  - "Atenção: na saída {da_proxima} você vem patinando. Acelera com calma."
+
+patinando_chegando_curto:
+  - "Calma no acelerador {na_proxima}."
+
 disputa_curvas:
   - "{texto}"
 
@@ -56,6 +69,13 @@ guia_sem_perfil:
 guia_emenda:
   - "E emenda {na_proxima}."
   - "E já emenda com {proxima}."
+
+guia_dupla:
+  - "Chegando agora {nas_curvas}, uma emendada na outra."
+  - "A seguir, {curva}, em sequência."
+
+guia_dupla_freada:
+  - "Prepara a freada: {curva}, uma emendada na outra."
 
 guia_curto:
   - "Agora {curva}."

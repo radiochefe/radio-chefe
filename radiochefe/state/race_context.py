@@ -622,6 +622,8 @@ class RaceContext:
         return self.fuel_at_join > cap - use * self.laps_at_join + 2 * use
 
     def mandatory_tyres_done(self, min_tyres: int | None) -> bool:
+        if min_tyres == 0:
+            return True
         need = min_tyres or 1
         return any(n >= need for n in self.tyre_stops)
 

@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import re
 import statistics
 from collections import deque
+from dataclasses import dataclass, field
 from typing import NamedTuple
 
 from radiochefe.engineer.monitor_base import Monitor
+from radiochefe.engineer.monitors.guided_lap import dur_s
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -47,6 +50,28 @@ class Consistencia(NamedTuple):
     ritmo: float
 
 
+NUMERADA = re.compile(r"(curva|turn) \d+$", re.I)
+FREADA_ANTES_M = 90.0
+FOLGA_DA_DICA_S = 2.5
+ANTES_DA_FAMOSA_S = 25.0
+DISPUTA_S = 1.0
+PERDIDAS_ATE = 2
+
+@dataclass
+class Dica:
+    chave: str
+    trecho: int
+    famosa: bool
+    longe: str
+    perto: str
+    curta: str
+    perdidas: set[int] = field(default_factory=set)
+
+    @property
+    def perdeu(self) -> bool:
+        return len(self.perdidas) >= PERDIDAS_ATE
+
+
 class CornersMonitor(Monitor):
     name = "curvas"
 
@@ -68,6 +93,8 @@ class CornersMonitor(Monitor):
         self.lap_slips: list[tuple[str, str]] = []
         self.slip_history: deque[set[str]] = deque(maxlen=HABIT_LAPS)
         self.habit_said: set[str] = set()
+        self.onde: dict[str, int] = {}
+        self.dica: Dica | None = None
         self.consist_said_lap = -99
 
     def segments(self, ctx: RaceContext) -> list[tuple[str, float, float]]:
@@ -85,6 +112,14 @@ class CornersMonitor(Monitor):
                     falada = c.nome
                 out.append((falada, c.inicio_m, c.fim_m, c.nome.lower()))
         return [x[:3] for x in out]
+
+    def _nome_do_trecho(self, ctx: RaceContext, i: int) -> str:
+        track = self.track_provider(ctx) if self.track_provider else None
+        nomes: list[str] = []
+        for c in sorted(track.corners, key=lambda c: c.inicio_m) if track else ():
+            if not nomes or nomes[-1] != c.nome.lower():
+                nomes.append(c.nome.lower())
+        return nomes[i] if i < len(nomes) else ""
 
     @staticmethod
     def _crossed(prev: float, cur: float, mark: float, length: float) -> float | None:
@@ -124,6 +159,7 @@ class CornersMonitor(Monitor):
             self._corner_times(f, segs, length, green)
         if f.in_car and p.pit_mode is PitMode.NONE and green:
             out.append(self._slips(ctx, segs, length, t))
+            out.append(self._falar_dica(ctx, segs, length))
         for e in events:
             if isinstance(e, ev.LapCompleted):
                 out.extend(self._lap(ctx, e))
@@ -158,14 +194,23 @@ class CornersMonitor(Monitor):
         return L(f"na saída {do(name)}", f"on the exit of {com_artigo(name)}")
 
     def _where(self, segs, d: float, length: float, braking: bool) -> str | None:
-        for name, a, b in segs:
+        i = self._trecho(segs, d, length, braking)
+        if i is None:
+            return None
+        onde = self._zona(segs[i][0], braking)
+        self.onde[onde] = i
+        return onde
+
+    @staticmethod
+    def _trecho(segs, d: float, length: float, braking: bool) -> int | None:
+        for i, (_name, a, b) in enumerate(segs):
             if a <= d <= b:
-                return self._zona(name, braking)
-        for name, a, b in segs:
+                return i
+        for i, (_name, a, b) in enumerate(segs):
             if braking and 0 < (a - d) % length < BRAKE_ZONE_M:
-                return self._zona(name, True)
+                return i
             if not braking and 0 < (d - b) % length < EXIT_ZONE_M:
-                return self._zona(name, False)
+                return i
         return None
 
     def _slips(self, ctx: RaceContext, segs, length: float, t: float) -> Message | None:
@@ -209,16 +254,75 @@ class CornersMonitor(Monitor):
         for lap in self.slip_history:
             for key in lap:
                 counts[key] = counts.get(key, 0) + 1
-        for key, n in counts.items():
-            if n >= 2 and key not in self.habit_said:
-                self.habit_said.add(key)
-                kind, where = key.split("|", 1)
-                frase = "travando_sempre" if kind == "travou" else "patinando_sempre"
-                out.append(self.msg(ctx, "habito", frase, Priority.NORMAL, level=3, ttl=30, onde=where))
-                break
+        if self.dica is not None and counts.get(self.dica.chave, 0) < 2:
+            self.dica = None
+        if self.dica is None:
+            nova = next((k for k, n in counts.items() if n >= 2 and k not in self.habit_said), None)
+            if nova is not None:
+                self.dica = self._nova_dica(ctx, nova)
         out.append(self._battle(ctx, e))
         out.append(self._consistency(ctx, e))
         return out
+
+    def _nova_dica(self, ctx: RaceContext, chave: str) -> Dica | None:
+        kind, onde = chave.split("|", 1)
+        i, segs = self.onde.get(onde), self.segments(ctx)
+        if i is None or i >= len(segs):
+            return None
+        nome = self._nome_do_trecho(ctx, i)
+        if "chicane" in nome or nome.startswith("variante"):
+            tipo, masc = "chicane", False
+        elif "hairpin" in nome or "grampo" in nome:
+            tipo, masc = "hairpin", True
+        else:
+            tipo, masc = L("curva", "corner"), False
+        na = L(f"{'no próximo' if masc else 'na próxima'} {tipo}", f"the next {tipo}")
+        da = L(f"{'do próximo' if masc else 'da próxima'} {tipo}", f"the next {tipo}")
+        base = "travando" if kind == "travou" else "patinando"
+        return Dica(chave, i, famosa=not NUMERADA.match(segs[i][0]),
+                    longe=self.phrases.montar(f"{base}_sempre", onde=onde) or "",
+                    perto=self.phrases.montar(f"{base}_chegando", na_proxima=na, da_proxima=da) or "",
+                    curta=self.phrases.montar(f"{base}_chegando_curto", na_proxima=na, da_proxima=da) or "")
+
+    def _falar_dica(self, ctx: RaceContext, segs, length: float) -> Message | None:
+        f, p, dica = ctx.frame, ctx.player, self.dica
+        if dica is None or p.lap_distance is None or dica.trecho >= len(segs):
+            return None
+        if f.car.brake > 0.05 or f.car.speed < 15 or self._disputando(ctx):
+            return None
+        d, a = p.lap_distance, segs[dica.trecho][1]
+        falta = (a - d) % length
+        if falta > length / 2 and len(segs) > 1 and not (dica.famosa or dica.perdeu):
+            return None
+        tempo = (falta - (FREADA_ANTES_M if dica.chave.startswith("travou") else 0.0)) / f.car.speed
+        if dica.famosa or dica.perdeu:
+            if not dur_s(dica.longe) + 1.0 <= tempo <= ANTES_DA_FAMOSA_S:
+                return None
+            return self._soltar_dica(ctx, "habito", dica.longe, tempo)
+        if len(segs) > 1:
+            _n, a0, b0 = segs[dica.trecho - 1]
+            meio = (a0 + ((b0 - a0) % length) / 2) % length
+            if (d - meio) % length > (a - meio) % length:
+                return None
+        if tempo > dur_s(dica.perto) + FOLGA_DA_DICA_S:
+            return None
+        for texto in (dica.perto, dica.curta):
+            if texto and dur_s(texto) <= tempo:
+                return self._soltar_dica(ctx, "chegando", texto, tempo)
+        dica.perdidas.add(p.laps_completed)
+        return None
+
+    def _soltar_dica(self, ctx: RaceContext, chave: str, texto: str, tempo: float) -> Message:
+        self.habit_said.add(self.dica.chave)
+        self.dica = None
+        return Message(key=f"{self.name}.{chave}", text=texto, priority=Priority.NORMAL, level=3, created=ctx.frame.t,
+                       ttl=max(tempo - dur_s(texto) + 0.5, 1.0))
+
+    @staticmethod
+    def _disputando(ctx: RaceContext) -> bool:
+        if ctx.frame.session.kind is not SessionKind.RACE:
+            return False
+        return any(g is not None and g < DISPUTA_S for g in ctx.gaps())
 
     def _battle(self, ctx: RaceContext, e: ev.LapCompleted) -> Message | None:
         f, p = ctx.frame, ctx.player

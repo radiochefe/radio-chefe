@@ -1038,7 +1038,7 @@ class Bridge:
         if pista_id not in self._curvas_cache:
             from radiochefe.engineer.monitors.track_mapper import RASCUNHOS
             from radiochefe.tracks.alinhar import alinhar, carregar_pista
-            from radiochefe.tracks.model import Corner, load_track
+            from radiochefe.tracks.model import Corner, load_track, numeros_falados
 
             pista = carregar_pista(pista_id, RASCUNHOS)
             do_arquivo = None if pista else load_track(pista_id)
@@ -1046,8 +1046,8 @@ class Bridge:
                 pista = alinhar(do_arquivo, [Corner(c["n"], c["nome"], c["inicio"], c["fim"])
                                              for c in self._curvas_da_volta(pista_id)])
             if pista and pista.corners:
-                curvas = [{"n": c.n, "nome": c.nome, "nome_en": c.nome_en, "inicio": c.inicio_m, "fim": c.fim_m}
-                          for c in sorted(pista.corners, key=lambda c: c.inicio_m)]
+                curvas = [{"n": n, "nome": c.nome, "nome_en": c.nome_en, "inicio": c.inicio_m, "fim": c.fim_m}
+                          for c, n in numeros_falados(pista.corners)]
             else:
                 curvas = self._curvas_da_volta(pista_id)
             self._curvas_cache[pista_id] = curvas

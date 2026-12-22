@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from radiochefe.engineer.monitor_base import Monitor
@@ -10,7 +11,7 @@ from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import PitMode
 from radiochefe.tracks.alinhar import carregar_pista
 from radiochefe.tracks.model import TrackMap
-from radiochefe.tracks.names import com_artigo, falado, masculino, no
+from radiochefe.tracks.names import com_artigo, do, falado, no
 
 BIN_M = 10.0
 CHARS_PER_S = 14.0
@@ -22,6 +23,10 @@ GUARDA = ("tempos.", "pneus.", "combustivel.", "curvas.consistencia")
 GUARDA_S = 20.0
 LEAD_EXTRA_S = 0.7
 CHAIN_S = 2.0
+NUMERO = re.compile(r"curva (\d+)$", re.I)
+EMENDA_S = 0.6
+DUPLA_MAX_M = 350.0
+CHICANE_MAX_M = 220.0
 LONG_STRAIGHT_M = 450.0
 HEAVY_BRAKE = 0.35
 SLOW_RATIO, MEDIUM_RATIO = 0.42, 0.65
@@ -36,6 +41,7 @@ class Group:
     inicio: float
     fim: float
     sentido: str | None = None
+    dupla: bool = False
     apex: float = 0.0
     full: str = ""
     short: str = ""
@@ -105,6 +111,25 @@ class GuidedLapMonitor(Monitor):
             out.append(Group(c.nome_idioma(), c.inicio_m, c.fim_m, c.sentido))
         return out
 
+    @staticmethod
+    def juntar_emendadas(groups: list[Group], profile: list[float | None] | None) -> list[Group]:
+        out: list[Group] = []
+        for g in groups:
+            ant = out[-1] if out else None
+            a, b = (NUMERO.match(ant.nome) if ant else None), NUMERO.match(g.nome)
+            if ant is None or a is None or b is None:
+                out.append(g)
+                continue
+            v = profile[int(ant.fim // BIN_M) % len(profile)] if profile else None
+            if g.inicio - ant.fim > EMENDA_S * (v or 40.0) or g.fim - ant.inicio > DUPLA_MAX_M:
+                out.append(g)
+                continue
+            lados = {ant.sentido, g.sentido}
+            chicane = lados == {"esquerda", "direita"} and g.fim - ant.inicio <= CHICANE_MAX_M
+            nome = f"{'chicane das ' if chicane else ''}curvas {a[1]} e {b[1]}"
+            out[-1] = Group(nome, ant.inicio, max(ant.fim, g.fim), None, dupla=True)
+        return out
+
     def _features(self, groups: list[Group], profile: list[float | None] | None, length: float):
         n = len(groups)
         feats = []
@@ -161,16 +186,20 @@ class GuidedLapMonitor(Monitor):
     def script(self, ctx: RaceContext, track: TrackMap) -> list[Group]:
         f = ctx.frame
         length = f.session.track_length or max(c.fim_m for c in track.corners)
-        groups = self.groups(track)
-        feats, slowest, fastest = self._features(groups, self.profiles.get(f.session.track_id), length)
+        perfil = self.profiles.get(f.session.track_id)
+        groups = self.juntar_emendadas(self.groups(track), perfil)
+        feats, slowest, fastest = self._features(groups, perfil, length)
         for i, (g, ft) in enumerate(zip(groups, feats, strict=True)):
             nxt = groups[(i + 1) % len(groups)] if len(groups) > 1 else None
             lado = L(f" à {g.sentido}", f" {LADOS_EN.get(g.sentido, g.sentido)}") if g.sentido else ""
             tipo = ft["tipo"] or ""
             vals = {"curva": curva(g.nome), "curva_nome": falado(g.nome), "lado_": lado,
                     "tipo": L(tipo, TIPOS_EN.get(tipo, tipo)),
-                    "de_curva": L(f"{'do' if masculino(g.nome) else 'da'} {g.nome}", f"for {com_artigo(g.nome)}")}
-            if i == slowest:
+                    "de_curva": L(do(g.nome), f"for {com_artigo(g.nome)}"),
+                    "nas_curvas": L(no(g.nome), com_artigo(g.nome))}
+            if g.dupla:
+                key = "guia_dupla_freada" if ft["freada"] else "guia_dupla"
+            elif i == slowest:
                 key = "guia_mais_lenta"
             elif i == fastest:
                 key = "guia_mais_rapida"
