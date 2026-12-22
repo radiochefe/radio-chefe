@@ -58,6 +58,10 @@ RAPIDO_JANELA_S, RAPIDO_C = 300.0, 4.0
 RAPIDO_GAP_S = 240.0
 PISTA_MORNA_C = 25.0
 RAPIDO_MAX = 6
+PISTA_GUARDA_S = 30.0
+PISTA_COMPARA_S = 600.0
+PISTA_LARGADA_S = 1200.0
+PISTA_CHUVA_S = 1800.0
 TEMP_SETTLE_S = 30.0
 
 
@@ -142,6 +146,10 @@ class WeatherMonitor(Monitor):
         self.molhou = False
         self.pneu_antes: bool | None = None
         self.temps: list[tuple[float, float]] = []
+        self.pista: list[tuple[float, float]] = []
+        self.pista_virou: tuple[float, float] | None = None
+        self.era_noite: bool | None = None
+        self.sol_virou: tuple[float, float, str] | None = None
         self.rapido_ditas = 0
         self.virada_dita: tuple[str, int] | None = None
 
@@ -172,9 +180,37 @@ class WeatherMonitor(Monitor):
             out += [secou] if secou else [troca] if troca else [segue] if segue else self._pneu(ctx, t)
         tc = f.weather.track_c
         if tc is not None and f.in_car:
+            if not self.pista or t - self.pista[-1][0] >= PISTA_GUARDA_S:
+                self.pista = [x for x in self.pista if t - x[0] <= PISTA_COMPARA_S + PISTA_GUARDA_S] + [(t, tc)]
+            noite = ctx.day.noite() if ctx.day.proxima() is not None and not ctx.joined_late else None
+            if noite is not None and self.era_noite is not None and noite != self.era_noite:
+                self.sol_virou = (t, tc, "noite" if noite else "dia")
+            self.era_noite = noite
             virada = self._virada(ctx, t, tc)
             out += [virada] if virada is not None else self._temperatura(ctx, t, tc)
         return out
+
+    def pista_mudou(self, ctx: RaceContext) -> tuple[float, str] | None:
+        f = ctx.frame
+        if f is None or f.weather.track_c is None:
+            return None
+        t, agora = f.t, f.weather.track_c
+        marcos: list[tuple[float, float, str, float]] = []
+        if ctx.race_start_t is not None and ctx.track_temp_at_start is not None:
+            marcos.append((ctx.race_start_t, ctx.track_temp_at_start, "largada", PISTA_LARGADA_S))
+        if self.sol_virou is not None:
+            marcos.append((*self.sol_virou, PISTA_LARGADA_S))
+        if self.pista_virou is not None:
+            seco = self.level == "seco"
+            marcos.append((*self.pista_virou, "parou" if seco else "chuva", PISTA_COMPARA_S if seco else PISTA_CHUVA_S))
+        if marcos:
+            quando, graus, qual, vale = max(marcos)
+            if t - quando < vale:
+                return agora - graus, qual
+        antiga = next((c for x, c in self.pista if t - x <= PISTA_COMPARA_S + PISTA_GUARDA_S), None)
+        if antiga is None or t - self.pista[0][0] < PISTA_COMPARA_S - PISTA_GUARDA_S:
+            return None
+        return agora - antiga, "minutos"
 
     def _chuva(self, ctx: RaceContext, t: float, rain: float) -> list[Message | None]:
         lv = nivel(rain, self.level)
@@ -203,6 +239,8 @@ class WeatherMonitor(Monitor):
         self.cand = self.cand_since = None
         if "seco" in (antes, lv):
             self.outros_box = {}
+            tc = ctx.frame.weather.track_c if ctx.frame else None
+            self.pista_virou = (t, tc) if tc is not None else None
         if "seco" in (antes, lv):
             desde = self.chegando_desde if antes == "seco" and self.chegando else None
             if desde is None:

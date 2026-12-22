@@ -24,6 +24,14 @@ export function faixa(temp) {
   return "muito";
 }
 
+export function tanque(volta) {
+  const q = volta?.tanque;
+  if (q?.ini == null) return null;
+  const r = (x) => Math.round(x * 10) / 10;
+  const [tinha, ficou] = (q.box || [0, 0]).map(r);
+  return { ini: r(q.ini), fim: r(q.fim), box: ficou > tinha ? { tinha, pos: r(ficou - tinha), ficou } : null };
+}
+
 export const psi = (kpa) => (kpa == null ? null : kpa / KPA_POR_PSI);
 
 export function extremos(pneus) {

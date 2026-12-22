@@ -1,3 +1,12 @@
+- versao: 0.3.1
+  data: 2026-12-22
+  pt-BR:
+    - "Na aba Pneus, os litros no tanque em cada volta e a conta da parada: quanto tinha, quanto entrou e com quanto ficou."
+    - "Perguntou do clima: a temperatura da pista agora é comparada com antes da chuva, com o anoitecer ou com os últimos dez minutos, e não só com a largada."
+  en:
+    - "The Tyres tab shows the fuel in the tank on each lap, and the pit stop sum: what you had, what went in and what you left with."
+    - "Ask about the weather: track temperature is now compared with before the rain, nightfall or the last ten minutes, not just the start."
+
 - versao: 0.3.0
   data: 2026-12-22
   pt-BR:

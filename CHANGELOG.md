@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.1 (2026-12-22)
+
+- Na aba Pneus, os litros no tanque em cada volta e a conta da parada: quanto tinha, quanto entrou e com quanto ficou.
+- Perguntou do clima: a temperatura da pista agora é comparada com antes da chuva, com o anoitecer ou com os últimos dez minutos, e não só com a largada.
+- *The Tyres tab shows the fuel in the tank on each lap, and the pit stop sum: what you had, what went in and what you left with.*
+- *Ask about the weather: track temperature is now compared with before the rain, nightfall or the last ten minutes, not just the start.*
+
 ## 0.3.0 (2026-12-22)
 
 - Dica de curva na hora certa: se você trava ou patina sempre no mesmo lugar, o rádio avisa chegando na curva. As famosas, como o S do Senna, vão pelo nome.

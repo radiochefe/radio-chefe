@@ -94,6 +94,7 @@ PACE_OUTLIER = 1.04
 PACE_LAPS_CHUVA = 3
 PACE_OUTLIER_CHUVA = 1.15
 CHOVEU_ACIMA = 0.1
+CONSUMO_IGUAL = (0.65, 1.5)
 MOLHADA_ACIMA = 0.28
 MOLHADA_VOLTOU = 1.05
 CHUVA_RITMO = 1.10
@@ -212,6 +213,8 @@ class RaceContext:
         self.track_limits = 0
         self.stops_done = 0
         self.fuel_at_lap_start: float | None = None
+        self._lap_fuel_added = 0.0
+        self._consumo_outro: list[float] = []
         self.fuel_at_race_start: float | None = None
         self._lap_rain = 0.0
         self.track_temp_at_start: float | None = None
@@ -868,7 +871,7 @@ class RaceContext:
                 self.start_class_position = (self._grid_apresentacao_classe if self._grid_apresentacao
                                              else self._grid_parado_classe) or field.class_position(f, p)
                 self.fuel_at_race_start = f.car.fuel_l
-                self.fuel_at_lap_start = f.car.fuel_l
+                self.fuel_at_lap_start, self._lap_fuel_added = f.car.fuel_l, 0.0
                 self.track_temp_at_start = f.weather.track_c
                 self.grid_positions = {c.index: grid.get(c.index, c.position) for c in f.cars if c.position}
                 out.append(ev.RaceStarted(t, p.position))
@@ -948,7 +951,6 @@ class RaceContext:
                 added = None
                 if self._pit_fuel_in is not None and f.car.fuel_l is not None and f.car.fuel_l > self._pit_fuel_in + 0.5:
                     added = f.car.fuel_l - self._pit_fuel_in
-                    self.fuel_at_lap_start = f.car.fuel_l
                 changed = None
                 if self._pit_stop_t:
                     self.stops_done += 1
@@ -980,12 +982,16 @@ class RaceContext:
     def _voltas(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
         t, p = f.t, f.player
         pp = prev.player
+        if p.pit_mode is not PitMode.NONE and f.car.fuel_l is not None and prev.car.fuel_l is not None:
+            entrou = f.car.fuel_l - prev.car.fuel_l
+            if entrou > 0.005 or (p.pit_mode is PitMode.GARAGE and entrou < -0.5):
+                self._lap_fuel_added += entrou
         if p.lap_invalid:
             self.lap_invalid = True
         if p.laps_completed > pp.laps_completed:
             used = None
             if self.fuel_at_lap_start is not None and f.car.fuel_l is not None:
-                used = self.fuel_at_lap_start - f.car.fuel_l
+                used = self.fuel_at_lap_start + self._lap_fuel_added - f.car.fuel_l
                 if used < 0:
                     used = None
             first = len(self.laps) + len(self._pending_laps) == 0 and f.session.kind is SessionKind.RACE
@@ -1001,7 +1007,7 @@ class RaceContext:
             self._lap_rain = 0.0
             self._lap_wot = [0.0, 0.0, 0.0]
             self._lap_ft = [0, 0]
-            self.fuel_at_lap_start = f.car.fuel_l
+            self.fuel_at_lap_start, self._lap_fuel_added = f.car.fuel_l, 0.0
             self.lap_invalid = bool(p.lap_invalid)
             self.lap_pit = p.pit_mode is not PitMode.NONE
             self.lap_green = not f.flags.full_course_yellow
@@ -1418,6 +1424,14 @@ class RaceContext:
             self._aprender_na_chuva(rec)
             return
         vals = self.fuel_by_track_car.setdefault(self._fuel_key(), [])
+        normal = sorted(vals)[len(vals) // 2] if vals else rec.fuel_used
+        if len(vals) >= 2 and not CONSUMO_IGUAL[0] <= rec.fuel_used / normal <= CONSUMO_IGUAL[1]:
+            self._consumo_outro.append(rec.fuel_used)
+            if len(self._consumo_outro) < 2:
+                return
+            vals[:] = self._consumo_outro[:-1]
+            self.fuel_dist_by_track_car.pop(self._fuel_key(), None)
+        self._consumo_outro = []
         vals.append(rec.fuel_used)
         del vals[:-12]
         if len(vals) % 3 == 0:

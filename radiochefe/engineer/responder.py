@@ -1273,14 +1273,17 @@ class Responder:
         if w is None or w.track_c is None:
             return self._say("clima", "sem_dados")
         tendencia = ""
-        if ctx.track_temp_at_start is not None:
-            delta = w.track_c - ctx.track_temp_at_start
-            if abs(delta) >= 1.5:
-                graus = N.extenso(round(abs(delta)))
-                if idioma.ingles():
-                    tendencia = f" The track is {graus} degrees {'cooler' if delta < 0 else 'hotter'} than at the start."
-                else:
-                    tendencia = f" A pista {'caiu' if delta < 0 else 'subiu'} {graus} graus desde a largada."
+        mudou = self.e.weather.pista_mudou(ctx)
+        if mudou is not None and abs(mudou[0]) >= 1.5:
+            delta, graus = mudou[0], N.extenso(round(abs(mudou[0])))
+            pt, en = {"chuva": ("desde que começou a chover", "since the rain started"),
+                      "parou": ("desde que parou de chover", "since the rain stopped"),
+                      "noite": ("desde que anoiteceu", "since nightfall"),
+                      "dia": ("desde que amanheceu", "since sunrise"),
+                      "largada": ("desde a largada", "since the start"),
+                      "minutos": ("nos últimos dez minutos", "in the last ten minutes")}[mudou[1]]
+            tendencia = L(f" A pista {'caiu' if delta < 0 else 'subiu'} {graus} graus {pt}.",
+                          f" The track has {'dropped' if delta < 0 else 'gone up'} {graus} degrees {en}.")
         chuva = ""
         if w.rain is not None:
             chuva = f" {nome_da_chuva(w.rain)}."

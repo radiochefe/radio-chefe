@@ -5,7 +5,7 @@
   import * as F from "./fmt.js";
   import { C, eixoX, eixoY, tooltip, grade, legenda } from "./theme.js";
   import { t } from "./i18n.svelte.js";
-  import { voltasComPneus, psi, extremos, asas } from "./pneus.js";
+  import { voltasComPneus, psi, extremos, asas, tanque } from "./pneus.js";
 
   let { voltas, classe = "", carro = "" } = $props();
 
@@ -22,6 +22,8 @@
   const n = $derived(lista.some((v) => v.n === escolhida) ? escolhida : lista.at(-1)?.n);
   const volta = $derived(lista.find((v) => v.n === n));
   const pos = $derived(lista.findIndex((v) => v.n === n));
+  const comb = $derived(tanque(volta));
+  const litros = (x) => F.numero(x, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const ext = $derived(volta ? extremos(volta.pneus) : null);
 
   const NOMES = ["de", "dd", "te", "td"];
@@ -130,8 +132,18 @@
     {#if volta.aberta}<span class="etiqueta">{t("pneus.abandono")}</span>{/if}
   </div>
 
-  {#if volta.tempo > 0}
-    <div class="tempo" data-teste="pneus-tempo"><small>{t("pneus.tempo")}</small><b class="digitos">{F.tempo(volta.tempo)}</b></div>
+  {#if volta.tempo > 0 || comb}
+    <div class="topo">
+      {#if volta.tempo > 0}
+        <div class="tempo" data-teste="pneus-tempo"><small>{t("pneus.tempo")}</small><b class="digitos">{F.tempo(volta.tempo)}</b></div>
+      {/if}
+      {#if comb}
+        <div class="tempo comb" data-teste="pneus-tanque"><small>{t("pneus.tanque")}</small><b class="digitos">{litros(comb.ini)} L</b>
+          {#if comb.box}<span class="conta digitos">{t("pneus.tanque_box", { tinha: litros(comb.box.tinha), pos: litros(comb.box.pos), ficou: litros(comb.box.ficou) })}</span>{/if}
+          {#if pos === lista.length - 1}<span class="conta digitos">{t("pneus.tanque_fim", { l: litros(comb.fim) })}</span>{/if}
+        </div>
+      {/if}
+    </div>
   {/if}
   <div class="carro" data-teste="pneus-volta" bind:this={quadro}>
     {#each [0, 1, 2, 3] as i}
@@ -503,7 +515,9 @@
   .escolha strong { min-width: 70px; text-align: center; }
   .escolha input[type="range"] { flex: 1; min-width: 160px; max-width: 360px; accent-color: var(--accent, #3987e5); }
   .etiqueta { font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text2); }
-  .tempo { width: fit-content; margin-bottom: -44px; position: relative; z-index: 1; }
+  .topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-bottom: 12px; }
+  .comb { text-align: right; }
+  .conta { display: block; font-size: 14px; color: var(--text-secondary); }
   .tempo small { display: block; font-size: 12px; color: var(--text-secondary); }
   .tempo b { font-size: 21px; font-weight: 700; }
   .carro { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
