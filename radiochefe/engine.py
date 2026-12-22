@@ -52,6 +52,8 @@ MAX_RETRIES = 2
 MAX_RETRIES_CALL, CALL_RECENTE_S = 1, 300.0
 DELIVERED_AT = 0.8
 DELIVERED_SHORT_AT, SHORT_CHARS = 0.5, 45
+VOLTA_ATE_S = 25.0
+PASSA_A_HORA = ("bandeiras.", "azul.", "perigo.", "retorno.", "multiclasse.", "curvas.", "pit.")
 CONTINUA_ATE_S = 15.0
 PAUSE_BETWEEN_S = 0.8
 SO_NA_PISTA = ("bandeiras.amarela", "bandeiras.azul", "azul.", "perigo.frente", "perigo.atras", "multiclasse.",
@@ -492,7 +494,8 @@ class Engine:
             key=playing.key, text=playing.short_text or (
                 encurtar(playing.text, CURTA_DE_NOVO) if self._em_call(now) else playing.text),
             priority=playing.priority, level=playing.level,
-            created=now, ttl=max(playing.expires_at - now, 8.0), still_valid=playing.still_valid,
+            created=now, still_valid=playing.still_valid,
+            ttl=max(playing.expires_at - now, 8.0 if playing.key.startswith(PASSA_A_HORA) else VOLTA_ATE_S),
             post_race_ok=playing.post_race_ok, retries=playing.retries + 1, radio_fx=playing.radio_fx,
             fura_fila=playing.fura_fila))
 

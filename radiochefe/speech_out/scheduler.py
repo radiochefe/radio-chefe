@@ -76,7 +76,7 @@ class Scheduler:
             return False
         if m.retried and not (ctx.por_cima and m.key.startswith(IMPORTANTES)):
             return not ctx.someone_talking and ctx.quiet_for >= RETRY_QUIET_S and (
-                m.priority is Priority.ALTA or ((not ctx.in_battle or m.na_disputa) and ctx.on_straight))
+                m.priority is Priority.ALTA or not ctx.in_battle or m.na_disputa)
         waited_max = ctx.now - m.created > MAX_WAIT_ALTA_S and (
             m.key.startswith("resposta.")
             or (ctx.por_cima and (m.level <= 1 or m.key.startswith(IMPORTANTES))))

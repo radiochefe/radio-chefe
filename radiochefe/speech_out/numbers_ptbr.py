@@ -86,6 +86,22 @@ def faltam_voltas(n: float) -> str:
     return ("faltam " if plural else "falta ") + txt
 
 
+def na_volta(volta: int, atual: int) -> str:
+    falta = volta - atual
+    if falta <= 0:
+        return "nesta volta"
+    if falta == 1:
+        return "na próxima volta"
+    return f"daqui a {quantidade(falta, 'volta', 'voltas', True)}" if falta <= 3 else f"na volta {extenso(volta, True)}"
+
+
+def no_fim_da_volta(volta: int, atual: int) -> str:
+    falta = volta - atual
+    if falta <= 1:
+        return "no fim desta volta" if falta <= 0 else "no fim da próxima volta"
+    return na_volta(volta, atual) if falta <= 3 else f"no fim da volta {extenso(volta, True)}"
+
+
 def litros(x: float) -> str:
     x = max(x, 0.0)
     if x < 0.75:

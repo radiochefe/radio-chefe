@@ -142,11 +142,11 @@ def texto_da_corrida(ctx: RaceContext) -> str:
     passos = plano(ctx)
     if not passos:
         return ""
+    if any(x.clima == "aleatorio" for x in passos):
+        return L("Clima aleatório na corrida: pode chover.", "Random weather in the race: it may rain.")
     if len(passos) == 1:
         x = nome(passos[0].clima)
         return L(f"O clima não muda na corrida: {x}.", f"The weather doesn't change in the race: {x}.")
-    if any(x.clima == "aleatorio" for x in passos):
-        return L("Pode chover na corrida: tem clima aleatório.", "It may rain in the race: there's a random slot.")
     lista = []
     for i, x in enumerate(passos):
         quando = ""

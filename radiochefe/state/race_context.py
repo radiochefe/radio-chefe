@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import time
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
@@ -94,6 +95,9 @@ PACE_OUTLIER = 1.04
 PACE_LAPS_CHUVA = 3
 PACE_OUTLIER_CHUVA = 1.15
 CHOVEU_ACIMA = 0.1
+SC_TEMPO, SC_ECONOMIA = 0.5, 0.35
+VAGAS_NO_GRID = 0.6
+MEDIDO_NA_SALA_S = 45 * 60
 CONSUMO_IGUAL = (0.65, 1.5)
 MOLHADA_ACIMA = 0.28
 MOLHADA_VOLTOU = 1.05
@@ -160,6 +164,8 @@ class RaceContext:
         self.fuel_by_track_car: dict[str, list[float]] = {}
         self.wet_by_car: dict[str, list[list[float]]] = {}
         self.fuel_dist_by_track_car: dict[str, list[float]] = {}
+        self._andou_aqui: dict[str, list[float]] = {}
+        self.consumo_em: dict[str, float] = {}
         self._fd_prev: tuple[float, float] | None = None
         self.track_lengths: dict[str, float] = {}
         self.records: dict[str, float] = {}
@@ -214,6 +220,7 @@ class RaceContext:
         self.stops_done = 0
         self.fuel_at_lap_start: float | None = None
         self._lap_fuel_added = 0.0
+        self._sc_volta: int | None = None
         self._consumo_outro: list[float] = []
         self.fuel_at_race_start: float | None = None
         self._lap_rain = 0.0
@@ -470,6 +477,19 @@ class RaceContext:
     def _lap_margin(laps_ahead: float) -> float:
         return 0.03 + 0.005 * max(laps_ahead, 0.0)
 
+    def voltas_de_sc(self) -> float:
+        f, p = self.frame, self.player
+        if not f or not p or self._sc_volta is None or f.session.kind is not SessionKind.RACE or self.race_start_t is None:
+            return 0.0
+        feitas = p.laps_completed + self.lap_fraction()
+        if f.flags.safety_car_phase == "last_lap":
+            resto = 1.0 - self.lap_fraction()
+            return resto + 1.0 if resto < 0.1 else resto
+        return min(max(self._sc_volta + 2 - feitas, p.laps_completed + 1 - feitas), 1.0)
+
+    def economia_do_sc(self) -> float:
+        return SC_ECONOMIA * self.voltas_de_sc()
+
     def race_time_left(self) -> float | None:
         f, lead = self.frame, self.leader()
         if not f or not lead:
@@ -485,7 +505,7 @@ class RaceContext:
         if target is None:
             if s.time_remaining is None or s.time_remaining <= 0:
                 return None
-            ahead = s.time_remaining / lap
+            ahead = max(s.time_remaining / lap - SC_TEMPO * self.voltas_de_sc(), 0.0)
             target = math.floor(prog + ahead + self._lap_margin(ahead)) + 1 + s.extra_laps_after_time
         return max(target - prog, 0.0) * lap
 
@@ -653,7 +673,7 @@ class RaceContext:
         firsts = sorted(d - spacing * (g - 1) for g, d in pts)
         first = firsts[len(firsts) // 2]
         fits = [g for g, d in pts if abs(d - (first + spacing * (g - 1))) < spacing / 3]
-        if len(fits) < 3:
+        if len(fits) < 3 or len(fits) < VAGAS_NO_GRID * len(pts):
             return None
         capacity = None
         for g, d in pts:
@@ -904,6 +924,10 @@ class RaceContext:
             out.append(ev.SafetyCarChanged(t, f.flags.full_course_yellow, f.flags.safety_car_phase))
         if f.flags.full_course_yellow:
             self.lap_green = False
+            if self._sc_volta is None:
+                self._sc_volta = p.laps_completed
+        else:
+            self._sc_volta = None
 
         dt = f.penalties.drive_through
         if dt and not self._dt_active:
@@ -1086,6 +1110,9 @@ class RaceContext:
         for key, v in (data.get("consumo") or {}).items():
             if isinstance(v, list):
                 self.fuel_by_track_car[key] = [float(x) for x in v][-12:]
+        for key, v in (data.get("consumo_em") or {}).items():
+            if isinstance(v, int | float):
+                self.consumo_em[key] = float(v)
         for key, v in (data.get("na_chuva") or {}).items():
             if isinstance(v, list):
                 self.wet_by_car[key] = [[float(x[0]), float(x[1])] for x in v if isinstance(x, list) and len(x) == 2][-20:]
@@ -1134,6 +1161,7 @@ class RaceContext:
                 "pneus_normais": {c: [round(x, 1) for x in v] for c, v in sorted(self.tyre_normal_by_class.items()) if c},
                 "perda_pit_lane": {t: [round(x, 1) for x in v] for t, v in sorted(self.pit_lane_loss_by_track.items())
                                    if t},
+                "consumo_em": {k: round(v) for k, v in sorted(self.consumo_em.items()) if k},
                 "consumo": {k: [round(x, 2) for x in v] for k, v in sorted(self.fuel_by_track_car.items()) if k},
                 "na_chuva": {k: [[round(a, 3), round(b, 3)] for a, b in v] for k, v in sorted(self.wet_by_car.items())},
                 "pit": {t: {"entrada": round(self.pit_entry_by_track[t], 1) if t in self.pit_entry_by_track else None,
@@ -1423,6 +1451,7 @@ class RaceContext:
         if rec.wet:
             self._aprender_na_chuva(rec)
             return
+        self.consumo_em[self._fuel_key()] = time.time()
         vals = self.fuel_by_track_car.setdefault(self._fuel_key(), [])
         normal = sorted(vals)[len(vals) // 2] if vals else rec.fuel_used
         if len(vals) >= 2 and not CONSUMO_IGUAL[0] <= rec.fuel_used / normal <= CONSUMO_IGUAL[1]:
@@ -1437,9 +1466,18 @@ class RaceContext:
         if len(vals) % 3 == 0:
             self.save_learned()
 
+    def medido_na_sala(self) -> bool:
+        return time.time() - self.consumo_em.get(self._fuel_key(), 0.0) < MEDIDO_NA_SALA_S
+
     def known_fuel_per_lap(self) -> float | None:
         self.fuel_estimated = False
         vals = sorted(sem_extremos(self.fuel_by_track_car.get(self._fuel_key(), [])[-8:]))
+        m, litros = self._andou_aqui.get(self._fuel_key(), [0.0, 0.0])
+        volta = self.frame.session.track_length if self.frame else None
+        if vals and volta and m >= 0.8 * volta and litros > 0:
+            aqui = litros / m * volta
+            if not CONSUMO_IGUAL[0] <= aqui / vals[len(vals) // 2] <= CONSUMO_IGUAL[1]:
+                return aqui * 1.03
         if len(vals) >= 2:
             return vals[min(len(vals) - 1, int(0.75 * len(vals)))]
         f = self.frame
@@ -1503,6 +1541,11 @@ class RaceContext:
             acc = self.fuel_dist_by_track_car.setdefault(key, [0.0, 0.0])
             acc[0] += dd
             acc[1] += df
+            aqui = self._andou_aqui.setdefault(key, [0.0, 0.0])
+            aqui[0] += dd
+            aqui[1] += df
+            if aqui[0] >= 0.8 * f.session.track_length:
+                self.consumo_em[key] = time.time()
 
     def _update_reference(self, f: TelemetryFrame, rec: LapRecord) -> None:
         p = f.player

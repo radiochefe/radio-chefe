@@ -33,6 +33,7 @@ class FlagsMonitor(Monitor):
         self.dt_warn_pending = False
         self.sc_active = False
         self.sc_resume_said = False
+        self.sc_ultima_dita = False
         self.sc_end_t = -1e9
         self.tl_pending: tuple[int, float] | None = None
 
@@ -162,11 +163,14 @@ class FlagsMonitor(Monitor):
         if e.active and e.phase == "resume" and not self.sc_resume_said:
             self.sc_active = self.sc_resume_said = True
             return self.msg(ctx, "sc", "safety_car_relargada", Priority.ALTA, level=1, ttl=20)
+        if e.active and e.phase == "last_lap" and self.sc_active and not self.sc_ultima_dita:
+            self.sc_ultima_dita = True
+            return self.msg(ctx, "sc", "safety_car_ultima_volta", Priority.ALTA, level=1, ttl=20)
         if e.active and not self.sc_active:
             self.sc_active = True
             return self.msg(ctx, "sc", "safety_car", Priority.ALTA, level=1, ttl=20)
         if not e.active and self.sc_active:
-            self.sc_active = self.sc_resume_said = False
+            self.sc_active = self.sc_resume_said = self.sc_ultima_dita = False
             self.sc_end_t = e.t
             return self.msg(ctx, "sc", "safety_car_fim", Priority.ALTA, level=1, ttl=10)
         return None

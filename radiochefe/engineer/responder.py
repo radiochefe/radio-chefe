@@ -178,6 +178,7 @@ class Responder:
         if last is None:
             return self._say("repete", "nada_para_repetir")
         now = self.e.ctx.frame.t if self.e.ctx.frame else 0.0
+        self.e.scheduler.queue = [m for m in self.e.scheduler.queue if not (m.retried and m.key == last.key)]
         texto = resumo(last)
         if last.key == "rivais.lideranca" and last.still_valid is not None and not last.still_valid():
             f = self.e.ctx.frame
@@ -196,6 +197,10 @@ class Responder:
         is_race = f.session.kind is SessionKind.RACE and ctx.race_start_t is not None
         return f.car.fuel_l, use, is_race
 
+    def _antes_da_largada(self) -> bool:
+        f = self.e.ctx.frame
+        return f is not None and f.session.kind is SessionKind.RACE and self.e.ctx.race_start_t is None
+
     def _combustivel(self, _i: Intent):
         f = self.e.ctx.frame
         if f is not None and f.session.kind is SessionKind.TIME_ATTACK:
@@ -205,6 +210,8 @@ class Responder:
             return self._say("combustivel", "sem_dados")
         fuel, use, is_race = st
         litros = N.litros(fuel)
+        if not use and self._antes_da_largada():
+            return self._say("combustivel", "combustivel_sem_volta", litros=litros)
         if not use:
             return self._say("combustivel", "combustivel_sem_consumo", litros=litros)
         voltas = N.voltas(fuel / use)
@@ -296,7 +303,7 @@ class Responder:
         box_lap = mon.planned_box_lap(ctx, use) or (ctx.laps_completed + 1)
         refill = mon.litres_short(ctx, use) or short
         frase = f"{prefix}_nao_chega_parar" if prefix == "combustivel" else "estrategia_parar"
-        return self._say(key, frase, volta=N.extenso(box_lap, feminino=True),
+        return self._say(key, frase, no_fim=N.no_fim_da_volta(box_lap, ctx.laps_completed + 1),
                          abastecer=mon.abastecer_txt(ctx, use, refill, margem=prefix == "estrategia"), **base)
 
     def _estrategia(self, _i: Intent):
@@ -317,7 +324,8 @@ class Responder:
                 if self.e.ctx.session_rules.duration:
                     return self._say("estrategia", "estrategia_sem_ritmo", voltas=N.voltas(fuel / use))
                 return self._say("estrategia", "estrategia_treino", voltas=N.voltas(fuel / use))
-            return self._say("estrategia", "estrategia_treino_sem_consumo")
+            return self._say("estrategia", "estrategia_sem_volta" if self._antes_da_largada()
+                             else "estrategia_treino_sem_consumo")
         if not use or self.e.ctx.laps_remaining() is None:
             return self._say("estrategia", "estrategia_sem_dados")
         if self.e.weather.vale_slick(self.e.ctx):
@@ -342,7 +350,8 @@ class Responder:
             daqui = vem.volta or ctx.laps_completed + (vem.em_s or 0.0) / ritmo
             if daqui > ultima:
                 return ""
-        teto = (L(f", no máximo na volta {N.extenso(ultima, feminino=True)}", f", lap {N.extenso(ultima)} at the latest")
+        teto = (L(f", no máximo {N.na_volta(ultima, ctx.laps_completed + 1)}",
+                  f", {N.na_volta(ultima, ctx.laps_completed + 1)} at the latest")
                 if ultima is not None and ultima > ctx.laps_completed + 1 else "")
         if chovendo:
             return L(f"para quando o slick começar a escorregar{teto}, põe pneu de chuva, ",
@@ -371,7 +380,7 @@ class Responder:
         aviso = (L(" Liguei com a corrida andando: se você já fez, ignora essa parte.",
                    " I came on with the race already running: if you've already done it, ignore that part.")
                  if ctx.joined_late else "")
-        plano, last = self.e.fuel.planned_box_lap(ctx, use), None
+        plano, last, atual = self.e.fuel.planned_box_lap(ctx, use), None, ctx.laps_completed + 1
         ja = (self.e.weather.level == "forte" and self.e.weather.troca_de_tipo(ctx) == "chuva"
               and not self.e.weather.slick_ainda_serve(ctx))
         if ja:
@@ -385,9 +394,13 @@ class Responder:
             comb = (L(f"coloca {quanto}", f"put in {quanto}") if "," in quanto
                     else L(f"coloca {quanto} e chega ao fim", f"put in {quanto} and we make the end"))
             last = self.e.fuel.box_lap(ctx, use)
-        quando = L(f"para na volta {N.extenso(plano, feminino=True)}, ", f"stop on lap {N.extenso(plano)}, ") if plano else ""
-        limite = (L(f" O limite do combustível é a volta {N.extenso(last, feminino=True)}.",
-                    f" The fuel limit is lap {N.extenso(last)}.") if plano and last and last > plano and not ja else "")
+        quando = L(f"para {N.na_volta(plano, atual)}, ", f"stop {N.na_volta(plano, atual)}, ") if plano else ""
+        limite = ""
+        if plano and last and last > plano and not ja:
+            ate = N.na_volta(last, atual)
+            limite = (L(f" O limite do combustível é a volta {N.extenso(last, feminino=True)}.",
+                        f" The fuel limit is lap {N.extenso(last)}.") if last - atual > 3
+                      else L(f" O limite do combustível é {ate}.", f" The fuel limit is {ate}."))
         if ja:
             limite = L(" Põe pneu de chuva.", " Fit wet tyres.")
         elif plano and self.e.weather.de_slick(ctx) and (espera := self._parada_na_chuva(ctx, use)):
@@ -1345,8 +1358,8 @@ class Responder:
             short = self.e.fuel.real_short(ctx, st[1])
             if short is not None and short > 0:
                 box = self.e.fuel.box_lap(ctx, st[1]) or (ctx.laps_completed + 1)
-                combustivel = L(f"Combustível não chega: box no fim da volta {N.extenso(box, True)}.",
-                                f"Fuel won't make it: box at the end of lap {N.extenso(box)}.")
+                combustivel = L(f"Combustível não chega: box {N.no_fim_da_volta(box, ctx.laps_completed + 1)}.",
+                                f"Fuel won't make it: box {N.no_fim_da_volta(box, ctx.laps_completed + 1)}.")
             else:
                 combustivel = L("Combustível dá até o fim.", "Fuel makes it to the end.")
         return self._say("visao", "visao_geral", posicao=posicao, andamento=andamento, combustivel=combustivel)

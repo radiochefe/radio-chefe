@@ -17,6 +17,10 @@ safety_car:
   - "Safety car on track."
   - "Full course yellow, safety car."
 
+safety_car_ultima_volta:
+  - "Safety car has one more lap. We go racing at the end of it."
+  - "Last lap of the safety car. Restart at the end of it."
+
 safety_car_relargada:
   - "Safety car in this lap. Get ready for the restart."
   - "Restart coming, safety car is in this lap."

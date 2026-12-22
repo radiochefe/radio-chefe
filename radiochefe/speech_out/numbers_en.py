@@ -63,6 +63,22 @@ def faltam_voltas(n: float) -> str:
     return voltas_que_faltam(n) + " to go"
 
 
+def na_volta(volta: int, atual: int) -> str:
+    falta = volta - atual
+    if falta <= 0:
+        return "this lap"
+    if falta == 1:
+        return "next lap"
+    return f"in {extenso(falta)} laps" if falta <= 3 else f"on lap {extenso(volta)}"
+
+
+def no_fim_da_volta(volta: int, atual: int) -> str:
+    falta = volta - atual
+    if falta <= 1:
+        return "at the end of this lap" if falta <= 0 else "at the end of next lap"
+    return na_volta(volta, atual) if falta <= 3 else f"at the end of lap {extenso(volta)}"
+
+
 def litros(x: float) -> str:
     x = max(x, 0.0)
     if x < 0.75:

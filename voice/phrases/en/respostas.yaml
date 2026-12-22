@@ -12,13 +12,16 @@ combustivel_chega_justo:
   - "{mapa}We have {litros}, using {consumo} a lap. {Faltam}: we make it, but it's tight, only {sobra} to spare. Don't push the engine."
 
 combustivel_nao_chega_parar:
-  - "{mapa}We have {litros}, using {consumo} a lap: good for {voltas}, with {faltam}. Not enough: box at the end of lap {volta}, put in {abastecer}."
+  - "{mapa}We have {litros}, using {consumo} a lap: good for {voltas}, with {faltam}. Not enough: box {no_fim}, put in {abastecer}."
 
 combustivel_nao_chega_economia:
   - "{mapa}We have {litros}, using {consumo} a lap. {Faltam} and we're {falta} short: save {por_volta} a lap and we make it."
 
 combustivel_sem_consumo:
   - "We have {litros}. Still measuring consumption."
+
+combustivel_sem_volta:
+  - "We have {litros}. I haven't measured a lap in this room, so I don't have a sure answer yet: go with what the game recommends in the setup."
 
 combustivel_simples:
   - "We have {litros}, using {consumo} a lap: good for {voltas}."
@@ -32,7 +35,7 @@ estrategia_chega_justo:
   - "{mapa}No need to stop, but it's tight: {faltam} and only {sobra} to spare. Don't push the engine."
 
 estrategia_parar:
-  - "{mapa}{Faltam} and the fuel won't make it: one more stop, box at the end of lap {volta}, put in {abastecer}."
+  - "{mapa}{Faltam} and the fuel won't make it: one more stop, box {no_fim}, put in {abastecer}."
 
 estrategia_economia:
   - "{mapa}{Faltam}: we can make it without stopping if you save {por_volta} a lap. Worth it, it saves a stop."
@@ -51,6 +54,9 @@ estrategia_teste:
 
 estrategia_treino_sem_consumo:
   - "I don't have this car's consumption here yet: do a couple of clean laps and I'll put the race plan together."
+
+estrategia_sem_volta:
+  - "I haven't measured a lap in this room, so I don't have a sure answer yet: go with the fuel the game recommends in the setup. After the first laps I'll give you the strategy."
 
 estrategia_sem_dados:
   - "Still measuring consumption. I'll give you the strategy next lap."

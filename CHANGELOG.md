@@ -2,6 +2,17 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.2 (2026-12-22)
+
+- Safety car: a estratégia agora conta o tempo e o combustível que mudam atrás dele, e o rádio diz na hora se vale parar. Se os litros da parada mudarem, ele avisa sozinho.
+- Perto da parada, o rádio conta para trás ao cruzar a linha: "daqui a duas voltas", "na próxima volta", "nesta volta".
+- No treino e na classificação, ele avisa no começo da volta quando o combustível só dá para ela.
+- Entrou direto na corrida, sem nenhuma volta na sala: em vez de chutar um número, ele manda seguir o que o jogo recomenda.
+- *Safety car: the strategy now accounts for the time and fuel that change behind it, and the radio tells you right away if it's worth stopping. If the fuel for the stop changes, it lets you know.*
+- *Close to the stop, the radio counts down as you cross the line: "in two laps", "next lap", "this lap".*
+- *In practice and qualifying, it warns you at the start of the lap when there's only fuel for that one.*
+- *Joined a race without a single lap in the room: instead of guessing a number, it tells you to go with what the game recommends.*
+
 ## 0.3.1 (2026-12-22)
 
 - Na aba Pneus, os litros no tanque em cada volta e a conta da parada: quanto tinha, quanto entrou e com quanto ficou.
