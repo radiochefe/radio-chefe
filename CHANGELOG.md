@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.98 (2026-12-22)
+
+- Vídeo do tutorial mais curto e direto, e explica como chegam as versões novas. Na aba Pneus, a miniatura do carro foi redesenhada e saiu de cima do desenho.
+- *The tutorial video is shorter and to the point, and explains how new versions arrive. In the Tyres tab, the small car was redrawn and no longer sits on top of the main drawing.*
+
 ## 0.2.97 (2026-12-21)
 
 - Vídeo do tutorial refeito, em português e inglês: mostra as telas novas (Pneus, Comparar voltas contra um rival, evolução por pista) numa corrida com chuva.

@@ -1,4 +1,5 @@
 <script>
+  import CarroDeLado from "./CarroDeLado.svelte";
 
   import Chart from "./Chart.svelte";
   import * as F from "./fmt.js";
@@ -40,7 +41,7 @@
   const RAIO = $derived(kart ? 13 : 11);
   const uid = Math.random().toString(36).slice(2, 8);
   const VB = $derived(kart ? "-14 -52 230 432" : caminhao ? "-14 -50 230 508" : formula ? "-8 -45 218 494" : prototipo ? "-12 -66 226 558" : "-4 -34 210 442");
-  const VB_TOPO = $derived(+VB.split(" ")[1]);
+  const TIPO = $derived(kart ? "kart" : caminhao ? "caminhao" : formula ? "formula" : prototipo ? "prototipo" : "turismo");
   const LARGO = $derived(kart ? 34 : formula ? 42 : prototipo ? 41 : 46);
   const cheio = (vida) => (vida == null ? ALTURA : Math.max(0, Math.min(1, vida / 100)) * ALTURA);
 
@@ -389,43 +390,6 @@
           </g>
         {/if}
       {/if}
-
-      <g transform="translate(150 {VB_TOPO + 6}) scale(0.62)" stroke={C.muted} stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" fill={C.muted} data-teste="miniatura">
-        {#if caminhao}
-          <path d="M2 30 V8 Q2 2 8 2 H28 Q34 2 34 8 V30 Z" fill-opacity="0.4" />
-          <path d="M4 6 Q8 -4 30 -2 L32 6 Z" fill-opacity="0.55" />
-          <path d="M5 8 H16 V18 H5 Z" fill="#6da7ec" fill-opacity="0.45" stroke-width="1" />
-          <path d="M34 24 H86 V30 H34 Z" fill-opacity="0.25" />
-          <path d="M38 24 V6" fill="none" stroke-width="2.4" />
-          <path d="M70 22 Q78 14 88 22" fill="none" stroke-width="2" />
-          <circle cx="16" cy="32" r="7" fill={C.surface} stroke-width="2.4" /><circle cx="78" cy="32" r="7" fill={C.surface} stroke-width="2.4" />
-        {:else if kart}
-          <path d="M10 28 H80" fill="none" stroke-width="2.4" />
-          <path d="M4 26 Q4 20 12 20 H22 L20 28 Z" fill-opacity="0.45" />
-          <path d="M44 28 Q42 14 52 12 L58 12 Q60 20 58 28 Z" fill-opacity="0.4" />
-          <circle cx="50" cy="6" r="6" fill-opacity="0.8" stroke="none" />
-          <path d="M48 14 L34 16 M30 12 L36 22" fill="none" stroke-width="2" />
-          <rect x="62" y="16" width="12" height="10" rx="2" fill-opacity="0.55" />
-          <circle cx="16" cy="30" r="5.5" fill={C.surface} stroke-width="2.4" /><circle cx="74" cy="30" r="6.5" fill={C.surface} stroke-width="2.4" />
-        {:else if formula}
-          <path d="M0 26 H16" fill="none" stroke-width="2.6" /><path d="M2 20 V28" fill="none" stroke-width="1.6" />
-          <path d="M12 24 Q20 18 40 17 Q48 10 58 12 Q66 14 70 20 L80 22 V28 H12 Z" fill-opacity="0.4" />
-          <circle cx="50" cy="11" r="4.5" fill-opacity="0.85" stroke="none" />
-          <path d="M80 6 H92 M84 6 V22" fill="none" stroke-width="2.4" />
-          <circle cx="20" cy="27" r="7" fill={C.surface} stroke-width="2.4" /><circle cx="76" cy="26" r="8" fill={C.surface} stroke-width="2.4" />
-        {:else if prototipo}
-          <path d="M0 28 Q2 20 14 18 Q30 16 40 10 Q50 4 60 8 Q70 14 82 16 Q92 18 92 26 V30 H0 Z" fill-opacity="0.4" />
-          <path d="M40 11 Q50 5 59 9 L56 15 H42 Z" fill="#6da7ec" fill-opacity="0.45" stroke-width="1" />
-          <path d="M62 10 L84 14" fill="none" stroke-width="1.8" />
-          <path d="M84 8 H96 M88 8 V16" fill="none" stroke-width="2.4" />
-          <circle cx="18" cy="30" r="6.5" fill={C.surface} stroke-width="2.4" /><circle cx="74" cy="30" r="6.5" fill={C.surface} stroke-width="2.4" />
-        {:else}
-          <path d="M2 28 Q2 20 10 18 L26 16 Q34 6 50 6 Q62 6 70 14 L84 16 Q90 18 90 24 V30 H2 Z" fill-opacity="0.4" />
-          <path d="M30 16 Q37 9 50 9 Q58 9 64 15 Z" fill="#6da7ec" fill-opacity="0.45" stroke-width="1" />
-          {#if asaTraseira}<path d="M78 6 H92 M84 6 V15" fill="none" stroke-width="2.4" />{/if}
-          <circle cx="18" cy="30" r="6.5" fill={C.surface} stroke-width="2.4" /><circle cx="72" cy="30" r="6.5" fill={C.surface} stroke-width="2.4" />
-        {/if}
-      </g>
       {#each SUSP as [x, y, lado], i}
         <g class="toca" data-teste="suspensao" role="img" aria-label={textoSusp(i)} {...mostrar(textoSusp(i))}
           transform="translate({x} {y}) scale({lado} 1)" stroke={corSusp(i)} fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -500,6 +464,7 @@
         </g>
       {/each}
     </svg>
+    <div class="lado"><CarroDeLado tipo={TIPO} asa={asaTraseira} /></div>
     {#if dica}<div class="dica" role="tooltip" style="left:{dica.x}px; top:{dica.y}px">{dica.texto}</div>{/if}
   </div>
 
@@ -527,6 +492,7 @@
   .etiqueta { font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text2); }
   .carro { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
     align-items: center; max-width: 800px; margin: 0 auto; }
+  .lado { grid-area: b; align-self: start; min-width: 0; }
   .desenho { width: 252px; height: 490px; justify-self: center; }
   .desenho.formula { width: 248px; height: 562px; }
   .desenho.fechado { height: 530px; }
