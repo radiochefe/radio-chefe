@@ -33,6 +33,12 @@ SLICK_PERDENDO_PCT = 1.045
 CHUVA_PASSOU_C, CHUVA_QUENTE_C = 50.0, 62.0
 CHUVA_ESFRIOU_C = 46.0
 SECANDO_S = 10.0
+SUBIU_VOLTAS, SUBIU_C = 3, 10.0
+AMARELANDO = 100.0
+COR_VALE_S = 10.0
+TODOS_TROCOU, TODOS_FORA = 3, 2
+JA_VEM_S = 90.0
+PINGOS = 0.15
 SAIU_DO_BOX_S = 120.0
 SLICK_SECANDO_PCT = 0.03
 ACOMPANHA_VOLTAS = 2
@@ -103,6 +109,8 @@ class WeatherMonitor(Monitor):
         self.level: str | None = None
         self.menor_no_seco: float | None = None
         self.subindo_desde: float | None = None
+        self.subindo_de = 0.0
+        self.outros_box: dict[int, int] = {}
         self.chegando = False
         self.chegando_desde: float | None = None
         self.cand: str | None = None
@@ -120,6 +128,10 @@ class WeatherMonitor(Monitor):
         self.quente_desde: float | None = None
         self.secando = False
         self.secando_dito = False
+        self.voltas_c: list[float] = []
+        self.soma_c = [0.0, 0.0]
+        self.tracado_dito = False
+        self.passou_dito = False
         self.saiu_do_box: float | None = None
         self.serve_dito = False
         self.so_voce = False
@@ -189,6 +201,8 @@ class WeatherMonitor(Monitor):
             return []
         antes, self.level = self.level, lv
         self.cand = self.cand_since = None
+        if "seco" in (antes, lv):
+            self.outros_box = {}
         if "seco" in (antes, lv):
             desde = self.chegando_desde if antes == "seco" and self.chegando else None
             if desde is None:
@@ -260,12 +274,18 @@ class WeatherMonitor(Monitor):
             self.subindo_desde = None
             return None
         if self.subindo_desde is None:
-            self.subindo_desde = t
+            self.subindo_desde, self.subindo_de = t, rain
         if t - self.subindo_desde < CHEGANDO_S:
             return None
         self.chegando, self.chegando_desde = True, t
         segura = self.strategy is not None and self.strategy.da_para_segurar(ctx)
-        m = self.msg(ctx, "chegando", "chuva_chegando_parada" if segura else "chuva_chegando", Priority.ALTA, level=2, ttl=40)
+        por_s = (rain - self.subindo_de) / (t - self.subindo_desde)
+        logo = por_s > 0 and (PINGOS - rain) / por_s <= JA_VEM_S
+        frase = ("chuva_ja_vem" if logo else "chuva_chegando") + ("_parada" if segura else "")
+        falta = segura and self.strategy.fuel.obrigatoria_pendente(ctx)
+        m = self.msg(ctx, "chegando", frase, Priority.ALTA, level=2, ttl=40,
+                     **({"obrigatoria": L(" e já cumpre a obrigatória", " and that's the mandatory stop done")
+                         if falta else ""} if segura else {}))
         if m is not None:
             m.still_valid = lambda: self.chegando
         return m
@@ -314,13 +334,38 @@ class WeatherMonitor(Monitor):
             elif laps[-1][0] > self.volta_do_box[c.index] + 1:
                 trocou.append((volta, perdeu))
         if not fora or not trocou:
-            return None
+            self.so_voce = False
+            return self._ganho_de_todos(ctx, minhas)
         self.so_voce = len(fora) == 1 and ultima is not None and minhas and fora[0][0] == minhas[-1]
         def tipico(grupo: list[tuple[float, float]]) -> float:
             melhor = min(v for v, _ in grupo)
             return statistics.median(p for v, p in grupo if v <= melhor * VOLTA_FORA_PCT)
 
         return tipico(fora) - tipico(trocou)
+
+    def _ganho_de_todos(self, ctx: RaceContext, minhas: list[float]) -> float | None:
+        if not minhas:
+            return None
+        fora, trocou = [minhas[-1] / min(minhas) - 1] if ctx.laps[-1].time == minhas[-1] else [], []
+        for c in ctx.frame.cars:
+            if c.is_player or c.pit_mode is not PitMode.NONE or not field.running(c):
+                continue
+            laps = ctx.rival_laps.get(c.index, [])
+            if not laps or laps[-1][2] or laps[-1][0] <= 1 or c.laps_completed - laps[-1][0] > 1:
+                continue
+            perdeu = laps[-1][1] / min(x for n, x, box in laps if not box and n > 1) - 1
+            volta = self.volta_do_box.get(c.index, self.outros_box.get(c.index))
+            if volta is None:
+                fora.append(perdeu)
+            elif laps[-1][0] > volta + 1:
+                trocou.append(perdeu)
+        if len(trocou) < TODOS_TROCOU or len(fora) < TODOS_FORA:
+            return None
+
+        def tipico(grupo: list[float]) -> float:
+            return statistics.median(p for p in grupo if p <= min(grupo) + VOLTA_FORA_PCT - 1)
+
+        return (tipico(fora) - tipico(trocou)) * min(minhas)
 
     def slick_ainda_serve(self, ctx: RaceContext) -> bool:
         ganho = self.ganho_de_quem_trocou(ctx)
@@ -351,10 +396,12 @@ class WeatherMonitor(Monitor):
     def _pista_secando(self, ctx: RaceContext, t: float, volta: bool) -> Message | None:
         f, p = ctx.frame, ctx.player
         media = media_de_chuva(ctx)
-        if media is None or media < CHUVA_ESFRIOU_C:
+        self._medir_volta(ctx, media, volta)
+        amarelou = self.amarelando(ctx)
+        if media is None or (media < CHUVA_ESFRIOU_C and not amarelou):
             self.quente_desde, self.secando = None, False
             if media is None:
-                self.secando_dito = False
+                self.secando_dito = self.tracado_dito = self.passou_dito = False
             return None
         if p.pit_mode is not PitMode.NONE:
             self.saiu_do_box, self.quente_desde = t, None
@@ -366,11 +413,20 @@ class WeatherMonitor(Monitor):
             return None
         if media >= CHUVA_PASSOU_C and self.quente_desde is None:
             self.quente_desde = t
-        if self.quente_desde is None or t - self.quente_desde < SECANDO_S:
+        mudou = self.dry_since is not None and (self.pista_evoluindo() or amarelou)
+        if not mudou and (self.quente_desde is None or t - self.quente_desde < SECANDO_S):
             return None
         self.secando = True
         corrida = f.session.kind is SessionKind.RACE
         ganho = self.vale_slick(ctx) if corrida else None
+        if ganho and amarelou and mudou and not self.passou_dito:
+            self.secando_dito = self.wets_said = self.tracado_dito = self.passou_dito = True
+            self.box_ditos, self.box_volta = self.box_ditos + 1, ctx.laps_completed
+            return self.msg(ctx, "troca", "chuva_amarelando", Priority.ALTA, level=1, ttl=40)
+        if ganho and mudou and not self.tracado_dito:
+            self.secando_dito = self.wets_said = self.tracado_dito = True
+            self.box_ditos, self.box_volta = self.box_ditos + 1, ctx.laps_completed
+            return self.msg(ctx, "troca", "tracado_seco", Priority.ALTA, level=1, ttl=40)
         if self.secando_dito:
             return None
         self.secando_dito = self.wets_said = True
@@ -381,6 +437,28 @@ class WeatherMonitor(Monitor):
         fim = corrida and left is not None and left <= SLICK_MIN_VOLTAS
         return self.msg(ctx, "pneu", "secando_fica" if fim else "secando", Priority.ALTA, level=2, ttl=40)
 
+    def _medir_volta(self, ctx: RaceContext, media: float | None, volta: bool) -> None:
+        if media is None:
+            self.voltas_c, self.soma_c = [], [0.0, 0.0]
+            return
+        if ctx.player.pit_mode is not PitMode.NONE:
+            self.soma_c = [0.0, -1.0]
+        elif volta:
+            if self.soma_c[1] > 0:
+                self.voltas_c = [*self.voltas_c[-SUBIU_VOLTAS:], self.soma_c[0] / self.soma_c[1]]
+            self.soma_c = [0.0, 0.0]
+        elif self.soma_c[1] >= 0:
+            self.soma_c = [self.soma_c[0] + media, self.soma_c[1] + 1]
+
+    def pista_evoluindo(self) -> bool:
+        return bool(self.voltas_c) and self.voltas_c[-1] - min(self.voltas_c) >= SUBIU_C
+
+    @staticmethod
+    def amarelando(ctx: RaceContext) -> bool:
+        cor = ctx.cor_hud
+        return (cor is not None and ctx.frame.t - cor[0] <= COR_VALE_S
+                and sum(1 for m in cor[1] if m <= AMARELANDO) >= 2)
+
     def _vale_trocar(self, ctx: RaceContext, t: float, volta: bool) -> Message | None:
         f, p = ctx.frame, ctx.player
         if f.session.kind is not SessionKind.RACE or f.session.phase is not SessionPhase.GREEN or self.level is None:
@@ -388,6 +466,9 @@ class WeatherMonitor(Monitor):
         for c in field.class_cars(f, p.car_class):
             if not c.is_player and c.pit_mode is PitMode.STOPPED and c.index not in self.foi_ao_box:
                 self.foi_ao_box[c.index], self.volta_do_box[c.index] = t, c.laps_completed
+        for c in f.cars:
+            if c.car_class != p.car_class and c.pit_mode is PitMode.STOPPED and c.index not in self.outros_box:
+                self.outros_box[c.index] = c.laps_completed
         wet = pneu_de_chuva(p.tyre_compound)
         left = ctx.laps_remaining()
         if wet is None or p.pit_mode is not PitMode.NONE or left is None or left <= 2 or wet == (self.level != "seco"):

@@ -4,10 +4,10 @@
   import Bandeira from "./Bandeira.svelte";
   import { t } from "./i18n.svelte.js";
 
-  let { value = $bindable(""), paises = [], total = 0 } = $props();
+  let { value = $bindable(""), paises = [] } = $props();
   let aberto = $state(false), caixa = $state(null);
   const atual = $derived(paises.find((p) => p.codigo === value));
-  const opcoes = $derived([{ codigo: "", nome: t("pis.paises"), n: total }, ...paises]);
+  const opcoes = $derived([{ codigo: "", nome: t("pis.paises"), n: paises.length }, ...paises]);
 
   async function abrir() {
     aberto = !aberto;

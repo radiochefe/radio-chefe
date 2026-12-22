@@ -3,8 +3,16 @@ chuva_chegando:
   - "{nome_}rain coming, but it should take a while yet."
 
 chuva_chegando_parada:
-  - "Rain is on the way, but it should still take a while. If you can, hold the stop so we don't need another one."
-  - "{nome_}rain coming, but not yet. If you can, hold the stop so we don't have to pit twice."
+  - "Rain is on the way, but it should still take a while. Stay out on slicks: when the track gets wet, we switch to wets{obrigatoria}."
+  - "{nome_}rain coming, but not yet. Stay out on slicks: when the track gets wet, we switch to wets{obrigatoria}."
+
+chuva_ja_vem:
+  - "Rain coming, and it should start soon."
+  - "{nome_}rain is close, the first drops should fall soon."
+
+chuva_ja_vem_parada:
+  - "Rain coming, and it should start soon. Stay out on slicks: when the track gets wet, we switch to wets{obrigatoria}."
+  - "{nome_}rain is close, the first drops should fall soon. Stay on slicks until the track gets wet, then we switch to wets{obrigatoria}."
 
 chuva_comecou:
   - "The first drops should be coming: {nivel} for now. The track will get slippery bit by bit."
@@ -38,6 +46,13 @@ troca_para_slick:
 
 secando_box:
   - "The rain has stopped and the wets are heating up: the track may be drying. When you feel the grip coming back, think about slicks."
+
+tracado_seco:
+  - "The wets keep getting hotter, the racing line must be drying. Look at the track: if there's a lighter strip with no shine where the cars run, I'd go for slicks. Just keep the wheels off the wet."
+  - "{nome_}look at the racing line: if the strip where the cars run is already lighter with no shine, I'd stop for slicks. It's still wet off the line."
+
+chuva_amarelando:
+  - "The wets are turning yellow on screen: they'll overheat and slide. The racing line should be dry, I'd stop for slicks. The laps left pay for the stop."
 
 secando:
   - "Wets are heating up: the track is drying. Careful on corner exits."

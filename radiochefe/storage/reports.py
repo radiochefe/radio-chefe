@@ -13,6 +13,7 @@ from radiochefe.state import events as ev
 from radiochefe.state import field as fld
 from radiochefe.state.race_context import LapRecord, RaceContext
 from radiochefe.storage import sala
+from radiochefe.storage.acerto import Acerto
 from radiochefe.storage.danos import Danos
 from radiochefe.storage.rastros import Rastros
 from radiochefe.telemetry.model import DIA_TESTE, MODOS_DE_TEMPO, PitMode, SessionKind
@@ -98,6 +99,8 @@ def open_db(path: Path, readonly: bool = False) -> sqlite3.Connection:
         con.execute("ALTER TABLE voltas ADD COLUMN chuva REAL")
     if "danos" not in colunas:
         con.execute("ALTER TABLE voltas ADD COLUMN danos TEXT")
+    if "acerto" not in colunas:
+        con.execute("ALTER TABLE voltas ADD COLUMN acerto TEXT")
     if con.execute("PRAGMA user_version").fetchone()[0] < 1:
         con.execute("UPDATE sessoes SET tipo = ? WHERE tipo = 'treino' AND carros = 1 "
                     "AND COALESCE(regras, '') NOT LIKE '%\"duration\"%'", (DIA_TESTE,))
@@ -121,6 +124,7 @@ class _Sessao:
     tracados: dict[int, dict[str, list]] = field(default_factory=dict)
     pneus: dict[int, dict] = field(default_factory=dict)
     pneus_t: float = -1e9
+    acerto: Acerto = field(default_factory=Acerto)
     danos: Danos = field(default_factory=Danos)
     rastros: Rastros = field(default_factory=Rastros)
     chuva: dict[int, float] = field(default_factory=dict)
@@ -423,6 +427,7 @@ class ReportWriter:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
         self._trace(ctx, s, lap_now)
         self._pneus(ctx, s, lap_now)
+        s.acerto.observe(ctx, lap_now)
         s.danos.observe(ctx, lap_now)
         if modo not in MODOS_DE_TEMPO:
             s.rastros.observe(f, p.race_class)
@@ -634,12 +639,12 @@ class ReportWriter:
                            f"VALUES ({','.join('?' * len(SESSION_COLUMNS))})", values)
                 db.executemany(
                     "INSERT OR REPLACE INTO voltas (sessao, n, tempo, combustivel, valida, pit, verde, primeira, posicao,"
-                    " setores, desgaste, vel_max, dano, posicao_classe, desgaste_medio, pneus, chuva, danos)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    " setores, desgaste, vel_max, dano, posicao_classe, desgaste_medio, pneus, chuva, danos, acerto)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     [(s.id, n, r.time, r.fuel_used, int(r.valid), int(r.pit), int(r.green), int(r.first),
                       s.posicoes.get(n, (None, None))[0], json.dumps(list(r.sectors)), r.wear, r.top_speed,
                       int(r.damaged), s.posicoes.get(n, (None, None))[1], r.wear_avg, self._pneus_da_volta(s.pneus.get(n)),
-                      s.chuva.get(n), s.danos.da_volta(n))
+                      s.chuva.get(n), s.danos.da_volta(n), s.acerto.da_volta(n))
                      for n, r in numeradas])
                 db.executemany("INSERT OR REPLACE INTO tracados VALUES (?,?,?)",
                                [(s.id, n, json.dumps(tr, separators=(",", ":"))) for n, tr in s.tracados.items()

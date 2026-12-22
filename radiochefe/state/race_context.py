@@ -268,6 +268,7 @@ class RaceContext:
         self.cor_hud: tuple[float, tuple[float, ...]] | None = None
         self.asas_hud: tuple[float, tuple[float, float]] | None = None
         self.asas_numeros: tuple[float, tuple] | None = None
+        self.anotados: list[str] = []
         self.cars_stopped: set[int] = set()
         self.rival_stops: dict[int, list[int]] = {}
         self.pit_losses: list[float] = []
@@ -1387,6 +1388,10 @@ class RaceContext:
             return CHUVA_CONSUMO, CHUVA_RITMO
         consumo, tempo = sorted(a for a, _ in vals), sorted(b for _, b in vals)
         return min(consumo[int(0.75 * len(consumo))], 1.0), min(max(tempo[len(tempo) // 4], 1.0), 1.15)
+
+    def anotar(self, chave: str) -> None:
+        if len(self.anotados) < 200:
+            self.anotados.append(chave)
 
     def chuva_na_conta(self) -> float:
         from radiochefe.state import weather_plan

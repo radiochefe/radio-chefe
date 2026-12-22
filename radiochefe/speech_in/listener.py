@@ -13,6 +13,7 @@ log = logging.getLogger(__name__)
 
 LISTEN_WINDOW_S = 6.0
 BLOCK = 1600
+CONVERSA_S, CONVERSA_FRASES = 15.0, 3
 MUTE_MAX_S = 15.0
 UNMUTE_AFTER_S = 0.8
 
@@ -145,6 +146,15 @@ class VoiceListener:
         self.escuta_parcial = parcial
         self.on_listen_start()
 
+    _soltas: tuple[float, ...] = ()
+
+    def em_conversa(self, now: float) -> bool:
+        return sum(1 for t in self._soltas if now - t <= CONVERSA_S) >= CONVERSA_FRASES
+
+    def _na_conversa(self, text: str) -> Intent | None:
+        achou = self.commands.match(text, estrito=True)
+        return None if achou is not None and achou.pilotos and self.commands.chamada_parcial(text) else achou
+
     def handle_text(self, text: str, now: float) -> Intent | None:
         cs = self.commands
         intent: Intent | None = None
@@ -153,13 +163,17 @@ class VoiceListener:
             log.info("Ignorado (era o eco do próprio rádio no microfone): %s", text)
             return None
         if cs.has_wake(text):
-            intent = self._procurar_piloto(text, cs.match(text))
-            if intent is None and (not cs.chamada_parcial(text) or not cs.strip_wake(text)):
-                self.wake(now, parcial=cs.chamada_parcial(text))
+            conversa = self.em_conversa(now)
+            intent = self._na_conversa(text) if conversa else self._procurar_piloto(text, cs.match(text))
+            parcial = conversa or cs.chamada_parcial(text)
+            if intent is None and (not parcial or not cs.strip_wake(text)):
+                self.wake(now, parcial=parcial)
         elif now < self.awake_until:
             intent = self._procurar_piloto(text, cs.match(text, estrito=self.escuta_parcial, janela=True))
         elif self.is_speaking():
             intent = cs.match(text, only_always_on=True)
+        if intent is None and len(text) > 2:
+            self._soltas = (*self._soltas[1 - CONVERSA_FRASES:], now)
         self.on_heard(text, intent)
         if intent is not None:
             self.awake_until = 0.0

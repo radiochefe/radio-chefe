@@ -65,6 +65,13 @@ class _Visit:
     garage: bool = False
 
 
+CHUVA_MOLHA_S = 180.0
+
+
+def minimo_meio(use: float, laps: int, formation: float) -> int:
+    return math.ceil(use * (half_distance(laps) + formation + 1))
+
+
 class StrategyMonitor(Monitor):
     name = "estrategia"
 
@@ -79,6 +86,7 @@ class StrategyMonitor(Monitor):
         self.reset()
 
     def reset(self) -> None:
+        self._com_clima = False
         self.visits: dict[int, _Visit] = {}
         self.prev_pit: dict[int, PitMode] = {}
         self.sc_said_t = -1e9
@@ -1044,8 +1052,10 @@ class StrategyMonitor(Monitor):
     def race_plan(self, ctx: RaceContext) -> str | None:
         full = self._race_plan_full(ctx)
         clima = weather_plan.estrategia_do_clima(ctx, bool(ctx.session_rules.mandatory_pit)) if full else ""
+        if self._com_clima:
+            clima = ""
         if full is not None and ctx.frame.session.kind is SessionKind.RACE:
-            full = (self._short or full) + (self._com_chuva if self._short else "")
+            full = self._short or full
         return f"{full} {clima}" if clima else full
 
     def _race_plan_full(self, ctx: RaceContext) -> str | None:
@@ -1065,7 +1075,7 @@ class StrategyMonitor(Monitor):
         laps, mins = self._race_length(ctx, pace / (1 - chuva + chuva / ritmo_c))
         if not laps or not laps_seco:
             return None
-        self._short, self._com_chuva = None, ""
+        self._short, self._com_clima = None, False
         rules = ctx.session_rules
         formation = FORMATION_FUEL_LAPS if (rules.formation_lap or rules.rolling_start) else 0.0
         reserve = self.fuel.reserve_laps(ctx)
@@ -1093,7 +1103,6 @@ class StrategyMonitor(Monitor):
                     + (", mais a de apresentação" if formation else "")
                     + f". {gasto}, precisamos de uns {cheio} litros e o tanque leva {litros}.")
         head += com_chuva
-        self._com_chuva = com_chuva
         larga = N.extenso(math.ceil(need))
         if rules.refuel_allowed is False:
             if need <= cap:
@@ -1121,7 +1130,14 @@ class StrategyMonitor(Monitor):
         tyre_s = self.pit_assist.tyre_change_s(ctx) if self.pit_assist else 15.0
         free = max(tyre_s - REFUEL_MARGIN_S, 0.0) * rate
         if stops == 1:
-            start = int(min(math.floor(cap), max(math.ceil(need - free), math.ceil(use * (half_distance(laps) + formation + 1)))))
+            alvo, evento = self._ate_onde(ctx, laps, pace, cap, use, reserve)
+            if evento == "sc_aleatorio":
+                minimo = math.ceil(need)
+            elif alvo is not None:
+                minimo = max(math.ceil(use * (alvo + formation + 1)), 0 if evento == "sc" else minimo_meio(use, laps, formation))
+            else:
+                minimo = minimo_meio(use, laps, formation)
+            start = int(min(math.floor(cap), max(math.ceil(need - free), minimo)))
             add = max(math.ceil(need - start), 0)
             last = math.floor((start - use * (formation + 1)) / use)
             earliest = math.ceil(laps + reserve - cap / use)
@@ -1136,7 +1152,15 @@ class StrategyMonitor(Monitor):
             self._short = L(f"Estratégia: larga com {N.extenso(start)} litros; {janela}, coloca uns {N.extenso(add)}"
                             f"{pneus} e chega até o fim.", f"Strategy: start with {N.extenso(start)} litres; {janela},"
                             f" put in about {N.extenso(add)}{pneus} and make it to the end.")
-            if mandatory and rules.min_tyres:
+            if evento:
+                corpo = self._plano_do_evento(ctx, evento, alvo, laps, start, add, last, mandatory)
+                texto, self._short = f" {corpo}", L("Estratégia: ", "Strategy: ") + corpo[0].lower() + corpo[1:]
+                self._com_clima = evento == "chuva"
+            elif rules.scheduled_sc:
+                sc = L(" Tem safety car programado: se ele sair perto disso, para nele.",
+                       " There's a scheduled safety car: if it comes out around then, stop under it.")
+                texto, self._short = texto + sc, self._short + sc
+            if mandatory and rules.min_tyres and not evento:
                 if add <= free + 1:
                     texto += L(f" O combustível entra durante a troca dos pneus: a troca leva uns"
                                f" {N.extenso(round(tyre_s))} segundos e os {N.extenso(add)} litros, uns"
@@ -1145,10 +1169,12 @@ class StrategyMonitor(Monitor):
                                f" litres about {N.extenso(round(add / rate))}.")
                 else:
                     texto += L(" Os pneus trocam junto, enquanto abastece.", " The tyres get changed while refuelling.")
-            if rules.refuel_allowed is None and add > 0 and need_seco <= cap:
+            if add > 0 and need_seco <= cap:
                 larga = N.extenso(math.ceil(need_seco))
-                sem = L(f" Se o reabastecimento estiver proibido, larga com {larga} litros e na parada só troca os pneus.",
-                        f" If refuelling is banned, start with {larga} litres and only change tyres at the stop.")
+                folga = (L(", já com folga se não chover", ", with margin in case it stays dry")
+                         if math.ceil(need_seco) > math.ceil(need) else "")
+                sem = L(f" Se não for abastecer na parada, larga com {larga}{folga}.",
+                        f" If you won't refuel at the stop, start with {larga}{folga}.")
                 texto += sem
                 self._short += sem
             return head + texto
@@ -1156,9 +1182,62 @@ class StrategyMonitor(Monitor):
         self._short = L(f"Estratégia: {N.extenso(stops, True)} paradas; larga com o tanque cheio e para pela primeira"
                         f" vez lá pela volta {N.extenso(first_stop)}.", f"Strategy: {N.extenso(stops)} stops; start"
                         f" with a full tank and stop for the first time around lap {N.extenso(first_stop)}.")
+        enche = L(" Em cada parada, enche o tanque; na última, só o que falta para o fim.",
+                  " Fill the tank at every stop; at the last one, just what's left to the end.")
+        self._short += enche
         return head + L(f" São {N.extenso(stops)} paradas: larga com o tanque cheio e a primeira parada fica lá pela"
                         f" volta {N.extenso(first_stop)}.", f" It's {N.extenso(stops)} stops: start with a full tank"
-                        f" and the first stop is around lap {N.extenso(first_stop)}.")
+                        f" and the first stop is around lap {N.extenso(first_stop)}.") + enche
+
+    def _ate_onde(self, ctx: RaceContext, laps: int, pace: float, cap: float, use: float,
+                  reserve: float) -> tuple[int | None, str]:
+        chuva, _ = weather_plan.trocas(ctx)
+        momento = ctx.session_rules.sc_momento if ctx.session_rules.scheduled_sc else None
+        cedo = math.ceil(laps + reserve - cap / use)
+        if chuva is not None:
+            volta = chuva.volta or math.ceil(((chuva.em_s or 0.0) + CHUVA_MOLHA_S) / pace)
+            if cedo <= volta < laps and use * (volta + 2) <= cap:
+                return volta, "chuva"
+            return None, ""
+        if momento == -1:
+            return None, "sc_aleatorio"
+        if momento:
+            volta = max(math.ceil(laps * momento / 100), 1)
+            if cedo <= volta < laps and use * (volta + 2) <= cap:
+                return volta, "sc"
+        return None, ""
+
+    @staticmethod
+    def _plano_do_evento(ctx: RaceContext, evento: str, alvo: int | None, laps: int, start: int, add: int, last: int,
+                         mandatory: bool) -> str:
+        larga, volta = N.extenso(start), N.extenso(min(last, laps), True)
+        mais = L(f" e uns {N.extenso(add)} litros", f" and about {N.extenso(add)} litres") if add else ""
+        cumpre = L(", e já cumpre a obrigatória", ", and that's the mandatory stop done") if mandatory else ""
+        ate = (L("dá até o fim", "enough to the end") if last >= laps or not add
+               else L(f"dá até a volta {volta}", f"enough to lap {N.extenso(min(last, laps))}"))
+        if evento == "chuva":
+            chuva, seca = weather_plan.trocas(ctx)
+            assert chuva is not None
+            quando = weather_plan.quando(chuva)
+            chega = (L(f"A chuva deve chegar antes,{quando}", f"The rain should come before that,{quando}") if add
+                     else L(f"A chuva deve chegar{quando}", f"The rain should come{quando}"))
+            volta_slick = (L(f" Quando secar,{weather_plan.quando(seca)}, volta para o slick.",
+                             f" When it dries,{weather_plan.quando(seca)}, go back to slicks.") if seca else "")
+            return L(f"Larga de slick com {larga} litros, {ate}. {chega}: aí você para, põe pneu de chuva{mais}{cumpre}."
+                     f"{volta_slick}", f"Start on slicks with {larga} litres, {ate}. {chega}: then you stop, fit wets{mais}"
+                     f"{cumpre}.{volta_slick}")
+        if evento == "sc":
+            v = N.extenso(alvo or 0, True)
+            coloca = L(f", coloca uns {N.extenso(add)} litros", f", put in about {N.extenso(add)} litres") if add else ""
+            return L(f"Larga com {larga} litros. O safety car programado deve sair lá pela volta {v}: segura até lá, para com"
+                     f" ele na pista{coloca} e troca os pneus{cumpre}.", f"Start with {larga} litres. The scheduled safety car"
+                     f" should come out around lap {N.extenso(alvo or 0)}: hold on until then, stop under it{coloca} and"
+                     f" change tyres{cumpre}.")
+        faz = (L(f"põe pneus{mais}", f"fit tyres{mais}") if add
+               else L("só troca os pneus", "just change tyres"))
+        return L(f"O safety car programado é aleatório: larga com {larga} litros, {ate}, e segura a parada o quanto der para"
+                 f" pegar ele. Aí você {faz}{cumpre}.", f"The scheduled safety car is random: start with {larga} litres,"
+                 f" {ate}, and hold the stop as long as you can to catch it. Then {faz}{cumpre}.")
 
     def _race_length(self, ctx: RaceContext, pace: float) -> tuple[int | None, int | None]:
         from radiochefe.vision.session_rules import parse_duration

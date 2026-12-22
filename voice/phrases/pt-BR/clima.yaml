@@ -3,8 +3,16 @@ chuva_chegando:
   - "{nome_}vem chuva aí, mas ainda deve demorar um pouco."
 
 chuva_chegando_parada:
-  - "A chuva está a caminho, mas ainda deve demorar um pouco. Se der, segura a parada para não precisar de outra."
-  - "{nome_}vem chuva aí, mas ainda deve demorar. Se der, segura a parada para não ter que parar duas vezes."
+  - "A chuva está a caminho, mas ainda deve demorar um pouco. Segura de slick: quando a pista molhar, a gente troca para o pneu de chuva{obrigatoria}."
+  - "{nome_}vem chuva aí, mas ainda deve demorar. Segura de slick: quando a pista molhar, a gente troca para o pneu de chuva{obrigatoria}."
+
+chuva_ja_vem:
+  - "Vem chuva aí, e deve começar logo."
+  - "{nome_}chuva chegando, os primeiros pingos devem cair logo."
+
+chuva_ja_vem_parada:
+  - "Vem chuva aí, e deve começar logo. Segura de slick: quando a pista molhar, a gente troca para o pneu de chuva{obrigatoria}."
+  - "{nome_}chuva chegando, os primeiros pingos devem cair logo. Segura de slick até a pista molhar, aí a gente troca para o pneu de chuva{obrigatoria}."
 
 chuva_comecou:
   - "Os primeiros pingos devem estar chegando: {nivel} por enquanto. A pista vai ficar escorregadia aos poucos."
@@ -38,6 +46,13 @@ troca_para_slick:
 
 secando_box:
   - "A chuva parou e o pneu de chuva está esquentando: a pista pode estar secando. Quando sentir a aderência voltando, vale pensar no slick."
+
+tracado_seco:
+  - "O pneu de chuva está esquentando cada vez mais, o traçado deve estar secando. Olha a pista: se tem uma faixa mais clara e sem brilho onde os carros passam, eu iria de slick. Só não põe a roda no molhado."
+  - "{nome_}olha o traçado: se a faixa onde os carros passam já está mais clara e sem brilho, eu pararia para o slick. Fora dela ainda está molhado."
+
+chuva_amarelando:
+  - "O pneu de chuva já está amarelando na tela: vai superaquecer e escorregar. O traçado deve estar seco, eu pararia para o slick. As voltas que faltam pagam a parada."
 
 secando:
   - "Pneu de chuva esquentando: a pista está secando. Cuidado na saída das curvas."

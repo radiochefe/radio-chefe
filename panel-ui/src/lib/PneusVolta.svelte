@@ -129,6 +129,9 @@
     {#if volta.aberta}<span class="etiqueta">{t("pneus.abandono")}</span>{/if}
   </div>
 
+  {#if volta.tempo > 0}
+    <div class="tempo" data-teste="pneus-tempo"><small>{t("pneus.tempo")}</small><b class="digitos">{F.tempo(volta.tempo)}</b></div>
+  {/if}
   <div class="carro" data-teste="pneus-volta" bind:this={quadro}>
     {#each [0, 1, 2, 3] as i}
       {@const p = volta.pneus[i]}
@@ -490,6 +493,9 @@
   .escolha strong { min-width: 70px; text-align: center; }
   .escolha input[type="range"] { flex: 1; min-width: 160px; max-width: 360px; accent-color: var(--accent, #3987e5); }
   .etiqueta { font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text2); }
+  .tempo { width: fit-content; margin-bottom: -44px; position: relative; z-index: 1; }
+  .tempo small { display: block; font-size: 12px; color: var(--text-secondary); }
+  .tempo b { font-size: 21px; font-weight: 700; }
   .carro { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
     align-items: center; max-width: 800px; margin: 0 auto; }
   .lado { grid-area: b; align-self: start; min-width: 0; }

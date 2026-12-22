@@ -22,6 +22,7 @@ class SessionRules:
     rolling_start: bool | None = None
     formation_lap: bool | None = None
     scheduled_sc: bool | None = None
+    sc_momento: int | None = None
     fcy_with_sc: bool | None = None
     weather_progression: bool | None = None
     drive_through_penalty: bool | None = None
@@ -143,12 +144,26 @@ def parse_vezes(value: str) -> int | None:
     return int(m.group(1)) if m and int(m.group(1)) in VEZES else None
 
 
+def parse_sc(value: str) -> tuple[bool, int | None] | None:
+    v = _norm(value)
+    m = re.search(r"\b(\d{1,2})\s*%", value)
+    if m and 0 < int(m.group(1)) < 100:
+        return True, int(m.group(1))
+    if v and SequenceMatcher(None, v.split()[0], "aleatorio").ratio() >= 0.7:
+        return True, -1
+    b = parse_bool(value)
+    return None if b is None else (b, None)
+
+
 def _parse_value(name: str, kind: str, value: str):
     if name == "weather_progression":
         return _parse_progressao(value)
     if name == "time_progression":
         v = parse_vezes(value)
         return None if v == -1 else v
+    if name == "scheduled_sc":
+        sc = parse_sc(value)
+        return None if sc is None else sc[0]
     if kind == "bool":
         return parse_bool(value)
     if kind == "int":
@@ -278,6 +293,8 @@ def parse(lines: list[OcrLine]) -> SessionRules:
             if parsed is not None:
                 setattr(rules, name, parsed)
                 rules.raw[name] = value
+                if name == "scheduled_sc":
+                    rules.sc_momento = (parse_sc(value) or (None, None))[1]
                 if name == "start_time" and re.search(r"\d{1,2}/\d{1,2}/\d{4}", value):
                     rules.raw["data"] = value
                 break

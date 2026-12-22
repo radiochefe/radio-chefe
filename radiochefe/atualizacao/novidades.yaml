@@ -1,3 +1,16 @@
+- versao: 0.2.99
+  data: 2026-12-22
+  pt-BR:
+    - "A voz do rádio não engasga mais, nem com o computador ocupado."
+    - "Resumo do engenheiro com o Acerto do carro: o que mudar no carro pelo que aconteceu na corrida. Na aba Pneus, o tempo de cada volta."
+    - "Na chuva, ele avisa quando o traçado já secou para o slick, e a estratégia junta a chuva, o combustível e a parada obrigatória numa parada só."
+    - "Pista nova com os nomes das curvas: Virginia."
+  en:
+    - "The radio voice no longer stutters, even when the computer is busy."
+    - "The engineer's summary now has Car setup: what to change on the car based on what happened in the race. The Tyres tab shows each lap time."
+    - "In the rain, it tells you when the racing line is dry enough for slicks, and the strategy combines the rain, the fuel and the mandatory stop into one stop."
+    - "New track with corner names: Virginia."
+
 - versao: 0.2.98
   data: 2026-12-22
   pt-BR:

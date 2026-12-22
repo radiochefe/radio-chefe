@@ -190,6 +190,7 @@ class CornersMonitor(Monitor):
             since = self.slip_since.setdefault(kind, t)
             if t - since >= SLIP_HOLD_S and since != -1.0:
                 self.slip_since[kind] = -1.0
+                ctx.anotar(kind)
                 where = self._where(segs, p.lap_distance or 0.0, length, kind == "travou")
                 if where is None:
                     continue

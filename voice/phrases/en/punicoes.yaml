@@ -52,8 +52,8 @@ apresentacao_lider:
   - "You're leading the formation lap: hold it at {limite} kilometres an hour. {segundos} seconds in a row over the limit is a penalty."
 
 apresentacao_fila:
-  - "On the formation lap, don't pass the car ahead. If you do by mistake, give it straight back: five seconds ahead is a fifteen second penalty."
-  - "{nome_}no overtaking on the formation lap. If you pass, hand it back quickly: five seconds ahead costs you fifteen."
+  - "You can't overtake on the formation lap, it's a penalty. If you pass someone, give the place straight back: stay ahead for five seconds in a row and you get fifteen seconds."
+  - "{nome_}you can't overtake on the formation lap. If you pass someone by mistake, give the place straight back: five seconds in a row ahead of them is a fifteen second penalty."
 
 largada_movimento_lider:
   - "{nome_}you're leading the rolling start: {limite} kilometres an hour max until the line. More than {segundos} seconds over is a penalty."

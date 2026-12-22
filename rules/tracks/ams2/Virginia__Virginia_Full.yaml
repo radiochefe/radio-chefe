@@ -1,0 +1,79 @@
+track_id: Virginia:Virginia_Full
+circuito: Virginia
+fonte: 'auto + nomes pesquisados (2026-12-22): números do mapa oficial da pista (virnow.com, Full Course 2018); nomes da Wikipédia e do guia do clube Porsche NNJR e do mapa que o piloto mandou (1, 3, 4, 6, 10, 12, 14 e 17)'
+comprimento_m: 5262
+curvas:
+- n: 1
+  nome: Horseshoe
+  inicio_m: 335
+  fim_m: 635
+  sentido: direita
+- n: 2
+  nome: Curva 2
+  inicio_m: 645
+  fim_m: 755
+  sentido: esquerda
+- n: 3
+  nome: NASCAR Bend
+  inicio_m: 755
+  fim_m: 935
+  sentido: esquerda
+- n: 4
+  nome: Left Hook
+  inicio_m: 975
+  fim_m: 1110
+  sentido: esquerda
+- n: 5
+  nome: Curva 5
+  inicio_m: 1100
+  fim_m: 1320
+  sentido: direita
+- n: 6
+  nome: Snake
+  inicio_m: 1330
+  fim_m: 1500
+  sentido: esquerda
+- n: 7
+  nome: Climbing Esses
+  inicio_m: 1800
+  fim_m: 2300
+- n: 10
+  nome: South Bend
+  inicio_m: 2345
+  fim_m: 2535
+  sentido: esquerda
+- n: 11
+  nome: Curva 11
+  inicio_m: 2630
+  fim_m: 2745
+  sentido: direita
+- n: 12
+  nome: Oak Tree
+  inicio_m: 2745
+  fim_m: 2895
+  sentido: direita
+- n: 13
+  nome: Curva 13
+  inicio_m: 3985
+  fim_m: 4090
+  sentido: esquerda
+- n: 14
+  nome: Roller Coaster
+  inicio_m: 4090
+  fim_m: 4215
+  sentido: direita
+- n: 15
+  nome: Curva 15
+  inicio_m: 4205
+  fim_m: 4365
+  sentido: esquerda
+- n: 16
+  nome: Curva 16
+  inicio_m: 4365
+  fim_m: 4490
+  sentido: esquerda
+- n: 17
+  nome: Hog Pen
+  inicio_m: 4475
+  fim_m: 4720
+  sentido: direita

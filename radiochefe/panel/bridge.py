@@ -885,6 +885,7 @@ class Bridge:
             v["setores"] = json.loads(v["setores"] or "[]")
             v["pneus"] = json.loads(v["pneus"]) if v.get("pneus") else None
             v["danos"] = json.loads(v["danos"]) if v.get("danos") else None
+            v["acerto"] = json.loads(v["acerto"]) if v.get("acerto") else None
         com_tracado = [r["n"] for r in self._q("SELECT n FROM tracados WHERE sessao = ? ORDER BY n", (sid,))]
         eventos = self._q("SELECT t, volta, tipo, detalhe FROM eventos WHERE sessao = ? ORDER BY t", (sid,))
         aberta = next((json.loads(e["detalhe"]) for e in eventos if e["tipo"] == "volta_aberta"), None)

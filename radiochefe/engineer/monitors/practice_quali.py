@@ -49,6 +49,7 @@ class PracticeQualiMonitor(Monitor):
         self.end_said = False
         self.laps_since_talk = 0
         self.invalid_prev = False
+        self.dist_antes: float | None = None
         self.invalid_pending: float | None = None
         self.invalid_late = False
         self.invalid_laps: set[int] = set()
@@ -146,6 +147,9 @@ class PracticeQualiMonitor(Monitor):
         invalid = bool(p.lap_invalid)
         if p.pit_mode is not PitMode.NONE:
             self.box_lap = p.laps_completed
+        elif self._cruzou_a_linha(p.lap_distance, f.session.track_length):
+            self.box_lap = None
+        self.dist_antes = p.lap_distance
         saida_do_box = self.box_lap == p.laps_completed
         if invalid and not self.invalid_prev and lap not in self.invalid_laps and p.pit_mode is PitMode.NONE \
                 and f.in_car and self.chequered_t is None and not saida_do_box:
@@ -168,6 +172,10 @@ class PracticeQualiMonitor(Monitor):
         if carried:
             return self.msg(ctx, "invalida", "volta_invalidada_proxima", Priority.ALTA, level=2, ttl=30)
         return self.msg(ctx, "invalida", "volta_invalidada_agora", Priority.ALTA, level=2, ttl=30)
+
+    def _cruzou_a_linha(self, d: float | None, length: float | None) -> bool:
+        return bool(length and d is not None and self.dist_antes is not None
+                    and self.dist_antes > 0.9 * length and d < 0.1 * length)
 
     def _lap(self, ctx: RaceContext, e: ev.LapCompleted, quali: bool) -> Message | None:
         if not e.time:

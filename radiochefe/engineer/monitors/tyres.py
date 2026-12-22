@@ -223,8 +223,8 @@ class TyresBrakesMonitor(Monitor):
 
     def temp_state(self, ctx: RaceContext) -> str:
         cores, chuva = self.cores(ctx), media_de_chuva(ctx)
-        if chuva is not None and chuva >= CHUVA_PASSOU_C:
-            return "quentes" if chuva >= CHUVA_QUENTE_C or (cores and min(cores) < COR_QUENTE) else "esquentando"
+        if cores is None and chuva is not None and chuva >= CHUVA_PASSOU_C:
+            return "quentes" if chuva >= CHUVA_QUENTE_C else "esquentando"
         if cores is not None:
             return ("quentes" if min(cores) < COR_QUENTE else "frios" if max(cores) > COR_FRIA
                     else "quase" if max(cores) > COR_NO_PONTO else "esquentando" if min(cores) < COR_ESQUENTANDO
@@ -420,6 +420,9 @@ class TyresBrakesMonitor(Monitor):
             self.freadas.append(lugar)
         lugar.frente.append(self._freio_antes[0])
         lugar.tras.append(self._freio_antes[1])
+        lim = self.brake_limits(ctx)
+        ctx.anotar("freio_quente" if max(self._freio_antes) > lim.chegada_quente else
+                   "freio_frio" if self._freio_antes[0] < lim.chegada_fria else "freio_bom")
 
     def chegada(self, ctx: RaceContext, passagens: int = 1) -> tuple[str, float, str] | None:
         lim = self.brake_limits(ctx)

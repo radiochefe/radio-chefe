@@ -2,6 +2,17 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.2.99 (2026-12-22)
+
+- A voz do rádio não engasga mais, nem com o computador ocupado.
+- Resumo do engenheiro com o Acerto do carro: o que mudar no carro pelo que aconteceu na corrida. Na aba Pneus, o tempo de cada volta.
+- Na chuva, ele avisa quando o traçado já secou para o slick, e a estratégia junta a chuva, o combustível e a parada obrigatória numa parada só.
+- Pista nova com os nomes das curvas: Virginia.
+- *The radio voice no longer stutters, even when the computer is busy.*
+- *The engineer's summary now has Car setup: what to change on the car based on what happened in the race. The Tyres tab shows each lap time.*
+- *In the rain, it tells you when the racing line is dry enough for slicks, and the strategy combines the rain, the fuel and the mandatory stop into one stop.*
+- *New track with corner names: Virginia.*
+
 ## 0.2.98 (2026-12-22)
 
 - Vídeo do tutorial mais curto e direto, e explica como chegam as versões novas. Na aba Pneus, a miniatura do carro foi redesenhada e saiu de cima do desenho.

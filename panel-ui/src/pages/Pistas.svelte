@@ -74,7 +74,7 @@
       <select bind:value={ordem} aria-label={t("pis.ordem")}>
         {#each ["recentes", "mais", "menos"] as o}<option value={o}>{t(`pis.ordem.${o}`)}</option>{/each}
       </select>
-      {#if paises.length}<SeletorPais bind:value={pais} {paises} total={pistas.length} />{/if}
+      {#if paises.length}<SeletorPais bind:value={pais} {paises} />{/if}
       <CampoBusca bind:value={texto} opcoes={[...paises.map((p) => p.nome), ...(pistas || []).map((p) => F.pista(p.pista))]} campo="pistas" placeholder={t("pis.procurar")} largura="260px" />
       {#if texto || pais}<button class="btn" onclick={() => { texto = ""; pais = ""; }}>{t("hist.limpar")}</button>{/if}
     </div>

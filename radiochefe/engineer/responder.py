@@ -322,14 +322,33 @@ class Responder:
             return self._say("estrategia", "estrategia_sem_dados")
         if self.e.weather.vale_slick(self.e.ctx):
             return self._say("estrategia", "estrategia_plano", texto=L(
-                "A pista parece estar secando e o pneu de chuva esquentando. Quando sentir a aderência voltando, vale pensar"
-                " no slick: as voltas que faltam pagam a parada.",
-                "The track seems to be drying and the wets are heating up. When you feel the grip coming back, think about"
-                " slicks: the laps left pay for the stop."))
+                "O traçado deve estar secando, o pneu de chuva está esquentando. Olha a pista: se a faixa onde os carros passam"
+                " está mais clara e sem brilho, eu pararia para o slick. As voltas que faltam pagam a parada.",
+                "The racing line should be drying, the wets are heating up. Look at the track: if the strip where the cars run"
+                " is lighter with no shine, I'd stop for slicks. The laps left pay for the stop."))
         texto = self._estrategia_daqui(use)
         if texto:
             return self._say("estrategia", "estrategia_plano", texto=self._map_text() + texto)
         return self._fuel_plan("estrategia", mapa=self._map_text())
+
+    def _parada_na_chuva(self, ctx, use: float) -> str:
+        ultima = self.e.strategy._latest_box_lap(ctx)
+        chovendo = self.e.weather.level in ("chuva", "forte")
+        vem = next((x for x in weather_plan.faltam(ctx) if x.clima in weather_plan.MOLHA), None)
+        if not chovendo and not self.e.weather.chegando:
+            ritmo = ctx.my_pace() or ctx.fastest_lap_time()
+            if vem is None or ultima is None or not ritmo:
+                return ""
+            daqui = vem.volta or ctx.laps_completed + (vem.em_s or 0.0) / ritmo
+            if daqui > ultima:
+                return ""
+        teto = (L(f", no máximo na volta {N.extenso(ultima, feminino=True)}", f", lap {N.extenso(ultima)} at the latest")
+                if ultima is not None and ultima > ctx.laps_completed + 1 else "")
+        if chovendo:
+            return L(f"para quando o slick começar a escorregar{teto}, põe pneu de chuva, ",
+                     f"stop when the slicks start to slide{teto}, fit wets, ")
+        return L(f"segura de slick até a pista molhar{teto}. Aí para, põe pneu de chuva, ",
+                 f"hold on with slicks until the track gets wet{teto}. Then stop, fit wets, ")
 
     def _estrategia_daqui(self, use: float) -> str | None:
         ctx = self.e.ctx
@@ -371,6 +390,8 @@ class Responder:
                     f" The fuel limit is lap {N.extenso(last)}.") if plano and last and last > plano and not ja else "")
         if ja:
             limite = L(" Põe pneu de chuva.", " Fit wet tyres.")
+        elif plano and self.e.weather.de_slick(ctx) and (espera := self._parada_na_chuva(ctx, use)):
+            quando, limite = espera, ""
         return (f"{faltam[0].upper() + faltam[1:]}. "
                 + L(f"Ainda falta a parada obrigatória{pneus}: {quando}{comb}.{limite}{aviso}",
                     f"The mandatory stop{pneus} is still to do: {quando}{comb}.{limite}{aviso}"))

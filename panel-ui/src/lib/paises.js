@@ -18,7 +18,7 @@ const CIRCUITOS = {
   ca: ["montreal", "mosport"], de: ["hockenheim", "nurburgring", "nordschleife"], es: ["barcelona", "jerez"],
   fr: ["sarthe", "lemans"], gb: ["brandshatch", "silverstone", "donington", "oultonpark", "snetterton", "cadwell"],
   it: ["monza", "imola"], jp: ["kansai", "suzuka"], mc: ["azurecircuit"], pt: ["cascais", "estoril"], tr: ["istanbul"],
-  us: ["daytona", "indianapolis", "lagunaseca", "longbeach", "roadamerica", "roadatlanta", "sebring", "watkinsglen", "cleveland"],
+  us: ["daytona", "indianapolis", "lagunaseca", "longbeach", "roadamerica", "roadatlanta", "sebring", "watkinsglen", "cleveland", "virginia"],
   za: ["kyalami"],
 };
 

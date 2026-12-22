@@ -1,5 +1,6 @@
 
 
+import { acertoDoCarro } from "./acerto.js";
 import * as F from "./fmt.js";
 import { t } from "./i18n.svelte.js";
 
@@ -57,5 +58,8 @@ export function resumoDoEngenheiro(sessao, voltas, { multiclasse = false } = {})
     if (melhorVolta - ideal >= 0.05) texto += " " + t("res.ideal", { ideal: F.tempo(ideal), d: s1(melhorVolta - ideal) });
     pontos.push({ chave: "melhorar", texto });
   }
+
+  const acerto = acertoDoCarro(voltas);
+  if (acerto) pontos.push({ chave: "acerto", texto: acerto });
   return pontos;
 }

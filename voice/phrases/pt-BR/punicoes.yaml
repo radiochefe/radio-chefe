@@ -52,8 +52,8 @@ apresentacao_lider:
   - "Você lidera a apresentação: segura em {limite} por hora. Passar {segundos} segundos seguidos acima dá punição."
 
 apresentacao_fila:
-  - "Na apresentação, não passa o carro da frente. Se passar sem querer, devolve na hora: cinco segundos na frente dá quinze de punição."
-  - "{nome_}na volta de apresentação ninguém ultrapassa. Se passar, devolve logo: com cinco segundos na frente, são quinze de punição."
+  - "Na volta de apresentação não pode ultrapassar, porque leva punição. Se passar alguém, devolve logo a posição: ficando cinco segundos seguidos na frente, você toma quinze de punição."
+  - "{nome_}na volta de apresentação não pode ultrapassar. Se passar alguém sem querer, devolve logo a posição: cinco segundos seguidos na frente dele dão quinze segundos de punição."
 
 largada_movimento_lider:
   - "{nome_}você puxa a fila na largada em movimento: no máximo {limite} por hora até a linha. Mais de {segundos} segundos seguidos acima é punição."

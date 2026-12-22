@@ -28,7 +28,7 @@ def circuito(track_id: str) -> str:
 MASCULINOS = {"s", "bico", "pinheirinho", "mergulho", "café", "cafezinho", "grampo", "túnel", "muro", "esses",
               "corkscrew", "dipper", "cutting", "chase", "tri-oval", "laço", "retão", "bus", "hairpin", "raidillon",
               "kemmel", "pouhon", "lago", "arco", "miolo", "esse", "s1", "s2", "bacião", "saca-rolha", "kink", "carrossel",
-              "inner", "outer", "chute", "toe", "heel", "triângulo"}
+              "inner", "outer", "chute", "toe", "heel", "triângulo", "climbing", "roller"}
 
 
 def masculino(nome: str) -> bool:
@@ -38,7 +38,7 @@ def masculino(nome: str) -> bool:
 
 COM_THE = {"s", "esses", "hairpin", "horseshoe", "chicane", "corkscrew", "stop", "dipper", "cutting", "chase",
            "curves", "loop", "tunnel", "pool", "champions", "tri-oval", "mountain", "hook", "kink", "esse",
-           "chute", "boot", "carousel", "triangle"}
+           "chute", "boot", "carousel", "triangle", "coaster"}
 
 
 def _sem_acento(nome: str) -> str:

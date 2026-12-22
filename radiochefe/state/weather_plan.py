@@ -165,6 +165,20 @@ def texto_da_corrida(ctx: RaceContext) -> str:
     return texto
 
 
+def trocas(ctx: RaceContext) -> tuple[Passo | None, Passo | None]:
+    passos = plano(ctx)
+    if not passos or passos[0].clima in CHOVE or any(x.clima == "aleatorio" for x in passos):
+        return None, None
+    chuva = next((x for x in passos if x.clima in MOLHA), None)
+    if chuva is None or (chuva.em_s is None and chuva.volta is None):
+        return None, None
+    return chuva, next((x for x in passos[passos.index(chuva):] if x.clima not in CHOVE), None)
+
+
+def quando(x: Passo) -> str:
+    return _quando(x)
+
+
 def _quando(x: Passo) -> str:
     if x.em_s is not None:
         m = N.extenso(max(1, round(x.em_s / 60)))
