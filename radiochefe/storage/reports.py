@@ -17,6 +17,7 @@ from radiochefe.storage.acerto import Acerto
 from radiochefe.storage.danos import Danos
 from radiochefe.storage.rastros import Rastros
 from radiochefe.storage.tanque import Tanque
+from radiochefe.storage.trechos import Trecho, Trechos
 from radiochefe.telemetry.model import DIA_TESTE, MODOS_DE_TEMPO, PitMode, SessionKind
 
 log = logging.getLogger(__name__)
@@ -134,6 +135,7 @@ class _Sessao:
     acerto: Acerto = field(default_factory=Acerto)
     tanque: Tanque = field(default_factory=Tanque)
     danos: Danos = field(default_factory=Danos)
+    trechos: Trechos = field(default_factory=Trechos)
     rastros: Rastros = field(default_factory=Rastros)
     chuva: dict[int, float] = field(default_factory=dict)
     pe: tuple[float, float, float, float] | None = None
@@ -435,10 +437,11 @@ class ReportWriter:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
         if modo in MODOS_DE_TEMPO or not ctx.laps or p.laps_completed >= ctx.laps[-1].number:
             self._trace(ctx, s, lap_now)
-            self._pneus(ctx, s, lap_now)
             s.acerto.observe(ctx, lap_now)
-            s.tanque.observe(ctx, lap_now)
-            s.danos.observe(ctx, lap_now)
+            trecho = s.trechos.observe(f, p, lap_now - 1) if Trechos.vale(f.session.kind) else lap_now
+            self._pneus(ctx, s, trecho)
+            s.tanque.observe(ctx, trecho)
+            s.danos.observe(ctx, trecho)
         if modo not in MODOS_DE_TEMPO:
             s.rastros.observe(f, p.race_class)
         if f.weather.rain is not None:
@@ -624,6 +627,36 @@ class ReportWriter:
             {"n": n, "pneus": json.loads(pneus) if pneus else None, "danos": json.loads(danos),
              "tanque": json.loads(tanque) if tanque else None})
 
+    @staticmethod
+    def _tanque_do_trecho(s: _Sessao, x: Trecho | None, k: int) -> str | None:
+        texto = s.tanque.da_volta(k)
+        if texto is None or x is None or not x.da_garagem:
+            return texto
+        q = json.loads(texto)
+        return json.dumps({**q, "ini": q["box"][1]}) if q.get("box") else texto
+
+    def _da_volta(self, s: _Sessao, n: int, r: LapRecord) -> tuple:
+        x = s.trechos.da_volta(n)
+        k = x.k if x else n
+        if x is None and s.trechos.todos:
+            return r.fuel_used, None, None, None
+        gasto = r.fuel_used
+        if x is not None and x.por in ("linha", "volta") and (q := s.tanque.voltas.get(k)) and "box" not in q:
+            gasto = q["ini"] - q["fim"]
+        return gasto, self._pneus_da_volta(s.pneus.get(k)), s.danos.da_volta(k), self._tanque_do_trecho(s, x, k)
+
+    def _trechos_sem_volta(self, s: _Sessao) -> list[tuple]:
+        out = []
+        for x in s.trechos.sem_volta():
+            pneus = self._pneus_da_volta(s.pneus.get(x.k))
+            if pneus is None:
+                continue
+            danos, tanque = s.danos.da_volta(x.k), self._tanque_do_trecho(s, x, x.k)
+            out.append((round(x.t - s.t0, 2), x.depois, "trecho", json.dumps(
+                {"saida": x.saida, "pneus": json.loads(pneus), "danos": json.loads(danos) if danos else None,
+                 "tanque": json.loads(tanque) if tanque else None})))
+        return out
+
     def save(self, spoken: list) -> bool:
         s = self.cur
         if s is None or not s.meta or (not s.laps and not (s.meta.get("tipo") == "corrida" and s.meta.get("abandono"))
@@ -652,15 +685,16 @@ class ReportWriter:
                     "INSERT OR REPLACE INTO voltas (sessao, n, tempo, combustivel, valida, pit, verde, primeira, posicao,"
                     " setores, desgaste, vel_max, dano, posicao_classe, desgaste_medio, pneus, chuva, danos, acerto,"
                     " tanque) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    [(s.id, n, r.time, r.fuel_used, int(r.valid), int(r.pit), int(r.green), int(r.first),
+                    [(s.id, n, r.time, gasto, int(r.valid), int(r.pit), int(r.green), int(r.first),
                       s.posicoes.get(n, (None, None))[0], json.dumps(list(r.sectors)), r.wear, r.top_speed,
-                      int(r.damaged), s.posicoes.get(n, (None, None))[1], r.wear_avg, self._pneus_da_volta(s.pneus.get(n)),
-                      s.chuva.get(n), s.danos.da_volta(n), s.acerto.da_volta(n), s.tanque.da_volta(n))
-                     for n, r in numeradas])
+                      int(r.damaged), s.posicoes.get(n, (None, None))[1], r.wear_avg, pneus,
+                      s.chuva.get(n), danos, s.acerto.da_volta(n), tanque)
+                     for n, r in numeradas for gasto, pneus, danos, tanque in (self._da_volta(s, n, r),)])
                 db.executemany("INSERT OR REPLACE INTO tracados VALUES (?,?,?)",
                                [(s.id, n, json.dumps(tr, separators=(",", ":"))) for n, tr in s.tracados.items()
                                 if n in done and len(tr["d"]) >= 10])
                 db.executemany("INSERT INTO eventos VALUES (?,?,?,?,?)", [(s.id, *e) for e in s.eventos])
+                db.executemany("INSERT INTO eventos VALUES (?,?,?,?,?)", [(s.id, *e) for e in self._trechos_sem_volta(s)])
                 aberta = self._volta_aberta(s, max(done, default=0) + 1)
                 if aberta:
                     db.execute("INSERT INTO eventos VALUES (?,?,?,?,?)", (s.id, *aberta))

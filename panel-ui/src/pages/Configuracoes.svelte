@@ -2,6 +2,7 @@
 
   import { onDestroy } from "svelte";
   import { api } from "../lib/api.svelte.js";
+  import Esqueleto from "../lib/Esqueleto.svelte";
   import { vigiarAparelhos } from "../lib/aparelhos.js";
   import { radio } from "../lib/radio.svelte.js";
   import { t, lingua, definirIdioma } from "../lib/i18n.svelte.js";
@@ -141,7 +142,7 @@
 {/if}
 
 {#if !dados}
-  <div class="vazio">{t("cfg.carregando")}</div>
+  <Esqueleto tipo="configuracoes" />
 {:else}
   {#each dados.grupos as g}
     <div class="card grupo">

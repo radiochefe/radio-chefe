@@ -1,5 +1,6 @@
 <script>
   import { api } from "../lib/api.svelte.js";
+  import Esqueleto from "../lib/Esqueleto.svelte";
   import * as F from "../lib/fmt.js";
   import Chart from "../lib/Chart.svelte";
   import Icon from "../lib/Icon.svelte";
@@ -153,7 +154,9 @@
 {/if}
 </div>
 
-{#if e}
+{#if !e}
+  <Esqueleto tipo="estatisticas" />
+{:else}
   <div class="tiles cinco">
     <div class="tile"><div class="label"><Icon nome="bandeira" tamanho={13} />{t("est.corridas")}</div><div class="value">{e.corridas}</div>
       <div class="sub">{t(e.abandonos === 1 ? "est.abandono" : "est.abandonos", { n: e.abandonos })}</div></div>

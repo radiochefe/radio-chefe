@@ -1,6 +1,7 @@
 <script>
   import { resumoDoEngenheiro } from "../lib/resumo.js";
   import { api, comparar, comparacao } from "../lib/api.svelte.js";
+  import Esqueleto from "../lib/Esqueleto.svelte";
   import * as F from "../lib/fmt.js";
   import Chart from "../lib/Chart.svelte";
   import MapaPista from "../lib/MapaPista.svelte";
@@ -8,7 +9,7 @@
   import PosicoesTodos from "../lib/PosicoesTodos.svelte";
   import OndeGanha from "../lib/OndeGanha.svelte";
   import PneusVolta from "../lib/PneusVolta.svelte";
-  import { voltasComPneus } from "../lib/pneus.js";
+  import { itensDosPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
   import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasSafetyCar, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
@@ -230,7 +231,7 @@
     if (voltasVis.length) a.push(["voltas", t("cor.aba.voltas")]);
     if (opDistancia) a.push(["distancia", t("cor.aba.distancia")]);
 
-    if (!outro && voltasComPneus(voltasPneus).length) a.push(["pneus", t("cor.aba.pneus")]);
+    if (!outro && itensDosPneus(voltasPneus, d.trechos).length) a.push(["pneus", t("cor.aba.pneus")]);
     return a;
   });
   $effect(() => {
@@ -321,7 +322,7 @@
 <button class="btn" onclick={voltar}>← {t("bv.voltar")}</button>
 
 {#if !d}
-  <div class="vazio">{t("comum.carregando")}</div>
+  <Esqueleto tipo="corrida" />
 {:else}
   {#if d.grupo && d.grupo.length > 1}
     <div class="abas-sessao" role="tablist">
@@ -480,7 +481,7 @@
           {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}{/if}
         </div>
       {:else if aba === "pneus"}
-        <PneusVolta voltas={voltasPneus} classe={s.classe} carro={s.carro} />
+        <PneusVolta voltas={voltasPneus} trechos={d.trechos} classe={s.classe} carro={s.carro} />
       {:else if aba === "voltas"}
         <div class="rolagem">
           <table>

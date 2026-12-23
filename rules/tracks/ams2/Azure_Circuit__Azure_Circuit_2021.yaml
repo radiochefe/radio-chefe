@@ -1,59 +1,77 @@
 track_id: Azure_Circuit:Azure_Circuit_2021
 circuito: Azure
-fonte: crewchief; números dos mapas da Wikipédia (2026-12-08)
-comprimento_m: null
-alinhar: true
+fonte: 'auto + nomes conferidos (2026-12-23): numeração da F1 (formula1.com, mercedesamgf1.com)'
+comprimento_m: 3322
 curvas:
 - n: 1
   nome: Sainte Dévote
-  inicio_m: 180
-  fim_m: 260
+  inicio_m: 80
+  fim_m: 280
+  sentido: direita
   ultrapassagem: true
 - n: 3
   nome: Massenet
-  inicio_m: 670
-  fim_m: 830
+  inicio_m: 655
+  fim_m: 850
+  sentido: esquerda
 - n: 4
   nome: Casino
-  inicio_m: 860
-  fim_m: 950
+  inicio_m: 850
+  fim_m: 995
+  sentido: direita
 - n: 5
   nome: Mirabeau
-  inicio_m: 1100
-  fim_m: 1170
+  inicio_m: 1075
+  fim_m: 1185
+  sentido: direita
   ultrapassagem: true
 - n: 6
   nome: Lowes
-  inicio_m: 1240
-  fim_m: 1280
+  inicio_m: 1190
+  fim_m: 1310
+  sentido: esquerda
   ultrapassagem: true
+- n: 7
+  nome: Mirabeau Bas
+  inicio_m: 1310
+  fim_m: 1395
+  sentido: direita
 - n: 8
   nome: Portier
-  inicio_m: 1320
-  fim_m: 1440
+  inicio_m: 1395
+  fim_m: 1495
+  sentido: direita
 - n: 9
   nome: Túnel
   nome_en: Tunnel
-  inicio_m: 1540
+  inicio_m: 1655
   fim_m: 1820
+  sentido: direita
   ultrapassagem: true
 - n: 10
   nome: Chicane
   nome_en: Nouvelle Chicane
-  inicio_m: 2060
-  fim_m: 2150
+  inicio_m: 2050
+  fim_m: 2165
   ultrapassagem: true
 - n: 12
   nome: Tabac
-  inicio_m: 2350
-  fim_m: 2440
+  inicio_m: 2325
+  fim_m: 2470
+  sentido: esquerda
 - n: 13
   nome: Piscina
   nome_en: Swimming Pool
-  inicio_m: 2520
-  fim_m: 2740
+  inicio_m: 2500
+  fim_m: 2790
 - n: 17
   nome: La Rascasse
-  inicio_m: 2890
-  fim_m: 3020
+  inicio_m: 2870
+  fim_m: 2965
+  sentido: direita
   ultrapassagem: true
+- n: 19
+  nome: Antony Noghes
+  inicio_m: 2965
+  fim_m: 3050
+  sentido: direita

@@ -6,6 +6,12 @@ export function voltasComPneus(voltas) {
   return (voltas || []).filter((v) => Array.isArray(v.pneus) && v.pneus.length === 4);
 }
 
+export function itensDosPneus(voltas, trechos) {
+  const lista = voltasComPneus(voltas).map((v) => ({ ...v, chave: `v${v.n}`, ordem: v.n }));
+  const extras = voltasComPneus(trechos).map((x, i) => ({ ...x, trecho: true, chave: `t${i}`, ordem: x.depois + 0.5 + i / 1000 }));
+  return [...lista, ...extras].sort((a, b) => a.ordem - b.ordem);
+}
+
 function mediana(xs) {
   const a = xs.filter((x) => x != null).sort((p, q) => p - q);
   if (!a.length) return null;

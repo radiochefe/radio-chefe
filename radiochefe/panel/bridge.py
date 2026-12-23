@@ -922,7 +922,8 @@ class Bridge:
         com_tracado = [r["n"] for r in self._q("SELECT n FROM tracados WHERE sessao = ? ORDER BY n", (sid,))]
         eventos = self._q("SELECT t, volta, tipo, detalhe FROM eventos WHERE sessao = ? ORDER BY t", (sid,))
         aberta = next((json.loads(e["detalhe"]) for e in eventos if e["tipo"] == "volta_aberta"), None)
-        eventos = [e for e in eventos if e["tipo"] != "volta_aberta"]
+        trechos = [{**json.loads(e["detalhe"]), "depois": e["volta"]} for e in eventos if e["tipo"] == "trecho"]
+        eventos = [e for e in eventos if e["tipo"] not in ("volta_aberta", "trecho")]
         falas = self._q("SELECT t, chave, prioridade, texto FROM falas WHERE sessao = ? ORDER BY t", (sid,))
         try:
             cl = self._q("SELECT dados FROM classificacao WHERE sessao = ?", (sid,))
@@ -932,7 +933,7 @@ class Bridge:
         grupo = next((g["grupo"] for g in agrupar(self.corridas({"pista_id": s[0]["pista_id"]}))
                       if any(x["id"] == sid for x in g["grupo"])), [])
         return {"sessao": s[0], "voltas": voltas, "tracados": com_tracado, "eventos": eventos, "falas": falas,
-                "classificacao": classificacao, "volta_aberta": aberta,
+                "classificacao": classificacao, "volta_aberta": aberta, "trechos": trechos,
                 "recorde": self._recorde(s[0]["pista_id"], s[0]["carro"]), "grupo": grupo}
 
     def tracado(self, sid: str, n: int) -> dict | None:

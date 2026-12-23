@@ -1,6 +1,7 @@
 <script>
 
   import { api } from "../lib/api.svelte.js";
+  import Esqueleto from "../lib/Esqueleto.svelte";
   import SessaoLinha from "../lib/SessaoLinha.svelte";
   import Icon from "../lib/Icon.svelte";
   import * as F from "../lib/fmt.js";
@@ -28,7 +29,7 @@
   </div>
 
   {#if !dados}
-    <div class="vazio">{t("comum.carregando")}</div>
+    <Esqueleto tipo="perfil" />
   {:else if !dados.tem_dados || !dados.ultimas.length}
     <div class="card vazio">
       {t("ini.vazio")}

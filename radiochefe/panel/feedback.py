@@ -122,7 +122,7 @@ def _bloco_corrida(sid: str, db: Path, registros: list[dict], orcamento: int) ->
            f"{f' ({classe})' if classe else ''} · largou P{larg or '?'} chegou P{cheg or '?'} de {carros or '?'}"
            f" · {voltas or 0} voltas{' · multiclasse' if multi else ''}{' · abandonou' if aband else ''}"
            f"{f' · punição {pun:.0f}s' if pun else ''} · id {sid[:8]}")
-    linhas = [f"{_mmss(t)} V{v} {tp}{(' ' + d[:80]) if d else ''}" for t, v, tp, d in eventos]
+    linhas = [f"{_mmss(t)} V{v} {tp}{(' ' + d[:80]) if d else ''}" for t, v, tp, d in eventos if tp != "trecho"]
     linhas += [f"{_mmss(t)} [{chave}] {texto[:110]}" for t, chave, texto in falas]
     try:
         ini, fi = datetime.fromisoformat(inicio), datetime.fromisoformat(fim or inicio)

@@ -5,9 +5,9 @@
   import * as F from "./fmt.js";
   import { C, eixoX, eixoY, tooltip, grade, legenda } from "./theme.js";
   import { t } from "./i18n.svelte.js";
-  import { voltasComPneus, psi, extremos, asas, tanque } from "./pneus.js";
+  import { itensDosPneus, psi, extremos, asas, tanque } from "./pneus.js";
 
-  let { voltas, classe = "", carro = "" } = $props();
+  let { voltas, trechos = [], classe = "", carro = "" } = $props();
 
   const kart = $derived(/kart/i.test(classe || ""));
   const caminhao = $derived(/truck|caminh/i.test(`${classe || ""} ${carro || ""}`));
@@ -17,11 +17,17 @@
 
   const prototipo = $derived(!formula && !kart && !caminhao && asas(classe, carro).prototipo);
 
-  const lista = $derived(voltasComPneus(voltas));
+  const lista = $derived(itensDosPneus(voltas, trechos));
+  const comTempo = $derived(lista.filter((v) => !v.trecho));
   let escolhida = $state(null);
-  const n = $derived(lista.some((v) => v.n === escolhida) ? escolhida : lista.at(-1)?.n);
-  const volta = $derived(lista.find((v) => v.n === n));
-  const pos = $derived(lista.findIndex((v) => v.n === n));
+  const chave = $derived(lista.some((v) => v.chave === escolhida) ? escolhida : lista.at(-1)?.chave);
+  const volta = $derived(lista.find((v) => v.chave === chave));
+  const pos = $derived(lista.findIndex((v) => v.chave === chave));
+  const semFechar = $derived(lista.filter((v) => v.trecho && !v.saida));
+  const nome = $derived(!volta?.trecho ? t("pneus.volta", { n: volta?.n }) : t(volta.saida ? "pneus.saida" : "pneus.sem_fechar")
+    + (!volta.saida && semFechar.length > 1 ? ` (${semFechar.indexOf(volta) + 1}/${semFechar.length})` : ""));
+
+  const comBox = $derived(!!volta?.pit && !(lista[pos - 1]?.trecho && lista[pos - 1].saida));
   const comb = $derived(tanque(volta));
   const litros = (x) => F.numero(x, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const ext = $derived(volta ? extremos(volta.pneus) : null);
@@ -99,21 +105,21 @@
   const POS = $derived([30 + DY, 240 + ATRAS + DY].flatMap((y, k) => [[LADO, y], [202 - LADO - largo(k * 2), y]]));
 
   const opVida = $derived.by(() => {
-    if (lista.length < 2) return null;
+    if (comTempo.length < 2) return null;
     return {
       animation: false,
       grid: grade({ bottom: 62, left: 46 }),
       tooltip: tooltip({ trigger: "axis", valueFormatter: (v) => `${F.numero(v, { maximumFractionDigits: 1 })}%` }),
       legend: legenda({ top: "auto", bottom: 0 }),
-      xAxis: eixoX({ type: "value", min: lista[0].n, max: lista.at(-1).n, minInterval: 1, name: t("av.volta"),
+      xAxis: eixoX({ type: "value", min: comTempo[0].n, max: comTempo.at(-1).n, minInterval: 1, name: t("av.volta"),
         nameLocation: "middle", nameGap: 26 }),
       yAxis: eixoY({ type: "value", scale: true, axisLabel: { color: C.muted, formatter: (v) => `${F.numero(v)}%` } }),
       series: NOMES.map((k, i) => ({
         name: t(`pneus.${k}`), type: "line", showSymbol: false, smooth: false, lineStyle: { width: 2 },
         itemStyle: { color: C.series[i] },
-        data: lista.map((v) => [v.n, v.pneus[i][4]]),
+        data: comTempo.map((v) => [v.n, v.pneus[i][4]]),
         ...(i === 0 ? { markLine: { symbol: "none", silent: true, label: { show: false },
-          lineStyle: { color: C.muted, type: "dashed" }, data: [{ xAxis: n }] } } : {}),
+          lineStyle: { color: C.muted, type: "dashed" }, data: volta.trecho ? [] : [{ xAxis: volta.n }] } } : {}),
       })),
     };
   });
@@ -121,14 +127,14 @@
 
 {#if volta}
   <div class="escolha">
-    <button class="btn" disabled={pos <= 0} onclick={() => (escolhida = lista[pos - 1].n)} aria-label={t("pneus.anterior")}>‹</button>
-    <strong>{t("pneus.volta", { n })}</strong>
-    <button class="btn" disabled={pos >= lista.length - 1} onclick={() => (escolhida = lista[pos + 1].n)} aria-label={t("pneus.proxima")}>›</button>
+    <button class="btn" disabled={pos <= 0} onclick={() => (escolhida = lista[pos - 1].chave)} aria-label={t("pneus.anterior")}>‹</button>
+    <strong data-teste="pneus-nome">{nome}</strong>
+    <button class="btn" disabled={pos >= lista.length - 1} onclick={() => (escolhida = lista[pos + 1].chave)} aria-label={t("pneus.proxima")}>›</button>
     {#if lista.length > 2}
-      <input type="range" min="0" max={lista.length - 1} value={pos} aria-label={t("pneus.volta", { n })}
-        oninput={(e) => (escolhida = lista[+e.currentTarget.value].n)} />
+      <input type="range" min="0" max={lista.length - 1} value={pos} aria-label={nome}
+        oninput={(e) => (escolhida = lista[+e.currentTarget.value].chave)} />
     {/if}
-    {#if volta.pit}<span class="etiqueta">{t("pneus.box")}</span>{/if}
+    {#if comBox}<span class="etiqueta">{t("pneus.box")}</span>{/if}
     {#if volta.aberta}<span class="etiqueta">{t("pneus.abandono")}</span>{/if}
   </div>
 
@@ -506,7 +512,7 @@
 
   {#if opVida}
     <h3 class="sub-titulo">{t("pneus.vida_titulo")}</h3>
-    <Chart option={opVida} height={240} onclick={(e) => (escolhida = Array.isArray(e.value) ? e.value[0] : escolhida)} />
+    <Chart option={opVida} height={240} onclick={(e) => (escolhida = Array.isArray(e.value) ? `v${e.value[0]}` : escolhida)} />
   {/if}
 {/if}
 

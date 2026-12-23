@@ -23,7 +23,7 @@ curvas:
   inicio_m: 1150
   fim_m: 1320
 - n: 5
-  nome: Hawthorns
+  nome: Hawthorn
   inicio_m: 1950
   fim_m: 2120
 - n: 6
@@ -31,7 +31,7 @@ curvas:
   inicio_m: 2300
   fim_m: 2400
 - n: 7
-  nome: Sheen
+  nome: Sheene
   inicio_m: 2710
   fim_m: 2760
   ultrapassagem: true

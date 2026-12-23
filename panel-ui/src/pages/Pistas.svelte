@@ -1,5 +1,6 @@
 <script>
   import { api } from "../lib/api.svelte.js";
+  import Esqueleto from "../lib/Esqueleto.svelte";
   import * as F from "../lib/fmt.js";
   import Icon from "../lib/Icon.svelte";
   import Tracado from "../lib/Tracado.svelte";
@@ -43,7 +44,7 @@
   </div>
 
   {#if pistas === null}
-    <div class="vazio">{t("comum.carregando")}</div>
+    <Esqueleto tipo="pistas" />
   {:else if !pistas.length}
     <div class="card vazio">{t("pis.vazio")}</div>
   {:else}

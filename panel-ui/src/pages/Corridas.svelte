@@ -1,5 +1,6 @@
 <script>
   import { api } from "../lib/api.svelte.js";
+  import Esqueleto from "../lib/Esqueleto.svelte";
   import * as F from "../lib/fmt.js";
   import SessaoLinha from "../lib/SessaoLinha.svelte";
   import CampoBusca from "../lib/CampoBusca.svelte";
@@ -62,7 +63,7 @@
 
 <div class="card">
   {#if lista === null}
-    <div class="vazio">{t("comum.carregando")}</div>
+    <Esqueleto tipo="tabela" />
   {:else if !lista.length}
     <div class="vazio">{t("hist.nenhuma")}</div>
   {:else}

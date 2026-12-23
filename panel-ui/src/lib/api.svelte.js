@@ -6,9 +6,17 @@ function pronto() {
   });
 }
 
+const DE_NOVO = new Set(["inicio", "corrida", "eventos", "pistas", "pista", "estatisticas", "filtros", "comandos", "configuracoes"]);
+
 export async function api(nome, ...args) {
   await pronto();
-  return window.pywebview.api[nome](...args);
+  try {
+    return await window.pywebview.api[nome](...args);
+  } catch (erro) {
+    if (!DE_NOVO.has(nome)) throw erro;
+    await new Promise((r) => setTimeout(r, 400));
+    return window.pywebview.api[nome](...args);
+  }
 }
 
 export const comparacao = $state({ voltas: window.__comparacaoInicial || [] });

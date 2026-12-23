@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.7 (2026-12-23)
+
+- Aba Pneus no treino e na quali: a volta de saída do box e as que não fecharam aparecem separadas, com litros, pneus e danos.
+- Brands Hatch (Grand Prix) e Mônaco com todas as curvas com nome no lugar certo.
+- As páginas mostram o desenho delas enquanto carregam.
+- *Tyres tab in practice and qualifying: the out lap and unfinished laps show up on their own, with fuel, tyres and damage.*
+- *Brands Hatch (Grand Prix) and Monaco with every corner named and in the right place.*
+- *Pages show their outline while they load.*
+
 ## 0.3.6 (2026-12-23)
 
 - No treino e na quali, perguntas de corrida (ritmo, líder, parar agora, paradas dos rivais) têm resposta certa para aquele momento.

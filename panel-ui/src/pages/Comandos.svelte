@@ -2,6 +2,7 @@
 
   import { onDestroy } from "svelte";
   import { api } from "../lib/api.svelte.js";
+  import Esqueleto from "../lib/Esqueleto.svelte";
   import Icon from "../lib/Icon.svelte";
   import CampoBusca from "../lib/CampoBusca.svelte";
   import { radio } from "../lib/radio.svelte.js";
@@ -232,7 +233,7 @@
 </div>
 
 {#if !dados}
-  <div class="vazio">{t("comum.carregando")}</div>
+  <Esqueleto tipo="comandos" />
 {:else}
   {#each secoes as [g, itens] (g)}
   <section class="secao">

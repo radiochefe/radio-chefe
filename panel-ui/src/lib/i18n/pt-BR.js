@@ -165,7 +165,6 @@ export default {
   "cfg.faixa": "O rádio está ligado com as configurações de antes. Reinicie para valer as novas (leva uns 5 segundos; não use no meio de uma corrida).",
   "cfg.reiniciando": "Reiniciando...",
   "cfg.reiniciar": "Reiniciar o rádio",
-  "cfg.carregando": "Carregando...",
   "cfg.idioma": "Idioma",
   "cfg.idioma_nota": "Muda as telas na hora. A voz e os comandos de voz mudam na próxima vez que o rádio for ligado.",
 
@@ -291,6 +290,8 @@ export default {
   "pneus.te": "Traseiro esquerdo",
   "pneus.td": "Traseiro direito",
   "pneus.volta": "Volta {n}",
+  "pneus.saida": "Volta de saída",
+  "pneus.sem_fechar": "Volta sem fechar",
   "pneus.tempo": "Tempo da volta",
   "pneus.tanque": "Combustível no início da volta",
   "pneus.tanque_box": "Box: {tinha} + {pos} = {ficou} L",

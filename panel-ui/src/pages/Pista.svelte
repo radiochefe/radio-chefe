@@ -1,6 +1,7 @@
 <script>
 
   import { api } from "../lib/api.svelte.js";
+  import Esqueleto from "../lib/Esqueleto.svelte";
   import * as F from "../lib/fmt.js";
   import Icon from "../lib/Icon.svelte";
   import Tracado from "../lib/Tracado.svelte";
@@ -25,7 +26,7 @@
   <button class="btn" onclick={voltar}><Icon nome="voltar" tamanho={15} />{t("bv.voltar")}</button>
 
   {#if !p}
-    <div class="vazio">{t("comum.carregando")}</div>
+    <Esqueleto tipo="pista" />
   {:else}
     <div class="topo">
       <div class="desenho"><Tracado pontos={p.contorno} tamanho={230} grosso={2.6} /></div>

@@ -164,7 +164,6 @@ export default {
   "cfg.faixa": "The radio is running with the previous settings. Restart it to apply the new ones (takes about 5 seconds; don't do it mid-race).",
   "cfg.reiniciando": "Restarting...",
   "cfg.reiniciar": "Restart the radio",
-  "cfg.carregando": "Loading...",
   "cfg.idioma": "Language",
   "cfg.idioma_nota": "Changes the screens right away. The voice and voice commands switch the next time the radio is turned on.",
 
@@ -290,6 +289,8 @@ export default {
   "pneus.te": "Rear left",
   "pneus.td": "Rear right",
   "pneus.volta": "Lap {n}",
+  "pneus.saida": "Out lap",
+  "pneus.sem_fechar": "Unfinished lap",
   "pneus.tempo": "Lap time",
   "pneus.tanque": "Fuel at the start of the lap",
   "pneus.tanque_box": "Pit: {tinha} + {pos} = {ficou} L",

@@ -1,3 +1,13 @@
+- versao: 0.3.7
+  data: 2026-12-23
+  pt-BR:
+    - "Aba Pneus no treino e na quali: a volta de saída do box e as que não fecharam aparecem separadas, com litros, pneus e danos."
+    - "Brands Hatch (Grand Prix) e Mônaco com todas as curvas com nome no lugar certo."
+    - "As páginas mostram o desenho delas enquanto carregam."
+  en:
+    - "Tyres tab in practice and qualifying: the out lap and unfinished laps show up on their own, with fuel, tyres and damage."
+    - "Brands Hatch (Grand Prix) and Monaco with every corner named and in the right place."
+    - "Pages show their outline while they load."
 - versao: 0.3.6
   data: 2026-12-23
   pt-BR:
