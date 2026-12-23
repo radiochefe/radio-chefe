@@ -93,6 +93,14 @@ voltas_restantes:
   - "Fuel for {voltas} more."
   - "Tank good for {voltas}, {nome}."
 
+acabou:
+  - "We're out of fuel. What a shame. Press escape and go back to the garage."
+  - "{nome_}out of fuel, what a shame. Go back to the garage and we'll fill it up."
+
+acabou_na_corrida:
+  - "We're out of fuel. What a shame. Park it off the track."
+  - "{nome_}out of fuel, what a shame. Get the car off the track, carefully."
+
 acabando:
   - "Fuel running out! Box this lap."
   - "{nome_}fuel's nearly gone, box now!"

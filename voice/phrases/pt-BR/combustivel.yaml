@@ -93,6 +93,14 @@ voltas_restantes:
   - "Combustível dá mais {voltas}."
   - "Tanque para {voltas}, {nome}."
 
+acabou:
+  - "Acabou a gasolina. Que pena. Aperta ESC e volta para o box."
+  - "{nome_}acabou a gasolina, que pena. Volta para o box e a gente enche de novo."
+
+acabou_na_corrida:
+  - "Acabou a gasolina. Que pena. Encosta o carro fora da pista."
+  - "{nome_}ficamos sem gasolina, que pena. Tira o carro da pista com cuidado."
+
 acabando:
   - "Combustível acabando! Box nessa volta."
   - "{nome_}combustível no fim, entra no box!"

@@ -20,6 +20,7 @@ from radiochefe.telemetry.model import (
 )
 
 LAP_TIME_DELAY_S = 1.5
+CONTADOR_S = 1.0
 CONTATO_MESMO_S = 2.0
 
 
@@ -238,6 +239,7 @@ class RaceContext:
         self._last_damage_t: float | None = None
         self._lap_top = 0.0
         self._lap_stopped = False
+        self._cruzou: tuple[float, float | None] | None = None
         self._lap_ft = [0, 0]
         self._sector_times: list[float | None] = [None, None, None]
         self._dmg_prev: tuple | None = None
@@ -1016,7 +1018,9 @@ class RaceContext:
                 self._lap_fuel_added += entrou
         if p.lap_invalid:
             self.lap_invalid = True
+        self._volta_de_saida(f, prev)
         if p.laps_completed > pp.laps_completed:
+            self._cruzou = None
             used = None
             if self.fuel_at_lap_start is not None and f.car.fuel_l is not None:
                 used = self.fuel_at_lap_start + self._lap_fuel_added - f.car.fuel_l
@@ -1054,6 +1058,25 @@ class RaceContext:
                     out.append(ev.PersonalRecord(t, rec.time, old))
                 out.append(ev.LapCompleted(t, rec.number, rec.time, rec.fuel_used, rec.valid, rec.pit, rec.green,
                                            rec.first))
+
+    def _volta_de_saida(self, f: TelemetryFrame, prev: TelemetryFrame) -> None:
+        p, pp = f.player, prev.player
+        if f.session.kind is SessionKind.RACE or p.pit_mode is not PitMode.NONE or p.laps_completed != pp.laps_completed:
+            self._cruzou = None
+            return
+        volta = f.session.track_length
+        if (volta and p.lap_distance is not None and pp.lap_distance is not None and pp.pit_mode is PitMode.NONE
+                and pp.lap_distance > 0.9 * volta and p.lap_distance < 0.1 * volta
+                and not any(f.t - r.end_t < 2 * CONTADOR_S for r in self._pending_laps + self.laps[-1:])):
+            self._cruzou = (f.t, f.car.fuel_l)
+        if self._cruzou is None or f.t - self._cruzou[0] < CONTADOR_S:
+            return
+        self.fuel_at_lap_start, self._cruzou = self._cruzou[1], None
+        self._lap_fuel_added, self._lap_rain, self._lap_top = 0.0, 0.0, 0.0
+        self._lap_wot, self._lap_ft = [0.0, 0.0, 0.0], [0, 0]
+        self._sector_times = [None, None, None]
+        self._lap_stopped = self.lap_pit = False
+        self.lap_invalid, self.lap_green = bool(p.lap_invalid), not f.flags.full_course_yellow
 
     def tyres_changed_now(self) -> int:
         if self.frame is None or self._pit_wear_in is None or self._pit_stop_t is None:

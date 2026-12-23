@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from radiochefe.engineer.monitor_base import Monitor
+from radiochefe.engineer.monitors.fuel import SECO_L
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
 from radiochefe.state.race_context import RaceContext
@@ -30,6 +31,8 @@ class StallMonitor(Monitor):
         f, p = ctx.frame, ctx.player
         if f is None or p is None or not f.in_car or f.menu_open or ctx.over:
             self.off_since = None
+            return []
+        if f.car.fuel_l is not None and f.car.fuel_l <= SECO_L:
             return []
         t = f.t
         if f.car.engine_running:

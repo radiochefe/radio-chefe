@@ -1,0 +1,69 @@
+track_id: Montreal:Montreal_Modern
+circuito: Montreal
+fonte: 'auto + nomes conferidos (2026-12-23): Wikipédia e Crew Chief'
+comprimento_m: 4322
+curvas:
+- n: 1
+  nome: Senna
+  nome_en: Senna S
+  inicio_m: 260
+  fim_m: 310
+  sentido: esquerda
+  ultrapassagem: true
+- n: 2
+  nome: Senna
+  nome_en: Senna S
+  inicio_m: 310
+  fim_m: 450
+  sentido: direita
+- n: 3
+  nome: Curva 3
+  inicio_m: 650
+  fim_m: 760
+  sentido: direita
+  ultrapassagem: true
+- n: 4
+  nome: Curva 4
+  inicio_m: 760
+  fim_m: 910
+  sentido: esquerda
+- n: 5
+  nome: Curva 5
+  inicio_m: 940
+  fim_m: 1120
+  sentido: direita
+- n: 6
+  nome: Curva 6
+  inicio_m: 1185
+  fim_m: 1290
+  sentido: esquerda
+  ultrapassagem: true
+- n: 7
+  nome: Curva 7
+  inicio_m: 1290
+  fim_m: 1475
+  sentido: direita
+- n: 8
+  nome: Curva 8
+  inicio_m: 1945
+  fim_m: 2030
+  sentido: direita
+  ultrapassagem: true
+- n: 9
+  nome: Curva 9
+  inicio_m: 2030
+  fim_m: 2160
+  sentido: esquerda
+- n: 10
+  nome: Grampo
+  nome_en: Hairpin
+  inicio_m: 2610
+  fim_m: 2765
+  sentido: direita
+  ultrapassagem: true
+- n: 13
+  nome: Muro dos Campeões
+  nome_en: Wall of Champions
+  inicio_m: 3815
+  fim_m: 3990
+  ultrapassagem: true

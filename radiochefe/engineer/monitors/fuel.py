@@ -18,6 +18,7 @@ REPEAT_SHORT_EVERY_LAPS = 8
 PLAN_CHANGE_LAPS = 2.5
 RESERVA_POR_VOLTA = 0.15
 CONSUMO_MINIMO_L = 0.001
+SECO_L = 0.02
 LEMBRETE_BOX_S = 20.0
 MUDOU_VOLTAS, MUDOU_L = 1.3, 4.0
 MUDOU_FIRME_S, MUDOU_GAP_S, DEPOIS_DO_SC_S = 5.0, 45.0, 150.0
@@ -73,6 +74,7 @@ class FuelMonitor(Monitor):
         self.mudou_desde: float | None = None
         self.treino_volta: int | None = None
         self.treino_lembrou = False
+        self.acabou = False
         self.warned_short_at_lap: int | None = None
         self.last_short_litres: float | None = None
         self.said_half_distance = False
@@ -322,8 +324,11 @@ class FuelMonitor(Monitor):
         aviso_mapa, self._map_msg = self._map_msg, None
         if self.last_fuel is not None and fuel > self.last_fuel + 0.5:
             refueled = True
+        secou = self.last_fuel is not None and fuel <= SECO_L < self.last_fuel
         self.last_fuel = fuel
         if refueled:
+            self.acabou = False
+            self.treino_volta = None
             self.last_box_until = None
             self.box_warned = False
             self.plano_contado = None
@@ -337,6 +342,13 @@ class FuelMonitor(Monitor):
             self.pending_refuel_review = True
         if not on_track:
             return [m for m in out if m]
+        if self.acabou:
+            return [m for m in out if m]
+        if secou and f.in_car:
+            self.acabou = True
+            corrida = f.session.kind is SessionKind.RACE
+            m = self.msg(ctx, "acabou", "acabou_na_corrida" if corrida else "acabou", Priority.EMERGENCIA, level=1, ttl=15)
+            return [m] if m else []
         refueled = self.pending_refuel_review
         self.pending_refuel_review = False
 
@@ -448,7 +460,7 @@ class FuelMonitor(Monitor):
         if f.session.kind not in (SessionKind.PRACTICE, SessionKind.QUALIFY) or not volta:
             return False
         resta = f.session.time_remaining
-        if resta is None or resta <= volta * ate_a_linha:
+        if not f.session.test_day and (resta is None or resta <= volta * ate_a_linha):
             return True
         if self.treino_volta != ctx.laps_completed:
             self.treino_volta, self.treino_lembrou = ctx.laps_completed, ate_a_linha < 0.4

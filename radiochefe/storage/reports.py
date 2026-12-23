@@ -17,7 +17,7 @@ from radiochefe.storage.acerto import Acerto
 from radiochefe.storage.danos import Danos
 from radiochefe.storage.rastros import Rastros
 from radiochefe.storage.tanque import Tanque
-from radiochefe.storage.trechos import Trecho, Trechos
+from radiochefe.storage.trechos import MIN_M, Trecho, Trechos
 from radiochefe.telemetry.model import DIA_TESTE, MODOS_DE_TEMPO, PitMode, SessionKind
 
 log = logging.getLogger(__name__)
@@ -533,8 +533,8 @@ class ReportWriter:
                 acc["freio"][i] = fr
 
     @staticmethod
-    def _pneus_da_volta(acc: dict | None) -> str | None:
-        if not acc or acc["n"] < 5:
+    def _pneus_da_volta(acc: dict | None, leituras: int = 5) -> str | None:
+        if not acc or acc["n"] < leituras:
             return None
         def media(i, k):
             return round(acc["soma"][i][k] / acc["cont"][i][k], 1) if acc["cont"][i][k] else None
@@ -630,10 +630,10 @@ class ReportWriter:
     @staticmethod
     def _tanque_do_trecho(s: _Sessao, x: Trecho | None, k: int) -> str | None:
         texto = s.tanque.da_volta(k)
-        if texto is None or x is None or not x.da_garagem:
+        if texto is None or x is None or not x.da_garagem or not s.tanque.encheu_na_garagem(k):
             return texto
         q = json.loads(texto)
-        return json.dumps({**q, "ini": q["box"][1]}) if q.get("box") else texto
+        return json.dumps({"ini": q["box"][1], "fim": q["fim"]})
 
     def _da_volta(self, s: _Sessao, n: int, r: LapRecord) -> tuple:
         x = s.trechos.da_volta(n)
@@ -648,10 +648,14 @@ class ReportWriter:
     def _trechos_sem_volta(self, s: _Sessao) -> list[tuple]:
         out = []
         for x in s.trechos.sem_volta():
-            pneus = self._pneus_da_volta(s.pneus.get(x.k))
+            danos, tanque = s.danos.da_volta(x.k), self._tanque_do_trecho(s, x, x.k)
+            curto = x.metros < MIN_M
+            if curto and not s.danos.piorou(x.k, None if x.da_garagem else x.k - 1):
+                continue
+            pneus = self._pneus_da_volta(s.pneus.get(x.k), 1 if curto else 5) or (
+                self._pneus_da_volta(s.pneus.get(x.k - 1)) if curto and not x.da_garagem else None)
             if pneus is None:
                 continue
-            danos, tanque = s.danos.da_volta(x.k), self._tanque_do_trecho(s, x, x.k)
             out.append((round(x.t - s.t0, 2), x.depois, "trecho", json.dumps(
                 {"saida": x.saida, "pneus": json.loads(pneus), "danos": json.loads(danos) if danos else None,
                  "tanque": json.loads(tanque) if tanque else None})))

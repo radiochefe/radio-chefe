@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.8 (2026-12-23)
+
+- Aba Pneus: a volta de saída e as que não fecharam também aparecem no time trial, e a batida logo depois da linha ou do box não some mais.
+- Combustível: em dia de teste o rádio avisa antes da entrada do box que não dá para outra volta, e fala quando a gasolina acaba.
+- Montreal com os nomes das curvas.
+- *Tyres tab: the out lap and unfinished laps now show up in time trial too, and a crash right after the line or the pits is no longer lost.*
+- *Fuel: on test days the radio warns before the pit entry that there isn't enough for another lap, and tells you when you run out.*
+- *Montreal with its corner names.*
+
 ## 0.3.7 (2026-12-23)
 
 - Aba Pneus no treino e na quali: a volta de saída do box e as que não fecharam aparecem separadas, com litros, pneus e danos.

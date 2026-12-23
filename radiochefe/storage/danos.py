@@ -11,6 +11,10 @@ HUD_VALE_S = 5.0
 VERDE, LARANJA, VERMELHO = 105.0, 35.0, -13.0
 
 
+def na_hud(x: float) -> int:
+    return int(100 * min(max(x, 0.0), 1.0) + 1e-4)
+
+
 def dano_pela_cor(matiz: float) -> float:
     m = matiz - 360 if matiz > 300 else matiz
     if m >= VERDE:
@@ -80,12 +84,18 @@ class Danos:
         boas = [b for b in boas if min(b[0].max(), b[1].max()) >= PARECIDO]
         return [max(int(b[k].argmax()) for b in boas) for k in (0, 1)] if boas else None
 
+    def piorou(self, lap: int, antes: int | None) -> bool:
+        v, a = self.voltas.get(lap), self.voltas.get(antes) if antes is not None else None
+        if v is None:
+            return False
+        velho = [a["aero"], a["motor"], *a["susp"]] if a else [0.0] * 6
+        return any(x - y >= INTEIRO for x, y in zip([v["aero"], v["motor"], *v["susp"]], velho, strict=True))
+
     def da_volta(self, lap: int) -> str | None:
         v = self.voltas.get(lap)
         if v is None:
             return None
-        def pct(x: float) -> int:
-            return round(100 * min(max(x, 0.0), 1.0))
+        pct = na_hud
         aero, asas = pct(v["aero"]), None
         if v["aero"] < INTEIRO:
             asas = [0, 0]

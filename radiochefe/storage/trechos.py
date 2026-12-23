@@ -18,6 +18,7 @@ class Trecho:
     por: str = ""
     saida: bool = False
     metros: float = 0.0
+    na_pista: bool = False
 
 
 class Trechos:
@@ -28,7 +29,7 @@ class Trechos:
 
     @staticmethod
     def vale(kind: SessionKind) -> bool:
-        return kind in (SessionKind.PRACTICE, SessionKind.QUALIFY)
+        return kind is not SessionKind.RACE
 
     def _novo(self, t: float, feitas: int, por: str) -> Trecho:
         self._k += 1
@@ -53,9 +54,10 @@ class Trechos:
                 fechou = atual
                 atual = self._novo(f.t, feitas, "volta")
             fechou.volta = feitas
-        elif p.pit_mode is PitMode.GARAGE and box is not PitMode.GARAGE:
+        elif p.pit_mode is PitMode.GARAGE and (box is not PitMode.GARAGE or not atual.da_garagem):
             atual = self._novo(f.t, feitas, "garagem")
-        elif p.pit_mode is PitMode.NONE and box not in (PitMode.NONE, PitMode.GARAGE) and atual.metros >= MIN_M:
+        elif (p.pit_mode is PitMode.NONE and box not in (PitMode.NONE, PitMode.GARAGE) and atual.metros >= MIN_M
+              and (atual.na_pista or atual.por != "garagem")):
             atual = self._novo(f.t, feitas, "box")
         elif (p.pit_mode is PitMode.NONE and box is PitMode.NONE and metro is not None and p.lap_distance is not None
               and self._passou_da_linha(metro, p.lap_distance, f.session.track_length)
@@ -63,6 +65,7 @@ class Trechos:
             if atual.metros >= MIN_M:
                 atual.saida = atual.por in ("garagem", "box")
                 atual = self._novo(f.t, feitas, "linha")
+        atual.na_pista = atual.na_pista or p.pit_mode is PitMode.NONE
         return atual.k
 
     @staticmethod
@@ -73,4 +76,4 @@ class Trechos:
         return next((x for x in reversed(self.todos) if x.volta == n), None)
 
     def sem_volta(self) -> list[Trecho]:
-        return [x for x in self.todos if x.volta is None and x.metros >= MIN_M]
+        return [x for x in self.todos if x.volta is None]

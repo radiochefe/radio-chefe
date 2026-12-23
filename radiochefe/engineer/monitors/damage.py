@@ -12,6 +12,7 @@ from radiochefe.speech_out.phrases import Phrases
 from radiochefe.state import events as ev
 from radiochefe.state import field
 from radiochefe.state.race_context import ASA_CAIU, RaceContext
+from radiochefe.storage.danos import na_hud
 from radiochefe.telemetry.model import SessionKind
 
 CONTATO_ANTES_S = 3.0
@@ -218,16 +219,16 @@ class DamageMonitor(Monitor):
         if (d.aero or 0) >= MIN_PART:
             out += self.carroceria(ctx, d.aero)
         if (d.engine or 0) >= MIN_PART:
-            out.append(L(f"motor com {N.extenso(round(d.engine * 100))} por cento",
-                         f"engine at {N.extenso(round(d.engine * 100))} percent"))
+            out.append(L(f"motor com {N.extenso(na_hud(d.engine))} por cento",
+                         f"engine at {N.extenso(na_hud(d.engine))} percent"))
         for i, v in enumerate(d.suspension or ()):
             if (v or 0) >= MIN_PART:
-                out.append(L(f"{car_parts.suspension_part(i)} com {N.extenso(round(v * 100))} por cento",
-                             f"{car_parts.suspension_part(i)} at {N.extenso(round(v * 100))} percent"))
+                out.append(L(f"{car_parts.suspension_part(i)} com {N.extenso(na_hud(v))} por cento",
+                             f"{car_parts.suspension_part(i)} at {N.extenso(na_hud(v))} percent"))
         for i, v in enumerate(d.brakes or ()):
             if (v or 0) >= MIN_PART:
-                out.append(L(f"{car_parts.brake_part(i)} com {N.extenso(round(v * 100))} por cento",
-                             f"{car_parts.brake_part(i)} at {N.extenso(round(v * 100))} percent"))
+                out.append(L(f"{car_parts.brake_part(i)} com {N.extenso(na_hud(v))} por cento",
+                             f"{car_parts.brake_part(i)} at {N.extenso(na_hud(v))} percent"))
         return out
 
     def is_light(self, ctx: RaceContext) -> bool:
