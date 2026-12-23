@@ -25,3 +25,10 @@ class Monitor:
             return None
         return Message(key=f"{self.name}.{key}", text=text, priority=priority, level=level,
                        created=ctx.frame.t if ctx.frame else 0.0, ttl=ttl)
+
+    @staticmethod
+    def so_nesta_volta(ctx: RaceContext, m: Message | None) -> Message | None:
+        if m is not None:
+            volta = ctx.laps_completed
+            m.still_valid = lambda: ctx.laps_completed == volta
+        return m

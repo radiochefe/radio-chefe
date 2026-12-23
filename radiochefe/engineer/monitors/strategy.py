@@ -92,6 +92,8 @@ class StrategyMonitor(Monitor):
         self.sc_said_t = -1e9
         self.contagem: int | None = None
         self.sc_disse_nao = False
+        self.sc_chamou = False
+        self.marcada: int | None = None
         self.sc_off_t: float | None = None
         self.exit_report_t: float | None = None
         self.undercut_lap = -99
@@ -341,6 +343,7 @@ class StrategyMonitor(Monitor):
         for e in events:
             if isinstance(e, ev.SafetyCarChanged) and not e.active:
                 self.sc_off_t = t
+                self.sc_chamou = False
             elif isinstance(e, ev.SafetyCarChanged) and e.active:
                 new_sc = self.sc_said_t < 0 or (self.sc_off_t is not None and t - self.sc_off_t > SC_NEW_AFTER_S
                                                 and self.sc_off_t > self.sc_said_t)
@@ -350,16 +353,19 @@ class StrategyMonitor(Monitor):
             elif isinstance(e, ev.PitExited):
                 self.exit_report_t = t
                 self.my_exit_t = t
-                self.contagem = None
+                self.contagem = self.marcada = None
+                self.sc_chamou = False
             elif isinstance(e, ev.DamageRepaired):
                 self.damage_stop_said = False
             elif isinstance(e, ev.LapCompleted):
                 if self.sc_disse_nao and f.flags.full_course_yellow and self._agora_vale_no_sc(ctx):
                     out.append(self._safety_car(ctx))
+                elif self.sc_chamou:
+                    out.append(self._ainda_no_sc(ctx))
                 out.append(self._undercut(ctx, e))
                 if self.undercut_lap != e.number:
                     out.append(self._antes_do_transito(ctx, e))
-                aviso = self._aviso_da_parada(ctx, e)
+                aviso = self._ficou_na_pista(ctx, e) or self._aviso_da_parada(ctx, e)
                 if aviso:
                     self.contagem = 0
                 out.append(aviso or self._contagem_da_parada(ctx, e))
@@ -381,6 +387,12 @@ class StrategyMonitor(Monitor):
         sc_loss = self.sc_loss(ctx, loss)
         ganho = round(loss) - round(sc_loss)
         motivos, parar = [], False
+        clima = self._sc_com_clima(ctx, loss, sc_loss)
+        if clima is not None:
+            return clima
+        entrada, ate_o_box = self.fuel.next_entry_lap(ctx) if self.fuel else None, ctx.laps_to_next_pit_entry()
+        if entrada is not None and entrada > ctx.laps_completed + 1 and (ate_o_box or 0.0) > ctx.voltas_de_sc():
+            return None
         if self.needs_stop(ctx) == "obrigatoria":
             motivos.append(L("a parada obrigatória ainda não foi feita", "the mandatory stop hasn't been done yet"))
             parar = True
@@ -415,8 +427,11 @@ class StrategyMonitor(Monitor):
                   f"With the pack slowed down the stop costs about {N.extenso(round(sc_loss))} seconds instead of "
                   f"{N.extenso(round(loss))}: we gain about {N.extenso(round(ganho))}.")
         if parar:
+            quando = N.na_volta(entrada or ctx.laps_completed + 1, ctx.laps_completed + 1)
+            poe = self._litros_no_sc(ctx, entrada)
+            self.sc_chamou = True
             texto = (L("Safety car! Vale parar agora: ", "Safety car! Worth stopping now: ") + "; ".join(motivos) + ". "
-                     + custo + L(" Chama o box nesta volta.", " Call the box this lap."))
+                     + custo + L(f" Chama o box {quando}{poe}.", f" Call the box {quando}{poe}."))
             return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=45, texto=texto)
         if fuel is None and not tyres[1]:
             return None
@@ -430,6 +445,52 @@ class StrategyMonitor(Monitor):
                   f"{N.extenso(round(sc_loss))} segundos.",
                   f"Safety car. No need to stop{porque}. Stay out, stopping now would cost about "
                   f"{N.extenso(round(sc_loss))} seconds.")
+        return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=45, texto=texto)
+
+    def _ainda_no_sc(self, ctx: RaceContext) -> Message | None:
+        f, p = ctx.frame, ctx.player
+        ate_o_box = ctx.laps_to_next_pit_entry()
+        if (not f.flags.full_course_yellow or p.pit_mode is not PitMode.NONE or f.car.pit_requested or ate_o_box is None
+                or ate_o_box > ctx.voltas_de_sc() or not self.needs_stop(ctx)):
+            return None
+        poe = self._litros_no_sc(ctx, ctx.laps_completed + 1)
+        texto = L(f"O safety car continua na pista: ainda vale parar. Chama o box nesta volta{poe}.",
+                  f"The safety car is still out: stopping is still worth it. Call the box this lap{poe}.")
+        return self.so_nesta_volta(ctx, self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=1, ttl=40, texto=texto))
+
+    def _litros_no_sc(self, ctx: RaceContext, entrada: int | None) -> str:
+        if self.fuel is None:
+            return ""
+        self.fuel.box_no_sc = entrada
+        use = self.fuel.per_lap(ctx)
+        falta = self.fuel.litres_short(ctx, use) if use and ctx.session_rules.refuel_allowed is not False else None
+        if falta is None or falta < 1.0 or self.fuel.reaches_end(ctx, use):
+            return ""
+        return L(" e coloca ", " and put in ") + self.fuel.abastecer_txt(ctx, use, falta, agora=True)
+
+    def _sc_com_clima(self, ctx: RaceContext, loss: float, sc_loss: float) -> Message | None:
+        w = self.weather
+        if w is None:
+            return None
+        custa = L(f"a parada custa uns {N.extenso(round(sc_loss))} segundos em vez de {N.extenso(round(loss))}",
+                  f"the stop costs about {N.extenso(round(sc_loss))} seconds instead of {N.extenso(round(loss))}")
+        chuva = self.chuva_na_parada(ctx)
+        if chuva == "chovendo":
+            texto = L(f"Safety car, e está chovendo: boa hora para o pneu de chuva, {custa}. Se a pista já está molhada, chama"
+                      " o box.", f"Safety car, and it's raining: good time for wets, {custa}. If the track is already wet, call"
+                      " the box.")
+        elif chuva == "chegando" and self.da_para_segurar(ctx):
+            texto = L("Safety car, mas a chuva está chegando. Eu seguraria a parada, para já pôr o pneu de chuva nela: parando"
+                      " agora de slick, pode precisar de outra. Você decide.",
+                      "Safety car, but the rain is coming. I'd hold the stop and fit wets then: stopping now for slicks could"
+                      " mean another one. Your call.")
+        elif w.vale_slick(ctx):
+            texto = L(f"Safety car. O pneu de chuva está esquentando e {custa}: se o traçado já está secando, é boa hora para o"
+                      " slick. Olha a pista e decide.",
+                      f"Safety car. The wets are heating up and {custa}: if the racing line is drying, it's a good time for"
+                      " slicks. Look at the track and decide.")
+        else:
+            return None
         return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=45, texto=texto)
 
     def _agora_vale_no_sc(self, ctx: RaceContext) -> bool:
@@ -930,9 +991,39 @@ class StrategyMonitor(Monitor):
         if not 0 <= falta <= 2 or no_limite or (self.contagem is not None and falta >= self.contagem):
             return None
         self.contagem = falta
+        if falta == 0:
+            self.marcada = plano
         quando = N.na_volta(plano, atual)
-        return self.msg(ctx, "contagem", "sc_estrategia", Priority.ALTA, level=2, ttl=30,
-                        texto=L(f"A gente para {quando}.", f"We stop {quando}."))
+        return self.so_nesta_volta(ctx, self.msg(ctx, "contagem", "sc_estrategia", Priority.ALTA, level=2, ttl=30,
+                                                 texto=L(f"A gente para {quando}.", f"We stop {quando}.")))
+
+    def _ficou_na_pista(self, ctx: RaceContext, e) -> Message | None:
+        f, p = ctx.frame, ctx.player
+        if (e.pit or p.pit_mode is not PitMode.NONE or f.flags.full_course_yellow or f.car.pit_requested or ctx.joined_late
+                or f.session.phase is not SessionPhase.GREEN or self.fuel is None):
+            return None
+        marcada = self.marcada
+        ultima, agora = self._latest_box_lap(ctx), self.fuel.next_entry_lap(ctx)
+        if not self.needs_stop(ctx) or ultima is None or agora is None or marcada is None or marcada > e.number:
+            return None
+        use = self.fuel.per_lap(ctx)
+        if use and not self.fuel.reaches_line(ctx, use) and ultima <= agora + 2:
+            self.marcada = None
+            return None
+        if ultima <= agora:
+            return None
+        if self.chuva_na_parada(ctx) in ("chegando", "chovendo"):
+            return None
+        self.marcada = None
+        loss = self.stop_loss(ctx)[0]
+        saida = self.exit_text(ctx, loss, curto=True, so_perto=True)
+        self.saida_ruim, self.saida_lap = bool(self.transito_na_saida(ctx, loss)) or bool(self.exit_traffic(ctx, loss)), e.number
+        quando = N.na_volta(ultima, ctx.laps_completed + 1)
+        ate = "a" + quando.removeprefix("na") if quando.startswith("na ") else quando
+        texto = L(f"Ficamos na pista. Dá para parar até {ate}.", f"We stayed out. The last chance to stop is {quando}.")
+        if saida:
+            texto += L(f" Se parar nesta volta, {saida}.", f" If we stop this lap, {saida}.")
+        return self.so_nesta_volta(ctx, self.msg(ctx, "ficou", "sc_estrategia", Priority.ALTA, level=2, ttl=40, texto=texto))
 
     def _aviso_da_parada(self, ctx: RaceContext, e) -> Message | None:
         f, p = ctx.frame, ctx.player
@@ -969,7 +1060,12 @@ class StrategyMonitor(Monitor):
         self.saida_ruim, self.saida_lap = ruim, e.number
         self.plano_dito = self.plano_dito or agora == plano
         self.avisos_parada += 1
-        texto = abre + saida + "." + (f" {cls}" if cls else "") + L(" Você decide.", " Your call.")
+        if agora == plano:
+            self.marcada = agora
+        decide = L(" Você decide.", " Your call.")
+        if certa and agora >= last:
+            abre, decide = L("Na saída do box, ", "At the pit exit, "), ""
+        texto = abre + saida + "." + (f" {cls}" if cls else "") + decide
         m = self.msg(ctx, "saida_prevista", "sc_estrategia", Priority.ALTA, level=2 if certa else 3, ttl=45, texto=texto)
         if m is not None:
             m.short_text = abre + self.exit_text(ctx, loss, curto=True, so_perto=True) + "."

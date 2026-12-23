@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.5 (2026-12-23)
+
+- Passou a volta da parada e você ficou na pista: o rádio diz até quando dá para parar e onde você voltaria se parasse agora.
+- Safety car: ao mandar parar, ele já diz quantos litros colocar. Se você seguir e o safety car continuar na pista, ele chama de novo.
+- Chuva e safety car juntos: ele diz se é boa hora para trocar o tipo de pneu ou se é melhor esperar a chuva.
+- *Stayed out on the lap of your stop: the radio tells you how long you can still wait and where you'd come out if you stopped now.*
+- *Safety car: when it calls you in, it already says how much fuel to add. If you stay out and the safety car is still there, it calls again.*
+- *Rain and safety car together: it tells you if it's a good time to switch tyre type or better to wait for the rain.*
+
 ## 0.3.4 (2026-12-22)
 
 - Parada demorada por reparo ligado ou motor apagado não muda mais a conta da estratégia: o rádio usa o tempo das suas paradas boas.

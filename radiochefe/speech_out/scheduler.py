@@ -37,6 +37,8 @@ class Scheduler:
         self.n_dropped = 0
 
     def submit(self, msg: Message) -> None:
+        if msg.retries and any(m.key == msg.key and m.retries < msg.retries and m.is_valid(msg.created) for m in self.queue):
+            return
         self.queue = [m for m in self.queue if m.key != msg.key]
         self.queue.append(msg)
 

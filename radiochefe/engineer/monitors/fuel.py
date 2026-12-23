@@ -17,6 +17,7 @@ CEDO_VOLTAS = 4
 REPEAT_SHORT_EVERY_LAPS = 8
 PLAN_CHANGE_LAPS = 2.5
 RESERVA_POR_VOLTA = 0.15
+CONSUMO_MINIMO_L = 0.001
 LEMBRETE_BOX_S = 20.0
 MUDOU_VOLTAS, MUDOU_L = 1.3, 4.0
 MUDOU_FIRME_S, MUDOU_GAP_S, DEPOIS_DO_SC_S = 5.0, 45.0, 150.0
@@ -67,6 +68,8 @@ class FuelMonitor(Monitor):
         self.litros_ditos: float | None = None
         self.litros_ditos_t = -1e9
         self.sc_visto_t = -1e9
+        self.plano_contado: int | None = None
+        self.box_no_sc: int | None = None
         self.mudou_desde: float | None = None
         self.treino_volta: int | None = None
         self.treino_lembrou = False
@@ -110,7 +113,7 @@ class FuelMonitor(Monitor):
 
     @staticmethod
     def _good_laps(ctx: RaceContext) -> list:
-        return [lap for lap in ctx.laps if lap.fuel_used and lap.fuel_used > 0 and not lap.pit and lap.green
+        return [lap for lap in ctx.laps if lap.fuel_used and lap.fuel_used > CONSUMO_MINIMO_L and not lap.pit and lap.green
                 and not lap.first and not lap.stopped]
 
     def _p75(self, ctx: RaceContext, laps: list, media: bool = False) -> float:
@@ -182,7 +185,7 @@ class FuelMonitor(Monitor):
         return ("menos" if self.map_ratio < 1 else "mais"), self.map_change_lap
 
     def provisional_per_lap(self, ctx: RaceContext) -> float | None:
-        first = [lap for lap in ctx.laps if lap.first and lap.fuel_used and lap.fuel_used > 0]
+        first = [lap for lap in ctx.laps if lap.first and lap.fuel_used and lap.fuel_used > CONSUMO_MINIMO_L]
         fuel = ctx.frame.car.fuel_l if ctx.frame else None
         if not first or fuel is None:
             return None
@@ -323,6 +326,7 @@ class FuelMonitor(Monitor):
         if refueled:
             self.last_box_until = None
             self.box_warned = False
+            self.plano_contado = None
             self.said_empty = False
             self.said_full_tank_short = False
 
@@ -384,8 +388,17 @@ class FuelMonitor(Monitor):
             self.last_box_call_t = f.t
             out.append(self.msg(ctx, "box", "acabando", Priority.EMERGENCIA, level=1, ttl=10))
 
+        if self.box_no_sc is not None:
+            ate_o_box = ctx.laps_to_next_pit_entry()
+            if f.flags.full_course_yellow and (ctx.laps_completed + 1 <= self.box_no_sc or (
+                    ate_o_box is not None and ate_o_box <= ctx.voltas_de_sc())):
+                return True
+            self.box_no_sc = None
+
         if is_race and refuel_allowed and not self.reaches_end(ctx, use) and not self.reaches_line(ctx, use):
             box_lap, lap = self.box_lap(ctx, use), ctx.laps_completed + 1
+            if self._contagem_fala(ctx, use, lap, box_lap):
+                return False
             if box_lap is not None:
                 until = box_lap - lap
                 if until <= 2 and (self.last_box_until is None or until < self.last_box_until):
@@ -394,6 +407,7 @@ class FuelMonitor(Monitor):
                     if until == 1 and self.box_warned and recent:
                         return True
                     self.last_box_call_t = f.t
+                    antes = len(out)
                     if until <= 0:
                         out.append(self.msg(ctx, "box", "box_nessa_volta", Priority.EMERGENCIA, level=1, ttl=40))
                     elif until == 1 and self.box_warned:
@@ -411,8 +425,19 @@ class FuelMonitor(Monitor):
                         self.warned_short_at_lap = ctx.laps_completed
                         self.last_short_litres = short
                     self.box_warned = True
+                    for m in out[antes:]:
+                        self.so_nesta_volta(ctx, m)
 
         return False
+
+    def _contagem_fala(self, ctx: RaceContext, use: float, lap: int, box_lap: int | None) -> bool:
+        if ctx.frame.flags.full_course_yellow or ctx.joined_late or box_lap is None:
+            return False
+        if self.plano_contado is None:
+            plano = self.planned_box_lap(ctx, use)
+            if plano is not None and lap <= plano < box_lap and plano - lap <= 2:
+                self.plano_contado = plano
+        return self.plano_contado is not None and lap <= self.plano_contado < box_lap
 
     def _fim_do_tanque_no_treino(self, ctx: RaceContext, use: float, fuel: float, out: list[Message | None]) -> bool:
         f = ctx.frame
