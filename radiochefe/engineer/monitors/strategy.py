@@ -1140,8 +1140,16 @@ class StrategyMonitor(Monitor):
             return self.race_plan(ctx) or L("Ainda não tenho dados para montar as opções.",
                                             "I don't have enough data to put the options together yet.")
         if not self.needs_stop(ctx):
-            return L("Não precisamos mais parar: o combustível dá até o fim e a obrigatória já foi feita.",
-                     "We don't need to stop again: the fuel makes the end and the mandatory stop is done.")
+            if self.fuel is not None and not (self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx)):
+                return L("Ainda estou medindo o consumo. Na próxima volta te passo as opções.",
+                         "Still measuring the consumption. Next lap I'll give you the options.")
+            if ctx.session_rules.mandatory_pit:
+                return L("Não precisamos mais parar: o combustível dá até o fim e a obrigatória já foi feita.",
+                         "We don't need to stop again: the fuel makes the end and the mandatory stop is done.")
+            if p.index in ctx.cars_stopped:
+                return L("Não precisamos mais parar: o combustível dá até o fim.",
+                         "We don't need to stop again: the fuel makes the end.")
+            return L("Não precisamos parar: o combustível dá até o fim.", "No stop needed: the fuel makes the end.")
         partes = []
         loss = self.stop_loss(ctx)[0]
         w = self.stop_window(ctx)

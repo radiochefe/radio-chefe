@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.6 (2026-12-23)
+
+- No treino e na quali, perguntas de corrida (ritmo, líder, parar agora, paradas dos rivais) têm resposta certa para aquele momento.
+- Quem vem atrás com uma volta na frente: o rádio diz que ele está uma volta à sua frente.
+- *In practice and qualifying, race questions (pace, leader, stopping now, rivals' stops) get the right answer for that moment.*
+- *Car behind you that is a lap ahead: the radio tells you it is a lap up on you.*
+
 ## 0.3.5 (2026-12-23)
 
 - Passou a volta da parada e você ficou na pista: o rádio diz até quando dá para parar e onde você voltaria se parasse agora.

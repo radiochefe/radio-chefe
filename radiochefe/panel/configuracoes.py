@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from radiochefe import idioma
 from radiochefe.config.settings import ARQUIVO, MODELO, Settings, so_validas
+from radiochefe.core.arquivo import gravar_inteiro
 
 VOZES = Path("data/models/piper")
 GRAVANDO = threading.Lock()
@@ -299,10 +300,7 @@ class Configuracoes:
             msg = e.errors()[0].get("msg", "valor inválido") if e.errors() else "valor inválido"
             return {"ok": False, "erro": self._erro("nao_aceito", "Valor não aceito: {msg}", msg=msg)}
         texto = trocar_linha(self._texto(), chave, valor)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(texto, encoding="utf-8")
-        tmp.replace(self.path)
+        gravar_inteiro(self.path, texto)
         if chave == "idioma":
             idioma.definir(valor)
         return {"ok": True, "valor": getattr(self.atuais(), chave)}

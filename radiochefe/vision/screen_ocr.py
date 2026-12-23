@@ -4,6 +4,7 @@ import asyncio
 import ctypes
 import ctypes.wintypes as W
 import logging
+import threading
 from dataclasses import dataclass
 
 log = logging.getLogger(__name__)
@@ -77,6 +78,7 @@ def capture(rect: tuple[int, int, int, int]):
 
 
 _motores: dict[str, object] = {}
+_UMA_POR_VEZ = threading.Lock()
 
 
 def _motor(lang: str):
@@ -128,7 +130,8 @@ def ocr(img, lang: str = "pt-BR", upscale: float = 1.5) -> list[OcrLine]:
     from PIL import Image
 
     big = img.resize((int(img.width * upscale), int(img.height * upscale)), Image.LANCZOS) if upscale != 1 else img
-    lines = asyncio.run(_ocr_async(big, lang))
+    with _UMA_POR_VEZ:
+        lines = asyncio.run(_ocr_async(big, lang))
     for ln in lines:
         ln.x, ln.y, ln.w, ln.h = ln.x / upscale, ln.y / upscale, ln.w / upscale, ln.h / upscale
     return lines

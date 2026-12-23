@@ -1,3 +1,11 @@
+- versao: 0.3.6
+  data: 2026-12-23
+  pt-BR:
+    - "No treino e na quali, perguntas de corrida (ritmo, líder, parar agora, paradas dos rivais) têm resposta certa para aquele momento."
+    - "Quem vem atrás com uma volta na frente: o rádio diz que ele está uma volta à sua frente."
+  en:
+    - "In practice and qualifying, race questions (pace, leader, stopping now, rivals' stops) get the right answer for that moment."
+    - "Car behind you that is a lap ahead: the radio tells you it is a lap up on you."
 - versao: 0.3.5
   data: 2026-12-23
   pt-BR:

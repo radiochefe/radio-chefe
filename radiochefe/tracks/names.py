@@ -65,6 +65,8 @@ def com_artigo(nome: str) -> str:
     f = falado(nome)
     if f.startswith("chicane at"):
         return f"the {f}"
+    if f.lower().startswith("the "):
+        return f"the {f[4:]}"
     ultima = f.split(" ")[-1].lower() if f else ""
     return f"the {f}" if ultima in COM_THE else f
 

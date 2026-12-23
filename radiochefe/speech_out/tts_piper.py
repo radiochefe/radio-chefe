@@ -3,7 +3,9 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -185,7 +187,7 @@ class PiperTTS:
         if path is not None and path.exists():
             try:
                 return np.load(path).astype(np.float32)
-            except (OSError, ValueError):
+            except (OSError, ValueError, EOFError):
                 pass
         t0 = time.perf_counter()
         parts = [chunk.audio_float_array for chunk in self._voice.synthesize(text, syn_config=self._syn)]
@@ -195,5 +197,11 @@ class PiperTTS:
         log.debug("TTS %.0f ms: %s", 1000 * (time.perf_counter() - t0), text)
         if path is not None and audio.size:
             path.parent.mkdir(parents=True, exist_ok=True)
-            np.save(path, audio.astype(np.float16))
+            prov = path.with_name(f"{path.stem}.{os.getpid()}.{threading.get_ident()}.tmp")
+            try:
+                with open(prov, "wb") as arq:
+                    np.save(arq, audio.astype(np.float16))
+                prov.replace(path)
+            except OSError:
+                prov.unlink(missing_ok=True)
         return audio

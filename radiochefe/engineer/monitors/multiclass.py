@@ -121,9 +121,11 @@ class MulticlassMonitor(Monitor):
         others = [c for c in field.classes(f) if c != class_family(cls)] if f is not None else []
         if not any(field.class_label(o, self.class_names) == base for o in others):
             return base
-        m = re.search(r"Gen(\d+)$", cls, flags=re.IGNORECASE)
-        if m:
-            return L(f"{base} geração {N.extenso(int(m.group(1)))}", f"{base} generation {N.extenso(int(m.group(1)))}")
+        gen = re.compile(r"_?Gen(\d+)$", re.IGNORECASE)
+        m = gen.search(cls)
+        numero = int(m.group(1)) if m else 1 if any(gen.search(o) and gen.sub("", o) == cls for o in others) else None
+        if numero:
+            return L(f"{base} geração {N.extenso(numero)}", f"{base} generation {N.extenso(numero)}")
         car = next((c for c in field.competitors(f) if c.race_class == cls and c.car_name), None)
         return car.car_name if car else cls.replace("_", " ")
 

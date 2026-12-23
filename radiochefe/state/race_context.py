@@ -6,6 +6,7 @@ from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
+from radiochefe.core.arquivo import gravar_inteiro
 from radiochefe.state import events as ev
 from radiochefe.state import field
 from radiochefe.state.day_clock import DayClock
@@ -1186,8 +1187,7 @@ class RaceContext:
                 "referencia": {f"{t}|{c}": {k: round(x, 3) for k, x in v.items()}
                                for (t, c), v in sorted(self.reference_by_track_car.items()) if t and v}}
         try:
-            self.learned_path.parent.mkdir(parents=True, exist_ok=True)
-            self.learned_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            gravar_inteiro(self.learned_path, json.dumps(data, ensure_ascii=False, indent=2))
         except OSError:
             pass
 

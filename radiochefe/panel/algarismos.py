@@ -51,7 +51,7 @@ class _Lingua:
 
 _pt = _Lingua(_PT, so_com_unidade=("um", "uma", "zero"),
               unidades="segundos?|décimos?|centésimos?|milésimos?|litros?|minutos?|graus?|por cento|quilômetros?|metros?|vírgula",
-              antes="setor|curva|volta|número|pê|vírgula|opção|piloto")
+              antes="setor|setores|curva|volta|número|pê|vírgula|opção|piloto")
 _en = _Lingua(_EN, so_com_unidade=("one", "zero"),
               unidades="seconds?|tenths?|hundredths?|thousandths?|"
                        "litres?|minutes?|degrees?|per ?cent|(?:kilo)?met(?:re|er)s?|point",

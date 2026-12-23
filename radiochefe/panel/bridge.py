@@ -249,6 +249,7 @@ class Bridge:
         self._box_cache: dict[str, list] = {}
         self._curvas_cache: dict[str, list] = {}
         self._con: sqlite3.Connection | None = None
+        self._trava_db = threading.RLock()
         self._proc = None
 
     def _cmds(self):
@@ -498,9 +499,10 @@ class Bridge:
     def armazenamento_apagar(self, meses: list, o_que: list) -> dict:
         from radiochefe.panel import armazenamento as A
         from radiochefe.telemetry.session_recorder import PASTA
-        if self._con is not None:
-            self._con.close()
-            self._con = None
+        with self._trava_db:
+            if self._con is not None:
+                self._con.close()
+                self._con = None
         self.__dict__.pop("_caixas", None)
         try:
             return A.apagar(meses, o_que, self.db_path, getattr(self, "gravacoes", PASTA))
@@ -792,10 +794,12 @@ class Bridge:
         return self._con
 
     def _q(self, sql: str, args: tuple = ()) -> list[dict]:
-        db = self._db()
-        if db is None:
-            return []
-        return [_row(r) for r in db.execute(sql, args)]
+        with self._trava_db:
+            db = self._db()
+            if db is None:
+                return []
+            linhas = db.execute(sql, args).fetchall()
+        return [_row(r) for r in linhas]
 
     @staticmethod
     def _categoria(classe: str | None, carro: str | None) -> str:

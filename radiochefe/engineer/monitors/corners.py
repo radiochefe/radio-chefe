@@ -376,6 +376,7 @@ class CornersMonitor(Monitor):
 
     SECTOR_DELTA_S = 0.1
     VARIA_S = 0.3
+    INCIDENTE_S = 2.0
 
     @staticmethod
     def _fastest_in_class(ctx: RaceContext):
@@ -419,8 +420,11 @@ class CornersMonitor(Monitor):
         variacao = []
         for i, (name, _a, _b) in enumerate(self.segments(ctx)):
             q = self.times.get((p.index, i))
-            if q and len(q) >= 3:
-                variacao.append((name, max(q) - min(q)))
+            if not q or len(q) < 3:
+                continue
+            normais = [x for x in q if x - statistics.median(q) < self.INCIDENTE_S]
+            if len(normais) >= 3:
+                variacao.append((name, max(normais) - min(normais)))
         if variacao:
             name, v = max(variacao, key=lambda x: x[1])
             if v >= self.VARIA_S:
@@ -461,18 +465,21 @@ class CornersMonitor(Monitor):
         setores = self.sector_compare(p.best_sectors, other.best_sectors)
         meus = [s for s, d in setores if d < -self.SECTOR_DELTA_S]
         dele = [(s, d) for s, d in setores if d > self.SECTOR_DELTA_S]
+        if not setores:
+            return ""
         if not meus and not dele:
             return L("Nos setores vocês estão bem parecidos.", "In the sectors you're very close.")
         partes = []
         if meus:
             nums = L(" e ", " and ").join(N.extenso(s) for s in meus)
-            partes.append(L(f"Seu setor {nums} é mais rápido que o dele",
-                            f"Your sector {nums} {'are' if len(meus) > 1 else 'is'} faster than his"))
+            partes.append(L(f"Seus setores {nums} são mais rápidos que os dele", f"Your sectors {nums} are faster than his")
+                          if len(meus) > 1 else
+                          L(f"Seu setor {nums} é mais rápido que o dele", f"Your sector {nums} is faster than his"))
         if dele:
             s, d = max(dele, key=lambda x: x[1])
-            partes.append(L("mas " if meus else "", "but " if meus else "")
-                          + L(f"o setor {N.extenso(s)} dele é {N.segundos(d)} melhor",
-                              f"his sector {N.extenso(s)} is {N.segundos(d)} better"))
+            partes.append(L("mas o" if meus else "O", "but his" if meus else "His")
+                          + L(f" setor {N.extenso(s)} dele é {N.segundos(d)} melhor",
+                              f" sector {N.extenso(s)} is {N.segundos(d)} better"))
         return ", ".join(partes) + "."
 
     def consistency(self, ctx: RaceContext) -> Consistencia | None:

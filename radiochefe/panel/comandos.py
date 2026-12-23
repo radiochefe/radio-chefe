@@ -6,6 +6,7 @@ from pathlib import Path
 import yaml
 
 from radiochefe import idioma
+from radiochefe.core.arquivo import gravar_inteiro
 from radiochefe.speech_in.commands import CommandSet, _sem_lugares, normalize
 
 log = logging.getLogger(__name__)
@@ -263,8 +264,5 @@ class Comandos:
             dados.pop("comandos", None)
         cab = ("# Suas mudanças nos comandos de voz (feitas pelo painel). Valem por cima de\n"
                "# voice/commands.pt-BR.yaml. Para voltar ao padrão: Restaurar, na tela Comandos.\n")
-        self.usuario.parent.mkdir(parents=True, exist_ok=True)
         corpo = yaml.safe_dump(dados, allow_unicode=True, sort_keys=False, width=110) if dados else ""
-        tmp = self.usuario.with_suffix(".tmp")
-        tmp.write_text(cab + corpo, encoding="utf-8")
-        tmp.replace(self.usuario)
+        gravar_inteiro(self.usuario, cab + corpo)

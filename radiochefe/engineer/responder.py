@@ -661,7 +661,11 @@ class Responder:
                                     f". You're {N.segundos(melhor - rival)} off the fastest {da}{dono}.")
             else:
                 melhor_txt += "."
-        ultima_txt = L(f"Última volta {N.tempo_volta(ultima)}.", f"Last lap {N.tempo_volta(ultima)}.") if ultima else ""
+        fora = L(", que não valeu", ", which didn't count") if (
+            ultima and melhor and ultima < melhor - 0.002
+            and any(lap.time and abs(lap.time - ultima) < 0.002 and not lap.valid for lap in ctx.laps[-2:])) else ""
+        tempo = N.tempo_volta(ultima) if ultima else ""
+        ultima_txt = L(f"Última volta {tempo}{fora}.", f"Last lap {tempo}{fora}.") if ultima else ""
         return self._say("tempo_volta", "tempo_volta", ultima=ultima_txt, melhor=melhor_txt)
 
     def _ritmo(self, _i: Intent):
@@ -677,10 +681,12 @@ class Responder:
         classe = field.class_cars(f, p.car_class)
         idx = next((i for i, c in enumerate(classe) if c.is_player), None)
 
+        corrida = f.session.kind is SessionKind.RACE
+        contra = self._pace_vs if corrida else (lambda c, _frente, quem: " " + self._melhor_volta_vs(c, quem))
         if idx is not None and idx > 0:
-            partes.append(self._pace_vs(classe[idx - 1], True, L("O da frente", "The car ahead")))
+            partes.append(contra(classe[idx - 1], True, L("O da frente", "The car ahead")))
         if idx is not None and idx + 1 < len(classe):
-            partes.append(self._pace_vs(classe[idx + 1], False, L("O de trás", "The car behind")))
+            partes.append(contra(classe[idx + 1], False, L("O de trás", "The car behind")))
         proj = ctx.finish_projection(self._stops_left(), self.e.strategy.rival_loss(ctx))
         is_race = f.session.kind is SessionKind.RACE and ctx.race_start_t is not None and not ctx.over
         if is_race and p.index in proj and len(proj) > 1:
@@ -794,7 +800,7 @@ class Responder:
             if pos is None or (ahead and pos < my_pos) or (not ahead and pos > my_pos):
                 continue
             mine, his = ctx.progress(p), ctx.progress(c)
-            if mine is None or his is None or abs(mine - his) < 0.5:
+            if mine is None or his is None or (mine - his if ahead else his - mine) < 0.5:
                 continue
             d = (c.lap_distance - p.lap_distance) % length if ahead else (p.lap_distance - c.lap_distance) % length
             if d <= max_m and (best is None or d < best[0]):
@@ -818,8 +824,9 @@ class Responder:
                 partes.append(L(f"Tem um retardatário{dsc} a {s} à frente, o pê {N.extenso(pos)}.",
                                 f"There's a backmarker{dsc} {s} ahead, P {N.extenso(pos)}."))
             else:
-                partes.append(L(f"Atrás de você, a {s}, é um retardatário, o pê {N.extenso(pos)}.",
-                                f"Behind you, {s} back, is a backmarker, P {N.extenso(pos)}."))
+                quem = L("o líder", "the leader") if pos == 1 else L(f"o pê {N.extenso(pos)}", f"P {N.extenso(pos)}")
+                partes.append(L(f"Atrás de você, a {s}, vem {quem}{dsc}, uma volta na frente.",
+                                f"Behind you, {s} back, is {quem}{dsc}, a lap ahead."))
         rival = ctx.class_neighbor(-1 if ahead else +1)
         classe = L(" da classe", " in class") if ctx.multiclass() else ""
         if rival is None:
@@ -958,6 +965,10 @@ class Responder:
         ctx = self.e.ctx
         if ctx.frame is None or ctx.player is None or not ctx.player.position:
             return self._say("parar_agora", "sem_dados")
+        if ctx.frame.session.kind is not SessionKind.RACE:
+            return self._say("parar_agora", "parar_agora",
+                             texto=L("Fora da corrida a posição é pelo tempo de volta: parar agora não muda a sua.",
+                                     "Outside the race, position goes by lap time: stopping now doesn't change yours."))
         return self._say("parar_agora", "parar_agora", texto=self.e.strategy.answer_stop_now(ctx))
 
     def _opcoes_estrategia(self, _i: Intent):
@@ -980,6 +991,9 @@ class Responder:
         f, p = ctx.frame, ctx.player
         if f is None or p is None or not p.position:
             return self._say("pararam", "sem_dados")
+        if f.session.kind is not SessionKind.RACE:
+            return self._say("pararam", "rival_resposta",
+                             texto=L("As paradas dos rivais eu acompanho na corrida.", "I track the rivals' stops in the race."))
         cars = field.class_cars(f, p.car_class)
         idx = next((i for i, c in enumerate(cars) if c.is_player), None)
         if idx is None:
@@ -1046,10 +1060,15 @@ class Responder:
         lead = field.class_leader(f, p.car_class)
         if lead is None or lead.is_player:
             return self._say("lider", "lider_somos_nos", classe=L(" na classe", " in class") if classe else "")
+        lidera = L(f"{field.spoken_name(lead.name) or 'O pê um'} lidera{classe}",
+                   f"{field.spoken_name(lead.name) or 'P one'} leads{classe}")
+        if f.session.kind is not SessionKind.RACE:
+            return self._say("lider", "rival_resposta", texto=self._melhor_volta_vs(lead, lidera))
         a, b = ctx.progress(lead), ctx.progress(p)
         lap = ctx.my_pace() or ctx.fastest_lap_time()
         if a is None or b is None or not lap:
-            gap = L("sem a distância ainda", "gap unknown yet,")
+            return self._say("lider", "rival_resposta",
+                             texto=L(f"{lidera}. Ainda não tenho a distância.", f"{lidera}. No gap yet."))
         elif a - b >= 1:
             gap = L("a ", "") + N.quantidade(int(a - b), L("volta", "lap"), L("voltas", "laps"), True)
         else:

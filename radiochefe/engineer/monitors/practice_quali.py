@@ -106,7 +106,8 @@ class PracticeQualiMonitor(Monitor):
             return (f" Sector{'s' if plural else ''} {bons} {'are' if plural else 'is'} good. In sector {setor} you lose "
                     f"{perda} to the best of the session.")
         verbo = "estão bons" if len(good) > 1 else "está bom"
-        return f" Setor {bons} {verbo}. No setor {setor} você perde {perda} para o melhor da sessão."
+        return (f" {'Setores' if len(good) > 1 else 'Setor'} {bons} {verbo}. "
+                f"No setor {setor} você perde {perda} para o melhor da sessão.")
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         out: list[Message | None] = []
