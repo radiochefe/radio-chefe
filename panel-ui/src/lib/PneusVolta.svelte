@@ -23,12 +23,17 @@
   const chave = $derived(lista.some((v) => v.chave === escolhida) ? escolhida : lista.at(-1)?.chave);
   const volta = $derived(lista.find((v) => v.chave === chave));
   const pos = $derived(lista.findIndex((v) => v.chave === chave));
-  const semFechar = $derived(lista.filter((v) => v.trecho && !v.saida));
-  const nome = $derived(!volta?.trecho ? t("pneus.volta", { n: volta?.n }) : t(volta.saida ? "pneus.saida" : "pneus.sem_fechar")
-    + (!volta.saida && semFechar.length > 1 ? ` (${semFechar.indexOf(volta) + 1}/${semFechar.length})` : ""));
+
+  const tipoTrecho = $derived(volta?.saida ? "saida" : volta?.fim === "box" ? "pelo_box" : "sem_fechar");
+  const nome = $derived(volta?.trecho ? t(`pneus.${tipoTrecho}`) : t("pneus.volta", { n: volta?.n }));
+  const temTrecho = $derived(lista.some((v) => v.trecho));
+  const explica = $derived(volta?.trecho ? t(`pneus.${tipoTrecho}_frase`)
+    + (volta.depois > 0 ? ` ${t("pneus.depois_da", { n: volta.depois })}` : "") : "");
 
   const comBox = $derived(!!volta?.pit && !(lista[pos - 1]?.trecho && lista[pos - 1].saida));
   const comb = $derived(tanque(volta));
+
+  const linhasComb = $derived(Math.max(0, ...lista.map((v, i) => (tanque(v)?.box ? 1 : 0) + (tanque(v) && i === lista.length - 1 ? 1 : 0))));
   const litros = (x) => F.numero(x, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const ext = $derived(volta ? extremos(volta.pneus) : null);
 
@@ -126,11 +131,12 @@
 </script>
 
 {#if volta}
-  <div class="escolha">
+  <div class="escolha" class:larga={temTrecho}>
     <button class="btn" disabled={pos <= 0} onclick={() => (escolhida = lista[pos - 1].chave)} aria-label={t("pneus.anterior")}>‹</button>
     <strong data-teste="pneus-nome">{nome}</strong>
     <button class="btn" disabled={pos >= lista.length - 1} onclick={() => (escolhida = lista[pos + 1].chave)} aria-label={t("pneus.proxima")}>›</button>
     {#if lista.length > 2}
+
       <input type="range" min="0" max={lista.length - 1} value={pos} aria-label={nome}
         oninput={(e) => (escolhida = lista[+e.currentTarget.value].chave)} />
     {/if}
@@ -138,8 +144,10 @@
     {#if volta.aberta}<span class="etiqueta">{t("pneus.abandono")}</span>{/if}
   </div>
 
+  {#if temTrecho}<p class="explica muted" data-teste="pneus-explica">{explica}</p>{/if}
+
   {#if volta.tempo > 0 || comb}
-    <div class="topo">
+    <div class="topo" style="min-height: {44 + 21 * linhasComb}px">
       {#if volta.tempo > 0}
         <div class="tempo" data-teste="pneus-tempo"><small>{t("pneus.tempo")}</small><b class="digitos">{F.tempo(volta.tempo)}</b></div>
       {/if}
@@ -520,9 +528,11 @@
   .escolha { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
   .escolha strong { min-width: 70px; text-align: center; }
   .escolha input[type="range"] { flex: 1; min-width: 160px; max-width: 360px; accent-color: var(--accent, #3987e5); }
+  .escolha.larga strong { width: 150px; }
+  .explica { min-height: 20px; margin: -4px 0 10px; font-size: 13px; }
   .etiqueta { font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text2); }
   .topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-bottom: 12px; }
-  .comb { text-align: right; }
+  .comb { text-align: right; margin-left: auto; }
   .conta { display: block; font-size: 14px; color: var(--text-secondary); }
   .tempo small { display: block; font-size: 12px; color: var(--text-secondary); }
   .tempo b { font-size: 21px; font-weight: 700; }

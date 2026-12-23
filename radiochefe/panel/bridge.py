@@ -635,8 +635,6 @@ class Bridge:
         piscar(getattr(getattr(self, "_janela", None), "_rc_hwnd", None))
 
     def _avisar_pistas(self, r: dict) -> None:
-        if self._em_sessao():
-            return
         lidas = self._atualizador().lidas()
         pistas = [p for p in self.pistas_para_enviar() if f"pista_nao:{p['pista_id']}" not in lidas]
         if not pistas:

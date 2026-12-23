@@ -40,7 +40,7 @@ from radiochefe.speech_out.speaker import Speaker
 from radiochefe.state import events as ev
 from radiochefe.state import field
 from radiochefe.state.race_context import RaceContext
-from radiochefe.telemetry.model import PitMode, SessionPhase, TelemetryFrame
+from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase, TelemetryFrame
 
 log = logging.getLogger(__name__)
 
@@ -427,6 +427,11 @@ class Engine:
             self.report.save(self.speaker.spoken)
         finally:
             self.report.close()
+
+    def guardar_treino_aberto(self) -> None:
+        f = self.ctx.frame
+        if f is not None and f.session.kind is not SessionKind.RACE:
+            self.report.save(self.speaker.spoken)
 
     def hush(self) -> None:
         self.speaker.stop()

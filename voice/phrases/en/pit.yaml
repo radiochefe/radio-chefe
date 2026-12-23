@@ -20,6 +20,9 @@ parada_obrigatoria_cumprida:
 parada_obrigatoria_faltou_pneu:
   - "Heads up: the mandatory stop doesn't count yet. I saw {vi}, and the rule asks for {regra}."
 
+entrada_desconhecida:
+  - "Remember, box this lap. Watch for the pit entry."
+
 entrada_box_limitador:
   - "Pit entry coming up. Limiter."
   - "Get the limiter ready, pit entry."

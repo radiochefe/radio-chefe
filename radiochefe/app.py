@@ -501,6 +501,7 @@ def main(argv: list[str] | None = None) -> int:
                   f"Mapped {len(track.corners)} corners at {track.circuito} (draft; check the names)")
         print(f"[pista] {texto}", flush=True)
         live.write("pista", texto)
+        engine.guardar_treino_aberto()
 
     engine.mapper.on_mapped = pista_mapeada
     activity = None

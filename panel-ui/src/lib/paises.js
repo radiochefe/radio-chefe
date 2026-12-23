@@ -13,7 +13,7 @@ export const PAISES = {
 const CIRCUITOS = {
   ar: ["buenosaires", "cordoba", "termasderiohondo"], at: ["spielberg"], au: ["adelaide", "bathurst"],
   be: ["francorchamps"],
-  br: ["interlagos", "brasilia", "cascavel", "curvelo", "goiania", "guapore", "jacarepagua", "santacruz", "taruma", "velocitta",
+  br: ["interlagos", "brasilia", "cascavel", "curitiba", "curvelo", "goiania", "guapore", "jacarepagua", "santacruz", "taruma", "velocitta",
        "velopark", "campogrande", "londrina", "granjaviana", "galeao"],
   ca: ["montreal", "mosport"], de: ["hockenheim", "nurburgring", "nordschleife"], es: ["barcelona", "jerez"],
   fr: ["sarthe", "lemans"], gb: ["brandshatch", "silverstone", "donington", "oultonpark", "snetterton", "cadwell"],

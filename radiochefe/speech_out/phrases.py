@@ -15,6 +15,9 @@ PASTA = Path("voice/phrases/pt-BR")
 
 
 _SENTENCE = re.compile(r"([.!?]\s+)([a-záàâãéêíóôõúç])")
+_FALTAM_UM = re.compile(r"\b([Ff])altam(?= (?:uma?|meia|meio|menos)\b)")
+_UNS_UM = re.compile(r"\buns(?= (?:um|meio)\b)")
+_UMAS_UMA = re.compile(r"\bumas (?=(?:uma|meia)\b)")
 
 
 class Phrases:
@@ -67,4 +70,6 @@ class Phrases:
             return None
         texto = _SENTENCE.sub(lambda m: m.group(1) + m.group(2).upper(), texto)
         texto = " ".join(texto.split())
+        if not idioma.ingles():
+            texto = _UMAS_UMA.sub("", _UNS_UM.sub("cerca de", _FALTAM_UM.sub(r"\1alta", texto)))
         return texto[0].upper() + texto[1:] if texto else texto

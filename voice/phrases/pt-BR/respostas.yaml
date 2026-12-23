@@ -1,6 +1,9 @@
 sem_dados:
   - "Ainda não tenho dados do carro."
 
+time_trial_sem_corrida:
+  - "No time trial não tem corrida nem parada para planejar: é só você contra o relógio."
+
 combustivel_time_trial:
   - "No time trial o combustível é fixo e não acaba. Pode andar à vontade."
 

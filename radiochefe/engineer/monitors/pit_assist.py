@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import bisect
 import math
 
 from radiochefe.engineer.car_parts import car_type
@@ -10,14 +11,18 @@ from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
 from radiochefe.state.race_context import RaceContext
-from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
+from radiochefe.telemetry.model import CarState, PitMode, SessionKind, SessionPhase, TelemetryFrame
+from radiochefe.tracks import entrada_box
 
 PERDA_MAX_X = 3.0
-APPROACH_WARN_M = 450.0
+LEMBRETE_S = 12.0
+CURTO_S = 7.0
+ACABOU_DE_DIZER_S = 20.0
+SEM_ENTRADA_VOLTA = 0.7
 SAIDA_DE_NOVO_S = 40.0
 LIMITER_GRACE_S = 1.5
 FORGOT_LIMITER_S = 3.0
-MIN_SPEED_FOR_APPROACH = 28.0
+ANDANDO = 8.0
 COUNT_FROM = 5
 COUNT_MIN_S = 3.5
 COUNT_AUDIO_LEAD_S = 0.2
@@ -39,6 +44,8 @@ class PitAssistMonitor(Monitor):
         self.was_requested = False
         self.request_said_t = -1e9
         self.approach_warned = False
+        self.relogio: list[tuple[float, float]] = []
+        self.relogio_antes: list[tuple[float, float]] = []
         self.entry_t: float | None = None
         self.entry_warned = False
         self.limiter_on_track_since: float | None = None
@@ -270,6 +277,83 @@ class PitAssistMonitor(Monitor):
         texto = st.exit_text(ctx, st.stop_loss(ctx)[0])
         return L(f" Na saída, {texto}.", f" On exit, {texto}.") if texto else ""
 
+    def _falta_para_desviar(self, ctx: RaceContext) -> float | None:
+        f, p = ctx.frame, ctx.player
+        linha, known = ctx.pit_entry_distance()
+        volta = f.session.track_length
+        if not known or linha is None or not volta or p.lap_distance is None:
+            return None
+        ponto = entrada_box.desvio(f.session.track_id, linha, volta)
+        falta = (ponto - p.lap_distance) % volta
+        if falta > volta / 2:
+            return None
+        if self.relogio_antes and p.lap_distance < ponto:
+            aqui = bisect.bisect_left(self.relogio_antes, (p.lap_distance, 0.0))
+            la = bisect.bisect_left(self.relogio_antes, (ponto, 0.0))
+            if la < len(self.relogio_antes) and la > aqui:
+                return self.relogio_antes[la][1] - self.relogio_antes[aqui][1]
+        ritmo = ctx.my_pace() or ctx.fastest_lap_time()
+        return falta / max(volta / ritmo if ritmo else f.car.speed, 15.0)
+
+    def _anota_relogio(self, f: TelemetryFrame, p: CarState) -> None:
+        volta = f.session.track_length
+        if p.lap_distance is None or not volta:
+            return
+        if p.pit_mode is not PitMode.NONE:
+            self.relogio = []
+            return
+        if self.relogio and p.lap_distance < self.relogio[-1][0]:
+            if self.relogio[-1][0] - p.lap_distance > volta / 2 and self.relogio[0][0] < 0.1 * volta:
+                self.relogio_antes = self.relogio
+            self.relogio = []
+        if not self.relogio or p.lap_distance - self.relogio[-1][0] >= 20.0:
+            self.relogio.append((p.lap_distance, f.t))
+
+    def _lembrete_box(self, ctx: RaceContext) -> Message | None:
+        f = ctx.frame
+        limite = self.limite_aprendido.get(f.session.track_id)
+        texto = L("Lembra, box nessa volta. Limitador", "Remember, box this lap. Limiter")
+        texto += L(f" a {N.extenso(limite)}.", f" at {N.extenso(limite)}.") if limite else "."
+        if f.session.kind is SessionKind.RACE and not ctx.drive_through_pending():
+            texto += self._servico_curto(ctx)
+        m = self.msg(ctx, "entrada", "box_confirmado_completo", Priority.ALTA, level=2, ttl=5, texto=texto)
+        if m is not None:
+            m.fura_fila = True
+        return m
+
+    def _servico_curto(self, ctx: RaceContext) -> str:
+        litros, troca = self._refill(ctx), self._troca_pneus(ctx)
+        cap, fuel = ctx.frame.car.fuel_capacity_l, ctx.frame.car.fuel_l
+        coisas = []
+        if litros:
+            coisas.append(L("enche o tanque", "fill the tank") if cap and fuel is not None and litros >= math.floor(cap - fuel)
+                          else L(f"coloca {N.litros(litros)}", f"put in {N.litros(litros)}"))
+        if troca is not None:
+            coisas.append(troca)
+        if not coisas:
+            return ""
+        frase = L(" e ", " and ").join(coisas)
+        return f" {frase[0].upper()}{frase[1:]}."
+
+    def _troca_pneus(self, ctx: RaceContext) -> str | None:
+        rules, need = ctx.session_rules, ctx.session_rules.min_tyres
+        tipo = {"chuva": L("põe pneu de chuva", "fit wet tyres"), "slick": L("põe slick se já sentir aderência",
+                "fit slicks if you already feel the grip")}.get(self.troca_de_tipo(ctx) or "")
+        if tipo:
+            return tipo
+        if need and rules.mandatory_pit is not False and not ctx.mandatory_tyres_done(need):
+            return L(f"troca {self._rule_tyres(need)}", f"change {self._rule_tyres(need)}")
+        if rules.mandatory_pit and need is None and ctx.stops_done == 0:
+            return L("confere os pneus que a regra pede", "check the tyres the rule asks for")
+        if ctx.tyre_wear_max() is None:
+            return None
+        p, litros = ctx.player, self._refill(ctx)
+        de_graca = litros and self.tyre_change_s(ctx) - litros / ctx.refuel_rate(self.pit.refuel(p.car_class if p else "")) <= 1.0
+        after = self._next_stint_laps(ctx)
+        if (after is None or after >= 3) and (de_graca or self.vale_trocar_pneus(ctx)):
+            return L("troca os pneus", "change the tyres")
+        return L("não troca os pneus", "leave the tyres")
+
     def _lembrete_limitador(self, ctx: RaceContext) -> Message | None:
         m = self.msg(ctx, "entrada", "entrada_box_limitador", Priority.ALTA, level=2, ttl=6)
         if m is not None:
@@ -385,8 +469,10 @@ class PitAssistMonitor(Monitor):
             return out
         t, car = f.t, f.car
 
+        self._anota_relogio(f, p)
         entry, known = ctx.pit_entry_distance()
-        perto = (known and entry and p.lap_distance is not None and 0 < entry - p.lap_distance < APPROACH_WARN_M)
+        falta = self._falta_para_desviar(ctx)
+        perto = falta is not None and falta < CURTO_S
         if (car.pit_requested and not self.was_requested and p.pit_mode is PitMode.NONE
                 and t - self.request_said_t > REQUEST_REPEAT_S):
             self.request_said_t = t
@@ -411,16 +497,22 @@ class PitAssistMonitor(Monitor):
                                     voltas=N.voltas(remaining)))
         if any(isinstance(e, ev.PitExited) and e.stopped_time is not None for e in events):
             out.append(self._obrigatoria(ctx))
-        if not car.pit_requested:
+        if not car.pit_requested or (falta is None and p.lap_distance is not None
+                                     and p.lap_distance < SEM_ENTRADA_VOLTA * (f.session.track_length or 0.0)):
             self.approach_warned = False
         self.was_requested = car.pit_requested
 
-        if car.pit_requested and known and entry and p.lap_distance is not None and not self.approach_warned \
-                and p.pit_mode is PitMode.NONE and car.pit_limiter is False and car.speed > MIN_SPEED_FOR_APPROACH:
-            ahead = entry - p.lap_distance
-            if 0 < ahead < APPROACH_WARN_M:
+        if car.pit_requested and not self.approach_warned and p.pit_mode is PitMode.NONE and car.pit_limiter is False \
+                and car.speed > ANDANDO:
+            if falta is not None and falta <= LEMBRETE_S:
                 self.approach_warned = True
-                out.append(self._lembrete_limitador(ctx))
+                if t - self.request_said_t > ACABOU_DE_DIZER_S:
+                    out.append(self._lembrete_box(ctx) if falta >= CURTO_S else self._lembrete_limitador(ctx))
+            elif not known and f.session.track_length and p.lap_distance is not None \
+                    and p.lap_distance >= SEM_ENTRADA_VOLTA * f.session.track_length:
+                self.approach_warned = True
+                if t - self.request_said_t > ACABOU_DE_DIZER_S:
+                    out.append(self.msg(ctx, "entrada", "entrada_desconhecida", Priority.ALTA, level=2, ttl=10))
 
         if p.pit_mode is PitMode.ENTERING and self.prev_pit is PitMode.NONE:
             self.entry_t, self.entry_warned = t, False

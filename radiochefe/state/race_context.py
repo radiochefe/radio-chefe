@@ -18,6 +18,7 @@ from radiochefe.telemetry.model import (
     SessionPhase,
     TelemetryFrame,
 )
+from radiochefe.tracks import entrada_box
 
 LAP_TIME_DELAY_S = 1.5
 CONTADOR_S = 1.0
@@ -191,7 +192,7 @@ class RaceContext:
         f = self.frame
         if not f or not f.session.track_length:
             return None, False
-        known = self.pit_entry_by_track.get(f.session.track_id)
+        known = self.pit_entry_by_track.get(f.session.track_id) or entrada_box.linha(f.session.track_id)
         if known is not None:
             return known, True
         return DEFAULT_PIT_ENTRY_FRACTION * f.session.track_length, False
@@ -523,6 +524,9 @@ class RaceContext:
         mine = self.laps_completed + self.lap_fraction()
         if s.laps_total:
             return max(s.laps_total - mine, 0.0)
+        if exato and s.kind is not SessionKind.RACE and s.time_remaining:
+            meu = p.best_lap or self._ritmo_ate_o_fim(p)
+            return max(math.ceil(mine + s.time_remaining / meu) - mine, 0.0) if meu else None
         left = self.race_time_left()
         if left is None:
             return None

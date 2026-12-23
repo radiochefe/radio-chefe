@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.9 (2026-12-23)
+
+- Pediu o box: o rádio lembra de novo uns 12 segundos antes da entrada, com o limitador, os litros e os pneus. Se você passar direto, lembra na volta seguinte.
+- Pista nova: o convite para enviar aparece no sininho com o rádio ligado, no meio do treino, sem precisar desligar.
+- Pistas: Oulton Park Classic e Donington com os nomes das curvas; Curitiba com as curvas numeradas.
+- *Asked for the pits: the radio reminds you again about 12 seconds before the entry, with the limiter, the litres and the tyres. Drive past it and you get the reminder on the next lap.*
+- *New track: the invitation to send it now shows up under the bell while the radio is on, during practice, no need to turn it off.*
+- *Tracks: Oulton Park Classic and Donington with corner names; Curitiba with numbered corners.*
+
 ## 0.3.8 (2026-12-23)
 
 - Aba Pneus: a volta de saída e as que não fecharam também aparecem no time trial, e a batida logo depois da linha ou do box não some mais.

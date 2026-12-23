@@ -1,0 +1,61 @@
+track_id: OultonPark:OultonPark_Classic
+circuito: Oulton Park
+fonte: 'auto + nomes conferidos (2026-12-23): Crew Chief (International) e guias da pista'
+comprimento_m: 4283
+curvas:
+- n: 1
+  nome: Old Hall
+  inicio_m: 185
+  fim_m: 370
+  sentido: direita
+  ultrapassagem: true
+- n: 2
+  nome: Dentons
+  inicio_m: 540
+  fim_m: 635
+- n: 3
+  nome: Cascades
+  inicio_m: 680
+  fim_m: 920
+  sentido: esquerda
+  ultrapassagem: true
+- n: 4
+  nome: Island Bend
+  inicio_m: 1295
+  fim_m: 1545
+  sentido: esquerda
+  ultrapassagem: true
+- n: 5
+  nome: Shell Oils
+  inicio_m: 1570
+  fim_m: 1800
+  sentido: direita
+  ultrapassagem: true
+- n: 6
+  nome: Curva 6
+  inicio_m: 1825
+  fim_m: 2050
+  sentido: direita
+- n: 12
+  nome: Knickerbrook
+  inicio_m: 2680
+  fim_m: 2885
+  sentido: direita
+  ultrapassagem: true
+- n: 15
+  nome: Druids
+  inicio_m: 3310
+  fim_m: 3555
+  sentido: direita
+  ultrapassagem: true
+- n: 16
+  nome: Lodge
+  inicio_m: 3880
+  fim_m: 4065
+  sentido: direita
+  ultrapassagem: true
+- n: 17
+  nome: Deer Leap
+  inicio_m: 4110
+  fim_m: 4230
+  sentido: esquerda

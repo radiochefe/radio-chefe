@@ -1,6 +1,9 @@
 sem_dados:
   - "No car data yet."
 
+time_trial_sem_corrida:
+  - "There's no race or stop to plan in time trial: it's just you against the clock."
+
 combustivel_time_trial:
   - "In time trial the fuel is fixed and never runs out. Drive as much as you like."
 

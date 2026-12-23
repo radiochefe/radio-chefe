@@ -16,6 +16,7 @@ class Trecho:
     volta: int | None = None
     da_garagem: bool = False
     por: str = ""
+    fim: str = ""
     saida: bool = False
     metros: float = 0.0
     na_pista: bool = False
@@ -33,6 +34,8 @@ class Trechos:
 
     def _novo(self, t: float, feitas: int, por: str) -> Trecho:
         self._k += 1
+        if self.todos and por in ("box", "garagem"):
+            self.todos[-1].fim = por
         self.todos.append(Trecho(self._k, t, feitas, da_garagem=por == "garagem", por=por))
         return self.todos[-1]
 

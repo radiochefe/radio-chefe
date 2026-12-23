@@ -214,9 +214,12 @@ class Responder:
         return L(f" Se o consumo estiver no autêntico, 1x, são uns {n} por volta.",
                  f" If fuel usage is on authentic, 1x, it's about {n} a lap.")
 
-    def _combustivel(self, _i: Intent):
+    def _time_trial(self) -> bool:
         f = self.e.ctx.frame
-        if f is not None and f.session.kind is SessionKind.TIME_ATTACK:
+        return f is not None and f.session.kind is SessionKind.TIME_ATTACK
+
+    def _combustivel(self, _i: Intent):
+        if self._time_trial():
             return self._say("combustivel", "combustivel_time_trial")
         st = self._fuel_state()
         if st is None:
@@ -290,6 +293,19 @@ class Responder:
         return Message(key="resposta.estrategia", text=texto, priority=Priority.ALTA, level=1, created=f.t, ttl=25,
                        post_race_ok=True)
 
+    def _plano_do_combustivel(self) -> str | None:
+        ctx, mon, out = self.e.ctx, self.e.fuel, self._fuel_outlook()
+        if out is None:
+            return None
+        sobra, short, remaining, use = out
+        if short is None or short <= 0:
+            return "chega"
+        if mon.obrigatoria_pendente(ctx) and ctx.session_rules.refuel_allowed is not False:
+            return "parar"
+        if sobra >= 0:
+            return "justo"
+        return "economia" if 100 * short / max(remaining - 0.5, 1.0) / use <= mon.rule.economia_maxima_pct else "parar"
+
     def _fuel_plan(self, key: str, **base):
         ctx, mon = self.e.ctx, self.e.fuel
         out = self._fuel_outlook()
@@ -300,16 +316,16 @@ class Responder:
         base["faltam"] = N.faltam_voltas(remaining)
         base["Faltam"] = base["faltam"][0].upper() + base["faltam"][1:]
         prefix = "combustivel" if key == "combustivel" else "estrategia"
-        if short is None or short <= 0:
+        plano = self._plano_do_combustivel()
+        if short is None or plano == "chega":
             if prefix == "estrategia" and (clima := self._so_o_clima(sobra)):
                 return clima
             return self._say(key, f"{prefix}_chega" if prefix == "combustivel" else "estrategia_sem_parada",
                              sobra=N.litros(sobra), **base)
-        pendente = mon.obrigatoria_pendente(ctx) and ctx.session_rules.refuel_allowed is not False
-        if sobra >= 0 and not pendente:
+        if plano == "justo":
             return self._say(key, f"{prefix}_chega_justo", sobra=N.litros(sobra), **base)
-        per_lap_saving = short / max(remaining - 0.5, 1.0)
-        if not pendente and 100 * per_lap_saving / use <= mon.rule.economia_maxima_pct:
+        if plano == "economia":
+            per_lap_saving = short / max(remaining - 0.5, 1.0)
             frase = f"{prefix}_nao_chega_economia" if prefix == "combustivel" else "estrategia_economia"
             return self._say(key, frase, por_volta=N.litros_por_volta(per_lap_saving), falta=N.litros(-sobra),
                              **base)
@@ -320,6 +336,8 @@ class Responder:
                          abastecer=mon.abastecer_txt(ctx, use, refill, margem=prefix == "estrategia"), **base)
 
     def _estrategia(self, _i: Intent):
+        if self._time_trial():
+            return self._say("estrategia", "time_trial_sem_corrida")
         st = self._fuel_state()
         if st is None:
             return self._say("estrategia", "sem_dados")
@@ -490,6 +508,8 @@ class Responder:
     def _regras(self, _i: Intent):
         from radiochefe.vision.session_rules import duration_spoken
 
+        if self._time_trial():
+            return self._say("regras", "time_trial_sem_corrida")
         r = self.e.ctx.session_rules
         if not r.known():
             return self._say("regras", "regras_nao_lidas")
@@ -972,12 +992,18 @@ class Responder:
         return self._say("parar_agora", "parar_agora", texto=self.e.strategy.answer_stop_now(ctx))
 
     def _opcoes_estrategia(self, _i: Intent):
+        if self._time_trial():
+            return self._say("opcoes", "time_trial_sem_corrida")
         return self._say("opcoes", "rival_resposta", texto=self.e.strategy.options_text(self.e.ctx))
 
     def _posicao_virtual(self, _i: Intent):
         ctx = self.e.ctx
         if ctx.frame is None or ctx.player is None or not ctx.player.position:
             return self._say("virtual", "sem_dados")
+        if ctx.frame.session.kind is not SessionKind.RACE:
+            return self._say("virtual", "rival_resposta",
+                             texto=L("A posição virtual eu acompanho na corrida: ela conta as paradas de cada um.",
+                                     "I track the virtual position in the race: it counts everyone's stops."))
         if not ctx.session_rules.mandatory_pit:
             pos = ctx.class_position()
             classe = L(" na classe", " in class") if ctx.multiclass() else ""
@@ -1388,9 +1414,11 @@ class Responder:
         st = self._fuel_state()
         combustivel = ""
         if st and st[1] and st[2] and ctx.laps_remaining() is not None:
-            short = self.e.fuel.real_short(ctx, st[1])
-            if short is not None and short > 0:
-                box = self.e.fuel.box_lap(ctx, st[1]) or (ctx.laps_completed + 1)
+            plano = self._plano_do_combustivel()
+            if plano == "economia":
+                combustivel = L("Combustível: chega se economizar um pouco.", "Fuel: we make it if you save a little.")
+            elif plano == "parar":
+                box = self.e.fuel.planned_box_lap(ctx, st[1]) or (ctx.laps_completed + 1)
                 combustivel = L(f"Combustível não chega: box {N.no_fim_da_volta(box, ctx.laps_completed + 1)}.",
                                 f"Fuel won't make it: box {N.no_fim_da_volta(box, ctx.laps_completed + 1)}.")
             else:

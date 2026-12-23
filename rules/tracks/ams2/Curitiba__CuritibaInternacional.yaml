@@ -1,0 +1,45 @@
+track_id: Curitiba:CuritibaInternacional
+circuito: Curitiba
+fonte: auto (voltas do piloto, 2026-12-23); as fontes não trazem os nomes, ele vai mandar
+comprimento_m: 3660
+curvas:
+- n: 1
+  nome: Curva 1
+  inicio_m: 555
+  fim_m: 675
+  sentido: direita
+- n: 2
+  nome: Curva 2
+  inicio_m: 700
+  fim_m: 910
+  sentido: direita
+- n: 3
+  nome: Curva 3
+  inicio_m: 1350
+  fim_m: 1650
+  sentido: direita
+- n: 4
+  nome: Curva 4
+  inicio_m: 1625
+  fim_m: 1820
+  sentido: direita
+- n: 5
+  nome: Curva 5
+  inicio_m: 1870
+  fim_m: 2230
+  sentido: esquerda
+- n: 6
+  nome: Curva 6
+  inicio_m: 2385
+  fim_m: 2590
+  sentido: esquerda
+- n: 7
+  nome: Curva 7
+  inicio_m: 2580
+  fim_m: 2840
+  sentido: direita
+- n: 8
+  nome: Curva 8
+  inicio_m: 2955
+  fim_m: 3350
+  sentido: direita

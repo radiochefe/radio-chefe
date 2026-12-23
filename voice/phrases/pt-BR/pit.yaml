@@ -20,6 +20,9 @@ parada_obrigatoria_cumprida:
 parada_obrigatoria_faltou_pneu:
   - "Atenção: a obrigatória ainda não valeu. Contei {vi}, e a regra pede {regra}."
 
+entrada_desconhecida:
+  - "Lembra, box nessa volta. Fica de olho na entrada do box."
+
 entrada_box_limitador:
   - "Entrada do box chegando. Limitador."
   - "Prepara o limitador, entrada do box."

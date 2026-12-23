@@ -1,47 +1,68 @@
 track_id: Donington:Donington_GP
 circuito: Donington
-fonte: crewchief; números dos mapas da Wikipédia (2026-12-08)
-comprimento_m: null
-alinhar: true
+fonte: 'auto + nomes conferidos (2026-12-23): Crew Chief, Wikipédia e trackdays.co.uk'
+comprimento_m: 3985
 curvas:
 - n: 1
   nome: Redgate
-  inicio_m: 320
-  fim_m: 440
+  inicio_m: 275
+  fim_m: 495
+  sentido: direita
   ultrapassagem: true
 - n: 2
+  nome: Hollywood
+  inicio_m: 515
+  fim_m: 810
+  sentido: direita
+- n: 3
   nome: Craner Curves
-  inicio_m: 720
-  fim_m: 960
+  inicio_m: 810
+  fim_m: 985
+  sentido: esquerda
 - n: 4
   nome: Grampo Velho
   nome_en: Old Hairpin
-  inicio_m: 1060
-  fim_m: 1180
+  inicio_m: 1010
+  fim_m: 1225
+  sentido: direita
   ultrapassagem: true
+- n: 5
+  nome: Starkey's Bridge
+  inicio_m: 1280
+  fim_m: 1455
+  sentido: esquerda
+- n: 6
+  nome: Schwantz
+  inicio_m: 1495
+  fim_m: 1655
+  sentido: esquerda
 - n: 7
   nome: Mcleans
-  inicio_m: 1690
-  fim_m: 1800
+  inicio_m: 1665
+  fim_m: 1890
+  sentido: direita
   ultrapassagem: true
 - n: 8
   nome: Coppice
-  inicio_m: 2010
-  fim_m: 2240
+  inicio_m: 2030
+  fim_m: 2320
+  sentido: direita
   ultrapassagem: true
 - n: 9
   nome: Esses
-  inicio_m: 2770
-  fim_m: 2870
+  inicio_m: 2765
+  fim_m: 2985
   ultrapassagem: true
 - n: 10
   nome: Grampo de Melbourne
   nome_en: Melbourne Hairpin
-  inicio_m: 3240
-  fim_m: 3330
+  inicio_m: 3255
+  fim_m: 3420
+  sentido: direita
   ultrapassagem: true
 - n: 11
   nome: Goddards
-  inicio_m: 3610
-  fim_m: 3730
+  inicio_m: 3655
+  fim_m: 3840
+  sentido: esquerda
   ultrapassagem: true
