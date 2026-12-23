@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.4 (2026-12-22)
+
+- Parada demorada por reparo ligado ou motor apagado não muda mais a conta da estratégia: o rádio usa o tempo das suas paradas boas.
+- *A slow stop caused by repairs left on or a stalled engine no longer changes the strategy maths: the radio uses the time of your good stops.*
+
 ## 0.3.3 (2026-12-22)
 
 - Corridas favoritas: clique na estrela no Histórico, e a limpeza do Armazenamento não apaga essa corrida nem a gravação dela.

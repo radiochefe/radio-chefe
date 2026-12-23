@@ -160,6 +160,7 @@ class RaceContext:
         self.box_brake_leads: list[float] = []
         self.refuel_rates_by_class: dict[str, list[float]] = {}
         self.tyre_change_s_by_class: dict[str, float] = {}
+        self.trocas_by_class: dict[str, list[float]] = {}
         self.tyre_normal_by_class: dict[str, list[float]] = {}
         self.pit_lane_loss_by_track: dict[str, list[float]] = {}
         self.fuel_by_track_car: dict[str, list[float]] = {}
@@ -1090,7 +1091,10 @@ class RaceContext:
         p = self.player
         tyre_bound = fuel_time == 0.0 or duration - fuel_time >= TYRE_BOUND_MARGIN_S
         if tyres_changed >= 4 and p is not None and not repaired and tyre_bound and duration < 60:
-            self.tyre_change_s_by_class[p.car_class] = duration - 0.3
+            trocas = self.trocas_by_class.setdefault(p.car_class, [])
+            trocas.append(duration - 0.3)
+            del trocas[:-8]
+            self.tyre_change_s_by_class[p.car_class] = sorted(trocas)[len(trocas) // 4]
         self.save_learned()
 
     def _my_class(self) -> str:
@@ -1152,6 +1156,7 @@ class RaceContext:
         for cls, v in (data.get("paradas") or {}).items():
             if v.get("troca_pneus_s"):
                 self.tyre_change_s_by_class[cls] = float(v["troca_pneus_s"])
+                self.trocas_by_class[cls] = [float(x) for x in v.get("trocas_s") or [v["troca_pneus_s"]]][-8:]
             if v.get("taxas_abastecimento"):
                 self.refuel_rates_by_class[cls] = [float(x) for x in v["taxas_abastecimento"]][-10:]
 
@@ -1162,6 +1167,7 @@ class RaceContext:
 
         classes = set(self.tyre_change_s_by_class) | set(self.refuel_rates_by_class)
         data = {"paradas": {c: {"troca_pneus_s": self.tyre_change_s_by_class.get(c),
+                                "trocas_s": [round(x, 1) for x in self.trocas_by_class.get(c, [])],
                                 "taxas_abastecimento": [round(x, 2) for x in self.refuel_rates_by_class.get(c, [])]}
                             for c in sorted(classes) if c},
                 "pneus_normais": {c: [round(x, 1) for x in v] for c, v in sorted(self.tyre_normal_by_class.items()) if c},

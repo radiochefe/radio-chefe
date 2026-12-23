@@ -433,11 +433,12 @@ class ReportWriter:
             row = _event_row(e, lap_now)
             if row is not None:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
-        self._trace(ctx, s, lap_now)
-        self._pneus(ctx, s, lap_now)
-        s.acerto.observe(ctx, lap_now)
-        s.tanque.observe(ctx, lap_now)
-        s.danos.observe(ctx, lap_now)
+        if modo in MODOS_DE_TEMPO or not ctx.laps or p.laps_completed >= ctx.laps[-1].number:
+            self._trace(ctx, s, lap_now)
+            self._pneus(ctx, s, lap_now)
+            s.acerto.observe(ctx, lap_now)
+            s.tanque.observe(ctx, lap_now)
+            s.danos.observe(ctx, lap_now)
         if modo not in MODOS_DE_TEMPO:
             s.rastros.observe(f, p.race_class)
         if f.weather.rain is not None:
