@@ -24,10 +24,10 @@
   const volta = $derived(lista.find((v) => v.chave === chave));
   const pos = $derived(lista.findIndex((v) => v.chave === chave));
 
-  const tipoTrecho = $derived(volta?.saida ? "saida" : volta?.fim === "box" ? "pelo_box" : "sem_fechar");
+  const tipoTrecho = $derived(volta?.saida ? "saida" : volta?.fim === "box" || volta?.tempo > 0 ? "pelo_box" : "sem_fechar");
   const nome = $derived(volta?.trecho ? t(`pneus.${tipoTrecho}`) : t("pneus.volta", { n: volta?.n }));
   const temTrecho = $derived(lista.some((v) => v.trecho));
-  const explica = $derived(volta?.trecho ? t(`pneus.${tipoTrecho}_frase`)
+  const explica = $derived(volta?.trecho ? t(`pneus.${tipoTrecho}_${volta.tempo > 0 ? "tempo" : "frase"}`)
     + (volta.depois > 0 ? ` ${t("pneus.depois_da", { n: volta.depois })}` : "") : "");
 
   const comBox = $derived(!!volta?.pit && !(lista[pos - 1]?.trecho && lista[pos - 1].saida));
@@ -149,7 +149,7 @@
   {#if volta.tempo > 0 || comb}
     <div class="topo" style="min-height: {44 + 21 * linhasComb}px">
       {#if volta.tempo > 0}
-        <div class="tempo" data-teste="pneus-tempo"><small>{t("pneus.tempo")}</small><b class="digitos">{F.tempo(volta.tempo)}</b></div>
+        <div class="tempo" data-teste="pneus-tempo"><small>{t("pneus.tempo")}</small><b class="digitos">{volta.trecho ? F.tempo(volta.tempo).slice(0, -2) : F.tempo(volta.tempo)}</b></div>
       {/if}
       {#if comb}
         <div class="tempo comb" data-teste="pneus-tanque"><small>{t("pneus.tanque")}</small><b class="digitos">{litros(comb.ini)} L</b>

@@ -296,6 +296,8 @@ export default {
   "pneus.saida_frase": "Do box até a linha de chegada. O jogo não conta esta volta.",
   "pneus.pelo_box_frase": "Você entrou no box, e o jogo não contou esta volta.",
   "pneus.sem_fechar_frase": "Terminou antes da linha de chegada, e o jogo não contou esta volta.",
+  "pneus.saida_tempo": "O jogo não conta a volta de saída. O Rádio Chefe mediu o tempo, da linha dentro do box até a linha de chegada.",
+  "pneus.pelo_box_tempo": "O jogo para o cronômetro na entrada do box. O Rádio Chefe mediu o tempo até a linha de chegada, dentro do box.",
   "pneus.depois_da": "Foi depois da volta {n}.",
   "pneus.tempo": "Tempo da volta",
   "pneus.tanque": "Combustível no início da volta",

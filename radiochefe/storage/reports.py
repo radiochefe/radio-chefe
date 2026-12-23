@@ -657,7 +657,8 @@ class ReportWriter:
             if pneus is None:
                 continue
             out.append((round(x.t - s.t0, 2), x.depois, "trecho", json.dumps(
-                {"saida": x.saida, "fim": x.fim, "pneus": json.loads(pneus), "danos": json.loads(danos) if danos else None,
+                {"saida": x.saida, "fim": x.fim, "tempo": round(x.tempo, 1) if x.tempo else None,
+                 "pneus": json.loads(pneus), "danos": json.loads(danos) if danos else None,
                  "tanque": json.loads(tanque) if tanque else None})))
         return out
 

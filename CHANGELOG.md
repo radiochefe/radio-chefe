@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.11 (2026-12-23)
+
+- Aba Pneus: a volta pelo box no treino e na quali agora tem tempo. O jogo para o cronômetro na entrada do box, e o Rádio Chefe mede até a linha de chegada.
+- *Tyres tab: a lap into the pits in practice and qualifying now has a time. The game stops the clock at the pit entry, and Radio Chef times it up to the finish line.*
+
 ## 0.3.10 (2026-12-23)
 
 - Rádio mais curto no trânsito: quando vem uma fila de carros te dando volta, ele explica no primeiro e depois só diz o nome.

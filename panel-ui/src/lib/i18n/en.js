@@ -295,6 +295,8 @@ export default {
   "pneus.saida_frase": "From the pits to the finish line. The game doesn't count this lap.",
   "pneus.pelo_box_frase": "You went into the pits, so the game didn't count this lap.",
   "pneus.sem_fechar_frase": "It ended before the finish line, so the game didn't count it.",
+  "pneus.saida_tempo": "The game doesn't count the out lap. Radio Chef timed it from the line inside the pits to the finish line.",
+  "pneus.pelo_box_tempo": "The game stops the clock at the pit entry. Radio Chef timed it up to the finish line, inside the pits.",
   "pneus.depois_da": "It came after lap {n}.",
   "pneus.tempo": "Lap time",
   "pneus.tanque": "Fuel at the start of the lap",

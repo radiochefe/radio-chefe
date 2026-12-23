@@ -7,6 +7,37 @@ from radiochefe.telemetry.model import PitMode, SessionKind
 MIN_M = 300.0
 JUNTO_S = 3.0
 
+MEDIA_MAX = 110.0
+
+
+class RelogioDaVolta:
+
+    def __init__(self) -> None:
+        self._s: float | None = None
+        self._t: float | None = None
+        self._linha: tuple[float, float, float | None] | None = None
+
+    def observe(self, f, p) -> float | None:
+        antes, self._t = self._t, f.t
+        if p.pit_mode is PitMode.GARAGE:
+            self._s = self._linha = None
+            return None
+        if self._s is not None and antes is not None and not f.paused:
+            self._s = self._s + f.t - antes if 0 <= f.t - antes <= 1.0 else None
+        metro, pista, fechou = p.lap_distance, f.session.track_length, None
+        if metro is None:
+            return None
+        if self._linha is not None and pista and self._linha[0] > 0.8 * pista and metro < 0.2 * pista:
+            m, t, s = self._linha
+            falta = min(max(pista - m, 0.0) / max(f.car.speed, 1.0), max(f.t - t, 0.0))
+            if self._s is not None and s is not None and s + falta > pista / MEDIA_MAX:
+                fechou = s + falta
+            self._s = f.t - t - falta if f.t - t <= 1.0 else None
+        if f.car.lap_time is not None:
+            self._s = f.car.lap_time
+        self._linha = (metro, f.t, self._s)
+        return fechou
+
 
 @dataclass
 class Trecho:
@@ -20,12 +51,14 @@ class Trecho:
     saida: bool = False
     metros: float = 0.0
     na_pista: bool = False
+    tempo: float | None = None
 
 
 class Trechos:
     def __init__(self) -> None:
         self.todos: list[Trecho] = []
         self._k = 0
+        self._relogio = RelogioDaVolta()
         self._antes: tuple[float, float | None, PitMode, int] | None = None
 
     @staticmethod
@@ -40,6 +73,7 @@ class Trechos:
         return self.todos[-1]
 
     def observe(self, f, p, feitas: int) -> int:
+        tempo = self._relogio.observe(f, p)
         antes, self._antes = self._antes, (f.t, p.lap_distance, p.pit_mode, feitas)
         if antes is not None and feitas < antes[3]:
             self.todos.clear()
@@ -49,6 +83,8 @@ class Trechos:
         atual = self.todos[-1]
         if f.in_car and 0 < f.t - t < 1.0 and p.pit_mode is not PitMode.GARAGE:
             atual.metros += f.car.speed * (f.t - t)
+        if tempo is not None:
+            atual.tempo = tempo
         if feitas > fechadas:
             if atual.por == "linha" and f.t - atual.t <= JUNTO_S and len(self.todos) > 1:
                 fechou, atual.por, atual.depois = self.todos[-2], "volta", feitas
