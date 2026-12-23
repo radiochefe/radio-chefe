@@ -6,7 +6,7 @@ from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
 from radiochefe.state import field
-from radiochefe.state.race_context import RaceContext
+from radiochefe.state.race_context import GAP_MINIMO_S, RaceContext
 from radiochefe.telemetry.model import CarState, CarStatus, PitMode, SessionKind, SessionPhase
 
 UNDERCUT_BEHIND_S = 5.5
@@ -345,7 +345,7 @@ class RivalsMonitor(Monitor):
         front = ctx.class_neighbor(-1)
         ahead, _ = ctx.gaps()
         proximo = ""
-        if front is not None and ahead is not None and ahead < 60:
+        if front is not None and ahead is not None and GAP_MINIMO_S <= ahead < 60:
             nome = field.spoken_name(front.name)
             proximo = (L(f" O próximo é {nome}, a {N.segundos(ahead)}.", f" Next up is {nome}, {N.segundos(ahead)} ahead.")
                        if nome else L(f" O próximo está a {N.segundos(ahead)}.", f" The next car is {N.segundos(ahead)} ahead."))

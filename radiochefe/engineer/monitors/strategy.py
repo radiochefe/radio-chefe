@@ -12,7 +12,7 @@ from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
 from radiochefe.state import field, weather_plan
-from radiochefe.state.race_context import RACE_PACE_FACTOR, RaceContext
+from radiochefe.state.race_context import GAP_MINIMO_S, RACE_PACE_FACTOR, RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
 LANE_LOSS_RANGE = (3.0, 60.0)
@@ -587,10 +587,10 @@ class StrategyMonitor(Monitor):
         ahead, behind = ctx.gaps()
         front, back = ctx.class_neighbor(-1), ctx.class_neighbor(+1)
         partes = []
-        if front is not None and ahead is not None and ahead < 30:
+        if front is not None and ahead is not None and GAP_MINIMO_S <= ahead < 30:
             nome = field.spoken_name(front.name) or L("o da frente", "the car ahead")
             partes.append(L(f"{nome} a {N.segundos(ahead)} à frente", f"{nome} {N.segundos(ahead)} ahead"))
-        if back is not None and behind is not None and behind < 30:
+        if back is not None and behind is not None and GAP_MINIMO_S <= behind < 30:
             nome = field.spoken_name(back.name) or L("o de trás", "the car behind")
             partes.append(L(f"{nome} a {N.segundos(behind)} atrás", f"{nome} {N.segundos(behind)} behind"))
         perto = (" " + ", ".join(partes) + ".") if partes else ""

@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.10 (2026-12-23)
+
+- Rádio mais curto no trânsito: quando vem uma fila de carros te dando volta, ele explica no primeiro e depois só diz o nome.
+- Box mais claro: se o combustível mudar depois da confirmação, o lembrete avisa que mudou.
+- *Shorter radio in traffic: when a queue of cars is lapping you, it explains the first one and then just gives the names.*
+- *Clearer pit calls: if the fuel changes after the confirmation, the reminder tells you it changed.*
+
 ## 0.3.9 (2026-12-23)
 
 - Pediu o box: o rádio lembra de novo uns 12 segundos antes da entrada, com o limitador, os litros e os pneus. Se você passar direto, lembra na volta seguinte.

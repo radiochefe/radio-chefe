@@ -17,6 +17,8 @@ SAME_PACE_S = 0.1
 REPEAT_S = 90.0
 FASTER_REPEAT_S = 600.0
 START_QUIET_S = 60.0
+FILA_S = 20.0
+SEM_ABRIR_S = 120.0
 
 
 class BlueFlagMonitor(Monitor):
@@ -29,6 +31,7 @@ class BlueFlagMonitor(Monitor):
 
     def reset(self) -> None:
         self.said_t: dict[int, float] = {}
+        self.abriu_t = self.livre_t = -1e9
         self.quiet_until: dict[int, float] = {}
 
     def lapping_cars(self, ctx: RaceContext) -> list[tuple[float, object]]:
@@ -82,9 +85,15 @@ class BlueFlagMonitor(Monitor):
             return self.msg(ctx, "azul", "azul_sem_ritmo", Priority.ALTA, level=2, ttl=5, quem=quem)
         delta = mine - his
         if delta > SAME_PACE_S:
+            fila, self.abriu_t = t - self.abriu_t < FILA_S, t
+            if fila:
+                return self.msg(ctx, "azul", "azul_mais_um", Priority.ALTA, level=2, ttl=5, quem=quem.rstrip(","))
             return self.msg(ctx, "azul", "azul_ele_mais_rapido", Priority.ALTA, level=2, ttl=5, quem=quem,
                             delta=N.segundos(delta))
         self.quiet_until[c.index] = t + FASTER_REPEAT_S
+        repete, self.livre_t = t - self.livre_t < SEM_ABRIR_S, t
+        if repete:
+            return None
         frase = "azul_voce_mais_rapido" if -delta > SAME_PACE_S else "azul_mesmo_ritmo"
         return self.msg(ctx, "azul", frase, Priority.NORMAL, level=3, ttl=8, quem=quem,
                         delta=N.segundos(-delta))

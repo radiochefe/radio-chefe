@@ -126,6 +126,8 @@ class SessionFlowMonitor(Monitor):
         elif ctx.leader_target_laps is None or lead.laps_completed != ctx.leader_target_laps - 1:
             return None
         self.leader_said = True
+        if self.last_lap_said:
+            return None
         left = ctx.laps_remaining()
         voce = L(f" Você ainda tem {N.voltas_aprox(left)}.",
                  f" You still have {N.voltas_aprox(left)}.") if left is not None and left > 0.3 else ""

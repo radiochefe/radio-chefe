@@ -43,6 +43,7 @@ class PitAssistMonitor(Monitor):
         self.saida_t = -1e9
         self.was_requested = False
         self.request_said_t = -1e9
+        self.pedido_sem_litros = False
         self.approach_warned = False
         self.relogio: list[tuple[float, float]] = []
         self.relogio_antes: list[tuple[float, float]] = []
@@ -325,7 +326,9 @@ class PitAssistMonitor(Monitor):
         litros, troca = self._refill(ctx), self._troca_pneus(ctx)
         cap, fuel = ctx.frame.car.fuel_capacity_l, ctx.frame.car.fuel_l
         coisas = []
-        if litros:
+        if litros and self.pedido_sem_litros:
+            coisas.append(L(f"mudou o combustível: coloca {N.litros(litros)}", f"fuel changed: put in {N.litros(litros)}"))
+        elif litros:
             coisas.append(L("enche o tanque", "fill the tank") if cap and fuel is not None and litros >= math.floor(cap - fuel)
                           else L(f"coloca {N.litros(litros)}", f"put in {N.litros(litros)}"))
         if troca is not None:
@@ -476,6 +479,7 @@ class PitAssistMonitor(Monitor):
         if (car.pit_requested and not self.was_requested and p.pit_mode is PitMode.NONE
                 and t - self.request_said_t > REQUEST_REPEAT_S):
             self.request_said_t = t
+            self.pedido_sem_litros = not self._refill(ctx)
             if perto and car.pit_limiter is False:
                 self.approach_warned = True
                 out.append(self._lembrete_limitador(ctx))

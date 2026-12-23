@@ -1,3 +1,11 @@
+- versao: 0.3.10
+  data: 2026-12-23
+  pt-BR:
+    - "Rádio mais curto no trânsito: quando vem uma fila de carros te dando volta, ele explica no primeiro e depois só diz o nome."
+    - "Box mais claro: se o combustível mudar depois da confirmação, o lembrete avisa que mudou."
+  en:
+    - "Shorter radio in traffic: when a queue of cars is lapping you, it explains the first one and then just gives the names."
+    - "Clearer pit calls: if the fuel changes after the confirmation, the reminder tells you it changed."
 - versao: 0.3.9
   data: 2026-12-23
   pt-BR:

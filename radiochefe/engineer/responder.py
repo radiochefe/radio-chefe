@@ -14,6 +14,7 @@ from radiochefe.speech_in.commands import Intent
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import field, weather_plan
+from radiochefe.state.race_context import GAP_MINIMO_S
 from radiochefe.telemetry.model import CarStatus, PitMode, SessionKind, SessionPhase
 from radiochefe.tracks.model import load_track
 
@@ -24,7 +25,6 @@ LEVELS = {"nivel_silencio": 1, "nivel_necessario": 2, "nivel_normal": 3, "nivel_
 VOLUME_STEP = 0.15
 
 CONFIRMA_DEPOIS_DE = 0.5
-GAP_MINIMO_S = 0.05
 _CONFIRMACOES = {"ok", "okay", "beleza", "ta bom", "esta bom", "entendi", "ja entendi", "ja sei", "got it",
                  "i know", "copy", "copy that", "understood", "alright"}
 _PARA_DE_VERDADE = {"para", "parar", "chega", "cala", "stop", "enough", "cancel", "radio", "chefe", "chef"}

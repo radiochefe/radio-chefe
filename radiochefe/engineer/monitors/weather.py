@@ -520,7 +520,7 @@ class WeatherMonitor(Monitor):
             self.acompanha = (ctx.laps_completed, ganho)
             dados = {"ganho": N.quantidade(max(round(ganho), 1), L("segundo", "second"), L("segundos", "seconds"))}
         elif not wet and self.level == "forte" and self.slick_ainda_serve(ctx):
-            if not self.serve_dito and not self.segura_dito:
+            if not self.serve_dito and not self.segura_dito and not f.car.pit_requested:
                 self.serve_dito = self.slick_said = True
                 atual = self.ganho_de_quem_trocou(ctx)
                 if atual is not None and atual <= -PERDA_TROCA_S:
@@ -536,7 +536,7 @@ class WeatherMonitor(Monitor):
             self.box_ditos, self.box_volta = self.box_ditos + 1, ctx.laps_completed
             self.slick_said = self.wets_said = True
             return self.msg(ctx, "troca", frase, Priority.ALTA, level=1, ttl=40, **dados)
-        if ganho is not None and ganho <= -PERDA_TROCA_S and not self.segura_dito and not wet:
+        if ganho is not None and ganho <= -PERDA_TROCA_S and not self.segura_dito and not wet and not f.car.pit_requested:
             return self._segura(ctx, ganho)
         return None
 
@@ -582,7 +582,7 @@ class WeatherMonitor(Monitor):
             if m is not None:
                 m.still_valid = lambda: ctx.player is not None and pneu_de_chuva(ctx.player.tyre_compound) is True
             return [m]
-        if (wet is False and not self.slick_said and self.raining_since is not None
+        if (wet is False and not self.slick_said and not ctx.frame.car.pit_requested and self.raining_since is not None
                 and t - self.raining_since >= SLICK_IN_RAIN_S):
             self.slick_said = True
             return [self.msg(ctx, "pneu", "chuva_de_slick", Priority.ALTA, level=2, ttl=30,

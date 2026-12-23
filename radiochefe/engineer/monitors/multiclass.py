@@ -29,6 +29,7 @@ LENTO_KMH = 60.0
 RECUPERANDO_S = 20.0
 PASS_WINDOW_M = 60.0
 SIMILAR_PCT = 0.01
+GERAL_JUNTO_S = 60.0
 GERAL_REPETE_S = 180.0
 GERAL_MAX = 2
 CONVOY_SPREAD_M = 400.0
@@ -108,6 +109,7 @@ class MulticlassMonitor(Monitor):
         self.geral: list[tuple[float, CarState]] = []
         self.geral_antes: set[int] = set()
         self.geral_t: dict[int, float] = {}
+        self.geral_dito_t = -1e9
         self._frame = None
         self.was_ahead: dict[int, bool] = {}
         self.passed_t: dict[int, float] = {}
@@ -227,6 +229,9 @@ class MulticlassMonitor(Monitor):
                      and 0 < (c.lap_distance - p.lap_distance) % length < length / 2
                      for c in field.class_cars(f, p.race_class)
                      if not c.is_player and c.lap_distance and c.pit_mode is PitMode.NONE and field.running(c))
+        if not colado and t - self.geral_dito_t < GERAL_JUNTO_S:
+            return None
+        self.geral_dito_t = t
         m = self.msg(ctx, "geral", "multi_geral_disputa" if colado else "multi_geral_frente", Priority.ALTA, level=2, ttl=10,
                      classe=self.label(car.race_class), nossa=self.label(p.race_class),
                      gap=N.segundos(-sep / max(f.car.speed, 1.0)))

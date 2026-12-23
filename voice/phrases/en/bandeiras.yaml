@@ -45,5 +45,9 @@ azul_mesmo_ritmo:
 azul_formula:
   - "Blue flag: {quem} is lapping you. Let him by on the straight."
 
+azul_mais_um:
+  - "One more: {quem}."
+  - "Another one right behind: {quem}."
+
 azul_sem_ritmo:
   - "Blue: {quem} is a lap ahead, right behind you. Let him by on the straight."

@@ -19,6 +19,7 @@ PLAN_CHANGE_LAPS = 2.5
 RESERVA_POR_VOLTA = 0.15
 CONSUMO_MINIMO_L = 0.001
 SECO_L = 0.02
+SC_ASSENTA_S = 3.0
 LEMBRETE_BOX_S = 20.0
 MUDOU_VOLTAS, MUDOU_L = 1.3, 4.0
 MUDOU_FIRME_S, MUDOU_GAP_S, DEPOIS_DO_SC_S = 5.0, 45.0, 150.0
@@ -69,6 +70,7 @@ class FuelMonitor(Monitor):
         self.litros_ditos: float | None = None
         self.litros_ditos_t = -1e9
         self.sc_visto_t = -1e9
+        self.sc_antes, self.sc_mudou_t = False, -1e9
         self.plano_contado: int | None = None
         self.box_no_sc: int | None = None
         self.mudou_desde: float | None = None
@@ -390,6 +392,8 @@ class FuelMonitor(Monitor):
     def _box_calls(self, ctx: RaceContext, use: float, fuel: float, is_race: bool, refuel_allowed: bool,
                    out: list[Message | None]) -> bool:
         f = ctx.frame
+        if f.flags.full_course_yellow is not self.sc_antes:
+            self.sc_antes, self.sc_mudou_t = f.flags.full_course_yellow, f.t
         driving = f.in_car and f.car.speed > 5.0 and f.session.phase is SessionPhase.GREEN
         left = ctx.laps_remaining() if is_race else None
         reaches_line = left is not None and fuel >= use * left
@@ -413,6 +417,8 @@ class FuelMonitor(Monitor):
                 return False
             if box_lap is not None:
                 until = box_lap - lap
+                if until > 0 and f.t - self.sc_mudou_t < SC_ASSENTA_S:
+                    return False
                 if until <= 2 and (self.last_box_until is None or until < self.last_box_until):
                     recent = f.t - self.last_box_call_t < 60.0
                     self.last_box_until = until

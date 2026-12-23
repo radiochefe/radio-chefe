@@ -45,5 +45,9 @@ azul_mesmo_ritmo:
 azul_formula:
   - "Bandeira azul: {quem} vai te dar volta. Deixa passar na reta."
 
+azul_mais_um:
+  - "Mais um: {quem}."
+  - "Outro na sequência: {quem}."
+
 azul_sem_ritmo:
   - "Azul: {quem} vem uma volta na frente, colado em você. Facilita na reta."
