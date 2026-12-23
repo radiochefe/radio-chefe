@@ -67,7 +67,7 @@
     <div class="vazio">{t("hist.nenhuma")}</div>
   {:else}
     <div class="rola-x"><table>
-      <thead><tr><th>{t("tab.quando")}</th><th>{t("tab.pista")}</th><th>{t("tab.carro")}</th><th>{t("tab.sessoes")}</th><th class="centro">{t("tab.ganho")}</th><th class="num">{t("tab.melhor_volta")}</th></tr></thead>
+      <thead><tr><th>{t("tab.quando")}</th><th>{t("tab.pista")}</th><th>{t("tab.carro")}</th><th>{t("tab.sessoes")}</th><th class="centro">{t("tab.ganho")}</th><th class="num">{t("tab.melhor_volta")}</th><th aria-label={t("sl.favorita")}></th></tr></thead>
       <tbody>
         {#each lista as s (s.id)}
           <SessaoLinha {s} onclick={() => ir("corrida", { id: s.id })} />

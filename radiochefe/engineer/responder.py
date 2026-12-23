@@ -201,6 +201,19 @@ class Responder:
         f = self.e.ctx.frame
         return f is not None and f.session.kind is SessionKind.RACE and self.e.ctx.race_start_t is None
 
+    def _se_1x(self) -> str:
+        conta = self.e.ctx.litros_no_1x()
+        if conta is None:
+            return ""
+        por_volta, total = conta
+        if total:
+            n = N.litros(total)
+            return L(f" Se o consumo estiver no autêntico, 1x, são uns {n} para a corrida toda.",
+                     f" If fuel usage is on authentic, 1x, it's about {n} for the whole race.")
+        n = N.litros_por_volta(por_volta)
+        return L(f" Se o consumo estiver no autêntico, 1x, são uns {n} por volta.",
+                 f" If fuel usage is on authentic, 1x, it's about {n} a lap.")
+
     def _combustivel(self, _i: Intent):
         f = self.e.ctx.frame
         if f is not None and f.session.kind is SessionKind.TIME_ATTACK:
@@ -211,7 +224,7 @@ class Responder:
         fuel, use, is_race = st
         litros = N.litros(fuel)
         if not use and self._antes_da_largada():
-            return self._say("combustivel", "combustivel_sem_volta", litros=litros)
+            return self._say("combustivel", "combustivel_sem_volta", litros=litros, se_1x=self._se_1x())
         if not use:
             return self._say("combustivel", "combustivel_sem_consumo", litros=litros)
         voltas = N.voltas(fuel / use)
@@ -324,8 +337,9 @@ class Responder:
                 if self.e.ctx.session_rules.duration:
                     return self._say("estrategia", "estrategia_sem_ritmo", voltas=N.voltas(fuel / use))
                 return self._say("estrategia", "estrategia_treino", voltas=N.voltas(fuel / use))
-            return self._say("estrategia", "estrategia_sem_volta" if self._antes_da_largada()
-                             else "estrategia_treino_sem_consumo")
+            if self._antes_da_largada():
+                return self._say("estrategia", "estrategia_sem_volta", se_1x=self._se_1x())
+            return self._say("estrategia", "estrategia_treino_sem_consumo")
         if not use or self.e.ctx.laps_remaining() is None:
             return self._say("estrategia", "estrategia_sem_dados")
         if self.e.weather.vale_slick(self.e.ctx):

@@ -165,7 +165,12 @@ def agrupar(sessoes: list[dict]) -> list[dict]:
             perto = t0 is not None and t1 is not None and (t1 - t0).total_seconds() <= GRUPO_HORAS * 3600
             ordem = ORDEM_SESSAO.get(s["tipo"], 0) > ORDEM_SESSAO.get(ult["tipo"], 0)
             sozinho = s["tipo"] in MODOS_DE_TEMPO or ult["tipo"] in MODOS_DE_TEMPO
-            if s["pista_id"] == ult["pista_id"] and perto and ordem and not sozinho:
+            if (s["tipo"] == ult["tipo"] and s["tipo"] in ("treino", "classificacao") and s["pista_id"] == ult["pista_id"]
+                    and s.get("carro") == ult.get("carro") and perto and (s.get("voltas") == 0 or ult.get("voltas") == 0)):
+                if s.get("voltas"):
+                    g[-1] = s
+                continue
+            if s["pista_id"] == ult["pista_id"] and perto and ordem and not sozinho and not s.get("outra_sala"):
                 g.append(s)
                 continue
         grupos.append([s])
@@ -858,8 +863,10 @@ class Bridge:
         todas = self.corridas({})
         multi = {s["id"] for s in todas if s.get("multiclasse")}
         grupos = agrupar(todas)
+        fav = self._favoritas()
         out = []
         for g in grupos:
+            g["favorita"] = any(s["id"] in fav for s in g["grupo"])
             if tipo == "multiclasse":
                 if not any(s["id"] in multi for s in g["grupo"]):
                     continue
@@ -875,6 +882,27 @@ class Bridge:
                 continue
             out.append(g)
         return out
+
+    def _favoritas(self) -> set[str]:
+        return {r["sessao"] for r in self._q("SELECT sessao FROM favoritas")}
+
+    def favoritar(self, sid: str, sim: bool) -> dict:
+        grupo = next((g["grupo"] for g in agrupar(self.corridas({})) if any(s["id"] == sid for s in g["grupo"])), None)
+        if not grupo:
+            return {"ok": False}
+        ids = [(s["id"],) for s in grupo]
+        try:
+            con = open_db(self.db_path)
+            try:
+                with con:
+                    con.executemany("INSERT OR IGNORE INTO favoritas VALUES (?)" if sim else
+                                    "DELETE FROM favoritas WHERE sessao = ?", ids)
+            finally:
+                con.close()
+        except sqlite3.Error:
+            log.exception("Não consegui guardar a favorita")
+            return {"ok": False}
+        return {"ok": True, "favorita": bool(sim)}
 
     def corrida(self, sid: str) -> dict | None:
         s = self._q("SELECT * FROM sessoes WHERE id = ?", (sid,))

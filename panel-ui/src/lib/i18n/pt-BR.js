@@ -268,6 +268,9 @@ export default {
 
   "sl.quali": "Quali",
   "sl.aband": "aband.",
+  "sl.favorita": "Favorita",
+  "sl.favoritar": "Favoritar: a limpeza do Armazenamento não apaga",
+  "sl.desfavoritar": "Tirar das favoritas",
   "sl.largou": "largou {pos}",
   "sl.abandono": "abandono",
 
@@ -469,7 +472,7 @@ export default {
   "arm.o_gravacoes": "Gravações (vão para a Lixeira)",
   "arm.o_detalhes": "Detalhes (o resultado é mantido)",
   "arm.apagar_tam": "Apagar: {tam}",
-  "arm.fica": "Resultados, estatísticas e perfil são sempre mantidos.",
+  "arm.fica": "Resultados, estatísticas, perfil e corridas favoritas são sempre mantidos.",
   "arm.nada": "Nada para apagar nesses meses.",
   "arm.certeza": "Tem certeza?",
   "arm.vai": "Vai liberar uns {tam}:",

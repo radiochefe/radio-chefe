@@ -21,7 +21,7 @@ combustivel_sem_consumo:
   - "Temos {litros}. Ainda estou medindo o consumo."
 
 combustivel_sem_volta:
-  - "Temos {litros}. Não medi nenhuma volta nesta sala, então ainda não tenho uma resposta certa: segue o que o jogo recomenda no setup."
+  - "Temos {litros}. Não medi nenhuma volta nesta sala, então ainda não tenho uma resposta certa: segue o que o jogo recomenda no setup.{se_1x}"
 
 combustivel_simples:
   - "Temos {litros}, gastando {consumo} por volta: dá para {voltas}."
@@ -56,7 +56,7 @@ estrategia_treino_sem_consumo:
   - "Ainda não tenho o consumo deste carro aqui: dá umas duas voltas limpas que eu monto o plano da corrida."
 
 estrategia_sem_volta:
-  - "Não medi nenhuma volta nesta sala, então ainda não tenho uma resposta certa: segue o combustível que o jogo recomenda no setup. Depois das primeiras voltas eu te passo a estratégia."
+  - "Não medi nenhuma volta nesta sala, então ainda não tenho uma resposta certa: segue o combustível que o jogo recomenda no setup.{se_1x} Depois das primeiras voltas eu te passo a estratégia."
 
 estrategia_sem_dados:
   - "Ainda estou medindo o consumo. Na próxima volta te passo a estratégia."

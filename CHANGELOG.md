@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.3 (2026-12-22)
+
+- Corridas favoritas: clique na estrela no Histórico, e a limpeza do Armazenamento não apaga essa corrida nem a gravação dela.
+- Histórico: quando a corrida é em outra sala, com outro grid, ela aparece separada do treino e da classificação.
+- Entrou direto na corrida e perguntou do combustível: se o rádio já conhece o carro nessa pista, ele diz também quantos litros são no consumo autêntico (1x).
+- *Favourite races: click the star in History, and the Storage cleanup won't delete that race or its recording.*
+- *History: when the race is held in another room, with a different grid, it shows apart from practice and qualifying.*
+- *Joined straight into the race and asked about fuel: if the radio already knows the car on that track, it also says how many litres it takes on authentic usage (1x).*
+
 ## 0.3.2 (2026-12-22)
 
 - Safety car: a estratégia agora conta o tempo e o combustível que mudam atrás dele, e o rádio diz na hora se vale parar. Se os litros da parada mudarem, ele avisa sozinho.

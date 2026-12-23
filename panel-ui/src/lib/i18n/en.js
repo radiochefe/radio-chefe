@@ -267,6 +267,9 @@ export default {
 
   "sl.quali": "Qualy",
   "sl.aband": "DNF",
+  "sl.favorita": "Favourite",
+  "sl.favoritar": "Favourite: Storage cleanup won't delete it",
+  "sl.desfavoritar": "Remove from favourites",
   "sl.largou": "started {pos}",
   "sl.abandono": "DNF",
 
@@ -468,7 +471,7 @@ export default {
   "arm.o_gravacoes": "Recordings (go to the Recycle Bin)",
   "arm.o_detalhes": "Details (the result is kept)",
   "arm.apagar_tam": "Delete: {tam}",
-  "arm.fica": "Results, statistics and profile are always kept.",
+  "arm.fica": "Results, statistics, profile and favourite races are always kept.",
   "arm.nada": "Nothing to delete in those months.",
   "arm.certeza": "Are you sure?",
   "arm.vai": "This frees about {tam}:",

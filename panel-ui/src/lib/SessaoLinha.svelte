@@ -2,6 +2,8 @@
 
   import * as F from "./fmt.js";
   import { t } from "./i18n.svelte.js";
+  import { api } from "./api.svelte.js";
+  import Icon from "./Icon.svelte";
   let { s, onclick } = $props();
   const p = $derived(s.chegada_classe || s.chegada);
   const largou = $derived(s.largada_classe || s.largada);
@@ -10,6 +12,16 @@
 
   const temQuali = $derived(sessoes.some((x) => x.tipo === "classificacao"));
   const curto = (tp) => (tp === "classificacao" ? t("sl.quali") : F.tipo(tp));
+
+  let mudou = $state(null);
+  const favorita = $derived(mudou ?? !!s.favorita);
+  async function estrela(e) {
+    e.stopPropagation();
+    const nova = !favorita;
+    mudou = nova;
+    const r = await api("favoritar", s.id, nova);
+    if (!r?.ok) mudou = !nova;
+  }
 </script>
 
 <tr class="clicavel" {onclick}>
@@ -40,9 +52,18 @@
     </span>
   </td>
   <td class="num">{F.tempo(s.melhor_grupo ?? s.melhor_volta)}</td>
+  <td class="fav"><button class="estrela" class:favorita aria-pressed={favorita} onclick={estrela}
+    title={t(favorita ? "sl.desfavoritar" : "sl.favoritar")} aria-label={t(favorita ? "sl.desfavoritar" : "sl.favoritar")}>
+    <Icon nome="estrela" tamanho={17} /></button></td>
 </tr>
 
 <style>
+  .fav { width: 34px; padding-left: 0; padding-right: 4px; text-align: center; }
+  .estrela { background: none; border: 0; padding: 6px; border-radius: 6px; cursor: pointer; color: var(--text-muted);
+             display: inline-flex; opacity: 0.55; }
+  .estrela:hover, .estrela:focus-visible { opacity: 1; color: var(--brand); }
+  .estrela.favorita { opacity: 1; color: #f2b705; }
+  .estrela.favorita :global(svg) { fill: currentColor; }
   .nowrap { white-space: nowrap; }
 
   .carro { white-space: nowrap; }

@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS tracados (
 CREATE TABLE IF NOT EXISTS classificacao (
     sessao TEXT PRIMARY KEY, dados TEXT
 );
+CREATE TABLE IF NOT EXISTS favoritas (sessao TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS rastros (
     sessao TEXT PRIMARY KEY, dados TEXT
 );
@@ -104,6 +105,9 @@ def open_db(path: Path, readonly: bool = False) -> sqlite3.Connection:
         con.execute("ALTER TABLE voltas ADD COLUMN acerto TEXT")
     if "tanque" not in colunas:
         con.execute("ALTER TABLE voltas ADD COLUMN tanque TEXT")
+    if "outra_sala" not in have:
+        con.execute("ALTER TABLE sessoes ADD COLUMN outra_sala INTEGER")
+        conferir_salas(con)
     if con.execute("PRAGMA user_version").fetchone()[0] < 1:
         con.execute("UPDATE sessoes SET tipo = ? WHERE tipo = 'treino' AND carros = 1 "
                     "AND COALESCE(regras, '') NOT LIKE '%\"duration\"%'", (DIA_TESTE,))
@@ -664,6 +668,7 @@ class ReportWriter:
                                (s.id, json.dumps(s.classificacao, ensure_ascii=False)))
                     if m["tipo"] == "corrida":
                         quali_pelo_grid(db, m["pista_id"], s.inicio, s.classificacao)
+                        marcar_outra_sala(db, s.id, m["pista_id"], s.inicio, s.classificacao)
                 rastros = s.rastros.dados()
                 if rastros:
                     db.execute("INSERT OR REPLACE INTO rastros VALUES (?,?)",
@@ -720,6 +725,7 @@ def _mover_para(db: sqlite3.Connection, ant: dict, atual: dict) -> None:
     db.execute("UPDATE eventos SET sessao = ?, volta = volta + ?, t = t + ? WHERE sessao = ?", (para, n, dt, de))
     db.execute("UPDATE falas SET sessao = ?, t = t + ? WHERE sessao = ?", (para, dt, de))
     db.execute("DELETE FROM classificacao WHERE sessao = ?", (de,))
+    db.execute("UPDATE OR REPLACE favoritas SET sessao = ? WHERE sessao = ?", (para, de))
     a, b = (db.execute("SELECT melhor_volta, melhor_sessao, fim, chegada, chegada_classe, carros, carros_classe "
                        "FROM sessoes WHERE id = ?", (i,)).fetchone() for i in (para, de))
     menor = [min((v for v in (a[i], b[i]) if v), default=None) for i in (0, 1)]
@@ -740,6 +746,63 @@ def guardar_tabela(db: sqlite3.Connection, sid: str, linhas: list[dict]) -> None
                "WHERE id = ?", (voce["pos"], da_classe.index(voce) + 1, len(da_classe), sid))
 
 
+OUTRA_SALA = 0.6
+OUTRA_SALA_MIN_S = 300
+
+
+def _grid_da_quali(quali: list[dict], grid: dict) -> bool | None:
+    tempos = sorted((r["melhor"], grid[r["nome"]]) for r in quali if r.get("melhor") and grid.get(r["nome"]))
+    if len(tempos) < 4:
+        return None
+    pares = [a[1] < b[1] for i, a in enumerate(tempos) for b in tempos[i + 1:]]
+    return sum(pares) / len(pares) >= OUTRA_SALA
+
+
+def _quali_antes(db: sqlite3.Connection, pista_id: str, inicio: str) -> tuple[str, float, list[dict]] | None:
+    r = db.execute("SELECT s.id, s.inicio, s.fim, c.dados FROM sessoes s JOIN classificacao c ON c.sessao = s.id "
+                   "WHERE s.pista_id = ? AND s.tipo = 'classificacao' AND s.inicio < ? AND s.voltas > 0 "
+                   "ORDER BY s.inicio DESC LIMIT 1", (pista_id, inicio)).fetchone()
+    if not r:
+        return None
+    agora = datetime.fromisoformat(inicio)
+    if (agora - datetime.fromisoformat(r[1])).total_seconds() > 3 * 3600:
+        return None
+    return r[0], (agora - datetime.fromisoformat(r[2] or r[1])).total_seconds(), json.loads(r[3])
+
+
+def marcar_outra_sala(db: sqlite3.Connection, sid: str, pista_id: str, inicio: str, corrida: list[dict]) -> bool:
+    try:
+        q = _quali_antes(db, pista_id, inicio)
+        grid = {r["nome"]: r["largada"] for r in corrida if r.get("largada")}
+        outra = q is not None and q[1] > OUTRA_SALA_MIN_S and _grid_da_quali(q[2], grid) is False
+        db.execute("UPDATE sessoes SET outra_sala = ? WHERE id = ?", (int(outra), sid))
+        return outra
+    except (ValueError, KeyError, TypeError, sqlite3.Error):
+        log.exception("Não consegui conferir se a corrida foi em outra sala")
+        return False
+
+
+def conferir_salas(db: sqlite3.Connection) -> None:
+    try:
+        corridas = db.execute("SELECT s.id, s.pista_id, s.inicio, c.dados FROM sessoes s JOIN classificacao c "
+                              "ON c.sessao = s.id WHERE s.tipo = 'corrida' ORDER BY s.inicio").fetchall()
+        for sid, pista_id, inicio, dados in corridas:
+            corrida = json.loads(dados)
+            marcar_outra_sala(db, sid, pista_id, inicio, corrida)
+            q = _quali_antes(db, pista_id, inicio)
+            grid = {r["nome"]: r["largada"] for r in corrida if r.get("largada")}
+            if q is None or _grid_da_quali(q[2], grid) is not False:
+                continue
+            ordem = [grid[r["nome"]] for r in q[2] if grid.get(r["nome"])]
+            if ordem == sorted(ordem):
+                q[2].sort(key=lambda r: r.get("melhor") or 1e9)
+                for i, r in enumerate(q[2], 1):
+                    r["pos"] = i
+                guardar_tabela(db, q[0], q[2])
+    except (ValueError, KeyError, TypeError, sqlite3.Error):
+        log.exception("Não consegui conferir as salas do histórico")
+
+
 def quali_pelo_grid(db: sqlite3.Connection, pista_id: str, inicio: str, corrida: list[dict]) -> bool:
     grid = {r["nome"]: r["largada"] for r in corrida if r.get("largada")}
     if not grid:
@@ -755,6 +818,8 @@ def quali_pelo_grid(db: sqlite3.Connection, pista_id: str, inicio: str, corrida:
                 return False
             dados = json.loads(linha[0])
             if all(r.get("melhor") for r in dados):
+                return False
+            if _grid_da_quali(dados, grid) is False:
                 return False
             dados.sort(key=lambda r: (grid.get(r["nome"], 999), r.get("pos") or 999))
             for i, r in enumerate(dados, 1):

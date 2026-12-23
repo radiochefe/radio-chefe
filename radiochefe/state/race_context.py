@@ -98,6 +98,7 @@ CHOVEU_ACIMA = 0.1
 SC_TEMPO, SC_ECONOMIA = 0.5, 0.35
 VAGAS_NO_GRID = 0.6
 MEDIDO_NA_SALA_S = 45 * 60
+CONFERE_1X = 1.3
 CONSUMO_IGUAL = (0.65, 1.5)
 MOLHADA_ACIMA = 0.28
 MOLHADA_VOLTOU = 1.05
@@ -165,6 +166,7 @@ class RaceContext:
         self.wet_by_car: dict[str, list[list[float]]] = {}
         self.fuel_dist_by_track_car: dict[str, list[float]] = {}
         self._andou_aqui: dict[str, list[float]] = {}
+        self.consumo_normal: dict[str, float] = {}
         self.consumo_em: dict[str, float] = {}
         self._fd_prev: tuple[float, float] | None = None
         self.track_lengths: dict[str, float] = {}
@@ -1110,6 +1112,10 @@ class RaceContext:
         for key, v in (data.get("consumo") or {}).items():
             if isinstance(v, list):
                 self.fuel_by_track_car[key] = [float(x) for x in v][-12:]
+        for key, v in {**{k: sorted(x)[len(x) // 2] for k, x in self.fuel_by_track_car.items() if len(x) >= 3},
+                       **(data.get("consumo_normal") or {})}.items():
+            if isinstance(v, int | float):
+                self.consumo_normal[key] = float(v)
         for key, v in (data.get("consumo_em") or {}).items():
             if isinstance(v, int | float):
                 self.consumo_em[key] = float(v)
@@ -1161,6 +1167,7 @@ class RaceContext:
                 "pneus_normais": {c: [round(x, 1) for x in v] for c, v in sorted(self.tyre_normal_by_class.items()) if c},
                 "perda_pit_lane": {t: [round(x, 1) for x in v] for t, v in sorted(self.pit_lane_loss_by_track.items())
                                    if t},
+                "consumo_normal": {k: round(v, 2) for k, v in sorted(self.consumo_normal.items()) if k},
                 "consumo_em": {k: round(v) for k, v in sorted(self.consumo_em.items()) if k},
                 "consumo": {k: [round(x, 2) for x in v] for k, v in sorted(self.fuel_by_track_car.items()) if k},
                 "na_chuva": {k: [[round(a, 3), round(b, 3)] for a, b in v] for k, v in sorted(self.wet_by_car.items())},
@@ -1463,8 +1470,34 @@ class RaceContext:
         self._consumo_outro = []
         vals.append(rec.fuel_used)
         del vals[:-12]
+        if len(vals) >= 3:
+            nivel, antes = sorted(vals)[len(vals) // 2], self.consumo_normal.get(self._fuel_key())
+            if antes is None or nivel <= antes * CONSUMO_IGUAL[1]:
+                self.consumo_normal[self._fuel_key()] = nivel
         if len(vals) % 3 == 0:
             self.save_learned()
+
+    def litros_no_1x(self) -> tuple[float, float | None] | None:
+        f, p, key = self.frame, self.player, self._fuel_key()
+        aqui = self.consumo_normal.get(key) if key else None
+        if not aqui or f is None or p is None or not f.session.track_length:
+            return None
+        base, por_m = self._car_base(p.car_name or ""), []
+        for k, v in self.consumo_normal.items():
+            tid, _, carro = k.partition("|")
+            if tid != f.session.track_id and self.track_lengths.get(tid) and self._car_base(carro) == base:
+                por_m.append(v / self.track_lengths[tid])
+        if not por_m or aqui / f.session.track_length > CONFERE_1X * min(por_m):
+            return None
+        voltas: float | None = f.session.laps_total
+        recorde = self.records.get(key)
+        duracao = f.session.time_total or f.session.time_remaining
+        if not voltas and duracao and recorde:
+            voltas = math.ceil(duracao / (recorde * 1.03)) + (f.session.extra_laps_after_time or 0)
+        total = aqui * (voltas + 1) if voltas else None
+        if total and f.car.fuel_capacity_l and total > f.car.fuel_capacity_l:
+            total = None
+        return aqui, total
 
     def medido_na_sala(self) -> bool:
         return time.time() - self.consumo_em.get(self._fuel_key(), 0.0) < MEDIDO_NA_SALA_S

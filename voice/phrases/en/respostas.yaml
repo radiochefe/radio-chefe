@@ -21,7 +21,7 @@ combustivel_sem_consumo:
   - "We have {litros}. Still measuring consumption."
 
 combustivel_sem_volta:
-  - "We have {litros}. I haven't measured a lap in this room, so I don't have a sure answer yet: go with what the game recommends in the setup."
+  - "We have {litros}. I haven't measured a lap in this room, so I don't have a sure answer yet: go with what the game recommends in the setup.{se_1x}"
 
 combustivel_simples:
   - "We have {litros}, using {consumo} a lap: good for {voltas}."
@@ -56,7 +56,7 @@ estrategia_treino_sem_consumo:
   - "I don't have this car's consumption here yet: do a couple of clean laps and I'll put the race plan together."
 
 estrategia_sem_volta:
-  - "I haven't measured a lap in this room, so I don't have a sure answer yet: go with the fuel the game recommends in the setup. After the first laps I'll give you the strategy."
+  - "I haven't measured a lap in this room, so I don't have a sure answer yet: go with the fuel the game recommends in the setup.{se_1x} After the first laps I'll give you the strategy."
 
 estrategia_sem_dados:
   - "Still measuring consumption. I'll give you the strategy next lap."

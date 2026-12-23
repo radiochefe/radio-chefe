@@ -38,6 +38,7 @@ class Pausado(Exception):
     ...
 ARGS_INSTALADOR = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]
 
+NO_SININHO = 10
 AVISOS = {
     "baixada": ("Versão mais recente disponível: {versao}. Atualiza com o rádio desligado.",
                 "Latest version available: {versao}. It updates while the radio is off."),
@@ -176,7 +177,7 @@ class Atualizador:
                 itens.append({"id": a["id"], "tipo": "aviso", "chave": a["chave"], "quando": a.get("quando"),
                               "textos": [modelo[1 if en else 0].format(**a.get("vars", {}))],
                               "lida": a["id"] in lidas})
-        for v in self._versoes():
+        for v in self._versoes()[:NO_SININHO]:
             vid = f"versao:{v['versao']}"
             itens.append({"id": vid, "tipo": "versao", "versao": str(v["versao"]), "data": str(v.get("data", "")),
                           "textos": list(v.get("en" if en else "pt-BR") or v.get("pt-BR") or []),

@@ -1,3 +1,14 @@
+- versao: 0.3.3
+  data: 2026-12-22
+  pt-BR:
+    - "Corridas favoritas: clique na estrela no Histórico, e a limpeza do Armazenamento não apaga essa corrida nem a gravação dela."
+    - "Histórico: quando a corrida é em outra sala, com outro grid, ela aparece separada do treino e da classificação."
+    - "Entrou direto na corrida e perguntou do combustível: se o rádio já conhece o carro nessa pista, ele diz também quantos litros são no consumo autêntico (1x)."
+  en:
+    - "Favourite races: click the star in History, and the Storage cleanup won't delete that race or its recording."
+    - "History: when the race is held in another room, with a different grid, it shows apart from practice and qualifying."
+    - "Joined straight into the race and asked about fuel: if the radio already knows the car on that track, it also says how many litres it takes on authentic usage (1x)."
+
 - versao: 0.3.2
   data: 2026-12-22
   pt-BR:

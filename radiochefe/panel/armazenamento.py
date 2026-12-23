@@ -4,13 +4,14 @@ import logging
 import re
 import sqlite3
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 log = logging.getLogger(__name__)
 
 O_QUE = ("gravacoes", "detalhes")
 GRAVANDO_AGORA_S = 600
+FOLGA_GRAVACAO = timedelta(minutes=3)
 _DATA_NO_NOME = re.compile(r"^(\d{4}-\d{2}-\d{2})_(\d{4})")
 _MES = re.compile(r"^\d{4}-\d{2}$")
 _DETALHE_SQL = ("(SELECT COALESCE(SUM(length(dados)), 0) FROM tracados WHERE sessao = s.id) + "
@@ -59,6 +60,40 @@ def _ler(db: Path) -> sqlite3.Connection | None:
     return sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
 
 
+def _favoritas(db: Path) -> tuple[list[str], list[tuple[datetime, datetime]]]:
+    from radiochefe.panel.bridge import agrupar
+
+    con = _ler(db)
+    if con is None:
+        return [], []
+    con.row_factory = sqlite3.Row
+    try:
+        if not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'favoritas'").fetchone():
+            return [], []
+        marcadas = {r[0] for r in con.execute("SELECT sessao FROM favoritas")}
+        sessoes = {r["id"]: dict(r) for r in con.execute("SELECT * FROM sessoes")} if marcadas else {}
+    finally:
+        con.close()
+    ids = {s["id"] for g in agrupar(list(sessoes.values())) if any(s["id"] in marcadas for s in g["grupo"])
+           for s in g["grupo"]} | (marcadas & set(sessoes))
+    horas = []
+    for i in ids:
+        try:
+            ini = datetime.fromisoformat(sessoes[i]["inicio"])
+            fim = datetime.fromisoformat(sessoes[i]["fim"] or sessoes[i]["inicio"])
+        except (TypeError, ValueError):
+            continue
+        horas.append((ini - FOLGA_GRAVACAO, max(fim, ini)))
+    return sorted(ids), horas
+
+
+def _de_favorita(arq: Path, horas: list[tuple[datetime, datetime]]) -> bool:
+    if not horas:
+        return False
+    q = _quando(arq)
+    return any(a <= q <= b for a, b in horas)
+
+
 def _protegidos(con: sqlite3.Connection) -> set[tuple[str, int]]:
     out = set()
     for sid, n in con.execute(
@@ -73,15 +108,19 @@ def _protegidos(con: sqlite3.Connection) -> set[tuple[str, int]]:
 
 def resumo(db: Path, pasta: Path) -> dict:
     meses: dict[str, dict] = {}
+    fav, horas = _favoritas(db)
 
     def mes(m: str) -> dict:
-        return meses.setdefault(m, {"mes": m, "gravacoes": 0, "grav_bytes": 0, "sessoes": 0, "det_bytes": 0})
+        return meses.setdefault(m, {"mes": m, "gravacoes": 0, "grav_bytes": 0, "sessoes": 0, "det_bytes": 0,
+                                    "fica_grav": 0, "fica_det": 0})
 
     grav = _gravacoes(pasta)
     for a in grav:
         x = mes(_quando(a).strftime("%Y-%m"))
         x["gravacoes"] += 1
         x["grav_bytes"] += _tamanho(a)
+        if _de_favorita(a, horas):
+            x["fica_grav"] += _tamanho(a)
     con = _ler(db)
     n_sessoes = 0
     if con is not None:
@@ -95,6 +134,11 @@ def resumo(db: Path, pasta: Path) -> dict:
                     x["sessoes"] += n
                     x["det_bytes"] += int(det or 0)
                     n_sessoes += n
+            for sid in fav:
+                r = con.execute(f"SELECT substr(s.inicio, 1, 7), {_DETALHE_SQL} FROM sessoes s WHERE s.id = ? "  # nosec B608
+                                "AND COALESCE(s.compactada, 0) = 0", (sid,)).fetchone()
+                if r and r[0] in meses:
+                    meses[r[0]]["fica_det"] += int(r[1] or 0)
         except sqlite3.Error:
             log.exception("Não consegui ler o banco para o armazenamento")
         finally:
@@ -112,8 +156,9 @@ def _validar(meses: list, o_que: list) -> tuple[set[str], set[str]]:
 
 
 def _alvos(meses: set[str], o_que: set[str], db: Path, pasta: Path):
+    fav, horas = _favoritas(db)
     arquivos = [a for a in _gravacoes(pasta) if "gravacoes" in o_que and _quando(a).strftime("%Y-%m") in meses
-                and not _gravando_agora(a)]
+                and not _gravando_agora(a) and not _de_favorita(a, horas)]
     sessoes: list[str] = []
     det_bytes = 0
     con = _ler(db) if "detalhes" in o_que and meses else None
@@ -123,6 +168,8 @@ def _alvos(meses: set[str], o_que: set[str], db: Path, pasta: Path):
             for sid, tam in con.execute(
                     f"SELECT s.id, {_DETALHE_SQL} FROM sessoes s WHERE substr(s.inicio, 1, 7) IN ({marcas}) "  # nosec B608
                     "AND COALESCE(s.compactada, 0) = 0", sorted(meses)):
+                if sid in fav:
+                    continue
                 sessoes.append(sid)
                 det_bytes += tam or 0
         finally:
