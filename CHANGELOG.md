@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.19 (2026-12-24)
+
+- Gráficos do Histórico: a faixa do safety car marca só as voltas atrás dele, de quando a fila encosta até a relargada, em amarelo mais claro. A linha do box ficou bem mais visível.
+- *History charts: the safety car band now covers only the laps behind it, from when the field catches it until the restart, in a lighter yellow. The pit line is much easier to see.*
+
 ## 0.3.18 (2026-12-24)
 
 - Aba Pneus: na parada, o pneu que saiu e o que entrou, com as cores da Fórmula 1 (vermelho macio, amarelo médio, branco duro, verde intermediário, azul chuva).

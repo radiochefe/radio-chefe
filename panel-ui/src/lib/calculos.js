@@ -105,27 +105,43 @@ export function distanciaLider(classificacao, voltasVoce = [], classe = null) {
   return somas.map((p) => ({ ...p, pts: p.pts.map(([n, s, box, parada]) => [n, Math.round((s - lider.get(n)) * 10) / 10, box, parada]) }));
 }
 
+const PEDACO = 0.15;
 export function voltasSafetyCar(eventos, voltas = []) {
   const tempos = voltas.map((v) => v.tempo).filter((x) => x > 0).sort((a, b) => a - b);
   const meio = tempos[Math.floor(tempos.length / 2)];
-  const lenta = (n) => { const x = voltas.find((v) => v.n === n)?.tempo; return !meio || !x || x > meio * 1.15; };
-  const ponto = (volta, parte) => Math.round((volta - 1 + Number(parte)) * 100) / 100;
+  const tempo = (n) => voltas.find((v) => v.n === n)?.tempo || 0;
+  const lenta = (n) => !meio || !tempo(n) || tempo(n) > meio * 1.15;
   const faixas = [];
-  let de = null;
-  const fecha = (ate) => {
-    const fim = Math.max(ate, Math.floor(de) + 0.5);
-    faixas.push({ de, ate: fim, voltas: [Math.floor(de) + 1, Math.max(Math.floor(de) + 1, Math.ceil(fim - 0.15))] });
-    de = null;
+  let chamou = null, encostou = null;
+  const medida = (de, ate) => { const a = Math.floor(de + PEDACO) + 1; faixas.push({ voltas: [a, Math.max(a, Math.ceil(ate - PEDACO))] }); };
+  const pelosTempos = (de, ate) => {
+    let a = de, b = Math.max(de, ate);
+    while (a < b && !lenta(a)) a++;
+    while (b > a && !lenta(b)) b--;
+    if (!lenta(a)) for (let n = (a = de) + 1; n <= ate; n++) if (tempo(n) > tempo(a)) a = n;
+    faixas.push({ voltas: [a, Math.max(a, lenta(b) ? b : a)] });
   };
   for (const e of eventos || []) {
+    if (e.tipo === "fila_sc") encostou = Number(e.detalhe);
     if (e.tipo !== "safety_car" || e.volta == null) continue;
-    const [que, parte] = String(e.detalhe || "").split(" ");
-    if (que === "saiu") {
-      if (de != null) fecha(parte ? ponto(e.volta, parte) : lenta(e.volta) ? e.volta : e.volta - 1);
-    } else if (de == null) de = parte ? ponto(e.volta, parte) : e.volta - 1;
+    const [que, parte, de, ate] = String(e.detalhe || "").split(" ");
+    if (que !== "saiu") { if (chamou == null) { chamou = e.volta; encostou = null; } continue; }
+    if (chamou == null) continue;
+    if (ate != null) medida(Number(de), Number(ate));
+    else pelosTempos(chamou, parte && Number(parte) < PEDACO ? e.volta - 1 : e.volta);
+    chamou = encostou = null;
   }
-  if (de != null) fecha(Math.floor(de) + 1);
+
+  if (chamou != null) { if (encostou != null) medida(encostou, Math.max(encostou, ...voltas.map((v) => v.n))); else faixas.push({ voltas: [chamou, chamou] }); }
   return faixas;
+}
+
+export function semSobrepor(outras, fica) {
+  return outras.flatMap(([a, b]) => {
+    const livres = [];
+    for (let n = a; n <= b; n++) if (!fica.some(([x, y]) => n >= x && n <= y)) livres.push(n);
+    return livres.reduce((out, n) => { const u = out.at(-1); if (u && u[1] === n - 1) u[1] = n; else out.push([n, n]); return out; }, []);
+  });
 }
 
 export const CHUVA_VOLTA = 0.1;

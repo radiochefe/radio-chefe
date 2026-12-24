@@ -11,6 +11,7 @@ from pathlib import Path
 
 from radiochefe.state import events as ev
 from radiochefe.state import field as fld
+from radiochefe.state.fila_sc import FilaDoSafetyCar
 from radiochefe.state.race_context import LapRecord, RaceContext
 from radiochefe.storage import sala
 from radiochefe.storage.acerto import Acerto
@@ -137,6 +138,7 @@ class _Sessao:
     danos: Danos = field(default_factory=Danos)
     trechos: Trechos = field(default_factory=Trechos)
     rastros: Rastros = field(default_factory=Rastros)
+    fila_sc: FilaDoSafetyCar = field(default_factory=FilaDoSafetyCar)
     chuva: dict[int, float] = field(default_factory=dict)
     pe: tuple[float, float, float, float] | None = None
     eventos: list[tuple[float, int, str, str]] = field(default_factory=list)
@@ -433,6 +435,9 @@ class ReportWriter:
         s.olhar_sala(f)
         s.contar(p.laps_completed, modo in MODOS_DE_TEMPO)
         lap_now = p.laps_completed + 1 + s.base
+        fila = s.fila_sc.observe(f)
+        if fila is not None and fila[0] == "fila":
+            s.eventos.append((round(f.t - s.t0, 2), lap_now, "fila_sc", f"{fila[1]:.2f}"))
         for e in events:
             if isinstance(e, ev.LapCompleted) and p.position:
                 s.posicoes.setdefault(e.number + s.base, (p.position, fld.class_position(f, p)))
@@ -442,6 +447,8 @@ class ReportWriter:
                 if row[1] == antes.split()[0]:
                     continue
                 row = (row[0], f"{row[1]} {ctx.lap_fraction():.2f}")
+                if fila is not None and fila[0] == "saiu":
+                    row = (row[0], f"{row[1]} {fila[1]:.2f} {fila[2]:.2f}")
             if row is not None:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
         if modo in MODOS_DE_TEMPO or not ctx.laps or p.laps_completed >= ctx.laps[-1].number:

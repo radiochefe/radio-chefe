@@ -1,3 +1,9 @@
+- versao: 0.3.19
+  data: 2026-12-24
+  pt-BR:
+    - "Gráficos do Histórico: a faixa do safety car marca só as voltas atrás dele, de quando a fila encosta até a relargada, em amarelo mais claro. A linha do box ficou bem mais visível."
+  en:
+    - "History charts: the safety car band now covers only the laps behind it, from when the field catches it until the restart, in a lighter yellow. The pit line is much easier to see."
 - versao: 0.3.18
   data: 2026-12-24
   pt-BR:

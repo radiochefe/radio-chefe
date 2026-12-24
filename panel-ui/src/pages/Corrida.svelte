@@ -12,7 +12,7 @@
   import { itensDosPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
-  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasComChuva, voltasSafetyCar, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
+  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasComChuva, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
 
   let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
@@ -90,10 +90,27 @@
   const faixasSC = $derived(d ? voltasSafetyCar(d.eventos, d.voltas) : []);
   const faixa = (de, ate, cor, opacity) => [{ xAxis: de, itemStyle: { color: cor, opacity } }, { xAxis: ate }];
   const marcar = (chuva, sc) => (chuva.length || sc.length ? { silent: true, data: [
-    ...chuva.map(([a, b]) => faixa(a, b, C.muted, 0.16)), ...sc.map(([a, b]) => faixa(a, b, C.warning, 0.12))] } : undefined);
-  const areas = $derived(marcar(faixasChuva.map(([a, b]) => [a - 1, b]), faixasSC.map((f) => [f.de, f.ate])));
-  const areasVolta = $derived(marcar(faixasChuva.map(([a, b]) => [a - 0.5, b + 0.5]),
-    faixasSC.map(({ voltas: [a, b] }) => [a - 0.5, b + 0.5])));
+    ...chuva.map(([a, b]) => faixa(a, b, C.muted, 0.16)), ...sc.map(([a, b]) => faixa(a, b, C.safetyCar.cor, C.safetyCar.forca))] } : undefined);
+  const lados = (xs) => xs.map(([a, b]) => [a - 0.5, b + 0.5]);
+  const noSC = $derived(faixasSC.map((f) => f.voltas));
+  const areas = $derived(marcar(lados(semSobrepor(faixasChuva, noSC)), lados(noSC)));
+
+  const paradas = $derived.by(() => {
+    if (!d || !corrida) return [];
+    const linha = outro ? linhaPiloto : d.classificacao?.find((l) => l.voce);
+    return linha?.paradas?.length ? linha.paradas : voltasVis.filter((v, i) => v.pit && !(i && voltasVis[i - 1].pit)).map((v) => v.n);
+  });
+
+  const tracoBox = () => ({ color: C.text, type: [6, 4], width: 2, opacity: 0.9 });
+  const linhasDoBox = (voltas, iniX, fimX, position) => {
+    let ultimo = -Infinity;
+    return voltas.filter((n) => n >= iniX && n <= fimX).map((n) => {
+      const cabe = (n - ultimo) / (fimX - iniX) > 0.05;
+      if (cabe) ultimo = n;
+      return { xAxis: n, lineStyle: tracoBox(),
+        label: { show: cabe, formatter: t("cor.box"), color: C.text, fontWeight: 700, position } };
+    });
+  };
 
   const opPosicao = $derived.by(() => {
     if (!d || !corrida) return null;
@@ -103,16 +120,7 @@
     const inicio = outro ? (naClasse ? null : linhaPiloto.largada) : naClasse ? s.largada_classe : s.largada;
     const pts = voltasVis.filter((v) => v[campo]).map((v) => [v.n, v[campo]]);
     if (pts.length < 2) return null;
-
-    const linha = outro ? linhaPiloto : d.classificacao?.find((l) => l.voce);
-    const nasVoltas = voltasVis.filter((v, i) => v.pit && !(i && voltasVis[i - 1].pit)).map((v) => v.n);
     const fimX = pts[pts.length - 1][0], iniX = inicio ? 0 : pts[0][0] - 1;
-    let ultimo = -Infinity;
-    const pits = (linha?.paradas?.length ? linha.paradas : nasVoltas).filter((n) => n >= iniX && n <= fimX).map((n) => {
-      const cabe = (n - ultimo) / (fimX - iniX) > 0.05;
-      if (cabe) ultimo = n;
-      return { xAxis: n, label: { show: cabe } };
-    });
     const maxPos = Math.max(...pts.map((p) => p[1]), inicio || 1);
     return {
       grid: grade(),
@@ -126,9 +134,8 @@
       series: [{
         type: "line", step: "end", data: inicio ? [[0, inicio], ...pts] : pts, showSymbol: false,
         lineStyle: { width: 2, color: C.series[0] }, itemStyle: { color: C.series[0] },
-        markLine: pits.length ? { symbol: "none", silent: true,
-          label: { formatter: t("cor.box"), color: C.muted, position: "start" },
-          lineStyle: { color: C.axis, type: "dashed", width: 1 }, data: pits } : undefined,
+
+        markLine: { symbol: "none", silent: true, data: linhasDoBox(paradas, iniX, fimX, "start") },
         markArea: areas,
       }],
     };
@@ -185,9 +192,8 @@
         endLabel: cor ? { show: true, formatter: curto(nomeDe(p)), color: cor, fontWeight: 600, distance: 8, offset: [0, desce.get(p) || 0] } : undefined,
         emphasis: { focus: "series", lineStyle: { width: f ? 3.5 : 2.5 } },
         markLine: f ? (() => {
-          const box = p.pts.filter((x, k) => x[3] && !(k && p.pts[k - 1][3])).map((x) => ({ xAxis: x[0] }));
-          return box.length ? { symbol: "none", silent: true, label: { show: false },
-            lineStyle: { color: C.muted, type: [4, 4], width: 1.2, opacity: 0.9 }, data: box } : undefined;
+          const box = p.pts.filter((x, k) => x[3] && !(k && p.pts[k - 1][3])).map((x) => x[0]);
+          return { symbol: "none", silent: true, data: linhasDoBox(paradas.length ? paradas : box, 1, ultima, "start") };
         })() : undefined,
         markArea: f ? areas : undefined,
       };
@@ -259,9 +265,9 @@
       yAxis: eixoY({ type: "value", scale: true, max: teto, axisLabel: { color: C.muted, formatter: (v) => F.tempo(v) } }),
       series: [{
         type: "line", data: pts, lineStyle: { width: 2, color: C.series[0] }, symbolSize: 8,
-        markLine: { symbol: "none", silent: true, data: [{ yAxis: med }], label: { show: false },
+        markLine: { symbol: "none", silent: true, data: [{ yAxis: med }, ...linhasDoBox(paradas, voltasVis[0].n, voltasVis[voltasVis.length - 1].n, "end")], label: { show: false },
           lineStyle: { color: C.text, opacity: 0.75, type: "dashed", width: 1.5 } },
-        markArea: areasVolta,
+        markArea: areas,
       }],
     };
   });
@@ -307,7 +313,7 @@
   {#if faixasChuva.length || faixasSC.length}
     <div class="muted legenda-mini" data-teste="legenda-faixas">
       {#if faixasChuva.length}<span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")} &nbsp;{/if}
-      {#if faixasSC.length}<span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}{/if}
+      {#if faixasSC.length}<span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}{/if}
     </div>
   {/if}
 {/snippet}
@@ -460,9 +466,9 @@
             <span><span class="traco medio" style="background:{C.series[k + 1]}" aria-hidden="true"></span>{nomeDe(r)}</span>
           {/each}
           <span><span class="traco fino" style="background:{C.axis}" aria-hidden="true"></span>{t("cor.dist.outros")}</span>
-          <span><span class="traco-box" style="border-color:{C.muted}" aria-hidden="true"></span>{t("cor.dist.parada")}</span>
+          <span><span class="traco-box" style="border-color:{C.text}" aria-hidden="true"></span>{t("cor.dist.parada")}</span>
           {#if faixasChuva.length}<span><span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")}</span>{/if}
-          {#if distancia.faixas.length}<span><span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}</span>{/if}
+          {#if distancia.faixas.length}<span><span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}</span>{/if}
         </div>
       {:else if aba === "tempos" && opRitmo}
         <Chart option={opRitmo} height={300} />
@@ -472,7 +478,7 @@
           <span style="color:{C.critical}">●</span> {t("cor.com_box")} &nbsp;
           {#if ritmoMedio}<span class="tracejado" aria-hidden="true"></span> {t("cor.ritmo", { tempo: F.tempo(ritmoMedio) })}{/if}
           {#if faixasChuva.length}&nbsp; <span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")}{/if}
-          {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}{/if}
+          {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}{/if}
         </div>
       {:else if aba === "pneus"}
         <PneusVolta voltas={voltasPneus} trechos={d.trechos} eventos={d.eventos} corrida={s.tipo === "corrida"} pista={s.comprimento} classe={s.classe} carro={s.carro} />
@@ -549,7 +555,7 @@
       <h2>{t("cor.aconteceu")}</h2>
       {#if !d.eventos.length}<div class="muted">{t("cor.nada")}</div>{/if}
       <ul class="linha-tempo">
-        {#each d.eventos as e}
+        {#each d.eventos.filter((e) => e.tipo !== "fila_sc") as e}
           <li><span class="quando num">{relogio(e.t)}</span><span class="volta muted">{t("cor.volta_min", { n: e.volta })}</span>
             <span>{nomeEvento(e.tipo)}</span> <span class="muted">{detalheEvento(e)}</span></li>
         {/each}
@@ -587,7 +593,7 @@
   .dist-legenda > span { display: inline-flex; align-items: center; gap: 6px; }
   .traco-box { display: inline-block; width: 0; height: 12px; border-left: 2px dashed; margin: 0 6px -1px 4px; }
   .losango { display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); vertical-align: 1px; margin: 0 2px; }
-  .faixa-sc { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--warning, #eda100); opacity: 0.3; vertical-align: -1px; }
+  .faixa-sc { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   .abas-sessao { display: flex; gap: 6px; margin-top: 14px; background: var(--surface-1); border: 1px solid var(--border);
                  border-radius: 12px; padding: 5px; width: fit-content; }
   .abas-sessao button { background: none; border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; color: var(--text-secondary);
