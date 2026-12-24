@@ -4,7 +4,7 @@ import statistics
 from collections.abc import Callable
 
 from radiochefe.engineer.monitor_base import Monitor
-from radiochefe.engineer.monitors.weather import pneu_de_chuva
+from radiochefe.engineer.monitors.weather import PINGOS, pneu_de_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -286,7 +286,7 @@ class RacePaceMonitor(Monitor):
 
     def _ritmo_na_chuva(self, ctx: RaceContext, volta: int, nivel: int) -> Message | None:
         w = ctx.frame.weather
-        chovendo = ((w.rain or 0.0) >= 0.2 or (w.track_wetness or 0.0) >= 0.15
+        chovendo = ((w.rain or 0.0) >= PINGOS or (w.track_wetness or 0.0) >= 0.15
                     or bool(pneu_de_chuva(ctx.player.tyre_compound)))
         if not chovendo:
             self.chove_desde = None

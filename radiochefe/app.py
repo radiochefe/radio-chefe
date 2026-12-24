@@ -176,8 +176,36 @@ def ligar_leitura_do_limite(engine: Engine, live: LiveLog) -> None:
 
     leitor = TrackLimitReader(("AMS2AVX.exe", "AMS2.exe"), leu, on_penalty=punido)
     engine.on_track_limit = leitor.start
-    engine.pit_assist.on_excesso = lambda: leitor.start(99)
     engine.flags.wait_limit_s = 1.8
+    ligar_leitura_da_punicao_na_pista(engine, live, lambda: leitor.start(99))
+
+
+def ligar_leitura_da_punicao_na_pista(engine: Engine, live: LiveLog, aviso_na_tela) -> None:
+    from radiochefe.vision.penalty_tag import ENTRADA_S, EXCESSO_S, PenaltyTagReader
+
+    leitor, box = PenaltyTagReader(("AMS2AVX.exe", "AMS2.exe")), engine.pit_assist
+
+    def nome() -> str:
+        return engine.ctx.my_name or (engine.ctx.player.name if engine.ctx.player else "")
+
+    def anotar(quando: str, vista: bool | None, letras: str | None) -> None:
+        o_que = {True: f"vermelho ao lado do nome ({letras or '?'})", False: "sem vermelho", None: "nome não achado"}[vista]
+        live.write("regras", f"tabela de posições, {quando}: {o_que}")
+
+    def na_entrada(vista, letras) -> None:
+        box.olhou_na_entrada(engine.ctx, vista)
+        anotar("ao entrar no box", vista, letras)
+
+    def depois(vista, letras) -> None:
+        box.tabela_vista = (vista, letras)
+        anotar("depois do excesso no box", vista, letras)
+
+    def excesso() -> None:
+        aviso_na_tela()
+        leitor.start(nome(), EXCESSO_S, depois)
+
+    box.on_excesso = excesso
+    box.on_entrada = lambda: leitor.start(nome(), ENTRADA_S, na_entrada)
 
 
 def ligar_leitura_do_limite_do_pit(engine: Engine, live: LiveLog) -> None:

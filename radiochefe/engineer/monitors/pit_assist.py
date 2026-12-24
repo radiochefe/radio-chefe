@@ -31,6 +31,7 @@ REQUEST_REPEAT_S = 30.0
 DESGASTE_PARA_CONTAR = 0.01
 PE_NO_LIMITADOR = 0.5
 SPEEDING_MARGIN_KMH = 3.0
+PUNICAO_PIT_S = 10.0
 SPEEDING_SAY_AFTER_S = 2.0
 COUNT_WORDS = {5: "cinco", 4: "quatro", 3: "três", 2: "dois", 1: "um", 0: "agora!"}
 COUNT_WORDS_EN = {5: "five", 4: "four", 3: "three", 2: "two", 1: "one", 0: "now!"}
@@ -40,6 +41,9 @@ class PitAssistMonitor(Monitor):
     name = "pit"
 
     def reset(self) -> None:
+        self.ja_tinha_punicao = False
+        self.pena_antes = 0.0
+        self.tabela_vista = None
         self.saida_t = -1e9
         self.was_requested = False
         self.request_said_t = -1e9
@@ -74,6 +78,7 @@ class PitAssistMonitor(Monitor):
         self.tyre_limit = 0.5
         self.strategy = None
         self.weather = None
+        self.on_entrada = None
         self.on_excesso = None
         self.reset()
 
@@ -448,6 +453,7 @@ class PitAssistMonitor(Monitor):
     def _aviso_excesso(self, ctx: RaceContext, limit: int) -> Message | None:
         self.speeding_said = True
         kind = ctx.frame.session.kind
+        self.pena_antes, self.tabela_vista = ctx.time_penalty_s, None
         if kind is SessionKind.RACE and self.on_excesso is not None:
             self.on_excesso()
         frase = {SessionKind.RACE: "pit_acima_limite_corrida",
@@ -456,6 +462,21 @@ class PitAssistMonitor(Monitor):
             frase = "pit_acima_limite_teste"
         return self.msg(ctx, "acima_limite", frase, Priority.ALTA, level=1, ttl=10,
                         vel=N.extenso(round(self.speeding_max)), limite=N.extenso(limit))
+
+    def olhou_na_entrada(self, ctx: RaceContext, vista: bool | None) -> None:
+        if vista and self.speeding_t is None and not self.speeding_said:
+            self.ja_tinha_punicao = True
+
+    def _punicao_na_tabela(self, ctx: RaceContext) -> Message | None:
+        (vista, letras), self.tabela_vista = self.tabela_vista, None
+        if not vista:
+            return None
+        tinha, self.ja_tinha_punicao = self.ja_tinha_punicao or self.pena_antes > 0, True
+        if tinha or letras != "0s" or ctx.time_penalty_s != self.pena_antes:
+            return None
+        ctx.time_penalty_s += PUNICAO_PIT_S
+        return self.msg(ctx, "punicao_confirmada", "pit_punicao_confirmada", Priority.ALTA, level=1, ttl=30,
+                        pen=N.extenso(round(PUNICAO_PIT_S)))
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         out: list[Message | None] = []
@@ -524,10 +545,14 @@ class PitAssistMonitor(Monitor):
 
         if p.pit_mode is PitMode.ENTERING and self.prev_pit is PitMode.NONE:
             self.entry_t, self.entry_warned = t, False
+            if self.on_entrada is not None and ctx.frame.session.kind is SessionKind.RACE:
+                self.on_entrada()
             self.count_next = None
             self.speeding_t, self.speeding_max, self.speeding_said = None, 0.0, False
         if p.pit_mode in (PitMode.ENTERING, PitMode.EXITING) or (self.speeding_t is not None and not self.speeding_said):
             out.append(self._speeding(ctx, t))
+        if self.tabela_vista is not None:
+            out.append(self._punicao_na_tabela(ctx))
         if p.pit_mode is PitMode.ENTERING and (car.pit_requested or not ctx.drive_through_pending()):
             out.append(self._countdown(ctx, t))
         if p.pit_mode is PitMode.ENTERING and self.entry_t is not None and not self.entry_warned \

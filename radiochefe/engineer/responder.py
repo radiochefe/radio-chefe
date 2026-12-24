@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from radiochefe import idioma
 from radiochefe.engineer.monitors.track_mapper import LONGA_M
 from radiochefe.engineer.monitors.tyres import graus_da_pista, pista_fria
-from radiochefe.engineer.monitors.weather import PRIMEIROS_PINGOS, nivel, nome_da_chuva
+from radiochefe.engineer.monitors.weather import PINGOS, PRIMEIROS_PINGOS, nivel, nome_da_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_in.commands import Intent
 from radiochefe.speech_out import numeros as N
@@ -696,7 +696,10 @@ class Responder:
         mine = ctx.my_pace() if f and p else None
         if not mine:
             return self._say("ritmo", "ritmo_sem_dados")
-        if self.e.weather.level not in (None, "seco"):
+        if self.e.weather.level in (None, "seco", "garoa") and (f.weather.rain or 0.0) >= PINGOS:
+            partes = [L(f"Seu ritmo na chuva fina, {N.tempo_volta(mine)}.",
+                        f"Your pace in the light rain, {N.tempo_volta(mine)}.")]
+        elif self.e.weather.level not in (None, "seco"):
             partes = [L(f"Seu ritmo na chuva, {N.tempo_volta(mine)}.", f"Your pace in the rain, {N.tempo_volta(mine)}.")]
         else:
             partes = [L(f"Seu ritmo, {N.tempo_volta(mine)}.", f"Your pace, {N.tempo_volta(mine)}.")]

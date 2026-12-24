@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.15 (2026-12-24)
+
+- Passou do limite no box: o rádio olha a tabela de posições e só diz que você levou punição quando o vermelho aparece do lado do seu nome.
+- Ritmo: com chuva fina, o rádio diz que é o ritmo na chuva fina e também fala dele sem você pedir.
+- *Speeding in the pit lane: the radio checks the standings and only says you got a penalty when the red mark shows next to your name.*
+- *Pace: in light rain, the radio says it is your light-rain pace, and also gives it without you asking.*
+
 ## 0.3.14 (2026-12-24)
 
 - Safety car: o rádio agora vê se vale parar ali, encher o tanque e ir até o fim economizando um pouco. Se a previsão é só de chuva fina, ele não segura mais a parada por causa dela.

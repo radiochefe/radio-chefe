@@ -46,6 +46,10 @@ pit_acima_limite_corrida:
   - "Passou do limite no pit lane: {vel}, o limite é {limite}. Pode dar punição: se aparecer um tempo em vermelho do lado do seu nome na tabela, foi."
   - "{nome_}acima do limite no box, {vel} com limite de {limite}. Olha a tabela: tempo em vermelho do lado do seu nome é punição."
 
+pit_punicao_confirmada:
+  - "Olhei a tabela: o jogo deu a punição do box. São {pen} segundos no tempo final."
+  - "Confirmado, apareceu o vermelho do lado do seu nome: {pen} segundos de punição no tempo final."
+
 saida_box:
   - "Saindo. Respeita a linha branca, limitador só depois dela."
   - "Linha branca na saída. Desliga o limitador depois dela."
