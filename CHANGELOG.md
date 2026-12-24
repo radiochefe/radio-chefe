@@ -2,6 +2,20 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.13 (2026-12-23)
+
+- Combustível em pista longa: o rádio não manda mais parar uma volta antes do necessário. E, se o safety car tirar voltas da corrida, ele avisa sozinho que não precisa mais parar.
+- Tempo parado no box corrigido: agora conta só o tempo na vaga, sem o caminho até a saída do box.
+- Desenho do box: agora com a reta principal ao lado e a linha de chegada nela, na posição de cada pista. No tema claro, os carros ficaram mais escuros.
+- *Fuel on long tracks: the radio no longer calls you in a lap earlier than needed. And if the safety car takes laps off the race, it tells you by itself that you no longer need to stop.*
+- *Time stopped in the pits fixed: it now counts only the time in your box, not the drive to the pit exit.*
+- *Pit drawing: it now shows the main straight beside it, with the finish line in the right place for each track. In the light theme, the cars are darker.*
+
+## 0.3.12 (2026-12-23)
+
+- Aba Pneus: nas voltas com box aparece o desenho do pit lane, com a linha de chegada e a sua vaga no lugar certo. Quando você para, mostra o carro na vaga, o tempo parado, os pneus trocados e os litros.
+- *Tyres tab: laps with a pit visit now show the pit lane, with the finish line and your box in the right place. When you stop, it shows the car in the box, the time stopped, the tyres changed and the litres.*
+
 ## 0.3.11 (2026-12-23)
 
 - Aba Pneus: a volta pelo box no treino e na quali agora tem tempo. O jogo para o cronômetro na entrada do box, e o Rádio Chefe mede até a linha de chegada.

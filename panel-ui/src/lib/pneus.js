@@ -54,3 +54,46 @@ export function asas(classe, carro) {
   const traseira = prototipo || /gt3|gt4|gte|gt1|gt2|gt open|sprint ?race|stock car|stockcar|cup|carrera/.test(x);
   return { traseira, prototipo };
 }
+
+export function passagensDoBox(eventos, pista) {
+  const out = [];
+  let entrou = null;
+  for (const e of eventos || []) {
+    if (e.tipo === "box_entrada") entrou = e;
+    if (e.tipo !== "box_saida" || !entrou) continue;
+    let d = null;
+    try { d = JSON.parse(e.detalhe); } catch {  }
+    const [a, v, s] = d?.onde || [];
+    if (pista > 0 && a != null && s != null) {
+      const de = (m) => (((m - a) % pista) + pista) % pista;
+      const total = de(s), linha = pista - a, vaga = v == null || !d.parado_s ? null : de(v);
+      if (total >= 40 && total < 3000 && (vaga == null || vaga <= total)) {
+        out.push({ t: entrou.t, voltaEntrou: entrou.volta, voltaSaiu: e.volta, parado: d.parado_s || null, litros: d.litros || null,
+          pneus: d.pneus || [], total, linha: linha <= total * 1.05 ? Math.min(linha, total) : null, vaga });
+      }
+    }
+    entrou = null;
+  }
+  return out;
+}
+
+export function comBoxes(lista, eventos, corrida, pista) {
+  const passagens = passagensDoBox(eventos, pista);
+  if (!passagens.length) return lista;
+  const trechos = lista.filter((v) => v.trecho && v.t != null);
+  const inteira = (p) => (p.vaga == null ? "passou" : "parou");
+  return lista.map((v) => {
+    if (!corrida) {
+      const p = v.trecho && passagens.find((x) => trechos.filter((y) => y.t <= x.t).at(-1) === v);
+      return p && v.fim === "box" ? { ...v, box: { ...p, fase: inteira(p) } } : v;
+    }
+    const daqui = passagens.filter((x) => x.voltaEntrou === v.n || x.voltaSaiu === v.n);
+    const p = daqui.find((x) => x.vaga != null) || daqui[0];
+    if (!p) return v;
+    if (p.voltaEntrou === p.voltaSaiu) return { ...v, box: { ...p, fase: inteira(p) } };
+    const antes = p.vaga != null && (p.linha == null || p.vaga < p.linha);
+    const fase = p.vaga == null ? "passou" : v.n === p.voltaEntrou ? (antes ? "parou" : "entrou") : antes ? "saiu" : "parou";
+
+    return { ...v, box: { ...p, fase, ...(fase === "passou" ? { corta: v.n === p.voltaEntrou ? "ate" : "desde" } : {}) } };
+  });
+}

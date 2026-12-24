@@ -13,6 +13,8 @@ from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
 SAFETY_MARGIN_LAPS = 0.3
+FOLGA_MAXIMA_L = 2.5
+MEIO_TANQUE_ATE = 0.35
 CEDO_VOLTAS = 4
 REPEAT_SHORT_EVERY_LAPS = 8
 PLAN_CHANGE_LAPS = 2.5
@@ -39,6 +41,10 @@ def percentile(values: list[float], pct: float) -> float:
         if (i + 1) * gap > pct:
             return v
     return vals[-1]
+
+
+def folga(use: float) -> float:
+    return min(SAFETY_MARGIN_LAPS, FOLGA_MAXIMA_L / use) if use > 0 else SAFETY_MARGIN_LAPS
 
 
 def window_size(track_length_m: float | None) -> int:
@@ -229,7 +235,7 @@ class FuelMonitor(Monitor):
         fuel = ctx.frame.car.fuel_l
         if remaining is None or fuel is None:
             return None
-        return use * (remaining - ctx.economia_do_sc() + SAFETY_MARGIN_LAPS) - fuel
+        return use * (remaining - ctx.economia_do_sc() + folga(use)) - fuel
 
     def abastecer_txt(self, ctx: RaceContext, use: float, litros: float, agora: bool = False, margem: bool = False) -> str:
         litros = math.ceil(litros)
@@ -266,7 +272,7 @@ class FuelMonitor(Monitor):
     def reaches_end(self, ctx: RaceContext, use: float) -> bool:
         remaining = ctx.laps_remaining()
         fuel = ctx.frame.car.fuel_l
-        return remaining is not None and fuel is not None and fuel >= use * (remaining + SAFETY_MARGIN_LAPS)
+        return remaining is not None and fuel is not None and fuel >= use * (remaining + folga(use))
 
     def laps_left_at_next_pit_entry(self, ctx: RaceContext, use: float) -> float | None:
         to_entry = ctx.laps_to_next_pit_entry()
@@ -288,7 +294,7 @@ class FuelMonitor(Monitor):
         entry_lap = self.next_entry_lap(ctx)
         if left is None or entry_lap is None:
             return None
-        skips = max(0, math.floor(left - SAFETY_MARGIN_LAPS))
+        skips = max(0, math.floor(left - folga(use)))
         return entry_lap + skips
 
     def planned_box_lap(self, ctx: RaceContext, use: float) -> int | None:
@@ -302,7 +308,7 @@ class FuelMonitor(Monitor):
         if not cap or p.index in ctx.cars_stopped or ctx.joined_late:
             return latest
         reserve = self.reserve_laps(ctx)
-        if use * (remaining + reserve) - fuel > cap - use * (SAFETY_MARGIN_LAPS + 0.5):
+        if use * (remaining + reserve) - fuel > cap - use * (folga(use) + 0.5):
             return latest
         sobra_do_tanque = use * (remaining - to_entry + reserve) - cap
         earliest = first + max(math.ceil(sobra_do_tanque / use), 0)
@@ -506,8 +512,8 @@ class FuelMonitor(Monitor):
             per_lap_saving = falta / max(remaining - 0.5, 1.0)
             parar = pendente or refuel_allowed and (100 * per_lap_saving / use_m > self.rule.economia_maxima_pct
                                         or falta > self.rule.economia_maxima_voltas * use_m)
-            folga = PLAN_CHANGE_LAPS * use if self.plano_dito and parar else use
-            changed = self.last_short_litres is None or abs(short - self.last_short_litres) > max(3.0, folga)
+            mudanca = PLAN_CHANGE_LAPS * use if self.plano_dito and parar else use
+            changed = self.last_short_litres is None or abs(short - self.last_short_litres) > max(3.0, mudanca)
             nao_deu = self.economizando and parar
             cap = f.car.fuel_capacity_l
             if cedo and refuel_allowed and (not parar or pendente and (not cap or refill <= cap / 2)):
@@ -518,7 +524,7 @@ class FuelMonitor(Monitor):
                                         litros=N.litros(short), por_volta=N.litros_por_volta(per_lap_saving)))
                 elif parar:
                     add = math.ceil(refill)
-                    room = (cap - use * (SAFETY_MARGIN_LAPS + 0.5)) if cap else None
+                    room = (cap - use * (folga(use) + 0.5)) if cap else None
                     if room is not None and add > room:
                         if not self.said_full_tank_short:
                             self.said_full_tank_short = True
@@ -582,6 +588,8 @@ class FuelMonitor(Monitor):
         cap, start = f.car.fuel_capacity_l, ctx.fuel_at_race_start
         if not self.said_half_tank and cap and start and start > 0.6 * cap and fuel <= 0.5 * cap:
             self.said_half_tank = True
+            if fuel < MEIO_TANQUE_ATE * cap:
+                return
             frase = ("meio_tanque_parar" if vai_parar else "meio_tanque_nao_chega" if short > 0.3
                      else "meio_tanque_chega")
             out.append(self.msg(ctx, "meio_tanque", frase, Priority.NORMAL, level=3, ttl=60,

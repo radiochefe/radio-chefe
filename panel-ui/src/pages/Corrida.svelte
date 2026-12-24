@@ -481,7 +481,7 @@
           {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true"></span>{t("cor.dist.sc")}{/if}
         </div>
       {:else if aba === "pneus"}
-        <PneusVolta voltas={voltasPneus} trechos={d.trechos} classe={s.classe} carro={s.carro} />
+        <PneusVolta voltas={voltasPneus} trechos={d.trechos} eventos={d.eventos} corrida={s.tipo === "corrida"} pista={s.comprimento} classe={s.classe} carro={s.carro} />
       {:else if aba === "voltas"}
         <div class="rolagem">
           <table>

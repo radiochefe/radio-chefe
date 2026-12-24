@@ -99,7 +99,12 @@ PACE_OUTLIER = 1.04
 PACE_LAPS_CHUVA = 3
 PACE_OUTLIER_CHUVA = 1.15
 CHOVEU_ACIMA = 0.1
-SC_TEMPO, SC_ECONOMIA = 0.5, 0.35
+SC_TEMPO = 0.5
+SC_ECONOMIA, SC_ECONOMIA_MAXIMA = 0.10, 0.45
+SC_MEDE_M, SC_TRECHO_M = 3000.0, 1000.0
+SC_FILA_MS = 36.0
+SC_MS = 30.0
+FIM_FIRME_VOLTAS = 3.0
 VAGAS_NO_GRID = 0.6
 MEDIDO_NA_SALA_S = 45 * 60
 CONFERE_1X = 1.3
@@ -227,6 +232,10 @@ class RaceContext:
         self.stops_done = 0
         self.fuel_at_lap_start: float | None = None
         self._lap_fuel_added = 0.0
+        self._sc_volta_lider: int | None = None
+        self.economia_sc_por_carro: dict[str, float] = {}
+        self._sc_trecho: tuple[float, float, float] | None = None
+        self._sc_medido = [0.0, 0.0]
         self._sc_volta: int | None = None
         self._consumo_outro: list[float] = []
         self.fuel_at_race_start: float | None = None
@@ -258,6 +267,7 @@ class RaceContext:
         self._rival_laps_prev: dict[int, int] = {}
         self._pit_enter_t: float | None = None
         self._pit_stop_t: float | None = None
+        self._pit_parado = 0.0
         self._pit_fuel_in: float | None = None
         self._pit_compound_in: str | None = None
         self._dt_active = False
@@ -274,6 +284,7 @@ class RaceContext:
         self._rival_lap_pit: dict[int, bool] = {}
         self.tyre_stops: list[int] = []
         self._pit_wear_in: tuple[float | None, ...] | None = None
+        self._pit_metros: list[float | None] | None = None
         self.tyre_set_start_lap = 0
         self.tyre_set_wear0 = 0.0
         self._box_approach: list[tuple[float, float, float]] = []
@@ -489,14 +500,61 @@ class RaceContext:
         f, p = self.frame, self.player
         if not f or not p or self._sc_volta is None or f.session.kind is not SessionKind.RACE or self.race_start_t is None:
             return 0.0
-        feitas = p.laps_completed + self.lap_fraction()
-        if f.flags.safety_car_phase == "last_lap":
-            resto = 1.0 - self.lap_fraction()
+        return self._voltas_lentas(p.laps_completed, self.lap_fraction(), self._sc_volta)
+
+    def _voltas_lentas(self, feitas: int, parte: float, quando_entrou: int) -> float:
+        resto = 1.0 - parte
+        if self.frame is not None and self.frame.flags.safety_car_phase == "last_lap":
             return resto + 1.0 if resto < 0.1 else resto
-        return min(max(self._sc_volta + 2 - feitas, p.laps_completed + 1 - feitas), 1.0)
+        return min(max(quando_entrou + 2 - feitas - parte, resto), 1.0)
+
+    def _tempo_do_sc(self, ritmo: float) -> float:
+        pista = self.frame.session.track_length if self.frame else None
+        return max(pista / SC_MS / ritmo - 1.0, 0.0) if pista and ritmo else SC_TEMPO
+
+    def _sc_do_lider(self, ritmo: float) -> float:
+        lider = self.leader()
+        prog = self.progress(lider) if lider is not None else None
+        if prog is None or lider is None or self._sc_volta_lider is None or not self.voltas_de_sc():
+            return 0.0
+        lentas = self._voltas_lentas(lider.laps_completed, prog - lider.laps_completed, self._sc_volta_lider)
+        return lentas * self._tempo_do_sc(ritmo)
+
+    def _mede_gasto_na_fila(self, f: TelemetryFrame, p: CarState) -> None:
+        volta, litros, onde = f.session.track_length, f.car.fuel_l, p.lap_distance
+        if (f.session.kind is not SessionKind.RACE or not f.flags.full_course_yellow or p.pit_mode is not PitMode.NONE
+                or not volta or not litros or onde is None):
+            self._sc_trecho = None
+            return
+        m, antes = p.laps_completed * volta + onde, self._sc_trecho
+        if antes is None or not -5.0 <= m - antes[1] <= 2 * SC_TRECHO_M or litros > antes[2] + 0.02:
+            self._sc_trecho = (f.t, m, litros)
+            return
+        if m - antes[1] < SC_TRECHO_M:
+            return
+        self._sc_trecho = (f.t, m, litros)
+        if f.t <= antes[0] or (m - antes[1]) / (f.t - antes[0]) > SC_FILA_MS:
+            return
+        self._sc_medido[0] += m - antes[1]
+        self._sc_medido[1] += antes[2] - litros
+        normais = sorted(r.fuel_used for r in self.laps if r.green and not r.pit and not r.first and r.fuel_used)
+        if self._sc_medido[0] < SC_MEDE_M or not normais:
+            return
+        gasto = self._sc_medido[1] / self._sc_medido[0] * volta / normais[len(normais) // 2]
+        self.economia_sc_por_carro[self._car_base(p.car_name or "")] = min(max(0.9 * (1.0 - gasto), 0.0), SC_ECONOMIA_MAXIMA)
 
     def economia_do_sc(self) -> float:
-        return SC_ECONOMIA * self.voltas_de_sc()
+        lentas, lider, p = self.voltas_de_sc(), self.leader(), self.player
+        parte = self.economia_sc_por_carro.get(self._car_base(p.car_name or ""), SC_ECONOMIA) if p is not None else SC_ECONOMIA
+        if not lentas or lider is None or p is None or lider.index == p.index:
+            return parte * lentas
+        dele, meu = self.progress(lider), self.progress(p)
+        ritmo = self._ritmo_ate_o_fim(lider)
+        atraso = self._tempo_do_sc(ritmo) if ritmo else SC_TEMPO
+        if dele is None or meu is None or atraso <= 0:
+            return parte * lentas
+        ate_alcancar = ((dele - meu) % 1.0) * (1.0 + atraso) / atraso
+        return parte * max(lentas - ate_alcancar, 0.0)
 
     def race_time_left(self) -> float | None:
         f, lead = self.frame, self.leader()
@@ -513,7 +571,7 @@ class RaceContext:
         if target is None:
             if s.time_remaining is None or s.time_remaining <= 0:
                 return None
-            ahead = max(s.time_remaining / lap - SC_TEMPO * self.voltas_de_sc(), 0.0)
+            ahead = max(s.time_remaining / lap - self._sc_do_lider(lap), 0.0)
             target = math.floor(prog + ahead + self._lap_margin(ahead)) + 1 + s.extra_laps_after_time
         return max(target - prog, 0.0) * lap
 
@@ -543,7 +601,10 @@ class RaceContext:
         lead = self.leader()
         prog = self.progress(lead) if lead is not None else None
         if not exato or prog is None or not lead_lap:
-            return max(math.ceil(mine + ahead + self._lap_margin(ahead)) - mine, 0.0)
+            final = math.ceil(mine + ahead + self._lap_margin(ahead))
+            if prog is not None and lead_lap and mine <= prog and ahead <= FIM_FIRME_VOLTAS:
+                final = min(final, max(round(prog + left / lead_lap), math.ceil(mine)))
+            return max(final - mine, 0.0)
         alvo = round(prog + left / lead_lap)
         vantagem = alvo - (mine + ahead)
         inteiras = max(math.floor(vantagem), 0)
@@ -937,8 +998,11 @@ class RaceContext:
             self.lap_green = False
             if self._sc_volta is None:
                 self._sc_volta = p.laps_completed
+                lider = self.leader()
+                self._sc_volta_lider = lider.laps_completed if lider is not None else None
         else:
-            self._sc_volta = None
+            self._sc_volta = self._sc_volta_lider = None
+        self._mede_gasto_na_fila(f, p)
 
         dt = f.penalties.drive_through
         if dt and not self._dt_active:
@@ -965,6 +1029,8 @@ class RaceContext:
     def _box(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
         t, p = f.t, f.player
         pp = prev.player
+        if pp.pit_mode is PitMode.STOPPED and not f.paused and 0 < t - prev.t <= PAUSE_GAP_S:
+            self._pit_parado += t - prev.t
         if p.pit_mode is not PitMode.NONE:
             self.lap_pit = True
         if p.pit_mode != pp.pit_mode:
@@ -976,29 +1042,40 @@ class RaceContext:
                 self._pit_fuel_in = f.car.fuel_l
                 self._pit_compound_in = f.car.tyres[0].compound if f.car.tyres else None
                 self._pit_wear_in = tuple(ty.wear for ty in f.car.tyres)
+                self._pit_parado = 0.0
+                self._pit_metros = [p.lap_distance, None] if p.lap_distance is not None else None
                 self._box_approach = []
                 out.append(ev.PitEntered(t))
             elif p.pit_mode is PitMode.STOPPED:
                 self._pit_stop_t = t
+                if self._pit_metros and p.lap_distance is not None:
+                    self._pit_metros[1] = p.lap_distance
                 self._learn_my_box(f, p)
                 self._remember_garage(f, p)
             elif p.pit_mode is PitMode.NONE and self._pit_enter_t is not None:
                 added = None
                 if self._pit_fuel_in is not None and f.car.fuel_l is not None and f.car.fuel_l > self._pit_fuel_in + 0.5:
                     added = f.car.fuel_l - self._pit_fuel_in
-                changed = None
+                changed, quais = None, ()
                 if self._pit_stop_t:
                     self.stops_done += 1
-                    changed = self._tyres_changed(f)
+                    quais = self._quais_pneus(f)
+                    changed = len(quais)
                     self._learn_stop_times(changed)
                     self.tyre_stops.append(changed)
                     if changed:
                         self.tyre_set_start_lap = p.laps_completed
                         self.tyre_set_wear0 = self.tyre_wear_max() or 0.0
+                m, onde = self._pit_metros, None
+                if m and m[0] is not None and p.lap_distance is not None:
+                    onde = (m[0], m[1], p.lap_distance)
                 out.append(ev.PitExited(
-                    t, t - self._pit_enter_t, (t - self._pit_stop_t) if self._pit_stop_t else None, added,
-                    self._pit_compound_in, f.car.tyres[0].compound if f.car.tyres else None, changed))
+                    t, t - self._pit_enter_t, self._pit_parado if self._pit_stop_t else None, added,
+                    self._pit_compound_in, f.car.tyres[0].compound if f.car.tyres else None, changed,
+                    quais, onde))
                 self._pit_enter_t = self._pit_stop_t = None
+        if p.pit_mode is PitMode.GARAGE:
+            self._pit_metros = None
         if p.pit_mode is PitMode.STOPPED and f.car.fuel_l is not None and f.in_car:
             d = f.car.damage
             self._stop_fuel.append((t, f.car.fuel_l, (d.aero or 0) + (d.engine or 0) + sum(d.suspension or ())))
@@ -1089,12 +1166,11 @@ class RaceContext:
         return self._tyres_changed(self.frame)
 
     def _tyres_changed(self, f: TelemetryFrame) -> int:
-        before = self._pit_wear_in or ()
-        n = 0
-        for a, ty in zip(before, f.car.tyres, strict=False):
-            if a is not None and ty.wear is not None and a - ty.wear >= TYRE_CHANGED_DROP:
-                n += 1
-        return n
+        return len(self._quais_pneus(f))
+
+    def _quais_pneus(self, f: TelemetryFrame) -> tuple[int, ...]:
+        return tuple(i for i, (a, ty) in enumerate(zip(self._pit_wear_in or (), f.car.tyres, strict=False))
+                     if a is not None and ty.wear is not None and a - ty.wear >= TYRE_CHANGED_DROP)
 
     def _learn_stop_times(self, tyres_changed: int) -> None:
         stop, self._stop_fuel = self._stop_fuel, []
@@ -1149,6 +1225,9 @@ class RaceContext:
                        **(data.get("consumo_normal") or {})}.items():
             if isinstance(v, int | float):
                 self.consumo_normal[key] = float(v)
+        for key, v in (data.get("economia_sc") or {}).items():
+            if isinstance(v, int | float):
+                self.economia_sc_por_carro[key] = min(max(float(v), 0.0), SC_ECONOMIA_MAXIMA)
         for key, v in (data.get("consumo_em") or {}).items():
             if isinstance(v, int | float):
                 self.consumo_em[key] = float(v)
@@ -1203,6 +1282,7 @@ class RaceContext:
                 "perda_pit_lane": {t: [round(x, 1) for x in v] for t, v in sorted(self.pit_lane_loss_by_track.items())
                                    if t},
                 "consumo_normal": {k: round(v, 2) for k, v in sorted(self.consumo_normal.items()) if k},
+                "economia_sc": {k: round(v, 3) for k, v in sorted(self.economia_sc_por_carro.items()) if k},
                 "consumo_em": {k: round(v) for k, v in sorted(self.consumo_em.items()) if k},
                 "consumo": {k: [round(x, 2) for x in v] for k, v in sorted(self.fuel_by_track_car.items()) if k},
                 "na_chuva": {k: [[round(a, 3), round(b, 3)] for a, b in v] for k, v in sorted(self.wet_by_car.items())},

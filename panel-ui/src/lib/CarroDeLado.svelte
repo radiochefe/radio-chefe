@@ -1,6 +1,7 @@
 <script>
 
-  import { C } from "./theme.js";
+  import { C as TEMA } from "./theme.js";
+  const C = TEMA.carro;
   let { tipo = "turismo", asa = false } = $props();
 
   const RODAS = {

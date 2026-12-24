@@ -213,7 +213,9 @@ def _event_row(e: ev.Event, lap: int) -> tuple[str, str] | None:
     if isinstance(e, ev.PitExited):
         return "box_saida", json.dumps({"pit_lane_s": round(e.lane_time, 1),
                                         "parado_s": round(e.stopped_time, 1) if e.stopped_time else None,
-                                        "litros": round(e.fuel_added, 1) if e.fuel_added else None})
+                                        "litros": round(e.fuel_added, 1) if e.fuel_added else None,
+                                        "pneus": list(e.tyres),
+                                        "onde": [None if x is None else round(x, 1) for x in e.onde] if e.onde else None})
     if isinstance(e, ev.DamageTaken):
         return "dano", json.dumps({k: v for k, v in asdict(e).items() if k != "t"}, ensure_ascii=False, default=str)
     if isinstance(e, ev.TrackLimitWarning):
@@ -433,6 +435,9 @@ class ReportWriter:
             if isinstance(e, ev.LapCompleted) and p.position:
                 s.posicoes.setdefault(e.number + s.base, (p.position, fld.class_position(f, p)))
             row = _event_row(e, lap_now)
+            if row is not None and row[0] == "safety_car" and row[1] == next(
+                    (x[3] for x in reversed(s.eventos) if x[2] == "safety_car"), "saiu"):
+                continue
             if row is not None:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
         if modo in MODOS_DE_TEMPO or not ctx.laps or p.laps_completed >= ctx.laps[-1].number:

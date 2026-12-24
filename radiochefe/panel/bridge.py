@@ -920,7 +920,7 @@ class Bridge:
         com_tracado = [r["n"] for r in self._q("SELECT n FROM tracados WHERE sessao = ? ORDER BY n", (sid,))]
         eventos = self._q("SELECT t, volta, tipo, detalhe FROM eventos WHERE sessao = ? ORDER BY t", (sid,))
         aberta = next((json.loads(e["detalhe"]) for e in eventos if e["tipo"] == "volta_aberta"), None)
-        trechos = [{**json.loads(e["detalhe"]), "depois": e["volta"]} for e in eventos if e["tipo"] == "trecho"]
+        trechos = [{**json.loads(e["detalhe"]), "depois": e["volta"], "t": e["t"]} for e in eventos if e["tipo"] == "trecho"]
         eventos = [e for e in eventos if e["tipo"] not in ("volta_aberta", "trecho")]
         falas = self._q("SELECT t, chave, prioridade, texto FROM falas WHERE sessao = ? ORDER BY t", (sid,))
         try:

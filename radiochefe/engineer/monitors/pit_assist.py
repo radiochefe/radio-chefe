@@ -94,7 +94,8 @@ class PitAssistMonitor(Monitor):
             return ""
         if refill > 0.3:
             cap, fuel = ctx.frame.car.fuel_capacity_l, ctx.frame.car.fuel_l
-            if cap and fuel is not None and refill > cap - fuel + 0.5:
+            gasta = use * (ctx.laps_to_next_pit_entry() or 0.0)
+            if cap and fuel is not None and refill > cap - max(fuel - gasta, 0.0) + 0.5:
                 return L(" Combustível: enche o tanque.", " Fuel: fill the tank.")
             return L(f" Coloca {N.litros(math.ceil(refill))} de combustível.",
                      f" Put in {N.litros(math.ceil(refill))} of fuel.")
@@ -313,6 +314,10 @@ class PitAssistMonitor(Monitor):
     def _lembrete_box(self, ctx: RaceContext) -> Message | None:
         f = ctx.frame
         limite = self.limite_aprendido.get(f.session.track_id)
+        if self.strategy is not None and self.strategy.desistiu_da_parada and self.strategy.chega_sem_parar(ctx):
+            texto = L("Lembra: não precisa mais parar, o combustível dá até o fim. Passa reto.",
+                      "Remember: no need to stop anymore, the fuel makes it to the end. Stay out.")
+            return self.msg(ctx, "entrada", "box_confirmado_completo", Priority.ALTA, level=2, ttl=5, texto=texto)
         texto = L("Lembra, box nessa volta. Limitador", "Remember, box this lap. Limiter")
         texto += L(f" a {N.extenso(limite)}.", f" at {N.extenso(limite)}.") if limite else "."
         if f.session.kind is SessionKind.RACE and not ctx.drive_through_pending():

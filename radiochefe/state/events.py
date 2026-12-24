@@ -115,3 +115,5 @@ class PitExited(Event):
     compound_before: str | None
     compound_after: str | None
     tyres_changed: int | None = None
+    tyres: tuple[int, ...] = ()
+    onde: tuple[float, float | None, float] | None = None

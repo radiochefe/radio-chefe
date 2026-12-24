@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from radiochefe import idioma
 from radiochefe.engineer.monitor_base import Monitor
-from radiochefe.engineer.monitors.fuel import half_distance
+from radiochefe.engineer.monitors.fuel import folga, half_distance
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -17,6 +17,7 @@ from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
 LANE_LOSS_RANGE = (3.0, 60.0)
 FORMATION_FUEL_LAPS = 0.6
+DESISTE_L = 1.5
 REFUEL_MARGIN_S = 0.0
 BIN_M = 20.0
 DEFAULT_LANE_LOSS_S = 22.0
@@ -93,6 +94,7 @@ class StrategyMonitor(Monitor):
         self.contagem: int | None = None
         self.sc_disse_nao = False
         self.sc_chamou = False
+        self.desistiu_da_parada = False
         self.marcada: int | None = None
         self.sc_off_t: float | None = None
         self.exit_report_t: float | None = None
@@ -354,6 +356,7 @@ class StrategyMonitor(Monitor):
                 self.exit_report_t = t
                 self.my_exit_t = t
                 self.contagem = self.marcada = None
+                self.desistiu_da_parada = False
                 self.sc_chamou = False
             elif isinstance(e, ev.DamageRepaired):
                 self.damage_stop_said = False
@@ -379,8 +382,10 @@ class StrategyMonitor(Monitor):
     def _safety_car(self, ctx: RaceContext) -> Message | None:
         p = ctx.player
         left = ctx.laps_remaining()
-        if p.pit_mode is not PitMode.NONE or left is None or left < SC_MIN_LAPS_LEFT:
+        if p.pit_mode is not PitMode.NONE or left is None:
             return None
+        if left < SC_MIN_LAPS_LEFT:
+            return self._desiste_da_parada(ctx)
         self.sc_said_t = ctx.frame.t
         self.sc_disse_nao = False
         loss, _measured = self.stop_loss(ctx)
@@ -446,6 +451,23 @@ class StrategyMonitor(Monitor):
                   f"Safety car. No need to stop{porque}. Stay out, stopping now would cost about "
                   f"{N.extenso(round(sc_loss))} seconds.")
         return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=45, texto=texto)
+
+    def chega_sem_parar(self, ctx: RaceContext) -> bool:
+        faltam, litros = ctx.laps_remaining(), ctx.frame.car.fuel_l
+        use = (self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx)) if self.fuel is not None else None
+        return (bool(use) and faltam is not None and litros is not None and self.needs_stop(ctx) != "obrigatoria"
+                and litros >= use * (faltam - ctx.economia_do_sc()) + min(DESISTE_L, 0.3 * use))
+
+    def _desiste_da_parada(self, ctx: RaceContext) -> Message | None:
+        if self.fuel is None or not self.fuel.box_warned or not self.chega_sem_parar(ctx):
+            return None
+        self.sc_said_t = ctx.frame.t
+        self.fuel.last_box_until = None
+        self.desistiu_da_parada = True
+        cancela = L(" Cancela o pedido de box.", " Cancel the pit request.") if ctx.frame.car.pit_requested else ""
+        return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=1, ttl=45, texto=L(
+            "Safety car: não precisa mais parar. Com a volta lenta, o combustível dá até o fim. Fica na pista.",
+            "Safety car: no need to stop anymore. With the slow lap, the fuel makes it to the end. Stay out.") + cancela)
 
     def _ainda_no_sc(self, ctx: RaceContext) -> Message | None:
         f, p = ctx.frame, ctx.player
@@ -1080,6 +1102,8 @@ class StrategyMonitor(Monitor):
             return None
         if ctx.frame.session.phase is not SessionPhase.GREEN:
             return None
+        if ctx.player is None or ctx.player.pit_mode is not PitMode.NONE:
+            return None
         if not (dmg.severe_reason(ctx) or dmg.box_reason(ctx)):
             return None
         if dmg.late_no_stop(ctx) or (dmg.segue_dito and not dmg.roda_solta(ctx)):
@@ -1113,10 +1137,8 @@ class StrategyMonitor(Monitor):
                       f" fim, sem parar de novo{obrig}.", f"Box this lap: repair, {change} and put in {N.extenso(add)}"
                       f" litres. That gets us to the end without stopping again{obrig}.")
         else:
-            volta = N.extenso(w[0] + (w[2] - w[0]) // 2 if w[2] else w[0])
-            texto = L(f"Box nesta volta: conserta, {troca} e enche o tanque. Mesmo assim vai precisar de mais uma"
-                      f" parada, lá pela volta {volta}.", f"Box this lap: repair, {change} and fill the tank. We'll"
-                      f" still need one more stop, around lap {volta}.")
+            texto = L(f"Box nesta volta: conserta, {troca} e enche o tanque. ",
+                      f"Box this lap: repair, {change} and fill the tank. ") + self._depois_de_encher(ctx, now)
         if not self.needs_stop(ctx) and (w is None or w[1] < 1):
             if self.pit_assist is not None and not molhada and not self.pit_assist.vale_trocar_pneus(ctx):
                 texto = L("Box nesta volta só para consertar. Pneus e combustível não precisa.",
@@ -1132,7 +1154,23 @@ class StrategyMonitor(Monitor):
         elif molhada:
             texto += L(" A pista ainda deve estar molhada. Se já sentir aderência, o slick passa a valer.",
                        " The track should still be wet. If you already feel the grip, slicks become an option.")
-        return self.msg(ctx, "dano_box", "sc_estrategia", Priority.ALTA, level=1, ttl=40, texto=texto)
+        m = self.msg(ctx, "dano_box", "sc_estrategia", Priority.ALTA, level=1, ttl=40, texto=texto)
+        if m is not None:
+            m.still_valid = lambda: ctx.player is not None and ctx.player.pit_mode is PitMode.NONE
+        return m
+
+    def _depois_de_encher(self, ctx: RaceContext, agora: int) -> str:
+        use = self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx) if self.fuel else None
+        cap, falta = ctx.frame.car.fuel_capacity_l, ctx.laps_remaining()
+        if use and cap and falta is not None:
+            dura = cap / use - folga(use)
+            total = math.ceil(ctx.laps_completed + ctx.lap_fraction() + falta - 0.05)
+            primeira, ultima = max(math.ceil(total - dura), agora + 1), agora + math.floor(dura)
+            if primeira <= ultima:
+                volta = N.extenso((primeira + ultima) // 2)
+                return L(f"Mesmo assim vai precisar de mais uma parada, lá pela volta {volta}.",
+                         f"We'll still need one more stop, around lap {volta}.")
+        return L("Mesmo assim ainda vai precisar parar de novo.", "We'll still need to stop again.")
 
     def options_text(self, ctx: RaceContext) -> str:
         f, p = ctx.frame, ctx.player
