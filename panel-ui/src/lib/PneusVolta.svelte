@@ -10,7 +10,7 @@
   import { t } from "./i18n.svelte.js";
   import { itensDosPneus, psi, extremos, asas, tanque, comBoxes } from "./pneus.js";
 
-  let { voltas, trechos = [], eventos = [], corrida = false, pista = 0, classe = "", carro = "" } = $props();
+  let { sc = [], voltas, trechos = [], eventos = [], corrida = false, pista = 0, classe = "", carro = "" } = $props();
 
   const kart = $derived(/kart/i.test(classe || ""));
   const caminhao = $derived(/truck|caminh/i.test(`${classe || ""} ${carro || ""}`));
@@ -31,9 +31,11 @@
   const nome = $derived(volta?.trecho ? t(`pneus.${tipoTrecho}`) : t("pneus.volta", { n: volta?.n }));
   const temTrecho = $derived(lista.some((v) => v.trecho));
   const explica = $derived(volta?.trecho ? t(`pneus.${tipoTrecho}_${volta.tempo > 0 ? "tempo" : "frase"}`)
+    + (volta.saida && volta.box?.parado ? ` ${t("pneus.saida_parou", { s: F.numero(volta.box.parado, { maximumFractionDigits: 0 }) })}` : "")
     + (volta.depois > 0 ? ` ${t("pneus.depois_da", { n: volta.depois })}` : "") : "");
 
   const comBox = $derived(!!volta?.pit && !(lista[pos - 1]?.trecho && lista[pos - 1].saida));
+  const noSC = $derived(corrida && !volta?.trecho && sc.some(([a, b]) => volta?.n >= a && volta?.n <= b));
   const comb = $derived(tanque(volta));
 
   const linhasComb = $derived(Math.max(0, ...lista.map((v, i) => (tanque(v)?.box ? 1 : 0) + (tanque(v) && i === lista.length - 1 ? 1 : 0))));
@@ -120,7 +122,9 @@
         itemStyle: { color: C.series[i] },
         data: comTempo.map((v) => [v.n, v.pneus[i][4]]),
         ...(i === 0 ? { markLine: { symbol: "none", silent: true, label: { show: false },
-          lineStyle: { color: C.muted, type: "dashed" }, data: volta.trecho ? [] : [{ xAxis: volta.n }] } } : {}),
+          lineStyle: { color: C.muted, type: "dashed" }, data: volta.trecho ? [] : [{ xAxis: volta.n }] },
+          markArea: sc.length ? { silent: true, data: sc.map(([a, b]) => [{ xAxis: Math.max(a - 1, comTempo[0].n),
+            itemStyle: { color: C.safetyCar.cor, opacity: C.safetyCar.forca } }, { xAxis: b }]) } : undefined } : {}),
       })),
     };
   });
@@ -137,6 +141,8 @@
         oninput={(e) => (escolhida = lista[+e.currentTarget.value].chave)} />
     {/if}
     {#if comBox}<span class="etiqueta">{t("pneus.box")}</span>{/if}
+    {#if noSC}<span class="etiqueta">{t("cor.dist.sc")}</span>{/if}
+    {#if !volta.trecho && !volta.aberta && volta.valida === false}<span class="etiqueta">{t("pneus.invalida")}</span>{/if}
     {#if volta.aberta}<span class="etiqueta">{t("pneus.abandono")}</span>{/if}
   </div>
 
@@ -157,8 +163,7 @@
       </div>
     </div>
 
-  <div class="palco" class:com-box={lista.some((v) => v.box)} class:com-servicos={lista.some((v) => v.box?.fase === "parou" && v.box.servicos)}
-    class:com-composto={lista.some((v) => v.box?.composto)}>
+  <div class="palco" class:com-box={lista.some((v) => v.box)}>
   {#if volta.box}<BoxDaVolta box={volta.box.fase === "parou" && comb?.box ? { ...volta.box, litros: comb.box.pos } : volta.box} tipo={TIPO} {asaTraseira} />{/if}
   <div class="carro" data-teste="pneus-volta" bind:this={quadro}>
     {#each [0, 1, 2, 3] as i}
@@ -267,6 +272,7 @@
 
   {#if opVida}
     <h3 class="sub-titulo">{t("pneus.vida_titulo")}</h3>
+    {#if sc.length}<div class="muted leg-sc"><span style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2} aria-hidden="true"></span>{t("cor.dist.sc")}</div>{/if}
     <Chart option={opVida} height={240} onclick={(e) => (escolhida = Array.isArray(e.value) ? `v${e.value[0]}` : escolhida)} />
   {/if}
 {/if}
@@ -276,6 +282,8 @@
   .escolha strong { min-width: 70px; text-align: center; }
   .escolha input[type="range"] { flex: 1; min-width: 160px; max-width: 360px; accent-color: var(--accent, #3987e5); }
   .escolha.larga strong { width: 150px; }
+  .leg-sc { font-size: 12.5px; }
+  .leg-sc span { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   .explica { min-height: 20px; margin: -4px 0 10px; font-size: 13px; }
   .etiqueta { font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text2); }
   .topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-bottom: 12px; }
@@ -284,10 +292,7 @@
   .conta { display: block; font-size: 14px; color: var(--text-secondary); }
   .tempo small { display: block; font-size: 12px; color: var(--text-secondary); }
   .tempo b { font-size: 21px; font-weight: 700; }
-  .palco { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; }
-  .palco.com-box { min-height: 600px; }
-  .palco.com-servicos { min-height: 780px; }
-  .palco.com-composto { min-height: 850px; }
+  .palco { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 2px; }
   .palco.com-box .carro { column-gap: 10px; }
   .carro { flex: 1 1 560px; min-width: 0; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
     align-items: center; max-width: 800px; margin: 0 auto; }

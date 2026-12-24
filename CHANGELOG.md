@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.20 (2026-12-24)
+
+- Combustível: o rádio pede menos litros na parada. A conta agora considera as paradas de quem está na frente, a chuva e o safety car.
+- Safety car: o rádio compara parar com ficar na pista, avisa se o box ainda está fechado e se a corrida deve acabar atrás dele.
+- Aba Pneus: mostra as voltas atrás do safety car, a volta inválida e, no treino, o desenho do box na volta em que você parou.
+- *Fuel: the radio asks for fewer litres at the stop. The maths now takes into account the stops of the cars ahead, the rain and the safety car.*
+- *Safety car: the radio compares stopping with staying out, and tells you if the pits are still closed or if the race should finish behind it.*
+- *Tyres tab: it shows the laps behind the safety car, invalid laps and, in practice, the pit drawing on the lap you stopped.*
+
 ## 0.3.19 (2026-12-24)
 
 - Gráficos do Histórico: a faixa do safety car marca só as voltas atrás dele, de quando a fila encosta até a relargada, em amarelo mais claro. A linha do box ficou bem mais visível.

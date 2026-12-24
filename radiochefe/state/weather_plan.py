@@ -8,6 +8,7 @@ from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import SessionKind
 
 SINCRONIZADO = -1
+SECA_S = 300.0
 CHOVE = {"chuva_fina", "chuva", "temporal", "tempestade", "neblina_chuva", "neblina_pesada_chuva"}
 MOLHA = CHOVE - {"chuva_fina", "neblina_chuva"}
 SECOS = {"claro", "levemente_nublado", "parcialmente_nublado", "totalmente_nublado", "encoberto", "enevoado"}
@@ -122,6 +123,11 @@ def parte_com_chuva(ctx: RaceContext) -> float:
     if fim <= agora:
         return 0.0
     ate = [*inicios[1:], fim]
+    if ctx.choveu and passos[0].em_s is not None:
+        for k, x in enumerate(passos[:-1]):
+            if x.clima in MOLHA and passos[k + 1].clima not in MOLHA:
+                ate[k] = min(ate[k] + SECA_S, fim)
+                inicios[k + 1] = max(inicios[k + 1], ate[k])
     molha = sum(max(min(b, fim) - max(a, agora), 0.0) for x, a, b in zip(passos, inicios, ate, strict=False) if x.clima in MOLHA)
     return min(molha / (fim - agora), 1.0)
 

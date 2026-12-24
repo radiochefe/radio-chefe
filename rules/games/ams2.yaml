@@ -20,10 +20,12 @@ tipos_de_carro:
 
 combustivel:
   percentil: 75
-  reserva_voltas_volta_curta: 2.0
-  reserva_voltas_volta_media: 1.5
-  reserva_voltas_volta_longa: 0.75
-  reserva_extra_prova_longa: 0.5
+  reserva_voltas: 0.5
+  reserva_por_volta: 0.03
+  reserva_maxima: 2.0
+  reserva_chuva_prevista: 1.3
+  reserva_volta_duvidosa: 0.5
+  reserva_voltas_chuva: 1.0
   economia_maxima_pct: 8.0
   economia_maxima_voltas: 2.0
 

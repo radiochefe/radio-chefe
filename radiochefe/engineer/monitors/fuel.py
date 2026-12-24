@@ -19,7 +19,6 @@ MEIO_TANQUE_ATE = 0.35
 CEDO_VOLTAS = 4
 REPEAT_SHORT_EVERY_LAPS = 8
 PLAN_CHANGE_LAPS = 2.5
-RESERVA_POR_VOLTA = 0.15
 CONSUMO_MINIMO_L = 0.001
 SECO_L = 0.02
 SC_ASSENTA_S = 3.0
@@ -205,19 +204,12 @@ class FuelMonitor(Monitor):
 
     def reserve_laps(self, ctx: RaceContext) -> float:
         r = self.rule
-        lap = ctx.avg_lap_time()
-        if lap is None and ctx.frame.session.track_length:
-            lap = ctx.frame.session.track_length / 45.0
-        lap = lap or 120.0
-        reserve = r.reserva_voltas_volta_curta if lap < 150 else r.reserva_voltas_volta_media if lap < 240 \
-            else r.reserva_voltas_volta_longa
-        falta = ctx.laps_remaining()
-        if falta is not None:
-            reserve = min(reserve, max(1.0, RESERVA_POR_VOLTA * falta))
-        dur = ctx.session_duration_s()
-        if dur and dur >= 3600:
-            reserve += r.reserva_extra_prova_longa
-        return reserve
+        reserva = min(r.reserva_voltas + r.reserva_por_volta * (ctx.laps_remaining() or 0.0), r.reserva_maxima)
+        if not ctx.choveu and ctx.chuva_na_conta() > 0:
+            return max(reserva, r.reserva_chuva_prevista)
+        if ctx.volta_duvidosa() and (ctx.laps_remaining() or 0.0) > 2.0:
+            return min(reserva, r.reserva_volta_duvidosa)
+        return max(reserva, r.reserva_voltas_chuva) if ctx.choveu else reserva
 
     def litres_short(self, ctx: RaceContext, use: float) -> float | None:
         remaining = ctx.laps_remaining()
@@ -424,7 +416,7 @@ class FuelMonitor(Monitor):
                 return False
             if box_lap is not None:
                 until = box_lap - lap
-                if until > 0 and f.t - self.sc_mudou_t < SC_ASSENTA_S:
+                if until > 0 and (f.t - self.sc_mudou_t < SC_ASSENTA_S or f.flags.safety_car_phase == "resume"):
                     return False
                 if until <= 2 and (self.last_box_until is None or until < self.last_box_until):
                     recent = f.t - self.last_box_call_t < 60.0

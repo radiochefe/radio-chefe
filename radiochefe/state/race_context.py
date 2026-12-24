@@ -104,8 +104,14 @@ SC_ECONOMIA, SC_ECONOMIA_MAXIMA = 0.10, 0.45
 SC_MEDE_M, SC_TRECHO_M = 3000.0, 1000.0
 SC_FILA_MS = 36.0
 SC_MS = 30.0
+RITMO_PIOR_MAX = 1.03
+VOLTA_DUVIDOSA = 0.35
+CHUVA_FORTE, TROCA_NA_CHUVA_S = 0.28, 400.0
+TROCA_MINIMA_S = 10.0
+PIT_LANE_MINIMO_S = 12.0
 SC_ABRE_S, SC_ABERTO_S, SC_TARDE = 30.0, 120.0, 0.8
-FIM_FIRME_VOLTAS = 3.0
+SC_ABRE_ONDE = {"Interlagos": 0.09, "Silverstone": 0.91, "Cascais": 0.94, "ImolaAMS2": 0.91, "La_Sarthe": 0.99}
+SC_ABRE_PADRAO = 0.95
 VAGAS_NO_GRID = 0.6
 MEDIDO_NA_SALA_S = 45 * 60
 CONFERE_1X = 1.3
@@ -224,6 +230,8 @@ class RaceContext:
         self.start_position: int | None = None
         self.finished = False
         self.retired = False
+        self._engrossou_t: float | None = None
+        self._paradas_antes_da_chuva: dict[int, int] = {}
         self.choveu = False
         self.grid_announced = False
         self._formation_seen = False
@@ -528,6 +536,24 @@ class RaceContext:
         elif fase in ("last_lap", "resume") and self._sc_verde is None and prog is not None:
             self._sc_verde = math.floor(prog + (0.1 if fase == "last_lap" else 0.0)) + 1
 
+    def sc_abre_em(self) -> float | None:
+        f, lider = self.frame, self.leader()
+        prog = self.progress(lider) if lider is not None else None
+        if (f is None or prog is None or not f.flags.full_course_yellow or f.flags.safety_car_phase != "pending"
+                or not f.session.track_length):
+            return None
+        onde = SC_ABRE_ONDE.get((f.session.track_id or "").split(":")[0], SC_ABRE_PADRAO)
+        return ((onde - prog) % 1.0) * (self._ritmo_ate_o_fim(lider) or f.session.track_length / 45.0)
+
+    def acaba_no_sc(self) -> bool:
+        f, lider = self.frame, self.leader()
+        verde, ritmo = self._volta_da_relargada(), self._ritmo_ate_o_fim(lider)
+        if f is None or lider is None or verde is None or not ritmo:
+            return False
+        fim = self._bandeirada(lider, ritmo) if not f.session.laps_total and self.leader_target_laps is None else None
+        alvo = f.session.laps_total or self.leader_target_laps or (fim[0] if fim is not None else None)
+        return alvo is not None and verde >= alvo
+
     def _volta_da_relargada(self) -> float | None:
         f, lider = self.frame, self.leader()
         prog = self.progress(lider) if lider is not None else None
@@ -538,7 +564,7 @@ class RaceContext:
             return None
         falta = SC_ABERTO_S
         if fase == "pending":
-            prog += SC_ABRE_S / (self._ritmo_ate_o_fim(lider) or f.session.track_length / 45.0)
+            prog += (self.sc_abre_em() or 0.0) / (self._ritmo_ate_o_fim(lider) or f.session.track_length / 45.0)
         elif self._sc_aberto is not None:
             t0, resta = self._sc_aberto
             agora = f.session.time_remaining
@@ -563,7 +589,7 @@ class RaceContext:
             return 0.0
         if (verde := self._volta_da_relargada()) is not None:
             if self.frame is not None and self.frame.flags.safety_car_phase == "pending":
-                prog += SC_ABRE_S / ritmo
+                prog += (self.sc_abre_em() or 0.0) / ritmo
             return max(verde - prog, 0.0) * self._tempo_do_sc(ritmo)
         lentas = self._voltas_lentas(lider.laps_completed, prog - lider.laps_completed, self._sc_volta_lider)
         return lentas * self._tempo_do_sc(ritmo)
@@ -594,7 +620,7 @@ class RaceContext:
     def economia_do_sc(self) -> float:
         lentas, lider, p = self.voltas_de_sc(), self.leader(), self.player
         if lentas and lider is not None and self.frame is not None and self.frame.flags.safety_car_phase == "pending":
-            lentas = max(lentas - SC_ABRE_S / (self._ritmo_ate_o_fim(lider) or 90.0), 0.0)
+            lentas = max(lentas - (self.sc_abre_em() or 0.0) / (self._ritmo_ate_o_fim(lider) or 90.0), 0.0)
         parte = self.economia_sc_por_carro.get(self._car_base(p.car_name or ""), SC_ECONOMIA) if p is not None else SC_ECONOMIA
         if not lentas or lider is None or p is None or lider.index == p.index:
             return parte * lentas
@@ -605,6 +631,76 @@ class RaceContext:
             return parte * lentas
         ate_alcancar = ((dele - meu) % 1.0) * (1.0 + atraso) / atraso
         return parte * max(lentas - ate_alcancar, 0.0)
+
+    def tempo_das_paradas(self, car: CarState, ritmo: float) -> float:
+        f, p = self.frame, self.player
+        if (f is None or p is None or f.session.laps_total or not f.session.time_remaining or self.joined_late
+                or f.session.kind is not SessionKind.RACE or car.race_class != p.race_class):
+            return 0.0
+        r, cap, prog = self.session_rules, f.car.fuel_capacity_l, self.progress(car)
+        gastos = sorted(x.fuel_used for x in self.laps if x.fuel_used and x.green and not x.pit and not x.first)
+        uso = gastos[len(gastos) // 2] if gastos else self.known_fuel_per_lap() if self.medido_na_sala() else None
+        precisa, litros = 1 if r.mandatory_pit else 0, 0.0
+        if cap and uso and prog is not None and r.refuel_allowed is not False:
+            total = prog + f.session.time_remaining / ritmo - 1.0
+            litros = max(total * uso - cap, 0.0)
+            precisa = max(precisa, math.ceil(litros / cap))
+        fez = len(self.rival_stops.get(car.index, ())) if not car.is_player else self.stops_done
+        falta = max(precisa - max(fez, 1 if car.index in self.cars_stopped else 0), 0)
+        if car.pit_mode not in (PitMode.NONE, PitMode.ENTERING, PitMode.STOPPED):
+            return 0.0
+        taxas = sorted(self.refuel_rates_by_class.get(self._my_class(), []))
+        parado = litros / precisa / taxas[len(taxas) // 2] if taxas and precisa else 0.0
+        medida = self.pit_lane_loss()
+        lane = PIT_LANE_MINIMO_S if medida is None else medida
+        if car.pit_mode is PitMode.STOPPED and not car.is_player:
+            return lane / 2 + TROCA_MINIMA_S / 2
+        perde = falta * (lane + parado) * (0.5 if f.flags.full_course_yellow else 1.0)
+        if self._engrossou_t is not None and f.t - self._engrossou_t < TROCA_NA_CHUVA_S \
+                and (f.weather.rain or 0.0) >= CHUVA_FORTE and fez <= self._paradas_antes_da_chuva.get(car.index, 0):
+            perde = max(perde, lane + self.tyre_change_s_by_class.get(p.car_class, TROCA_MINIMA_S))
+        return perde
+
+    def _chuva_engrossou(self, f: TelemetryFrame) -> None:
+        chuva = f.weather.rain or 0.0
+        if chuva < MOLHADA_ACIMA:
+            self._engrossou_t, self._paradas_antes_da_chuva = None, {}
+            return
+        if not self._paradas_antes_da_chuva:
+            self._paradas_antes_da_chuva = {c.index: self.stops_done if c.is_player else len(self.rival_stops.get(c.index, ()))
+                                            for c in f.cars}
+        if chuva >= CHUVA_FORTE and self._engrossou_t is None:
+            self._engrossou_t = f.t
+
+    def volta_duvidosa(self) -> bool:
+        f, lider = self.frame, self.leader()
+        ritmo = self._ritmo_ate_o_fim(lider)
+        if f is None or lider is None or not ritmo or f.session.laps_total or f.flags.full_course_yellow:
+            return False
+        fim = self._bandeirada(lider, ritmo)
+        return fim is not None and fim[2] % 1.0 < VOLTA_DUVIDOSA
+
+    def _bandeirada(self, lider: CarState, ritmo: float) -> tuple[int, float, float] | None:
+        s = self.frame.session if self.frame else None
+        if s is None or not s.time_remaining or s.time_remaining <= 0:
+            return None
+        lentas, melhor = self.sc_do_lider(ritmo), None
+        outros = [c for c in field.competitors(self.frame) if c.race_class == lider.race_class and c.index != lider.index]
+        for c in [lider, *outros]:
+            prog = self.progress(c)
+            if prog is None:
+                continue
+            perde = self.tempo_das_paradas(c, ritmo)
+            anda = max((s.time_remaining - perde) / ritmo - lentas, 0.0)
+            if melhor is None or prog + anda > melhor[0] + 0.001:
+                melhor = (prog + anda, anda, prog, perde)
+            if c.index == lider.index and not perde:
+                break
+        if melhor is None:
+            return None
+        fim, anda, prog, perde = melhor
+        alvo = math.floor(fim + self._lap_margin(anda)) + 1 + s.extra_laps_after_time
+        return alvo, max(alvo - prog, 0.0) * ritmo + perde, fim
 
     def race_time_left(self) -> float | None:
         f, lead = self.frame, self.leader()
@@ -619,10 +715,8 @@ class RaceContext:
             return max(s.laps_total - prog, 0.0) * lap
         target = self.leader_target_laps
         if target is None:
-            if s.time_remaining is None or s.time_remaining <= 0:
-                return None
-            ahead = max(s.time_remaining / lap - self.sc_do_lider(lap), 0.0)
-            target = math.floor(prog + ahead + self._lap_margin(ahead)) + 1 + s.extra_laps_after_time
+            fim = self._bandeirada(lead, lap)
+            return fim[1] if fim is not None else None
         return max(target - prog, 0.0) * lap
 
     def laps_remaining(self, exato: bool = False) -> float | None:
@@ -639,23 +733,29 @@ class RaceContext:
         left = self.race_time_left()
         if left is None:
             return None
-        lead_lap = self._ritmo_ate_o_fim(self.leader())
+        lider = self.leader()
+        lead_lap = self._ritmo_ate_o_fim(lider)
+        fim = self._bandeirada(lider, lead_lap) if lider is not None and lead_lap and self.leader_target_laps is None else None
         if p.position == 1:
+            if fim is not None:
+                return max(fim[0] - mine, 0.0)
             return max(left / lead_lap, 0.0) if lead_lap else None
         if left <= 0:
             return max(math.ceil(mine) - mine, 0.0)
         my_lap = self._ritmo_ate_o_fim(p)
         if not my_lap:
             return None
-        ahead = left / my_lap
+        if not exato and lead_lap and lider is not None and lider.race_class == p.race_class:
+            my_lap = min(my_lap, lead_lap * RITMO_PIOR_MAX)
+        ahead = max(left - self.tempo_das_paradas(p, my_lap), 0.0) / my_lap
         lead = self.leader()
         prog = self.progress(lead) if lead is not None else None
         if not exato or prog is None or not lead_lap:
             final = math.ceil(mine + ahead + self._lap_margin(ahead))
-            if prog is not None and lead_lap and mine <= prog and ahead <= FIM_FIRME_VOLTAS:
-                final = min(final, max(round(prog + left / lead_lap), math.ceil(mine)))
+            if prog is not None and lead_lap and mine <= prog:
+                final = min(final, max(fim[0] if fim is not None else round(prog + left / lead_lap), math.ceil(mine)))
             return max(final - mine, 0.0)
-        alvo = round(prog + left / lead_lap)
+        alvo = fim[0] if fim is not None else round(prog + left / lead_lap)
         vantagem = alvo - (mine + ahead)
         inteiras = max(math.floor(vantagem), 0)
         if inteiras >= 1 and vantagem - inteiras < self._lap_margin(ahead):
@@ -892,6 +992,7 @@ class RaceContext:
         self._lap_rain = max(self._lap_rain, f.weather.rain or 0.0)
         if (f.weather.rain or 0.0) >= CHOVEU_ACIMA:
             self.choveu = True
+        self._chuva_engrossou(f)
         prev = self.prev
         self.prev = f
         if prev is None or prev.player is None:

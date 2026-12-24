@@ -91,7 +91,7 @@
   const faixa = (de, ate, cor, opacity) => [{ xAxis: de, itemStyle: { color: cor, opacity } }, { xAxis: ate }];
   const marcar = (chuva, sc) => (chuva.length || sc.length ? { silent: true, data: [
     ...chuva.map(([a, b]) => faixa(a, b, C.muted, 0.16)), ...sc.map(([a, b]) => faixa(a, b, C.safetyCar.cor, C.safetyCar.forca))] } : undefined);
-  const lados = (xs) => xs.map(([a, b]) => [a - 0.5, b + 0.5]);
+  const lados = (xs) => xs.map(([a, b]) => [a - 1, b]);
   const noSC = $derived(faixasSC.map((f) => f.voltas));
   const areas = $derived(marcar(lados(semSobrepor(faixasChuva, noSC)), lados(noSC)));
 
@@ -481,7 +481,7 @@
           {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}{/if}
         </div>
       {:else if aba === "pneus"}
-        <PneusVolta voltas={voltasPneus} trechos={d.trechos} eventos={d.eventos} corrida={s.tipo === "corrida"} pista={s.comprimento} classe={s.classe} carro={s.carro} />
+        <PneusVolta sc={noSC} voltas={voltasPneus} trechos={d.trechos} eventos={d.eventos} corrida={s.tipo === "corrida"} pista={s.comprimento} classe={s.classe} carro={s.carro} />
       {:else if aba === "voltas"}
         <div class="rolagem">
           <table>

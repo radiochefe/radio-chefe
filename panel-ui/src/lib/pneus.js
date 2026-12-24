@@ -102,7 +102,11 @@ export function comBoxes(lista, eventos, corrida, pista) {
   return lista.map((v) => {
     if (!corrida) {
       const p = v.trecho && passagens.find((x) => trechos.filter((y) => y.t <= x.t).at(-1) === v);
-      return p && v.fim === "box" ? { ...v, box: { ...p, fase: inteira(p) } } : v;
+      const depois = (x) => x.vaga != null && x.linha != null && x.vaga > x.linha;
+      if (p && v.fim === "box") return { ...v, box: { ...p, fase: depois(p) && trechos[trechos.indexOf(v) + 1]?.saida ? "entrou" : inteira(p) } };
+      const vinha = v.trecho && v.saida && trechos[trechos.indexOf(v) - 1];
+      const q = vinha?.fim === "box" && passagens.find((x) => depois(x) && trechos.filter((y) => y.t <= x.t).at(-1) === vinha);
+      return q ? { ...v, box: { ...q, fase: "parou" } } : v;
     }
     const daqui = passagens.filter((x) => x.voltaEntrou === v.n || x.voltaSaiu === v.n);
     const p = daqui.find((x) => x.abandonou) || daqui.find((x) => x.vaga != null) || daqui[0];

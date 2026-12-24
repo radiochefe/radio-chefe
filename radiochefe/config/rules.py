@@ -19,10 +19,12 @@ class TrackLimitsRule(BaseModel):
 
 class FuelRule(BaseModel):
     percentil: float = 75.0
-    reserva_voltas_volta_curta: float = 2.0
-    reserva_voltas_volta_media: float = 1.5
-    reserva_voltas_volta_longa: float = 0.75
-    reserva_extra_prova_longa: float = 0.5
+    reserva_voltas: float = 0.5
+    reserva_por_volta: float = 0.03
+    reserva_maxima: float = 2.0
+    reserva_volta_duvidosa: float = 0.5
+    reserva_chuva_prevista: float = 1.3
+    reserva_voltas_chuva: float = 1.0
     economia_maxima_pct: float = 8.0
     economia_maxima_voltas: float = 2.0
 
