@@ -44,7 +44,7 @@
   const titulo = $derived(parou ? t("pit.parou", { s: seg }) : t(`pit.${box.fase}`));
   const sub = $derived(parou ? [box.pneus.length ? t(box.pneus.length === 1 ? "pit.pneu" : "pit.pneus", { n: box.pneus.length }) : t("pit.sem_pneus"),
     box.litros ? t("pit.litros", { l: litros }) : t("pit.sem_litros")].join(" · ")
-    : box.fase === "entrou" ? t("pit.entrou_sub") : box.fase === "saiu" ? t("pit.saiu_sub") : t("pit.passou_sub"));
+    : box.fase === "entrou" ? t("pit.entrou_sub") : box.fase === "saiu" ? t("pit.saiu_sub") : t(box.fase === "abandonou" ? "pit.abandonou_sub" : box.pagou ? "pit.pagou" : "pit.passou_sub"));
 </script>
 
 {#snippet mecanico(mx, my, gira, k = 1)}
@@ -80,12 +80,13 @@
 {/snippet}
 
 <div class="pit" data-teste="pit-lane" data-fase={box.fase}>
-  {#if parou && box.servicos}
+  {#if (parou && box.servicos) || (box.fase === "passou" && box.pista) || box.fase === "abandonou"}
     <ServicosDoBox {box} />
   {:else}
     <strong data-teste="pit-titulo">{titulo}</strong>
     <small>{sub}</small>
   {/if}
+  {#if box.total}
   <svg viewBox="0 0 {LARG} 546" width={LARG} height="546" role="img" aria-label="{titulo}. {sub}">
     <defs>
       <pattern id="xadrez-{uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="translate({XR + 3} {yl == null ? 0 : yl - 4.5})">
@@ -158,7 +159,9 @@
         <text x={X} y={LA + 17} text-anchor="middle" class="vaga">{t("pit.vaga")}</text>
       </g>
     {:else}
-      {#if box.fase === "saiu" || box.corta === "desde"}
+      {#if box.fase === "abandonou"}
+        {@render carrinho(CX, BASE_Y - 12)}
+      {:else if box.fase === "saiu" || box.corta === "desde"}
         {@render seta(yl == null ? BASE_Y - 24 : yl - 6, TOPO + 26)}{@render carrinho(CX, TOPO + 14)}
       {:else}
         {@render seta(BASE_Y - 24, (box.fase === "entrou" || box.corta === "ate") && yl != null ? yl + 6 : TOPO + 6)}{@render carrinho(CX, BASE_Y - 12)}
@@ -168,6 +171,7 @@
       {/if}
     {/if}
   </svg>
+  {/if}
 </div>
 
 <style>

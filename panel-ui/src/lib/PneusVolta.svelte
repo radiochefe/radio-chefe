@@ -142,19 +142,20 @@
 
   {#if temTrecho}<p class="explica muted" data-teste="pneus-explica">{explica}</p>{/if}
 
-  {#if volta.tempo > 0 || comb}
-    <div class="topo" style="min-height: {44 + 21 * linhasComb}px">
+    <div class="topo" style="min-height: {92 + 21 * linhasComb}px">
       {#if volta.tempo > 0}
         <div class="tempo" data-teste="pneus-tempo"><small>{t("pneus.tempo")}</small><b class="digitos">{volta.trecho ? F.tempo(volta.tempo).slice(0, -2) : F.tempo(volta.tempo)}</b></div>
       {/if}
+      <div class="canto">
       {#if comb}
         <div class="tempo comb" data-teste="pneus-tanque"><small>{t("pneus.tanque")}</small><b class="digitos">{litros(comb.ini)} L</b>
           {#if comb.box}<span class="conta digitos">{t("pneus.tanque_box", { tinha: litros(comb.box.tinha), pos: litros(comb.box.pos), ficou: litros(comb.box.ficou) })}</span>{/if}
           {#if pos === lista.length - 1}<span class="conta digitos">{t("pneus.tanque_fim", { l: litros(comb.fim) })}</span>{/if}
         </div>
       {/if}
+        <CarroDeLado tipo={TIPO} asa={asaTraseira} />
+      </div>
     </div>
-  {/if}
 
   <div class="palco" class:com-box={lista.some((v) => v.box)} class:com-servicos={lista.some((v) => v.box?.fase === "parou" && v.box.servicos)}>
   {#if volta.box}<BoxDaVolta box={volta.box.fase === "parou" && comb?.box ? { ...volta.box, litros: comb.box.pos } : volta.box} tipo={TIPO} {asaTraseira} />{/if}
@@ -248,7 +249,6 @@
         </g>
       {/each}
     </svg>
-    <div class="lado"><CarroDeLado tipo={TIPO} asa={asaTraseira} /></div>
     {#if dica}<div class="dica" role="tooltip" style="left:{dica.x}px; top:{dica.y}px">{dica.texto}</div>{/if}
   </div>
   </div>
@@ -278,7 +278,8 @@
   .explica { min-height: 20px; margin: -4px 0 10px; font-size: 13px; }
   .etiqueta { font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text2); }
   .topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-bottom: 12px; }
-  .comb { text-align: right; margin-left: auto; }
+  .canto { display: grid; justify-items: end; align-content: start; gap: 8px; margin-left: auto; }
+  .comb { text-align: right; }
   .conta { display: block; font-size: 14px; color: var(--text-secondary); }
   .tempo small { display: block; font-size: 12px; color: var(--text-secondary); }
   .tempo b { font-size: 21px; font-weight: 700; }
@@ -288,7 +289,6 @@
   .palco.com-box .carro { column-gap: 10px; }
   .carro { flex: 1 1 560px; min-width: 0; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
     align-items: center; max-width: 800px; margin: 0 auto; }
-  .lado { grid-area: b; align-self: start; min-width: 0; }
   .desenho { width: 252px; height: 490px; justify-self: center; }
   .desenho.formula { width: 248px; height: 639px; }
   .desenho.fechado { height: 530px; }

@@ -5,7 +5,8 @@
   let { box } = $props();
   const n1 = (v) => F.numero(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const dura = (x) => (x ? t(x[2] ? "pit.cerca" : "pit.seg", { s: x[2] ? F.numero(Math.round(x[1] - x[0])) : n1(x[1] - x[0]) }) : "—");
-  const lista = $derived([
+  const passou = $derived(!box.parado), saiu = $derived(box.fase === "abandonou");
+  const lista = $derived(passou ? [] : [
     { k: "combustivel", cor: "#e8872e", x: box.servicos.combustivel,
       feito: box.litros ? t("pit.litros", { l: F.numero(box.litros, { maximumFractionDigits: 1 }) }) : t("pit.nao_abasteceu") },
     { k: "pneus", cor: "#35c46a", x: box.servicos.pneus,
@@ -17,12 +18,22 @@
 </script>
 
 <div class="serv" data-teste="pit-servicos">
-  <div class="total"><span>{t("pit.total")}</span><b>{t("pit.seg", { s: n1(box.parado) })}</b></div>
+  {#if !saiu}<div class="total"><span>{t(passou ? "pit.na_pista" : "pit.total")}</span><b>{t("pit.seg", { s: n1(passou ? box.pista : box.parado) })}</b></div>{/if}
+  {#if saiu || box.pagou}
+    <div class="linha punicao" class:primeira={saiu} data-teste={saiu ? "pit-abandonou" : "pit-pagou"}>
+      <span class="nome"><i style:background="#e5484d" style:border-color="#e5484d"></i>{t(saiu ? "pit.abandonou" : "pit.pagou")}</span>
+      <small>{t(saiu ? "pit.abandonou_sub" : "pit.passou_sub")}</small>
+    </div>
+  {:else if passou}
+    <div class="linha" data-teste="pit-so-passou"><span>{t("pit.passou")}</span><small class="rente">{t("pit.passou_sub")}</small></div>
+  {/if}
+  {#if !passou}
   <div class="trilhos" aria-hidden="true" data-teste="pit-barra">
     {#each lista.filter((l) => l.x) as l (l.k)}
       <i style:background={l.cor} style:margin-left="{(l.x[0] / box.parado) * 100}%" style:width="{Math.max(1.5, ((l.x[1] - l.x[0]) / box.parado) * 100)}%"></i>
     {/each}
   </div>
+  {/if}
   {#each lista as l (l.k)}
     <div class="linha" class:nada={!l.x} data-teste="pit-servico-{l.k}">
       <span class="nome"><i style:background={l.x ? l.cor : "transparent"} style:border-color={l.cor}></i>{t(nome[l.k])}</span>
@@ -40,6 +51,10 @@
   .linha small { grid-column: 1 / -1; padding-left: 15px; color: var(--text-secondary); font-size: 11.5px; }
   .nome { display: flex; align-items: center; gap: 7px; }
   .nome i { width: 8px; height: 8px; border-radius: 2px; border: 1px solid; box-sizing: border-box; }
+  .punicao { background: color-mix(in srgb, #e5484d 12%, transparent); font-weight: 600; }
+  .punicao small { font-weight: 400; }
+  .primeira { border-top: 0; }
+  .linha small.rente { padding-left: 0; }
   .nada { color: var(--text-muted); }
   .linha b { font-weight: 600; font-variant-numeric: tabular-nums; }
   .trilhos { padding: 8px 10px; border-top: 1px solid var(--border); display: grid; gap: 3px; align-content: center; min-height: 46px; box-sizing: border-box; }

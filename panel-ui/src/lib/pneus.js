@@ -57,22 +57,33 @@ export function asas(classe, carro) {
 
 export function passagensDoBox(eventos, pista) {
   const out = [];
-  let entrou = null;
+  let entrou = null, deve = false, fora = null;
   for (const e of eventos || []) {
+    if (e.tipo === "punicao" && e.detalhe === "drive-through") deve = true;
+    if (e.tipo === "abandono" && entrou) fora = { t: entrou.t, voltaEntrou: entrou.volta, voltaSaiu: e.volta, abandonou: true };
     if (e.tipo === "box_entrada") entrou = e;
     if (e.tipo !== "box_saida" || !entrou) continue;
     let d = null;
     try { d = JSON.parse(e.detalhe); } catch {  }
+
+    const pagou = Boolean(d && deve && !d.parado_s);
+    if (pagou) deve = false;
     const [a, v, s] = d?.onde || [];
     if (pista > 0 && a != null && s != null) {
       const de = (m) => (((m - a) % pista) + pista) % pista;
       const total = de(s), linha = pista - a, vaga = v == null || !d.parado_s ? null : de(v);
       if (total >= 40 && total < 3000 && (vaga == null || vaga <= total)) {
         out.push({ t: entrou.t, voltaEntrou: entrou.volta, voltaSaiu: e.volta, parado: d.parado_s || null, litros: d.litros || null,
-          pneus: d.pneus || [], servicos: d.servicos || null, consertou: d.consertou || [], total, linha: linha <= total * 1.05 ? Math.min(linha, total) : null, vaga });
+          pneus: d.pneus || [], servicos: d.servicos || null, consertou: d.consertou || [],
+          pista: d.pit_lane_s || null, pagou, total, linha: linha <= total * 1.05 ? Math.min(linha, total) : null, vaga });
       }
     }
     entrou = null;
+  }
+  if (fora) {
+    const x = out.find((p) => p.vaga != null) || out[0];
+    out.push({ ...fora, parado: null, litros: null, pneus: [], servicos: null, consertou: [], pista: null, pagou: false,
+      total: x?.total ?? null, linha: x?.linha ?? null, vaga: x?.vaga ?? null });
   }
   return out;
 }
@@ -88,8 +99,9 @@ export function comBoxes(lista, eventos, corrida, pista) {
       return p && v.fim === "box" ? { ...v, box: { ...p, fase: inteira(p) } } : v;
     }
     const daqui = passagens.filter((x) => x.voltaEntrou === v.n || x.voltaSaiu === v.n);
-    const p = daqui.find((x) => x.vaga != null) || daqui[0];
+    const p = daqui.find((x) => x.abandonou) || daqui.find((x) => x.vaga != null) || daqui[0];
     if (!p) return v;
+    if (p.abandonou) return { ...v, box: { ...p, fase: "abandonou" } };
     if (p.voltaEntrou === p.voltaSaiu) return { ...v, box: { ...p, fase: inteira(p) } };
     const antes = p.vaga != null && (p.linha == null || p.vaga < p.linha);
     const fase = p.vaga == null ? "passou" : v.n === p.voltaEntrou ? (antes ? "parou" : "entrou") : antes ? "saiu" : "parou";

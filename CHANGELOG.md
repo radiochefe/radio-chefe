@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.17 (2026-12-24)
+
+- Aba Pneus: quando você passa pelo box sem parar, aparece o tempo no pit lane e se pagou o drive-through. Se a corrida acabou ali, aparece "Abandonou no box".
+- *Tyres tab: when you go through the pits without stopping, it shows the time in the pit lane and whether you served the drive-through. If your race ended there, it says "Retired in the pits".*
+
 ## 0.3.16 (2026-12-24)
 
 - Punições: o rádio fala na hora quantos segundos você levou e, se já tinha outra, diz o total somado. Pergunte "punição" para ouvir o total.

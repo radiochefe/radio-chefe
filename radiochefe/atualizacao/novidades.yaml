@@ -1,3 +1,9 @@
+- versao: 0.3.17
+  data: 2026-12-24
+  pt-BR:
+    - "Aba Pneus: quando você passa pelo box sem parar, aparece o tempo no pit lane e se pagou o drive-through. Se a corrida acabou ali, aparece \"Abandonou no box\"."
+  en:
+    - "Tyres tab: when you go through the pits without stopping, it shows the time in the pit lane and whether you served the drive-through. If your race ended there, it says \"Retired in the pits\"."
 - versao: 0.3.16
   data: 2026-12-24
   pt-BR:

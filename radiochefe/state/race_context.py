@@ -1114,12 +1114,13 @@ class RaceContext:
                 added = None
                 if self._pit_fuel_in is not None and f.car.fuel_l is not None and f.car.fuel_l > self._pit_fuel_in + 0.5:
                     added = f.car.fuel_l - self._pit_fuel_in
-                changed, quais = None, ()
+                changed, quais, partes = None, (), []
                 if self._pit_stop_t:
                     self.stops_done += 1
                     quais = self._quais_pneus(f)
                     changed = len(quais)
-                    self._learn_stop_times(changed)
+                    partes = parada.consertados(*self._pit_dano)
+                    self._learn_stop_times(changed, bool(partes))
                     self.tyre_stops.append(changed)
                     if changed:
                         self.tyre_set_start_lap = p.laps_completed
@@ -1127,9 +1128,8 @@ class RaceContext:
                 m, onde = self._pit_metros, None
                 if m and m[0] is not None and p.lap_distance is not None:
                     onde = (m[0], m[1], p.lap_distance)
-                serv, partes = None, []
+                serv = None
                 if self._pit_stop_t:
-                    partes = parada.consertados(*self._pit_dano)
                     serv = parada.servicos(self._pit_parado, (self._pit_tanque[0], self._pit_tanque[1])
                                            if added and self._pit_tanque else None, changed or 0, self._troca_s(), partes)
                 out.append(ev.PitExited(
@@ -1235,12 +1235,12 @@ class RaceContext:
         return tuple(i for i, (a, ty) in enumerate(zip(self._pit_wear_in or (), f.car.tyres, strict=False))
                      if a is not None and ty.wear is not None and a - ty.wear >= TYRE_CHANGED_DROP)
 
-    def _learn_stop_times(self, tyres_changed: int) -> None:
+    def _learn_stop_times(self, tyres_changed: int, consertou: bool = False) -> None:
         stop, self._stop_fuel = self._stop_fuel, []
         if len(stop) < 2:
             return
         fuel = [(t, x) for t, x, _d in stop]
-        repaired = stop[-1][2] < stop[0][2] - 0.01
+        repaired = consertou or stop[-1][2] < stop[0][2] - 0.01
         if any(b[0] - a[0] > PAUSE_GAP_S for a, b in zip(stop, stop[1:], strict=False)):
             self.save_learned()
             return
