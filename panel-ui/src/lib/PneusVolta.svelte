@@ -157,7 +157,8 @@
       </div>
     </div>
 
-  <div class="palco" class:com-box={lista.some((v) => v.box)} class:com-servicos={lista.some((v) => v.box?.fase === "parou" && v.box.servicos)}>
+  <div class="palco" class:com-box={lista.some((v) => v.box)} class:com-servicos={lista.some((v) => v.box?.fase === "parou" && v.box.servicos)}
+    class:com-composto={lista.some((v) => v.box?.composto)}>
   {#if volta.box}<BoxDaVolta box={volta.box.fase === "parou" && comb?.box ? { ...volta.box, litros: comb.box.pos } : volta.box} tipo={TIPO} {asaTraseira} />{/if}
   <div class="carro" data-teste="pneus-volta" bind:this={quadro}>
     {#each [0, 1, 2, 3] as i}
@@ -286,6 +287,7 @@
   .palco { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; }
   .palco.com-box { min-height: 600px; }
   .palco.com-servicos { min-height: 780px; }
+  .palco.com-composto { min-height: 850px; }
   .palco.com-box .carro { column-gap: 10px; }
   .carro { flex: 1 1 560px; min-width: 0; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "a m b" "c m d"; gap: 8px 18px;
     align-items: center; max-width: 800px; margin: 0 auto; }

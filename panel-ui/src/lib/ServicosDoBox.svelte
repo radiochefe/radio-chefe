@@ -2,6 +2,7 @@
 
   import * as F from "./fmt.js";
   import { t } from "./i18n.svelte.js";
+  import PneuComposto from "./PneuComposto.svelte";
   let { box } = $props();
   const n1 = (v) => F.numero(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const dura = (x) => (x ? t(x[2] ? "pit.cerca" : "pit.seg", { s: x[2] ? F.numero(Math.round(x[1] - x[0])) : n1(x[1] - x[0]) }) : "—");
@@ -39,6 +40,13 @@
       <span class="nome"><i style:background={l.x ? l.cor : "transparent"} style:border-color={l.cor}></i>{t(nome[l.k])}</span>
       <b>{dura(l.x)}</b>
       <small>{l.feito}</small>
+      {#if l.k === "pneus" && box.pneus.length && box.composto?.[0] && box.composto[1]}
+        <div class="troca" data-teste="pit-composto">
+          <span><PneuComposto nome={box.composto[0]} />{box.composto[0]}</span>
+          <svg viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><path d="M2 7 H26 M20 1.5 L27 7 L20 12.5" /></svg>
+          <span><PneuComposto nome={box.composto[1]} />{box.composto[1]}</span>
+        </div>
+      {/if}
     </div>
   {/each}
 </div>
@@ -55,6 +63,9 @@
   .punicao small { font-weight: 400; }
   .primeira { border-top: 0; }
   .linha small.rente { padding-left: 0; }
+  .troca { grid-column: 1 / -1; display: flex; justify-content: center; align-items: flex-start; gap: 10px; padding: 7px 0 4px; }
+  .troca span { display: grid; justify-items: center; gap: 3px; width: 92px; text-align: center; font-size: 11.5px; line-height: 1.2; }
+  .troca > svg { margin-top: 13px; fill: none; stroke: var(--text-secondary); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .nada { color: var(--text-muted); }
   .linha b { font-weight: 600; font-variant-numeric: tabular-nums; }
   .trilhos { padding: 8px 10px; border-top: 1px solid var(--border); display: grid; gap: 3px; align-content: center; min-height: 46px; box-sizing: border-box; }

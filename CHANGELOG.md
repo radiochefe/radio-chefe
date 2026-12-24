@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.18 (2026-12-24)
+
+- Aba Pneus: na parada, o pneu que saiu e o que entrou, com as cores da Fórmula 1 (vermelho macio, amarelo médio, branco duro, verde intermediário, azul chuva).
+- *Tyres tab: for each stop, the tyre that came off and the one that went on, in Formula 1 colours (red soft, yellow medium, white hard, green intermediate, blue wet).*
+
 ## 0.3.17 (2026-12-24)
 
 - Aba Pneus: quando você passa pelo box sem parar, aparece o tempo no pit lane e se pagou o drive-through. Se a corrida acabou ali, aparece "Abandonou no box".

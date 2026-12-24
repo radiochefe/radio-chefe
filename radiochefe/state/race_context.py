@@ -272,7 +272,7 @@ class RaceContext:
         self._pit_stop_t: float | None = None
         self._pit_parado = 0.0
         self._pit_fuel_in: float | None = None
-        self._pit_compound_in: str | None = None
+        self._pit_compound_in: tuple[str | None, ...] = ()
         self._dt_active = False
         self._dt_suspended = False
         self._dt_check_at: float | None = None
@@ -1097,7 +1097,7 @@ class RaceContext:
                     self.pit_entry_by_track[f.session.track_id] = p.lap_distance
                     self.save_learned()
                 self._pit_fuel_in = f.car.fuel_l
-                self._pit_compound_in = f.car.tyres[0].compound if f.car.tyres else None
+                self._pit_compound_in = tuple(ty.compound for ty in f.car.tyres)
                 self._pit_wear_in = tuple(ty.wear for ty in f.car.tyres)
                 self._pit_parado, self._pit_tanque = 0.0, None
                 self._pit_metros = [p.lap_distance, None] if p.lap_distance is not None else None
@@ -1132,9 +1132,11 @@ class RaceContext:
                 if self._pit_stop_t:
                     serv = parada.servicos(self._pit_parado, (self._pit_tanque[0], self._pit_tanque[1])
                                            if added and self._pit_tanque else None, changed or 0, self._troca_s(), partes)
+                k = quais[0] if quais else 0
                 out.append(ev.PitExited(
                     t, t - self._pit_enter_t, self._pit_parado if self._pit_stop_t else None, added,
-                    self._pit_compound_in, f.car.tyres[0].compound if f.car.tyres else None, changed,
+                    self._pit_compound_in[k] if self._pit_compound_in else None,
+                    f.car.tyres[k].compound if f.car.tyres else None, changed,
                     quais, onde, serv, tuple(partes)))
                 self._pit_enter_t = self._pit_stop_t = None
         if p.pit_mode is PitMode.GARAGE:

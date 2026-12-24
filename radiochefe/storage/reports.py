@@ -216,6 +216,7 @@ def _event_row(e: ev.Event, lap: int) -> tuple[str, str] | None:
                                         "litros": round(e.fuel_added, 1) if e.fuel_added else None,
                                         "pneus": list(e.tyres), "servicos": e.servicos,
                                         "consertou": list(e.consertou),
+                                        "composto": [e.compound_before, e.compound_after] if e.tyres else None,
                                         "onde": [None if x is None else round(x, 1) for x in e.onde] if e.onde else None})
     if isinstance(e, ev.DamageTaken):
         return "dano", json.dumps({k: v for k, v in asdict(e).items() if k != "t"}, ensure_ascii=False, default=str)

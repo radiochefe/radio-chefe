@@ -1,3 +1,9 @@
+- versao: 0.3.18
+  data: 2026-12-24
+  pt-BR:
+    - "Aba Pneus: na parada, o pneu que saiu e o que entrou, com as cores da Fórmula 1 (vermelho macio, amarelo médio, branco duro, verde intermediário, azul chuva)."
+  en:
+    - "Tyres tab: for each stop, the tyre that came off and the one that went on, in Formula 1 colours (red soft, yellow medium, white hard, green intermediate, blue wet)."
 - versao: 0.3.17
   data: 2026-12-24
   pt-BR:

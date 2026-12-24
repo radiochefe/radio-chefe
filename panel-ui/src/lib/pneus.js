@@ -74,7 +74,7 @@ export function passagensDoBox(eventos, pista) {
       const total = de(s), linha = pista - a, vaga = v == null || !d.parado_s ? null : de(v);
       if (total >= 40 && total < 3000 && (vaga == null || vaga <= total)) {
         out.push({ t: entrou.t, voltaEntrou: entrou.volta, voltaSaiu: e.volta, parado: d.parado_s || null, litros: d.litros || null,
-          pneus: d.pneus || [], servicos: d.servicos || null, consertou: d.consertou || [],
+          pneus: d.pneus || [], servicos: d.servicos || null, consertou: d.consertou || [], composto: d.composto || null,
           pista: d.pit_lane_s || null, pagou, total, linha: linha <= total * 1.05 ? Math.min(linha, total) : null, vaga });
       }
     }
@@ -86,6 +86,12 @@ export function passagensDoBox(eventos, pista) {
       total: x?.total ?? null, linha: x?.linha ?? null, vaga: x?.vaga ?? null });
   }
   return out;
+}
+
+export function tipoDoComposto(nome) {
+  const x = (nome || "").toLowerCase();
+  const TIPOS = [["inter", /interm/], ["chuva", /chuva|wet|rain|molhad/], ["macio", /maci|soft/], ["medio", /m[eé]di/], ["duro", /dur[oa]|hard/]];
+  return TIPOS.find(([, r]) => r.test(x))?.[0] || "slick";
 }
 
 export function comBoxes(lista, eventos, corrida, pista) {
