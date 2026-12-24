@@ -3,6 +3,7 @@ from __future__ import annotations
 import bisect
 import math
 
+from radiochefe.engineer import punicao
 from radiochefe.engineer.car_parts import car_type
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.engineer.monitors.tyres import pista_fria
@@ -42,7 +43,8 @@ class PitAssistMonitor(Monitor):
 
     def reset(self) -> None:
         self.ja_tinha_punicao = False
-        self.pena_antes = 0.0
+        self.pena_em_olhada = False
+        self.sala_sem_punicao = False
         self.tabela_vista = None
         self.saida_t = -1e9
         self.was_requested = False
@@ -453,15 +455,22 @@ class PitAssistMonitor(Monitor):
     def _aviso_excesso(self, ctx: RaceContext, limit: int) -> Message | None:
         self.speeding_said = True
         kind = ctx.frame.session.kind
-        self.pena_antes, self.tabela_vista = ctx.time_penalty_s, None
-        if kind is SessionKind.RACE and self.on_excesso is not None:
-            self.on_excesso()
+        if kind is SessionKind.RACE and self.sala_sem_punicao:
+            return self.msg(ctx, "acima_limite", "pit_acima_limite_sem_punicao", Priority.ALTA, level=1, ttl=10,
+                            vel=N.extenso(round(self.speeding_max)), limite=N.extenso(limit))
+        extra = {}
+        if kind is SessionKind.RACE:
+            self.ja_tinha_punicao = self.ja_tinha_punicao or ctx.time_penalty_s > 0
+            extra = {"pen": N.extenso(round(PUNICAO_PIT_S)), "total": punicao.somar(ctx, PUNICAO_PIT_S)}
+            self.tabela_vista, self.pena_em_olhada = None, True
+            if self.on_excesso is not None:
+                self.on_excesso()
         frase = {SessionKind.RACE: "pit_acima_limite_corrida",
                  SessionKind.QUALIFY: "pit_acima_limite_classificacao"}.get(kind, "pit_acima_limite_treino")
         if ctx.frame.session.test_day or kind is SessionKind.TIME_ATTACK:
             frase = "pit_acima_limite_teste"
-        return self.msg(ctx, "acima_limite", frase, Priority.ALTA, level=1, ttl=10,
-                        vel=N.extenso(round(self.speeding_max)), limite=N.extenso(limit))
+        return self.msg(ctx, "acima_limite", frase, Priority.ALTA, level=1, ttl=10 if kind is not SessionKind.RACE else 20,
+                        vel=N.extenso(round(self.speeding_max)), limite=N.extenso(limit), **extra)
 
     def olhou_na_entrada(self, ctx: RaceContext, vista: bool | None) -> None:
         if vista and self.speeding_t is None and not self.speeding_said:
@@ -469,14 +478,26 @@ class PitAssistMonitor(Monitor):
 
     def _punicao_na_tabela(self, ctx: RaceContext) -> Message | None:
         (vista, letras), self.tabela_vista = self.tabela_vista, None
-        if not vista:
+        em_olhada, self.pena_em_olhada = self.pena_em_olhada, False
+        if not em_olhada or self.ja_tinha_punicao or vista is None:
             return None
-        tinha, self.ja_tinha_punicao = self.ja_tinha_punicao or self.pena_antes > 0, True
-        if tinha or letras != "0s" or ctx.time_penalty_s != self.pena_antes:
+        if vista and letras != "DT":
+            self.ja_tinha_punicao = True
             return None
-        ctx.time_penalty_s += PUNICAO_PIT_S
-        return self.msg(ctx, "punicao_confirmada", "pit_punicao_confirmada", Priority.ALTA, level=1, ttl=30,
+        ctx.time_penalty_s = max(ctx.time_penalty_s - PUNICAO_PIT_S, 0.0)
+        if vista:
+            self.ja_tinha_punicao = True
+            return None
+        self.sala_sem_punicao = True
+        return self.msg(ctx, "punicao_desfeita", "pit_punicao_desfeita", Priority.ALTA, level=1, ttl=30,
                         pen=N.extenso(round(PUNICAO_PIT_S)))
+
+    def valor_na_tela(self, ctx: RaceContext, segundos: float) -> bool:
+        if not self.pena_em_olhada:
+            return False
+        self.pena_em_olhada, self.ja_tinha_punicao = False, True
+        ctx.time_penalty_s += segundos - PUNICAO_PIT_S
+        return True
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         out: list[Message | None] = []

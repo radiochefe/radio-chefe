@@ -6,6 +6,7 @@ import time
 from typing import TYPE_CHECKING
 
 from radiochefe import idioma
+from radiochefe.engineer import punicao
 from radiochefe.engineer.monitors.track_mapper import LONGA_M
 from radiochefe.engineer.monitors.tyres import graus_da_pista, pista_fria
 from radiochefe.engineer.monitors.weather import PINGOS, PRIMEIROS_PINGOS, nivel, nome_da_chuva
@@ -471,7 +472,13 @@ class Responder:
             return self._say("tempo", "tempo_minutos_sem_voltas", minutos=minutos, mais=mais)
         return self._say("tempo", "tempo_sem")
 
-    def _track_limits(self, _i: Intent):
+    def _track_limits(self, i: Intent):
+        m = self._avisos_de_pista(i)
+        if m is not None and self.e.ctx.time_penalty_s > 0:
+            m.text += punicao.total(self.e.ctx)
+        return m
+
+    def _avisos_de_pista(self, _i: Intent):
         ctx = self.e.ctx
         n = ctx.track_limits
         if ctx.drive_through_pending() and ctx.dt_received_lap is not None:

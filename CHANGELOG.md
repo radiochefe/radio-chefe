@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.16 (2026-12-24)
+
+- Punições: o rádio fala na hora quantos segundos você levou e, se já tinha outra, diz o total somado. Pergunte "punição" para ouvir o total.
+- Sala sem punição: ele confere na tabela de posições e tira os segundos da conta se o jogo não puniu.
+- Aba Pneus: em cada parada no box, uma tabela com o tempo total e quanto foi de combustível, de pneus e de conserto.
+- *Penalties: the radio tells you right away how many seconds you got and, if you already had one, gives the total. Ask "penalty" to hear the total.*
+- *Lobbies without penalties: it checks the standings and takes the seconds off if the game didn't penalise you.*
+- *Tyres tab: for each pit stop, a table with the total time and how much went on fuel, tyres and repairs.*
+
 ## 0.3.15 (2026-12-24)
 
 - Passou do limite no box: o rádio olha a tabela de posições e só diz que você levou punição quando o vermelho aparece do lado do seu nome.

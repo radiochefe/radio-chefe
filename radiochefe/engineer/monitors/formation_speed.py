@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from radiochefe.engineer import punicao
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -72,9 +73,9 @@ class FormationSpeedMonitor(Monitor):
             self.passou_desde = t
         if not self.punido and t - self.passou_desde > PUNIDO_CERTO_S:
             self.punido = True
-            ctx.time_penalty_s += PUNICAO_S
+            total = punicao.somar(ctx, PUNICAO_S)
             return self.msg(ctx, "punido_passou", "apresentacao_punido_passou", Priority.ALTA, level=1, ttl=20,
-                            punicao=N.extenso(int(PUNICAO_S)))
+                            punicao=N.extenso(int(PUNICAO_S)), total=total)
         if self.avisou_passou or t - self.passou_desde < PASSOU_S:
             return None
         self.avisou_passou = True
@@ -95,9 +96,10 @@ class FormationSpeedMonitor(Monitor):
         if f.t - self.acima_desde <= self.limite_s:
             return None
         self.punido_velocidade = True
-        ctx.time_penalty_s += PUNICAO_VELOCIDADE_S
+        total = punicao.somar(ctx, PUNICAO_VELOCIDADE_S)
         return self.msg(ctx, "punido_velocidade", "apresentacao_punido_velocidade", Priority.ALTA, level=1, ttl=20,
-                        punicao=N.extenso(int(PUNICAO_VELOCIDADE_S)), limite=N.extenso(int(self.limite_kmh)))
+                        punicao=N.extenso(int(PUNICAO_VELOCIDADE_S)), limite=N.extenso(int(self.limite_kmh)),
+                        total=total)
 
     def _lembrete(self, ctx: RaceContext) -> Message | None:
         f, p = ctx.frame, ctx.player

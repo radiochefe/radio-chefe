@@ -65,8 +65,12 @@ apresentacao_passou:
   - "Devolve a posição agora, ou é punição!"
 
 apresentacao_punido_velocidade:
-  - "Tomamos {punicao} segundos de punição: ficamos tempo demais acima de {limite} na apresentação. Entra no tempo final."
-  - "Punição de {punicao} segundos no tempo final: passamos do limite de {limite} na apresentação."
+  - "Tomamos {punicao} segundos de punição: ficamos tempo demais acima de {limite} na apresentação. Entra no tempo final.{total}"
+  - "Punição de {punicao} segundos no tempo final: passamos do limite de {limite} na apresentação.{total}"
 
 apresentacao_punido_passou:
-  - "Tomamos {punicao} segundos de punição por ultrapassar na apresentação. Entra no tempo final."
+  - "Tomamos {punicao} segundos de punição por ultrapassar na apresentação. Entra no tempo final.{total}"
+
+punicao_lida:
+  - "O jogo deu {pen} segundos de punição no tempo final.{total}"
+  - "Punição de {pen} segundos no tempo final.{total}"

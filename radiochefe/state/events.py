@@ -117,3 +117,5 @@ class PitExited(Event):
     tyres_changed: int | None = None
     tyres: tuple[int, ...] = ()
     onde: tuple[float, float | None, float] | None = None
+    servicos: dict | None = None
+    consertou: tuple[str, ...] = ()

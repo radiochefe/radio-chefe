@@ -8,7 +8,7 @@ from pathlib import Path
 
 from radiochefe.core.arquivo import gravar_inteiro
 from radiochefe.state import events as ev
-from radiochefe.state import field
+from radiochefe.state import field, parada
 from radiochefe.state.day_clock import DayClock
 from radiochefe.telemetry.model import (
     CarState,
@@ -288,6 +288,8 @@ class RaceContext:
         self._rival_lap_pit: dict[int, bool] = {}
         self.tyre_stops: list[int] = []
         self._pit_wear_in: tuple[float | None, ...] | None = None
+        self._pit_tanque: list[float] | None = None
+        self._pit_dano: list[dict[str, float]] = [{}, {}]
         self._pit_metros: list[float | None] | None = None
         self.tyre_set_start_lap = 0
         self.tyre_set_wear0 = 0.0
@@ -1080,6 +1082,12 @@ class RaceContext:
         pp = prev.player
         if pp.pit_mode is PitMode.STOPPED and not f.paused and 0 < t - prev.t <= PAUSE_GAP_S:
             self._pit_parado += t - prev.t
+            if f.car.fuel_l is not None and prev.car.fuel_l is not None and f.car.fuel_l > prev.car.fuel_l + 0.005:
+                if self._pit_tanque is None:
+                    self._pit_tanque = [self._pit_parado - (t - prev.t), 0.0]
+                self._pit_tanque[1] = self._pit_parado
+            if p.pit_mode is PitMode.STOPPED:
+                self._pit_dano[1] = self._dano_por_parte(f)
         if p.pit_mode is not PitMode.NONE:
             self.lap_pit = True
         if p.pit_mode != pp.pit_mode:
@@ -1091,12 +1099,13 @@ class RaceContext:
                 self._pit_fuel_in = f.car.fuel_l
                 self._pit_compound_in = f.car.tyres[0].compound if f.car.tyres else None
                 self._pit_wear_in = tuple(ty.wear for ty in f.car.tyres)
-                self._pit_parado = 0.0
+                self._pit_parado, self._pit_tanque = 0.0, None
                 self._pit_metros = [p.lap_distance, None] if p.lap_distance is not None else None
                 self._box_approach = []
                 out.append(ev.PitEntered(t))
             elif p.pit_mode is PitMode.STOPPED:
                 self._pit_stop_t = t
+                self._pit_dano = [self._dano_por_parte(prev), self._dano_por_parte(f)]
                 if self._pit_metros and p.lap_distance is not None:
                     self._pit_metros[1] = p.lap_distance
                 self._learn_my_box(f, p)
@@ -1118,10 +1127,15 @@ class RaceContext:
                 m, onde = self._pit_metros, None
                 if m and m[0] is not None and p.lap_distance is not None:
                     onde = (m[0], m[1], p.lap_distance)
+                serv, partes = None, []
+                if self._pit_stop_t:
+                    partes = parada.consertados(*self._pit_dano)
+                    serv = parada.servicos(self._pit_parado, (self._pit_tanque[0], self._pit_tanque[1])
+                                           if added and self._pit_tanque else None, changed or 0, self._troca_s(), partes)
                 out.append(ev.PitExited(
                     t, t - self._pit_enter_t, self._pit_parado if self._pit_stop_t else None, added,
                     self._pit_compound_in, f.car.tyres[0].compound if f.car.tyres else None, changed,
-                    quais, onde))
+                    quais, onde, serv, tuple(partes)))
                 self._pit_enter_t = self._pit_stop_t = None
         if p.pit_mode is PitMode.GARAGE:
             self._pit_metros = None
@@ -1250,6 +1264,16 @@ class RaceContext:
             del trocas[:-8]
             self.tyre_change_s_by_class[p.car_class] = sorted(trocas)[len(trocas) // 4]
         self.save_learned()
+
+    @staticmethod
+    def _dano_por_parte(f: TelemetryFrame) -> dict[str, float]:
+        d = f.car.damage
+        return {"suspensao": max((x or 0.0 for x in d.suspension or ()), default=0.0), "motor": d.engine or 0.0,
+                "carroceria": d.aero or 0.0, "freios": max((x or 0.0 for x in d.brakes or ()), default=0.0)}
+
+    def _troca_s(self) -> float:
+        classe = self._my_class()
+        return self.tyre_change_s_by_class.get(classe) or (5.0 if classe.upper().startswith("F-") else 15.0)
 
     def _my_class(self) -> str:
         p = self.player

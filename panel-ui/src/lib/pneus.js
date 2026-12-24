@@ -69,7 +69,7 @@ export function passagensDoBox(eventos, pista) {
       const total = de(s), linha = pista - a, vaga = v == null || !d.parado_s ? null : de(v);
       if (total >= 40 && total < 3000 && (vaga == null || vaga <= total)) {
         out.push({ t: entrou.t, voltaEntrou: entrou.volta, voltaSaiu: e.volta, parado: d.parado_s || null, litros: d.litros || null,
-          pneus: d.pneus || [], total, linha: linha <= total * 1.05 ? Math.min(linha, total) : null, vaga });
+          pneus: d.pneus || [], servicos: d.servicos || null, consertou: d.consertou || [], total, linha: linha <= total * 1.05 ? Math.min(linha, total) : null, vaga });
       }
     }
     entrou = null;

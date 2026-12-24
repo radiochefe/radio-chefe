@@ -1,6 +1,7 @@
 <script>
 
   import CarroDeCima from "./CarroDeCima.svelte";
+  import ServicosDoBox from "./ServicosDoBox.svelte";
   import { BASE, PRATA, medidas, pintar } from "./carro.js";
   import * as F from "./fmt.js";
   import { t } from "./i18n.svelte.js";
@@ -79,8 +80,12 @@
 {/snippet}
 
 <div class="pit" data-teste="pit-lane" data-fase={box.fase}>
-  <strong data-teste="pit-titulo">{titulo}</strong>
-  <small>{sub}</small>
+  {#if parou && box.servicos}
+    <ServicosDoBox {box} />
+  {:else}
+    <strong data-teste="pit-titulo">{titulo}</strong>
+    <small>{sub}</small>
+  {/if}
   <svg viewBox="0 0 {LARG} 546" width={LARG} height="546" role="img" aria-label="{titulo}. {sub}">
     <defs>
       <pattern id="xadrez-{uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="translate({XR + 3} {yl == null ? 0 : yl - 4.5})">

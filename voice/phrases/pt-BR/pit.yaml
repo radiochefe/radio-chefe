@@ -43,12 +43,14 @@ pit_acima_limite_classificacao:
   - "Passou do limite no pit lane: {vel}, o limite é {limite}. Isso pode custar uma posição no grid."
 
 pit_acima_limite_corrida:
-  - "Passou do limite no pit lane: {vel}, o limite é {limite}. Pode dar punição: se aparecer um tempo em vermelho do lado do seu nome na tabela, foi."
-  - "{nome_}acima do limite no box, {vel} com limite de {limite}. Olha a tabela: tempo em vermelho do lado do seu nome é punição."
+  - "Passou do limite no pit lane: {vel}, o limite é {limite}. Levamos {pen} segundos de punição no tempo final.{total}"
+  - "{nome_}acima do limite no box, {vel} com limite de {limite}. São {pen} segundos de punição no tempo final.{total}"
 
-pit_punicao_confirmada:
-  - "Olhei a tabela: o jogo deu a punição do box. São {pen} segundos no tempo final."
-  - "Confirmado, apareceu o vermelho do lado do seu nome: {pen} segundos de punição no tempo final."
+pit_acima_limite_sem_punicao:
+  - "Passou do limite no pit lane: {vel}, o limite é {limite}. Nesta sala o jogo não está dando punição."
+
+pit_punicao_desfeita:
+  - "Olhei a tabela de posições e o jogo não marcou punição. Tirei os {pen} segundos da conta."
 
 saida_box:
   - "Saindo. Respeita a linha branca, limitador só depois dela."

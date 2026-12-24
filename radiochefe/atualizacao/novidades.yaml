@@ -1,3 +1,13 @@
+- versao: 0.3.16
+  data: 2026-12-24
+  pt-BR:
+    - "Punições: o rádio fala na hora quantos segundos você levou e, se já tinha outra, diz o total somado. Pergunte \"punição\" para ouvir o total."
+    - "Sala sem punição: ele confere na tabela de posições e tira os segundos da conta se o jogo não puniu."
+    - "Aba Pneus: em cada parada no box, uma tabela com o tempo total e quanto foi de combustível, de pneus e de conserto."
+  en:
+    - "Penalties: the radio tells you right away how many seconds you got and, if you already had one, gives the total. Ask \"penalty\" to hear the total."
+    - "Lobbies without penalties: it checks the standings and takes the seconds off if the game didn't penalise you."
+    - "Tyres tab: for each pit stop, a table with the total time and how much went on fuel, tyres and repairs."
 - versao: 0.3.15
   data: 2026-12-24
   pt-BR:

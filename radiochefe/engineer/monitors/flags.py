@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 
+from radiochefe.engineer import punicao
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
@@ -36,6 +37,7 @@ class FlagsMonitor(Monitor):
         self.sc_ultima_dita = False
         self.sc_end_t = -1e9
         self.tl_pending: tuple[int, float] | None = None
+        self.pena_lida: float | None = None
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         out: list[Message | None] = []
@@ -46,6 +48,10 @@ class FlagsMonitor(Monitor):
         if self.tl_pending and (ctx.track_limit_max or f.t - self.tl_pending[1] >= self.wait_limit_s):
             count, self.tl_pending = self.tl_pending[0], None
             out.append(self._track_limits(ctx, count))
+        if self.pena_lida is not None:
+            segundos, self.pena_lida = self.pena_lida, None
+            out.append(self.msg(ctx, "punicao", "punicao_lida", Priority.ALTA, level=1, ttl=25,
+                                pen=N.extenso(round(segundos)), total=punicao.somar(ctx, segundos)))
         running = f.session.phase in (SessionPhase.GREEN, SessionPhase.FORMATION, SessionPhase.COUNTDOWN)
 
         for e in events:

@@ -169,7 +169,8 @@ def ligar_leitura_do_limite(engine: Engine, live: LiveLog) -> None:
             live.write("regras", msg)
 
     def punido(segundos: float) -> None:
-        engine.ctx.time_penalty_s += segundos
+        if not engine.pit_assist.valor_na_tela(engine.ctx, segundos):
+            engine.flags.pena_lida = segundos
         msg = L(f"Punição lida na tela: {segundos:.0f} segundos", f"Penalty read on screen: {segundos:.0f} seconds")
         print(f"[regras] {msg}", flush=True)
         live.write("regras", msg)

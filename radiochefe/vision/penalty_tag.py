@@ -13,16 +13,16 @@ log = logging.getLogger(__name__)
 
 ALCANCE = 16.0
 ENTRADA_S = (0.3, 1.3)
-EXCESSO_S = (1.0, 2.5, 4.5, 7.5, 11.0)
+EXCESSO_S = (1.0, 2.5, 4.5, 7.5, 11.0, 16.0, 22.0)
+SEM_NADA_MIN = 3
 
 
-def achar_nome(linhas, nome: str):
+def achar_nome(linhas, nome: str) -> list:
     partes = [p for p in re.split(r"\s+", nome.strip()) if len(_norm(p)) >= 3]
     if not partes:
-        return None
+        return []
     alvo = _norm(partes[-1])
-    certas = [ln for ln in linhas if any(_norm(p) == alvo for p in re.split(r"[\s—–\-.|]+", ln.text)) and len(ln.text) <= 40]
-    return certas[0] if len(certas) == 1 else None
+    return [ln for ln in linhas if any(_norm(p) == alvo for p in re.split(r"[\s—–\-.|]+", ln.text)) and len(ln.text) <= 40]
 
 
 def vermelho(img, ln) -> tuple[int, int, int, int] | None:
@@ -71,9 +71,9 @@ def ler_letras(img, caixa: tuple[int, int, int, int], ocr) -> str | None:
     return None
 
 
-def olhar(img, nome: str, ocr) -> tuple[bool, tuple[int, int, int, int] | None]:
-    ln = achar_nome(ocr(img), nome)
-    return (False, None) if ln is None else (True, vermelho(img, ln))
+def olhar(img, nome: str, ocr) -> tuple[bool, list[tuple[int, int, int, int]]]:
+    achadas = achar_nome(ocr(img), nome)
+    return bool(achadas), [c for ln in achadas if (c := vermelho(img, ln)) is not None]
 
 
 class PenaltyTagReader:
@@ -103,16 +103,16 @@ class PenaltyTagReader:
 
     @staticmethod
     def _procurar(nome, esperas, inicio, foto, ocr) -> tuple[bool | None, str | None]:
-        achou, antes = False, None
+        limpas, algum, antes = 0, False, []
         for espera in esperas:
             time.sleep(max(0.0, espera - (time.monotonic() - inicio)))
             img = foto()
             if img is None:
                 break
-            tem_nome, caixa = olhar(img, nome, ocr)
-            achou = achou or tem_nome
-            if caixa is not None and antes is not None and abs(caixa[0] - antes[0]) <= 4 and abs(caixa[2] - antes[2]) <= 4:
-                return True, ler_letras(img, caixa, ocr)
+            tem_nome, caixas = olhar(img, nome, ocr)
+            for c in caixas:
+                if any(abs(c[0] - a[0]) <= 4 and abs(c[2] - a[2]) <= 4 for a in antes):
+                    return True, ler_letras(img, c, ocr)
             if tem_nome:
-                antes = caixa
-        return (False if achou else None), None
+                antes, algum, limpas = caixas, algum or bool(caixas), limpas + (not caixas)
+        return (False if limpas >= SEM_NADA_MIN and not algum else None), None

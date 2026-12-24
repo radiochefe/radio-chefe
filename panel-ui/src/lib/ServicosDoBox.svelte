@@ -1,0 +1,47 @@
+<script>
+
+  import * as F from "./fmt.js";
+  import { t } from "./i18n.svelte.js";
+  let { box } = $props();
+  const n1 = (v) => F.numero(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const dura = (x) => (x ? t(x[2] ? "pit.cerca" : "pit.seg", { s: x[2] ? F.numero(Math.round(x[1] - x[0])) : n1(x[1] - x[0]) }) : "—");
+  const lista = $derived([
+    { k: "combustivel", cor: "#e8872e", x: box.servicos.combustivel,
+      feito: box.litros ? t("pit.litros", { l: F.numero(box.litros, { maximumFractionDigits: 1 }) }) : t("pit.nao_abasteceu") },
+    { k: "pneus", cor: "#35c46a", x: box.servicos.pneus,
+      feito: box.pneus.length ? t(box.pneus.length === 1 ? "pit.trocou1" : "pit.trocou", { n: box.pneus.length }) : t("pit.nao_trocou") },
+    { k: "conserto", cor: "#4c9be8", x: box.servicos.conserto,
+      feito: box.consertou.length ? box.consertou.map((p) => t(`pit.parte.${p}`)).join(", ") : t("pit.nao_consertou") },
+  ]);
+  const nome = { combustivel: "pit.combustivel", pneus: "pit.troca", conserto: "pit.conserto" };
+</script>
+
+<div class="serv" data-teste="pit-servicos">
+  <div class="total"><span>{t("pit.total")}</span><b>{t("pit.seg", { s: n1(box.parado) })}</b></div>
+  <div class="trilhos" aria-hidden="true" data-teste="pit-barra">
+    {#each lista.filter((l) => l.x) as l (l.k)}
+      <i style:background={l.cor} style:margin-left="{(l.x[0] / box.parado) * 100}%" style:width="{Math.max(1.5, ((l.x[1] - l.x[0]) / box.parado) * 100)}%"></i>
+    {/each}
+  </div>
+  {#each lista as l (l.k)}
+    <div class="linha" class:nada={!l.x} data-teste="pit-servico-{l.k}">
+      <span class="nome"><i style:background={l.x ? l.cor : "transparent"} style:border-color={l.cor}></i>{t(nome[l.k])}</span>
+      <b>{dura(l.x)}</b>
+      <small>{l.feito}</small>
+    </div>
+  {/each}
+</div>
+
+<style>
+  .serv { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 10px; font-size: 12.5px; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 10px; background: var(--stripe); font-weight: 600; }
+  .total b { font-size: 16px; font-family: var(--num); }
+  .linha { display: grid; grid-template-columns: 1fr auto; padding: 5px 10px; border-top: 1px solid var(--border); }
+  .linha small { grid-column: 1 / -1; padding-left: 15px; color: var(--text-secondary); font-size: 11.5px; }
+  .nome { display: flex; align-items: center; gap: 7px; }
+  .nome i { width: 8px; height: 8px; border-radius: 2px; border: 1px solid; box-sizing: border-box; }
+  .nada { color: var(--text-muted); }
+  .linha b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .trilhos { padding: 8px 10px; border-top: 1px solid var(--border); display: grid; gap: 3px; align-content: center; min-height: 46px; box-sizing: border-box; }
+  .trilhos i { display: block; height: 8px; border-radius: 3px; }
+</style>
