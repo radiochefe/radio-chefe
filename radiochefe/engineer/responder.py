@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from radiochefe import idioma
 from radiochefe.engineer.monitors.track_mapper import LONGA_M
 from radiochefe.engineer.monitors.tyres import graus_da_pista, pista_fria
-from radiochefe.engineer.monitors.weather import nivel, nome_da_chuva
+from radiochefe.engineer.monitors.weather import PRIMEIROS_PINGOS, nivel, nome_da_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_in.commands import Intent
 from radiochefe.speech_out import numeros as N
@@ -360,6 +360,8 @@ class Responder:
             return self._say("estrategia", "estrategia_treino_sem_consumo")
         if not use or self.e.ctx.laps_remaining() is None:
             return self._say("estrategia", "estrategia_sem_dados")
+        if (texto := self.e.strategy.resposta_no_sc(self.e.ctx)) is not None:
+            return self._say("estrategia", "estrategia_plano", texto=texto)
         if self.e.weather.vale_slick(self.e.ctx):
             return self._say("estrategia", "estrategia_plano", texto=L(
                 "O traçado deve estar secando, o pneu de chuva está esquentando. Olha a pista: se a faixa onde os carros passam"
@@ -884,9 +886,7 @@ class Responder:
     def _stops_left(self) -> dict[int, int]:
         ctx = self.e.ctx
         f, p = ctx.frame, ctx.player
-        out: dict[int, int] = {}
-        if ctx.session_rules.mandatory_pit and not ctx.joined_late:
-            out = {c.index: 1 for c in f.cars if c.index not in ctx.cars_stopped}
+        out = {c.index: n for c in f.cars if (n := self.e.strategy.stops_left(ctx, c))}
         use = self.e.fuel.per_lap(ctx)
         short = self.e.fuel.real_short(ctx, use) if use else None
         if short is not None and short > 0 and ctx.session_rules.refuel_allowed is not False:
@@ -1004,7 +1004,7 @@ class Responder:
             return self._say("virtual", "rival_resposta",
                              texto=L("A posição virtual eu acompanho na corrida: ela conta as paradas de cada um.",
                                      "I track the virtual position in the race: it counts everyone's stops."))
-        if not ctx.session_rules.mandatory_pit:
+        if not ctx.session_rules.mandatory_pit and not self.e.strategy.todos_param(ctx):
             pos = ctx.class_position()
             classe = L(" na classe", " in class") if ctx.multiclass() else ""
             return self._say("virtual", "rival_resposta",
@@ -1359,7 +1359,7 @@ class Responder:
         chuva = ""
         if w.rain is not None:
             chuva = f" {nome_da_chuva(w.rain)}."
-            if self.e.weather.chegando:
+            if self.e.weather.chegando and w.rain < PRIMEIROS_PINGOS:
                 chuva += L(" A chuva deve chegar nos próximos minutos.", " Rain should arrive in the next few minutes.")
         return self._say("clima", "clima", pista=N.extenso(round(w.track_c)), ar=N.extenso(round(w.air_c or 0)),
                          tendencia=tendencia, chuva=chuva + self._previsao() + self._dia_ou_noite())

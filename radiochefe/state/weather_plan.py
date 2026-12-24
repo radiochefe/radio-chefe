@@ -138,6 +138,16 @@ def vem_chuva(ctx: RaceContext) -> bool | None:
     return any(x.clima in CHOVE for x in faltam(ctx))
 
 
+def so_chuva_fina(ctx: RaceContext) -> bool:
+    climas = {x.clima for x in plano(ctx)}
+    return bool(climas & CHOVE) and not climas & MOLHA and "aleatorio" not in climas
+
+
+def clima_mudando(ctx: RaceContext) -> bool:
+    f = ctx.frame
+    return f is not None and ((f.weather.rain or 0.0) > 0.02 or vem_chuva(ctx) is True)
+
+
 def texto_da_corrida(ctx: RaceContext) -> str:
     passos = plano(ctx)
     if not passos:

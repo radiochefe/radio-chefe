@@ -43,8 +43,8 @@ pit_acima_limite_classificacao:
   - "Over the pit lane limit: {vel}, the limit is {limite}. That can cost a grid place."
 
 pit_acima_limite_corrida:
-  - "Over the pit lane limit: {vel}, the limit is {limite}. That's {pen} seconds added to the final time."
-  - "{nome_}speeding in the pit lane, {vel} with a {limite} limit. We'll get {pen} seconds on the final time."
+  - "Over the pit lane limit: {vel}, the limit is {limite}. It may cost a penalty: a time in red next to your name in the standings means you got one."
+  - "{nome_}speeding in the pit lane, {vel} with a {limite} limit. Check the standings: a time in red next to your name is a penalty."
 
 saida_box:
   - "Out you go. Respect the white line, limiter off only after it."

@@ -53,7 +53,8 @@ class Consistencia(NamedTuple):
 NUMERADA = re.compile(r"(curva|turn) \d+$", re.I)
 FREADA_ANTES_M = 90.0
 FOLGA_DA_DICA_S = 2.5
-ANTES_DA_FAMOSA_S = 25.0
+ANTES_DA_FAMOSA_S = 14.0
+DICA_DEPOIS_DE_TRAVAR_S = 20.0
 DISPUTA_S = 1.0
 PERDIDAS_ATE = 2
 
@@ -89,7 +90,7 @@ class CornersMonitor(Monitor):
         self.battle_since_lap: int | None = None
         self.battle_said_lap = -99
         self.slip_since: dict[str, float] = {}
-        self.slip_said_t = -1e9
+        self.slip_said_t = self.slip_t = -1e9
         self.lap_slips: list[tuple[str, str]] = []
         self.slip_history: deque[set[str]] = deque(maxlen=HABIT_LAPS)
         self.habit_said: set[str] = set()
@@ -240,6 +241,7 @@ class CornersMonitor(Monitor):
                 if where is None:
                     continue
                 self.lap_slips.append((kind, where))
+                self.slip_t = t
                 if t - self.slip_said_t > SLIP_REPEAT_S:
                     self.slip_said_t = t
                     frase = "travou_roda" if kind == "travou" else "patinou_roda"
@@ -289,6 +291,8 @@ class CornersMonitor(Monitor):
         if dica is None or p.lap_distance is None or dica.trecho >= len(segs):
             return None
         if f.car.brake > 0.05 or f.car.speed < 15 or self._disputando(ctx):
+            return None
+        if f.t - self.slip_t < DICA_DEPOIS_DE_TRAVAR_S:
             return None
         d, a = p.lap_distance, segs[dica.trecho][1]
         falta = (a - d) % length

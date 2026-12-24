@@ -6,6 +6,10 @@ chuva_chegando_parada:
   - "Rain is on the way, but it should still take a while. Stay out on slicks: when the track gets wet, we switch to wets{obrigatoria}."
   - "{nome_}rain coming, but not yet. Stay out on slicks: when the track gets wet, we switch to wets{obrigatoria}."
 
+chuva_fina_chegando:
+  - "Light rain coming, just a few drops on the screen. Slicks are fine, just watch the kerbs."
+  - "{nome_}a few drops coming: only light rain is forecast. Stay on slicks and watch the kerbs."
+
 chuva_ja_vem:
   - "Rain coming, and it should start soon."
   - "{nome_}rain is close, the first drops should fall soon."

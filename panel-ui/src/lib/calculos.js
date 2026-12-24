@@ -105,22 +105,42 @@ export function distanciaLider(classificacao, voltasVoce = [], classe = null) {
   return somas.map((p) => ({ ...p, pts: p.pts.map(([n, s, box, parada]) => [n, Math.round((s - lider.get(n)) * 10) / 10, box, parada]) }));
 }
 
-export function voltasSafetyCar(eventos) {
+export function voltasSafetyCar(eventos, voltas = []) {
+  const tempos = voltas.map((v) => v.tempo).filter((x) => x > 0).sort((a, b) => a - b);
+  const meio = tempos[Math.floor(tempos.length / 2)];
+  const lenta = (n) => { const x = voltas.find((v) => v.n === n)?.tempo; return !meio || !x || x > meio * 1.15; };
+  const ponto = (volta, parte) => Math.round((volta - 1 + Number(parte)) * 100) / 100;
   const faixas = [];
-  let aberta = null;
+  let de = null;
+  const fecha = (ate) => {
+    const fim = Math.max(ate, Math.floor(de) + 0.5);
+    faixas.push({ de, ate: fim, voltas: [Math.floor(de) + 1, Math.max(Math.floor(de) + 1, Math.ceil(fim - 0.15))] });
+    de = null;
+  };
   for (const e of eventos || []) {
     if (e.tipo !== "safety_car" || e.volta == null) continue;
-    if (e.detalhe === "saiu") {
-      if (aberta != null) faixas.push([aberta, Math.max(aberta, e.volta)]);
-      aberta = null;
-    } else if (aberta == null) aberta = e.volta;
+    const [que, parte] = String(e.detalhe || "").split(" ");
+    if (que === "saiu") {
+      if (de != null) fecha(parte ? ponto(e.volta, parte) : lenta(e.volta) ? e.volta : e.volta - 1);
+    } else if (de == null) de = parte ? ponto(e.volta, parte) : e.volta - 1;
   }
-  if (aberta != null) faixas.push([aberta, aberta]);
+  if (de != null) fecha(Math.floor(de) + 1);
   return faixas;
 }
 
+export const CHUVA_VOLTA = 0.1;
+export function voltasComChuva(voltas) {
+  const out = [];
+  for (const v of voltas || []) {
+    if (!(v.chuva >= CHUVA_VOLTA)) continue;
+    const ult = out[out.length - 1];
+    if (ult && ult[1] === v.n - 1) ult[1] = v.n; else out.push([v.n, v.n]);
+  }
+  return out;
+}
+
 export function resumoDistancia(pts, faixas = [], posicoes = []) {
-  const noSC = (n) => faixas.some(([a, b]) => n >= a && n <= b);
+  const noSC = (n) => faixas.some(({ voltas: [a, b] }) => n >= a && n <= b);
   let pior = null;
   for (let i = 1; i < pts.length; i++) {
     const [n, g, box] = pts[i];

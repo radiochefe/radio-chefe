@@ -104,6 +104,7 @@ SC_ECONOMIA, SC_ECONOMIA_MAXIMA = 0.10, 0.45
 SC_MEDE_M, SC_TRECHO_M = 3000.0, 1000.0
 SC_FILA_MS = 36.0
 SC_MS = 30.0
+SC_ABRE_S, SC_ABERTO_S, SC_TARDE = 30.0, 120.0, 0.8
 FIM_FIRME_VOLTAS = 3.0
 VAGAS_NO_GRID = 0.6
 MEDIDO_NA_SALA_S = 45 * 60
@@ -233,6 +234,8 @@ class RaceContext:
         self.fuel_at_lap_start: float | None = None
         self._lap_fuel_added = 0.0
         self._sc_volta_lider: int | None = None
+        self._sc_aberto: tuple[float, float | None] | None = None
+        self._sc_verde: int | None = None
         self.economia_sc_por_carro: dict[str, float] = {}
         self._sc_trecho: tuple[float, float, float] | None = None
         self._sc_medido = [0.0, 0.0]
@@ -280,6 +283,7 @@ class RaceContext:
         self._saw_time_left = False
         self.leader_target_laps: int | None = None
         self.rival_laps: dict[int, list[tuple[int, float, bool]]] = {}
+        self.voltas_na_fila: dict[int, set[int]] = {}
         self._rival_pending: dict[int, tuple[float, int, bool]] = {}
         self._rival_lap_pit: dict[int, bool] = {}
         self.tyre_stops: list[int] = []
@@ -456,13 +460,16 @@ class RaceContext:
 
     def my_pace(self) -> float | None:
         voltas = [(lap.number, lap.time) for lap in self.laps if lap.time and not lap.pit and lap.green and not lap.first]
-        return pace_of(self._recentes(voltas, self.laps_completed), self.choveu)
+        fila = sum(not lap.green for lap in self.laps[-PACE_LAPS:])
+        return pace_of(self._recentes(voltas, self.laps_completed - fila), self.choveu)
 
     def car_pace(self, car: CarState) -> float | None:
         if car.is_player:
             return self.my_pace()
-        laps = [(n, t) for n, t, pit in self.rival_laps.get(car.index, []) if not pit and n > 1]
-        return pace_of(self._recentes(laps, car.laps_completed), self.choveu)
+        lentas = self.voltas_na_fila.get(car.index, set())
+        laps = [(n, t) for n, t, pit in self.rival_laps.get(car.index, []) if not pit and n > 1 and n not in lentas]
+        return pace_of(self._recentes(laps, car.laps_completed - sum(n > car.laps_completed - PACE_LAPS for n in lentas)),
+                       self.choveu)
 
     def _ritmo_ou(self, car: CarState | None) -> float | None:
         if car is not None and (ritmo := self.car_pace(car)) is not None:
@@ -500,7 +507,42 @@ class RaceContext:
         f, p = self.frame, self.player
         if not f or not p or self._sc_volta is None or f.session.kind is not SessionKind.RACE or self.race_start_t is None:
             return 0.0
+        lider = self.leader()
+        prog, meu = self.progress(lider) if lider is not None else None, self.progress(p)
+        if (verde := self._volta_da_relargada()) is not None and prog is not None and meu is not None:
+            atras = (prog - meu) % 1.0
+            return max(verde - prog, 0.0) + (atras if atras < 0.25 else 0.0)
         return self._voltas_lentas(p.laps_completed, self.lap_fraction(), self._sc_volta)
+
+    def _fase_do_sc(self, f: TelemetryFrame) -> None:
+        fase = f.flags.safety_car_phase if f.flags.full_course_yellow else None
+        if fase is None:
+            self._sc_aberto = self._sc_verde = None
+            return
+        lider = self.leader()
+        prog = self.progress(lider) if lider is not None else None
+        if fase == "pits_open" and self._sc_aberto is None:
+            self._sc_aberto = (f.t, f.session.time_remaining)
+        elif fase in ("last_lap", "resume") and self._sc_verde is None and prog is not None:
+            self._sc_verde = math.floor(prog + (0.1 if fase == "last_lap" else 0.0)) + 1
+
+    def _volta_da_relargada(self) -> float | None:
+        f, lider = self.frame, self.leader()
+        prog = self.progress(lider) if lider is not None else None
+        fase = f.flags.safety_car_phase if f is not None and f.flags.full_course_yellow else None
+        if self._sc_verde is not None:
+            return self._sc_verde
+        if f is None or prog is None or not f.session.track_length or fase not in ("pending", "pits_open"):
+            return None
+        falta = SC_ABERTO_S
+        if fase == "pending":
+            prog += SC_ABRE_S / (self._ritmo_ate_o_fim(lider) or f.session.track_length / 45.0)
+        elif self._sc_aberto is not None:
+            t0, resta = self._sc_aberto
+            agora = f.session.time_remaining
+            falta -= resta - agora if resta and agora else f.t - t0
+        no_aviso = prog + max(falta, 0.0) * SC_MS / f.session.track_length
+        return math.floor(no_aviso) + (2 if no_aviso % 1.0 > SC_TARDE else 1)
 
     def _voltas_lentas(self, feitas: int, parte: float, quando_entrou: int) -> float:
         resto = 1.0 - parte
@@ -512,11 +554,15 @@ class RaceContext:
         pista = self.frame.session.track_length if self.frame else None
         return max(pista / SC_MS / ritmo - 1.0, 0.0) if pista and ritmo else SC_TEMPO
 
-    def _sc_do_lider(self, ritmo: float) -> float:
+    def sc_do_lider(self, ritmo: float) -> float:
         lider = self.leader()
         prog = self.progress(lider) if lider is not None else None
         if prog is None or lider is None or self._sc_volta_lider is None or not self.voltas_de_sc():
             return 0.0
+        if (verde := self._volta_da_relargada()) is not None:
+            if self.frame is not None and self.frame.flags.safety_car_phase == "pending":
+                prog += SC_ABRE_S / ritmo
+            return max(verde - prog, 0.0) * self._tempo_do_sc(ritmo)
         lentas = self._voltas_lentas(lider.laps_completed, prog - lider.laps_completed, self._sc_volta_lider)
         return lentas * self._tempo_do_sc(ritmo)
 
@@ -545,6 +591,8 @@ class RaceContext:
 
     def economia_do_sc(self) -> float:
         lentas, lider, p = self.voltas_de_sc(), self.leader(), self.player
+        if lentas and lider is not None and self.frame is not None and self.frame.flags.safety_car_phase == "pending":
+            lentas = max(lentas - SC_ABRE_S / (self._ritmo_ate_o_fim(lider) or 90.0), 0.0)
         parte = self.economia_sc_por_carro.get(self._car_base(p.car_name or ""), SC_ECONOMIA) if p is not None else SC_ECONOMIA
         if not lentas or lider is None or p is None or lider.index == p.index:
             return parte * lentas
@@ -571,7 +619,7 @@ class RaceContext:
         if target is None:
             if s.time_remaining is None or s.time_remaining <= 0:
                 return None
-            ahead = max(s.time_remaining / lap - self._sc_do_lider(lap), 0.0)
+            ahead = max(s.time_remaining / lap - self.sc_do_lider(lap), 0.0)
             target = math.floor(prog + ahead + self._lap_margin(ahead)) + 1 + s.extra_laps_after_time
         return max(target - prog, 0.0) * lap
 
@@ -1002,6 +1050,7 @@ class RaceContext:
                 self._sc_volta_lider = lider.laps_completed if lider is not None else None
         else:
             self._sc_volta = self._sc_volta_lider = None
+        self._fase_do_sc(f)
         self._mede_gasto_na_fila(f, p)
 
         dt = f.penalties.drive_through
@@ -1431,6 +1480,8 @@ class RaceContext:
                 self._rival_top_now[i] = max(self._rival_top_now.get(i, 0.0), c.speed)
             if c.pit_mode is not PitMode.NONE:
                 self._rival_lap_pit[i] = True
+            if f.flags.full_course_yellow:
+                self.voltas_na_fila.setdefault(i, set()).add(c.laps_completed + 1)
             last = self._rival_laps_prev.get(i)
             if last is not None and c.laps_completed > last:
                 if self._rival_top_now.get(i):

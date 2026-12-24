@@ -2,6 +2,17 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.14 (2026-12-24)
+
+- Safety car: o rádio agora vê se vale parar ali, encher o tanque e ir até o fim economizando um pouco. Se a previsão é só de chuva fina, ele não segura mais a parada por causa dela.
+- Os litros da parada não mudam mais logo depois da relargada.
+- Posição virtual: agora conta também quem ainda precisa parar por combustível, mesmo sem parada obrigatória.
+- Gráficos da corrida: o safety car aparece nas voltas certas, e a chuva aparece desde os primeiros pingos.
+- *Safety car: the radio now works out whether to stop there, fill the tank and get to the end by saving a little. If only light rain is forecast, it no longer holds the stop because of it.*
+- *The litres for your stop no longer change right after the restart.*
+- *Virtual position: it now also counts cars that still have to stop for fuel, even with no mandatory stop.*
+- *Race charts: the safety car shows on the right laps, and rain shows from the first drops.*
+
 ## 0.3.13 (2026-12-23)
 
 - Combustível em pista longa: o rádio não manda mais parar uma volta antes do necessário. E, se o safety car tirar voltas da corrida, ele avisa sozinho que não precisa mais parar.

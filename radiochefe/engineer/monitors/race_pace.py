@@ -351,7 +351,8 @@ class RacePaceMonitor(Monitor):
             return None
         carros = [c for c in field.class_cars(ctx.frame, p.car_class) if field.running(c)]
         parou = {c.index in ctx.cars_stopped for c in carros}
-        if len(parou) > 1 and not ctx.session_rules.mandatory_pit:
+        if len(parou) > 1 and not ctx.session_rules.mandatory_pit and not (
+                self.strategy is not None and self.strategy.todos_param(ctx)):
             return None
         paradas = {c.index: self._paradas(ctx, c) for c in carros}
         proj = ctx.finish_projection(paradas, self.strategy.rival_loss(ctx) if self.strategy is not None else None)

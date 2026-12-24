@@ -74,7 +74,7 @@ class PitAssistMonitor(Monitor):
         self.tyre_limit = 0.5
         self.strategy = None
         self.weather = None
-        self.penalty_s = 10.0
+        self.on_excesso = None
         self.reset()
 
     def _limiter_part(self, ctx: RaceContext) -> str:
@@ -448,15 +448,14 @@ class PitAssistMonitor(Monitor):
     def _aviso_excesso(self, ctx: RaceContext, limit: int) -> Message | None:
         self.speeding_said = True
         kind = ctx.frame.session.kind
-        if kind is SessionKind.RACE:
-            ctx.time_penalty_s += self.penalty_s
+        if kind is SessionKind.RACE and self.on_excesso is not None:
+            self.on_excesso()
         frase = {SessionKind.RACE: "pit_acima_limite_corrida",
                  SessionKind.QUALIFY: "pit_acima_limite_classificacao"}.get(kind, "pit_acima_limite_treino")
         if ctx.frame.session.test_day or kind is SessionKind.TIME_ATTACK:
             frase = "pit_acima_limite_teste"
         return self.msg(ctx, "acima_limite", frase, Priority.ALTA, level=1, ttl=10,
-                        vel=N.extenso(round(self.speeding_max)), limite=N.extenso(limit),
-                        pen=N.extenso(round(self.penalty_s)))
+                        vel=N.extenso(round(self.speeding_max)), limite=N.extenso(limit))
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         out: list[Message | None] = []

@@ -9,6 +9,7 @@ from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.speech_out.phrases import Phrases
 from radiochefe.state import events as ev
+from radiochefe.state import weather_plan
 from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
@@ -305,7 +306,7 @@ class FuelMonitor(Monitor):
             return latest
         total = math.ceil(ctx.laps_completed + ctx.lap_fraction() + remaining - 0.05)
         latest = max(min(latest, total - 1), first)
-        if not cap or p.index in ctx.cars_stopped or ctx.joined_late:
+        if not cap or p.index in ctx.cars_stopped or ctx.joined_late or weather_plan.clima_mudando(ctx):
             return latest
         reserve = self.reserve_laps(ctx)
         if use * (remaining + reserve) - fuel > cap - use * (folga(use) + 0.5):

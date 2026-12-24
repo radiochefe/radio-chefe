@@ -34,6 +34,9 @@ NOME_CURTO = 6
 WAKE_MAX_ANTES = 1
 
 JANELA_MAX_PALAVRAS = 2
+_ANTES_E_CONVERSA = {"quando", "que", "do", "no", "pro", "ao", "com", "when", "that", "the", "of", "to", "with"}
+_PENDURADAS = {"da", "de", "do", "das", "dos", "que", "um", "uma", "com", "the", "of", "with", "to", "that"}
+_SO_COM_A_CHAMADA_INTEIRA = {"tanque", "tank", "carro", "car"}
 _ENCHIMENTO = {"o", "a", "os", "as", "e", "ai", "ae", "me", "da", "de", "do", "na", "no", "pra", "por", "favor",
                "ta", "hey", "the", "uh", "please", "oh"}
 _MUDA_O_SENTIDO = {"devo", "deve", "vou", "vai", "quando", "tenho", "tem", "preciso", "precisa", "posso", "pode",
@@ -290,6 +293,8 @@ class CommandSet:
             n = len(w.split())
             for i in range(min(WAKE_MAX_ANTES, len(words) - n) + 1):
                 if " ".join(words[i:i + n]) == w:
+                    if i and words[0] in _ANTES_E_CONVERSA:
+                        return None
                     return " ".join(words[i + n:])
         return None
 
@@ -332,6 +337,7 @@ class CommandSet:
             return None
         if only_always_on and not self._curta_o_bastante(t):
             return None
+        pendurada = t.split()[-1] in _PENDURADAS
         parcial = estrito or self._chamada_parcial(normalize(text))
         resto = self._sem_enchimento(t)
         if self.pilotos and not only_always_on and (achou := self._match_piloto(text, t, parcial)):
@@ -356,6 +362,8 @@ class CommandSet:
                         return Intent(name, text, num)
             elif f" {key} " in t:
                 if parcial and resto != self._sem_enchimento(key):
+                    continue
+                if " " not in key and (pendurada or key in _SO_COM_A_CHAMADA_INTEIRA and self._chamada_parcial(normalize(text))):
                     continue
                 if janela and " " not in key and len(resto.split()) > JANELA_MAX_PALAVRAS:
                     continue

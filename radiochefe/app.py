@@ -176,6 +176,7 @@ def ligar_leitura_do_limite(engine: Engine, live: LiveLog) -> None:
 
     leitor = TrackLimitReader(("AMS2AVX.exe", "AMS2.exe"), leu, on_penalty=punido)
     engine.on_track_limit = leitor.start
+    engine.pit_assist.on_excesso = lambda: leitor.start(99)
     engine.flags.wait_limit_s = 1.8
 
 

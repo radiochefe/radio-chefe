@@ -43,8 +43,8 @@ pit_acima_limite_classificacao:
   - "Passou do limite no pit lane: {vel}, o limite é {limite}. Isso pode custar uma posição no grid."
 
 pit_acima_limite_corrida:
-  - "Passou do limite no pit lane: {vel}, o limite é {limite}. São {pen} segundos de punição no tempo final."
-  - "{nome_}acima do limite no box, {vel} com limite de {limite}. Vamos levar {pen} segundos no tempo final."
+  - "Passou do limite no pit lane: {vel}, o limite é {limite}. Pode dar punição: se aparecer um tempo em vermelho do lado do seu nome na tabela, foi."
+  - "{nome_}acima do limite no box, {vel} com limite de {limite}. Olha a tabela: tempo em vermelho do lado do seu nome é punição."
 
 saida_box:
   - "Saindo. Respeita a linha branca, limitador só depois dela."

@@ -6,6 +6,10 @@ chuva_chegando_parada:
   - "A chuva está a caminho, mas ainda deve demorar um pouco. Segura de slick: quando a pista molhar, a gente troca para o pneu de chuva{obrigatoria}."
   - "{nome_}vem chuva aí, mas ainda deve demorar. Segura de slick: quando a pista molhar, a gente troca para o pneu de chuva{obrigatoria}."
 
+chuva_fina_chegando:
+  - "Vem chuva fina aí, só uns pingos no vidro. De slick dá para seguir, só cuidado nas zebras."
+  - "{nome_}uns pingos chegando: a previsão é só chuva fina. Segue de slick, com cuidado nas zebras."
+
 chuva_ja_vem:
   - "Vem chuva aí, e deve começar logo."
   - "{nome_}chuva chegando, os primeiros pingos devem cair logo."

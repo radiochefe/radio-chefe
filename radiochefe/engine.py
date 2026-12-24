@@ -111,7 +111,6 @@ class Engine:
         self.mapper = TrackMapperMonitor(self.phrases, rules.jogo, on_mapped=lambda t: self.guided.forget_track(t.track_id))
         self.pit_assist = PitAssistMonitor(self.phrases, self.fuel, rules.parada, rules.tipos_de_carro)
         self.pit_assist.tyre_limit = rules.pneus.desgaste_limite
-        self.pit_assist.penalty_s = rules.punicao_pit_s
         self.hazards = HazardMonitor(self.phrases)
         self.strategy = StrategyMonitor(self.phrases, self.hazards, self.fuel, self.pit_assist, self.damage)
         self.pit_assist.strategy = self.strategy

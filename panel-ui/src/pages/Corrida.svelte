@@ -12,7 +12,7 @@
   import { itensDosPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
-  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasSafetyCar, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
+  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasComChuva, voltasSafetyCar, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
 
   let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
@@ -86,21 +86,14 @@
     return todosPos.filter((p) => escolhidos.includes(p.nome)).map((p) => ({ ...p, cor: corPos(escolhidos.indexOf(p.nome), escolhidos.length) }));
   });
 
-  const CHUVA_VOLTA = 0.2;
-  const faixasChuva = $derived.by(() => {
-    const out = [];
-    for (const v of d?.voltas || []) {
-      if (!(v.chuva > CHUVA_VOLTA)) continue;
-      const ult = out[out.length - 1];
-      if (ult && ult[1] === v.n - 1) ult[1] = v.n; else out.push([v.n, v.n]);
-    }
-    return out;
-  });
-  const faixasSC = $derived(d ? voltasSafetyCar(d.eventos) : []);
-  const areas = $derived(faixasChuva.length || faixasSC.length ? { silent: true, data: [
-    ...faixasChuva.map(([a, b]) => [{ xAxis: a - 0.5, itemStyle: { color: C.muted, opacity: 0.16 } }, { xAxis: b + 0.5 }]),
-    ...faixasSC.map(([a, b]) => [{ xAxis: a - 0.5, itemStyle: { color: C.warning, opacity: 0.12 } }, { xAxis: b + 0.5 }]),
-  ] } : undefined);
+  const faixasChuva = $derived(voltasComChuva(d?.voltas));
+  const faixasSC = $derived(d ? voltasSafetyCar(d.eventos, d.voltas) : []);
+  const faixa = (de, ate, cor, opacity) => [{ xAxis: de, itemStyle: { color: cor, opacity } }, { xAxis: ate }];
+  const marcar = (chuva, sc) => (chuva.length || sc.length ? { silent: true, data: [
+    ...chuva.map(([a, b]) => faixa(a, b, C.muted, 0.16)), ...sc.map(([a, b]) => faixa(a, b, C.warning, 0.12))] } : undefined);
+  const areas = $derived(marcar(faixasChuva.map(([a, b]) => [a - 1, b]), faixasSC.map((f) => [f.de, f.ate])));
+  const areasVolta = $derived(marcar(faixasChuva.map(([a, b]) => [a - 0.5, b + 0.5]),
+    faixasSC.map(({ voltas: [a, b] }) => [a - 0.5, b + 0.5])));
 
   const opPosicao = $derived.by(() => {
     if (!d || !corrida) return null;
@@ -152,7 +145,7 @@
     const rivais = pilotos.filter((p, k) => k !== i && p.pts.some((x) => x[0] === nFim))
       .sort((a, b) => Math.abs(a.pts.find((x) => x[0] === nFim)[1] - gFim) - Math.abs(b.pts.find((x) => x[0] === nFim)[1] - gFim))
       .slice(0, 2);
-    const faixas = voltasSafetyCar(d.eventos);
+    const faixas = faixasSC;
     const naClasse = s.multiclasse && voltasVis.some((v) => v.posicao_classe);
     const posicoes = voltasVis.map((v) => [v.n, naClasse ? v.posicao_classe : v.posicao]).filter((x) => x[1]);
     return { pilotos, foco: pilotos[i], rivais, faixas, resumo: resumoDistancia(pilotos[i].pts, faixas, posicoes) };
@@ -268,7 +261,7 @@
         type: "line", data: pts, lineStyle: { width: 2, color: C.series[0] }, symbolSize: 8,
         markLine: { symbol: "none", silent: true, data: [{ yAxis: med }], label: { show: false },
           lineStyle: { color: C.text, opacity: 0.75, type: "dashed", width: 1.5 } },
-        markArea: areas,
+        markArea: areasVolta,
       }],
     };
   });
@@ -291,6 +284,7 @@
           .filter(Boolean).join(" · ");
       }
       if (e.tipo === "limite_de_pista") return t("cor.ev.aviso_n", { n: e.detalhe });
+      if (e.tipo === "safety_car") return e.detalhe.split(" ")[0];
       if (e.tipo === "recorde") return F.tempo(Number(e.detalhe));
     } catch {  }
     return e.detalhe || "";
@@ -593,7 +587,7 @@
   .dist-legenda > span { display: inline-flex; align-items: center; gap: 6px; }
   .traco-box { display: inline-block; width: 0; height: 12px; border-left: 2px dashed; margin: 0 6px -1px 4px; }
   .losango { display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); vertical-align: 1px; margin: 0 2px; }
-  .faixa-sc { display: inline-block; width: 12px; height: 10px; background: var(--warning, #eda100); opacity: 0.3; vertical-align: -1px; }
+  .faixa-sc { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--warning, #eda100); opacity: 0.3; vertical-align: -1px; }
   .abas-sessao { display: flex; gap: 6px; margin-top: 14px; background: var(--surface-1); border: 1px solid var(--border);
                  border-radius: 12px; padding: 5px; width: fit-content; }
   .abas-sessao button { background: none; border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; color: var(--text-secondary);

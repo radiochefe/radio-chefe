@@ -435,9 +435,11 @@ class ReportWriter:
             if isinstance(e, ev.LapCompleted) and p.position:
                 s.posicoes.setdefault(e.number + s.base, (p.position, fld.class_position(f, p)))
             row = _event_row(e, lap_now)
-            if row is not None and row[0] == "safety_car" and row[1] == next(
-                    (x[3] for x in reversed(s.eventos) if x[2] == "safety_car"), "saiu"):
-                continue
+            if row is not None and row[0] == "safety_car":
+                antes = next((x[3] for x in reversed(s.eventos) if x[2] == "safety_car"), "saiu")
+                if row[1] == antes.split()[0]:
+                    continue
+                row = (row[0], f"{row[1]} {ctx.lap_fraction():.2f}")
             if row is not None:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
         if modo in MODOS_DE_TEMPO or not ctx.laps or p.laps_completed >= ctx.laps[-1].number:

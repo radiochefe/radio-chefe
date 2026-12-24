@@ -84,7 +84,6 @@ class GameRules(BaseModel):
         "carbono": BrakeLimits(frio=400, quente=1200, superaquecido=1500, chegada_fria=150, chegada_quente=800),
     }
     tipos_de_freio: dict[str, list[str]] = {"carbono": ["formula", "prototipo"]}
-    punicao_pit_s: float = 10.0
     apresentacao_limite_kmh: float = 120.0
     apresentacao_limite_s: float = 5.0
     nomes_de_classe: dict[str, str] = {}

@@ -8,7 +8,7 @@ from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
-from radiochefe.state import field
+from radiochefe.state import field, weather_plan
 from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
@@ -38,6 +38,8 @@ AMARELANDO = 100.0
 COR_VALE_S = 10.0
 TODOS_TROCOU, TODOS_FORA = 3, 2
 JA_VEM_S = 90.0
+PRIMEIROS_PINGOS = 0.1
+FINA_AVISA = 0.08
 PINGOS = 0.15
 SAIU_DO_BOX_S = 120.0
 SLICK_SECANDO_PCT = 0.03
@@ -97,9 +99,9 @@ def media_de_chuva(ctx: RaceContext) -> float | None:
 def nome_da_chuva(rain: float) -> str:
     if rain <= SECO_ABAIXO:
         return L("Sem chuva", "No rain")
-    if rain < NIVEIS[1][0]:
+    if rain < PINGOS:
         return L("Quase sem chuva, só uns pingos", "Barely any rain, just a few drops")
-    lv = nivel(rain)
+    lv = nivel(max(rain, NIVEIS[1][0]))
     return {"garoa": L("Chuva fina", "Light rain"), "chuva": L("Chuva moderada", "Moderate rain")}.get(
         lv, L("Chuva forte", "Heavy rain"))
 
@@ -315,7 +317,12 @@ class WeatherMonitor(Monitor):
             self.subindo_desde, self.subindo_de = t, rain
         if t - self.subindo_desde < CHEGANDO_S:
             return None
+        fina = weather_plan.so_chuva_fina(ctx) and self.de_slick(ctx)
+        if fina and rain < FINA_AVISA:
+            return None
         self.chegando, self.chegando_desde = True, t
+        if fina:
+            return self.msg(ctx, "chegando", "chuva_fina_chegando", Priority.NORMAL, level=2, ttl=40)
         segura = self.strategy is not None and self.strategy.da_para_segurar(ctx)
         por_s = (rain - self.subindo_de) / (t - self.subindo_desde)
         logo = por_s > 0 and (PINGOS - rain) / por_s <= JA_VEM_S
