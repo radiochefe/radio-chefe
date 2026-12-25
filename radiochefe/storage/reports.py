@@ -16,12 +16,15 @@ from radiochefe.state.race_context import LapRecord, RaceContext
 from radiochefe.storage import sala
 from radiochefe.storage.acerto import Acerto
 from radiochefe.storage.danos import Danos
+from radiochefe.storage.freadas import Freadas
 from radiochefe.storage.rastros import Rastros
 from radiochefe.storage.tanque import Tanque
+from radiochefe.storage.transito import Transito
 from radiochefe.storage.trechos import MIN_M, Trecho, Trechos
 from radiochefe.telemetry.model import DIA_TESTE, MODOS_DE_TEMPO, PitMode, SessionKind
 
 log = logging.getLogger(__name__)
+_JA_FALHOU: set[str] = set()
 
 DB_PATH = Path("data/radiochefe.db")
 TRACE_STEP_M = 20.0
@@ -55,6 +58,12 @@ CREATE TABLE IF NOT EXISTS classificacao (
 );
 CREATE TABLE IF NOT EXISTS favoritas (sessao TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS rastros (
+    sessao TEXT PRIMARY KEY, dados TEXT
+);
+CREATE TABLE IF NOT EXISTS freadas (
+    sessao TEXT PRIMARY KEY, dados TEXT
+);
+CREATE TABLE IF NOT EXISTS transito (
     sessao TEXT PRIMARY KEY, dados TEXT
 );
 CREATE TABLE IF NOT EXISTS eventos (
@@ -138,6 +147,8 @@ class _Sessao:
     danos: Danos = field(default_factory=Danos)
     trechos: Trechos = field(default_factory=Trechos)
     rastros: Rastros = field(default_factory=Rastros)
+    freadas: Freadas = field(default_factory=Freadas)
+    transito: Transito = field(default_factory=Transito)
     fila_sc: FilaDoSafetyCar = field(default_factory=FilaDoSafetyCar)
     chuva: dict[int, float] = field(default_factory=dict)
     pe: tuple[float, float, float, float] | None = None
@@ -458,6 +469,9 @@ class ReportWriter:
             self._pneus(ctx, s, trecho)
             s.tanque.observe(ctx, trecho)
             s.danos.observe(ctx, trecho)
+            _sem_derrubar(s.freadas.observe, f, p, lap_now)
+            if modo == "corrida":
+                _sem_derrubar(s.transito.observe, f, p, lap_now)
         if modo not in MODOS_DE_TEMPO:
             s.rastros.observe(f, p.race_class)
         if f.weather.rain is not None:
@@ -698,7 +712,7 @@ class ReportWriter:
                   m["comprimento"], s.provas()]
         try:
             with db:
-                for table in ("voltas", "falas", "tracados", "eventos", "classificacao", "rastros"):
+                for table in ("voltas", "falas", "tracados", "eventos", "classificacao", "rastros", "freadas", "transito"):
                     db.execute(f"DELETE FROM {table} WHERE sessao = ?", (s.id,))  # nosec B608 - tabela fixa
                 db.execute(f"INSERT OR REPLACE INTO sessoes ({','.join(SESSION_COLUMNS)}) "
                            f"VALUES ({','.join('?' * len(SESSION_COLUMNS))})", values)
@@ -729,6 +743,11 @@ class ReportWriter:
                 if rastros:
                     db.execute("INSERT OR REPLACE INTO rastros VALUES (?,?)",
                                (s.id, json.dumps(rastros, ensure_ascii=False, separators=(",", ":"))))
+                molhadas = {n for n, r in numeradas if r.wet}
+                for tabela, analise in (("freadas", _sem_derrubar(s.freadas.dados, molhadas, done)),
+                                        ("transito", _sem_derrubar(s.transito.dados, done, molhadas))):
+                    if analise:
+                        db.execute(f"INSERT OR REPLACE INTO {tabela} VALUES (?,?)", (s.id, analise))  # nosec B608 - tabela fixa
                 db.executemany("INSERT INTO falas VALUES (?,?,?,?,?)",
                                [(s.id, round(t - s.t0, 2), k, pr, tx) for t, k, pr, tx in falas])
         except sqlite3.Error:
@@ -781,6 +800,7 @@ def _mover_para(db: sqlite3.Connection, ant: dict, atual: dict) -> None:
     db.execute("UPDATE eventos SET sessao = ?, volta = volta + ?, t = t + ? WHERE sessao = ?", (para, n, dt, de))
     db.execute("UPDATE falas SET sessao = ?, t = t + ? WHERE sessao = ?", (para, dt, de))
     db.execute("DELETE FROM classificacao WHERE sessao = ?", (de,))
+    _juntar_freadas(db, de, para, n)
     db.execute("UPDATE OR REPLACE favoritas SET sessao = ? WHERE sessao = ?", (para, de))
     a, b = (db.execute("SELECT melhor_volta, melhor_sessao, fim, chegada, chegada_classe, carros, carros_classe "
                        "FROM sessoes WHERE id = ?", (i,)).fetchone() for i in (para, de))
@@ -790,6 +810,28 @@ def _mover_para(db: sqlite3.Connection, ant: dict, atual: dict) -> None:
                (*menor, max(a[2] or "", b[2] or "") or None, b[3] or a[3], b[4] or a[4], b[5] or a[5], b[6] or a[6],
                 para, para))
     db.execute("DELETE FROM sessoes WHERE id = ?", (de,))
+
+
+def _sem_derrubar(conta, *args):
+    try:
+        return conta(*args)
+    except Exception:
+        nome = conta.__qualname__
+        if nome not in _JA_FALHOU:
+            _JA_FALHOU.add(nome)
+            log.exception("a análise %s falhou", nome)
+        return None
+
+
+def _juntar_freadas(db: sqlite3.Connection, de: str, para: str, n: int) -> None:
+    a, b = ((json.loads(r[0]) if (r := db.execute("SELECT dados FROM freadas WHERE sessao = ?", (i,)).fetchone()) else None)
+            for i in (para, de))
+    if b:
+        a = a or {"f": [], "molhadas": []}
+        a["f"] += [[z[0] + n, *z[1:]] for z in b["f"]]
+        a["molhadas"] += [k + n for k in b["molhadas"]]
+        db.execute("INSERT OR REPLACE INTO freadas VALUES (?,?)", (para, json.dumps(a, separators=(",", ":"))))
+        db.execute("DELETE FROM freadas WHERE sessao = ?", (de,))
 
 
 def guardar_tabela(db: sqlite3.Connection, sid: str, linhas: list[dict]) -> None:

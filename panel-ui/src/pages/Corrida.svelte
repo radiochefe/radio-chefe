@@ -9,6 +9,8 @@
   import PosicoesTodos from "../lib/PosicoesTodos.svelte";
   import OndeGanha from "../lib/OndeGanha.svelte";
   import PneusVolta from "../lib/PneusVolta.svelte";
+  import Freadas from "../lib/Freadas.svelte";
+  import Transito from "../lib/Transito.svelte";
   import { itensDosPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
@@ -48,7 +50,12 @@
     const timer = setTimeout(() => api("corrida", id).then((r) => { if (r) d = r; }), 4000);
     return () => clearTimeout(timer);
   });
-  $effect(() => guardar({ aba, voltaMapa, falasFiltro, voltasAbertas, piloto, modoPos, escolhidos, rivalMapa }));
+
+  let freadas = $state(null), transito = $state(null);
+  let curvaFreada = inicial.curvaFreada ?? null;
+  api("freadas", id).then((r) => (freadas = r)).catch(() => {});
+  api("transito", id).then((r) => (transito = r)).catch(() => {});
+  $effect(() => guardar({ curvaFreada, aba, voltaMapa, falasFiltro, voltasAbertas, piloto, modoPos, escolhidos, rivalMapa }));
 
   $effect(() => {
     const n = voltaMapa;
@@ -231,6 +238,8 @@
     if (opDistancia) a.push(["distancia", t("cor.aba.distancia")]);
 
     if (!outro && itensDosPneus(voltasPneus, d.trechos).length) a.push(["pneus", t("cor.aba.pneus")]);
+    if (!outro && freadas) a.push(["freadas", t("cor.aba.freadas")]);
+    if (!outro && corrida && transito) a.push(["transito", t("cor.aba.transito")]);
     return a;
   });
   $effect(() => {
@@ -340,6 +349,9 @@
       <h1>{F.pista(s.pista)}</h1>
       <div class="secondary">{s.carro} <span class="muted">· {s.classe}{s.multiclasse ? ` · ${t("cor.multiclasse")}` : ""}</span></div>
     </div>
+    {#if corrida && !s.compactada && s.voltas > 1}
+      <button class="btn comparar-corrida" data-teste="comparar-corrida" onclick={() => ir("compararcorridas", { a: id })}>{t("cc.botao")}</button>
+    {/if}
     {#if corrida || chegada}
       <div class="resultado">
         {#if s.abandono}
@@ -482,6 +494,11 @@
         </div>
       {:else if aba === "pneus"}
         <PneusVolta sc={noSC} voltas={voltasPneus} trechos={d.trechos} eventos={d.eventos} corrida={s.tipo === "corrida"} pista={s.comprimento} classe={s.classe} carro={s.carro} />
+      {:else if aba === "freadas" && freadas}
+        <Freadas dados={freadas} classe={s.classe} carro={s.carro} inicial={curvaFreada}
+          guardar={(i) => { curvaFreada = i; guardar({ curvaFreada, aba, voltaMapa, falasFiltro, voltasAbertas, piloto, modoPos, escolhidos, rivalMapa }); }} />
+      {:else if aba === "transito" && transito}
+        <Transito dados={transito} multiclasse={!!s.multiclasse} />
       {:else if aba === "voltas"}
         <div class="rolagem">
           <table>
@@ -605,6 +622,7 @@
           background: radial-gradient(600px 260px at 100% 0%, var(--glow), transparent 65%),
                       repeating-linear-gradient(135deg, var(--stripe) 0 2px, transparent 2px 12px), var(--surface-1); }
   .topo h1 { margin: 6px 0 2px; font-size: 30px; letter-spacing: -0.01em; }
+  .comparar-corrida { margin-left: auto; }
   .resultado { text-align: right; }
   .grande { font-family: var(--num); font-size: 60px; font-weight: 700; line-height: 0.95; }
   .critico { color: var(--critical); font-size: 26px; }

@@ -3,6 +3,7 @@
   import Corridas from "./pages/Corridas.svelte";
   import Corrida from "./pages/Corrida.svelte";
   import Comparar from "./pages/Comparar.svelte";
+  import CompararCorridas from "./pages/CompararCorridas.svelte";
   import Pistas from "./pages/Pistas.svelte";
   import Pista from "./pages/Pista.svelte";
   import Estatisticas from "./pages/Estatisticas.svelte";
@@ -51,7 +52,7 @@
 
   const memoria = {};
   const ultimaDaSecao = {};
-  const secaoDe = (p) => (p === "corrida" ? "corridas" : p === "pista" ? "pistas" : p);
+  const secaoDe = (p) => (p === "corrida" || p === "compararcorridas" ? "corridas" : p === "pista" ? "pistas" : p);
   $effect(() => {
     memoria[rota.pagina] = rota;
     ultimaDaSecao[secaoDe(rota.pagina)] = rota.pagina;
@@ -120,7 +121,7 @@
       ["estatisticas", "estatisticas"]]],
     ["ajustes", [["comandos", "comandos"], ["configuracoes", "configuracoes"], ["feedback", "feedback"], ["tutorial", "tutorial"]]],
   ];
-  const ativo = (id) => rota.pagina === id || (id === "corridas" && rota.pagina === "corrida") || (id === "pistas" && rota.pagina === "pista");
+  const ativo = (id) => rota.pagina === id || (id === "corridas" && (rota.pagina === "corrida" || rota.pagina === "compararcorridas")) || (id === "pistas" && rota.pagina === "pista");
 </script>
 
 <svelte:window onmousedown={botaoDoMouse} onmouseup={botaoDoMouse} onauxclick={botaoDoMouse} onkeydown={teclaDeNavegar} />
@@ -185,6 +186,9 @@
       {:else if rota.pagina === "corrida"}
         {#key rota.params.id}<Corrida id={rota.params.id} {ir} {voltar} trocar={(id) => (rota = { pagina: "corrida", params: { id } })}
           inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />{/key}
+      {:else if rota.pagina === "compararcorridas"}
+        {#key rota.params.a}<CompararCorridas a={rota.params.a} {ir} {voltar} inicial={rota.params.estado || {}}
+          guardar={(e) => (rota.params.estado = e)} />{/key}
       {:else if rota.pagina === "comparar"}
         <Comparar {ir} inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />
       {:else if rota.pagina === "comandos"}

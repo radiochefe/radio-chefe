@@ -1,0 +1,166 @@
+from __future__ import annotations
+
+import json
+import math
+import statistics
+from dataclasses import dataclass, field
+
+from radiochefe.telemetry.model import PitMode
+
+PISOU = 0.12
+SOLTOU = 0.05
+MIN_S = 0.35
+MIN_PICO = 0.30
+ANTES_M = 30.0
+DEPOIS_M = 60.0
+VIROU = 0.05
+ESCORREGOU = 0.72
+MIN_TRAVA_S = 0.1
+MIN_MS = 12.0
+TORTO_GRAUS = 20.0
+SALTO_M = 200.0
+CALIBRAR = 40
+GUARDA_M = 900.0
+
+
+@dataclass(slots=True)
+class _Leitura:
+    t: float
+    m: float
+    freio: float
+    v: float
+    rps: tuple[float | None, ...]
+    volante: float
+    fora: bool
+    torto: bool
+
+
+@dataclass(slots=True)
+class _Aberta:
+    n: int
+    base: float
+    de: float
+    t0: float
+    solta: float | None = None
+    solta_t: float = 0.0
+
+
+@dataclass
+class Freadas:
+    lidas: list[_Leitura] = field(default_factory=list)
+    abertas: list[_Aberta] = field(default_factory=list)
+    prontas: list[list] = field(default_factory=list)
+    pisando: _Aberta | None = None
+    raios: list[list[float]] = field(default_factory=lambda: [[], [], [], []])
+    metro: float | None = None
+    certo: float = 0.0
+
+    def observe(self, f, p, n: int) -> None:
+        car = f.car
+        if not f.in_car or f.paused or p.lap_distance is None or car.speed is None:
+            return
+        pista = f.session.track_length or 0.0
+        ult = self.lidas[-1] if self.lidas else None
+        if ult is not None and f.t <= ult.t:
+            if f.t < ult.t:
+                self._zerar()
+            return
+        if ult is None or self.metro is None:
+            m = self.certo = p.lap_distance
+        else:
+            anda = p.lap_distance - self.metro
+            if pista and anda < -pista / 2:
+                anda += pista
+            if not -5 <= anda <= SALTO_M or f.t - ult.t > 1.5:
+                self._zerar()
+                ult = None
+                m = self.certo = p.lap_distance
+            elif anda == 0:
+                m = ult.m + min(car.speed * (f.t - ult.t), 8.0)
+            else:
+                self.certo += anda
+                m = max(ult.m, self.certo)
+        self.metro = p.lap_distance
+        rps = tuple(abs(x.rps) if x.rps is not None else None for x in car.tyres[:4])
+        lado, frente = car.local_velocity or (0.0, car.speed)
+        torto = math.degrees(math.atan2(abs(lado), frente)) > TORTO_GRAUS
+        x = _Leitura(f.t, m, car.brake or 0.0, car.speed, rps, car.steering or 0.0,
+                     p.pit_mode is not PitMode.NONE or bool(f.flags.full_course_yellow), torto)
+        if x.freio < 0.01 and x.v > 25 and abs(x.volante) < VIROU and not torto and not x.fora:
+            for i, r in enumerate(rps):
+                if r and r > 1 and len(self.raios[i]) < 400:
+                    self.raios[i].append(x.v / r)
+        self.lidas.append(x)
+        if self.pisando is None:
+            if x.freio >= PISOU and ult is not None:
+                de = m
+                if ult.freio < 0.1 and x.freio > ult.freio and ult.m < m:
+                    de = ult.m + (m - ult.m) * (0.1 - ult.freio) / (x.freio - ult.freio)
+                self.pisando = _Aberta(n, self.certo - p.lap_distance, de, f.t)
+                self.abertas.append(self.pisando)
+        elif x.freio < SOLTOU:
+            self.pisando.solta, self.pisando.solta_t = m, f.t
+            self.pisando = None
+        for a in [a for a in self.abertas if a.solta is not None and m > a.solta + DEPOIS_M]:
+            self._fechar(a)
+        limite = min([m, *(a.de for a in self.abertas)]) - GUARDA_M / 3
+        if len(self.lidas) > 50 and self.lidas[0].m < limite - GUARDA_M:
+            self.lidas = [y for y in self.lidas if y.m >= limite]
+
+    def _zerar(self) -> None:
+        self.lidas, self.abertas, self.pisando = [], [], None
+
+    def _fechar(self, a: _Aberta) -> None:
+        self.abertas.remove(a)
+        solta = a.solta if a.solta is not None else a.de
+        trecho = [x for x in self.lidas if a.de - 3 <= x.m <= solta]
+        janela = [x for x in self.lidas if a.de - ANTES_M <= x.m <= solta + DEPOIS_M]
+        if (not trecho or a.solta_t - a.t0 < MIN_S or max(x.freio for x in trecho) < MIN_PICO
+                or any(x.fora for x in janela)):
+            return
+        vira = freio = None
+        k = max(range(len(janela)), key=lambda i: abs(janela[i].volante))
+        lado = 1 if janela[k].volante > 0 else -1
+        if abs(janela[k].volante) > VIROU:
+            while k > 0 and janela[k - 1].volante * lado > VIROU:
+                k -= 1
+            vira, freio = janela[k].m, janela[k].freio
+        volante = max([x.volante * lado for x in trecho] + [0.0])
+        rodas = [[x.t, x.m - a.base, x.v, x.rps] for x in trecho if x.v > MIN_MS and not x.torto]
+        self.prontas.append([a.n, round(a.de - a.base, 1), round(solta - a.base, 1), round(trecho[0].v * 3.6),
+                             None if vira is None else round(vira - a.base, 1), None if freio is None else round(freio, 2),
+                             round(volante, 2), rodas])
+        if all(len(r) >= CALIBRAR for r in self.raios):
+            self._medir_rodas()
+
+    def _medir_rodas(self) -> None:
+        raio = [statistics.median(r) if len(r) >= CALIBRAR else None for r in self.raios]
+        for z in self.prontas:
+            if z[7] and isinstance(z[7][0][-1], tuple):
+                z[7] = travadas(z[7], raio)
+
+    def dados(self, molhadas: set[int], valem: set[int] | None = None) -> str | None:
+        saida = [[*z[:7], [] if z[7] and isinstance(z[7][0][-1], tuple) else z[7]] for z in self.prontas
+                 if valem is None or z[0] in valem]
+        if not saida:
+            return None
+        return json.dumps({"f": saida, "molhadas": sorted(molhadas & {z[0] for z in saida})}, separators=(",", ":"))
+
+
+def travadas(rodas: list, raio: list[float | None]) -> list[list]:
+    out = []
+    for w in range(4):
+        if raio[w] is None:
+            continue
+        ini, menor = None, 1.0
+        for k, (t, m, v, rps) in enumerate(rodas):
+            giro = None if len(rps) <= w or rps[w] is None else rps[w] * raio[w] / v
+            preso = giro is not None and giro < ESCORREGOU
+            if preso:
+                ini = k if ini is None else ini
+                menor = min(menor, giro)
+            if ini is not None and (not preso or k == len(rodas) - 1):
+                if t - rodas[ini][0] >= MIN_TRAVA_S:
+                    out.append([w, round(rodas[ini][1], 1), round(m, 1), round(menor, 2)])
+                ini, menor = None, 1.0
+    return out

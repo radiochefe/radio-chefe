@@ -1,4 +1,4 @@
-
+import { asas } from "./pneus.js";
 
 export const K = 1.35;
 
@@ -16,6 +16,14 @@ export function medidas(tipo) {
   const LADO = prototipo ? 5 : 0, ATRAS = { formula: 84, prototipo: 74, caminhao: 64, kart: -14 }[tipo] || 0;
   const POS = [30 + DY, 240 + ATRAS + DY].flatMap((y, k) => [[LADO, y], [202 - LADO - largo(k * 2), y]]);
   return { VB: VB[tipo] || VB.turismo, ALTURA, DY, RAIO, LADO, ATRAS, largo, POS };
+}
+
+export function tipoDoCarro(classe, carro) {
+  const c = classe || "";
+  if (/kart/i.test(c)) return "kart";
+  if (/truck|caminh/i.test(`${c} ${carro || ""}`)) return "caminhao";
+  if (/^(f-|f\d|formula|indy)/i.test(c)) return "formula";
+  return asas(classe, carro).prototipo ? "prototipo" : "turismo";
 }
 
 export const corDano = (v, critica) => (v < 1 ? "#2fb457" : v < 10 ? "#e8c61a" : v < 40 ? "#f08a24" : critica);

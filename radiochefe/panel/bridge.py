@@ -930,7 +930,9 @@ class Bridge:
             classificacao = []
         grupo = next((g["grupo"] for g in agrupar(self.corridas({"pista_id": s[0]["pista_id"]}))
                       if any(x["id"] == sid for x in g["grupo"])), [])
-        return {"sessao": s[0], "voltas": voltas, "tracados": com_tracado, "eventos": eventos, "falas": falas,
+        fr = self._q("SELECT dados FROM freadas WHERE sessao = ?", (sid,))
+        return {"molhadas": json.loads(fr[0]["dados"]).get("molhadas") if fr else None, "sessao": s[0], "voltas": voltas,
+                "tracados": com_tracado, "eventos": eventos, "falas": falas,
                 "classificacao": classificacao, "volta_aberta": aberta, "trechos": trechos,
                 "recorde": self._recorde(s[0]["pista_id"], s[0]["carro"]), "grupo": grupo}
 
@@ -955,6 +957,28 @@ class Bridge:
             return None
         return {**json.loads(r[0]["dados"]), "curvas": self._curvas(r[0]["pista_id"]),
                 "volta_sua": ns[0]["n"], "tracado": tr}
+
+    def _analise(self, tabela: str, sid: str) -> dict | None:
+        r = self._q(f"SELECT a.dados, s.pista_id, s.comprimento FROM {tabela} a JOIN sessoes s ON s.id = a.sessao "  # nosec B608
+                    "WHERE a.sessao = ?", (sid,))
+        if not r:
+            return None
+        pista_id = r[0]["pista_id"]
+        return {"dados": json.loads(r[0]["dados"]), "pista": r[0]["comprimento"] or 0.0, "curvas": self._curvas(pista_id),
+                "mapa": self._mapa(pista_id)}
+
+    def freadas(self, sid: str) -> dict | None:
+        from radiochefe.panel.analises import freadas_por_curva
+
+        a = self._analise("freadas", sid)
+        if not a:
+            return None
+        curvas = freadas_por_curva(a["dados"], a["curvas"], a["pista"])
+        return {"curvas": curvas, "mapa": (a["mapa"] or {}).get("pontos")} if curvas else None
+
+    def transito(self, sid: str) -> dict | None:
+        a = self._analise("transito", sid)
+        return {**a["dados"], "curvas": a["curvas"], "mapa": (a["mapa"] or {}).get("pontos")} if a else None
 
     def _caixa_da_sessao(self, sid: str, pista_id: str) -> list | None:
         cache = self.__dict__.setdefault("_caixas", {})

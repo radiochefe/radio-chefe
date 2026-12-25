@@ -1,3 +1,14 @@
+- versao: 0.3.25
+  data: 2026-12-25
+  pt-BR:
+    - "Aba Freadas em cada sessão: em quais curvas a roda travou, qual pneu, e de quantos metros você freou em cada volta."
+    - "Aba Trânsito na corrida: quanto tempo os outros carros te custaram, quem mais segurou e em que parte da pista."
+    - "Comparar corridas: duas corridas lado a lado, com ritmo, posições e os mesmos adversários. O botão fica no alto do relatório."
+  en:
+    - "Braking tab in every session: at which corners a wheel locked, which tyre, and how many metres before the corner you braked on each lap."
+    - "Traffic tab in the race: how much time other cars cost you, who held you up most and where on the track."
+    - "Compare races: two races side by side, with pace, positions and the same rivals. The button is at the top of the report."
+
 - versao: 0.3.24
   data: 2026-12-25
   pt-BR:

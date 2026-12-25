@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.25 (2026-12-25)
+
+- Aba Freadas em cada sessão: em quais curvas a roda travou, qual pneu, e de quantos metros você freou em cada volta.
+- Aba Trânsito na corrida: quanto tempo os outros carros te custaram, quem mais segurou e em que parte da pista.
+- Comparar corridas: duas corridas lado a lado, com ritmo, posições e os mesmos adversários. O botão fica no alto do relatório.
+- *Braking tab in every session: at which corners a wheel locked, which tyre, and how many metres before the corner you braked on each lap.*
+- *Traffic tab in the race: how much time other cars cost you, who held you up most and where on the track.*
+- *Compare races: two races side by side, with pace, positions and the same rivals. The button is at the top of the report.*
+
 ## 0.3.24 (2026-12-25)
 
 - O rádio estuda como você anda: aprende quanto cada carro seu poupa e quanto tempo você perde economizando, e só sugere quando compensa para você.

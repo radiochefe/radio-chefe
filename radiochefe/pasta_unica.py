@@ -14,7 +14,7 @@ BANCO = "radiochefe.db"
 TRAZIDOS = "trazidos.json"
 NAO_LEVA = {BANCO, BANCO + "-wal", BANCO + "-shm", "models", "run", "tts_cache"}
 PASTAS = ("recordings", "aprendido", "pistas_detectadas", "feedback")
-TABELAS = ("voltas", "falas", "tracados", "classificacao", "eventos", "rastros")
+TABELAS = ("voltas", "falas", "tracados", "classificacao", "eventos", "rastros", "freadas", "transito")
 ESPERA_S = 600.0
 EM_USO_S = 60.0
 
