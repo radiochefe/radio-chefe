@@ -4,7 +4,7 @@ nao_chega_ao_fim:
   - "{nome_}pelo consumo, ficam faltando {litros}. Sugiro poupar {por_volta} por volta."
 
 nao_chega_precisa_parar:
-  - "{nome_}o combustível pode não fechar, e economizar não resolve. A sugestão é parar {quando} e colocar {abastecer}, já com margem."
+  - "{nome_}o combustível pode não fechar. A sugestão é parar {quando} e colocar {abastecer}, já com margem."
   - "Pelo consumo, pode não chegar ao fim. Vale parar {quando}: {abastecer} dão com folga."
   - "{nome_}pelo consumo, pode ser preciso uma parada {quando}, colocando uns {abastecer}, com margem."
 
@@ -119,3 +119,72 @@ treino_box_agora:
 na_obrigatoria:
   - "O combustível do fim entra na parada obrigatória: {quando}, coloca {abastecer}, já com margem."
   - "{nome_}o que falta de combustível entra na obrigatória: {quando}, uns {abastecer}, com margem."
+
+economia_tira_parada:
+  - "{nome_}dá para fazer {paradas} se a gente poupar {litros}, {por_volta} por volta. Ganhamos uns {ganho}. Põe o mapa no baixo e alivia no fim das retas."
+  - "Economizando {por_volta} por volta, dá para fazer {paradas} e ganhar uns {ganho}. Mapa no baixo, que eu vou te contando como está indo."
+
+economia_tira_parada_ja_baixo:
+  - "{nome_}dá para fazer {paradas} se a gente poupar {litros}, {por_volta} por volta. Ganhamos uns {ganho}. Mantém o mapa no baixo e alivia no fim das retas."
+
+economia_mais_tarde:
+  - "{nome_}faltam {litros} para o fim, mas não precisa economizar agora. Anda no ritmo, e {quando} a gente poupa por umas {voltas}."
+  - "Pelo consumo, faltam {litros} para o fim. Por enquanto, ritmo normal: {quando} eu te aviso para economizar por umas {voltas}."
+
+economia_agora:
+  - "{nome_}agora sim: mapa no baixo e alivia no fim das retas. Faltam {litros}, umas {voltas} assim resolvem."
+  - "Hora de economizar: faltam {litros}. Mapa no baixo por umas {voltas}, e depois volta ao ritmo."
+
+economia_agora_ja_baixo:
+  - "Hora de economizar: faltam {litros}. Mantém o mapa no baixo e alivia no fim das retas por umas {voltas}."
+
+economia_no_caminho:
+  - "Economizamos {poupou} {nestas}. Faltam {falta} para {objetivo}, estamos no caminho."
+  - "Boa, {poupou} a menos {nestas}. Mantém assim, faltam {falta} para {objetivo}."
+
+economia_pouca:
+  - "Economizamos {poupou} {nestas}, mas ainda é pouco. Faltam {falta} para {objetivo}: precisa de {por_volta} por volta."
+  - "{poupou} a menos {nestas}. Precisa de um pouco mais, {por_volta} por volta, para {objetivo}."
+
+economia_nao_comecou:
+  - "{nome_}ainda não estamos economizando, e faltam {litros} para o fim. Mapa no baixo, {por_volta} por volta."
+
+economia_pronta:
+  - "Pronto, já poupamos o bastante. Pode voltar o mapa e andar no ritmo."
+  - "{nome_}combustível resolvido. Volta o mapa ao normal e pé embaixo."
+
+economia_nao_tira:
+  - "{nome_}não vai dar para tirar a parada economizando. São {paradas} mesmo: volta ao ritmo normal."
+
+economia_deixa:
+  - "Beleza, seguimos com {paradas}. Pode andar no ritmo."
+
+economia_deixa_passar:
+  - "{quem} vem {delta} por volta mais rápido. Não defende, deixa passar e mantém a economia."
+
+economia_deixa_passar_para:
+  - "{quem} vem {delta} por volta mais rápido, e ainda vai parar. Não defende, deixa passar e mantém a economia: a gente recupera na parada dele."
+
+economia_depois_da_parada:
+  - "Com o que entrou, falta poupar {litros} para chegar ao fim: continua economizando, {por_volta} por volta."
+
+economia_pronta_uma_parada:
+  - "Pronto, já poupamos o bastante para fazer {paradas}. Volta o mapa e anda no ritmo. Na parada, enche o tanque."
+
+economia_pronta_disputa:
+  - "Pronto, combustível resolvido. Volta o mapa ao normal: agora dá para brigar."
+
+economia_defende:
+  - "{quem} está colado, no nosso ritmo. Traçado defensivo, mas mantém a economia: o combustível vem primeiro."
+
+economia_sc_resolve:
+  - "O safety car poupa o que faltava. Na relargada, mapa normal e pé embaixo."
+
+economia_ainda_da:
+  - "Ainda dá para fazer {paradas}, economizando {por_volta} por volta. Se preferir andar no ritmo, tudo bem."
+
+economia_sc_cancela:
+  - "Mudou: o safety car já poupou o que faltava, não precisa mais parar. Fica na pista, e na relargada pé embaixo."
+
+economia_lider:
+  - "Temos {vantagem} de vantagem, e faltam {litros} para o fim. Usa essa folga: mapa no baixo e alivia desde já, com calma, por umas {voltas}."

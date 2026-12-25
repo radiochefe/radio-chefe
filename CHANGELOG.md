@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.23 (2026-12-25)
+
+- Economizar combustível: quando poupar tira uma parada e ganha tempo, o rádio sugere, conta como está indo e avisa a hora de voltar ao ritmo.
+- Colocou pouco combustível na parada? O rádio avisa quanto falta e em que volta economizar para chegar ao fim.
+- *Saving fuel: when it drops a stop and gains time, the radio suggests it, tells you how it's going and when to go back to full pace.*
+- *Put in too little fuel at the stop? The radio tells you how much is missing and on which lap to save to reach the finish.*
+
 ## 0.3.22 (2026-12-24)
 
 - Pediu o box enquanto o rádio falava? A confirmação com os litros e os pneus agora espera a vez e não se perde mais.

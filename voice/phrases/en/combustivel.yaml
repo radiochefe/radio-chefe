@@ -4,7 +4,7 @@ nao_chega_ao_fim:
   - "{nome_}on current consumption we end up {litros} short. Suggest saving {por_volta} a lap."
 
 nao_chega_precisa_parar:
-  - "{nome_}fuel may not add up, and saving won't fix it. I'd suggest stopping {quando} for {abastecer}, with margin."
+  - "{nome_}fuel may not add up. I'd suggest stopping {quando} for {abastecer}, with margin."
   - "On this consumption we may not make the finish. Worth stopping {quando}: {abastecer} gives us plenty."
   - "{nome_}on this consumption we may need a stop {quando}, for about {abastecer}, with margin."
 
@@ -119,3 +119,72 @@ treino_box_agora:
 na_obrigatoria:
   - "The fuel to the end goes in at the mandatory stop: {quando}, put in {abastecer}, with margin."
   - "{nome_}the missing fuel goes in at the mandatory stop: {quando}, about {abastecer}, with margin."
+
+economia_tira_parada:
+  - "{nome_}we can do {paradas} if we save {litros}, {por_volta} a lap. That gains about {ganho}. Fuel map on low and lift at the end of the straights."
+  - "Saving {por_volta} a lap, we can do {paradas} and gain about {ganho}. Map on low, I'll keep you posted."
+
+economia_tira_parada_ja_baixo:
+  - "{nome_}we can do {paradas} if we save {litros}, {por_volta} a lap. That gains about {ganho}. Keep the map on low and lift at the end of the straights."
+
+economia_mais_tarde:
+  - "{nome_}we're {litros} short of the finish, but no need to save now. Run your pace, and {quando} we save for about {voltas}."
+  - "We'll be {litros} short of the finish. Normal pace for now: {quando} I'll tell you to save for about {voltas}."
+
+economia_agora:
+  - "{nome_}now's the time: map on low and lift at the end of the straights. We're {litros} short, about {voltas} like that will do it."
+  - "Time to save: we're {litros} short. Map on low for about {voltas}, then back to pace."
+
+economia_agora_ja_baixo:
+  - "Time to save: we're {litros} short. Keep the map on low and lift at the end of the straights for about {voltas}."
+
+economia_no_caminho:
+  - "We saved {poupou} {nestas}. {falta} to go to {objetivo}, we're on track."
+  - "Nice, {poupou} less {nestas}. Keep it like that, {falta} to go to {objetivo}."
+
+economia_pouca:
+  - "We saved {poupou} {nestas}, but it's not enough yet. {falta} to go to {objetivo}: we need {por_volta} a lap."
+  - "{poupou} less {nestas}. We need a bit more, {por_volta} a lap, to {objetivo}."
+
+economia_nao_comecou:
+  - "{nome_}we're not saving yet, and we're {litros} short of the finish. Map on low, {por_volta} a lap."
+
+economia_pronta:
+  - "Done, we've saved enough. Map back to normal and run your pace."
+  - "{nome_}fuel is sorted. Map back to normal and push."
+
+economia_nao_tira:
+  - "{nome_}saving won't drop the stop. It's {paradas} after all: back to normal pace."
+
+economia_deixa:
+  - "Alright, we stay with {paradas}. Run your pace."
+
+economia_deixa_passar:
+  - "{quem} is {delta} a lap quicker. Don't defend, let him by and keep saving."
+
+economia_deixa_passar_para:
+  - "{quem} is {delta} a lap quicker and still has to stop. Don't defend, let him by and keep saving: we get it back at his stop."
+
+economia_depois_da_parada:
+  - "With what went in, we still have {litros} to save to make the end: keep saving, {por_volta} a lap."
+
+economia_pronta_uma_parada:
+  - "Done, we've saved enough for {paradas}. Map back to normal and run your pace. At the stop, fill the tank."
+
+economia_pronta_disputa:
+  - "Done, fuel is sorted. Map back to normal: now you can fight."
+
+economia_defende:
+  - "{quem} is right behind, at our pace. Defensive line, but keep saving: fuel comes first."
+
+economia_sc_resolve:
+  - "The safety car saves what we needed. At the restart, normal map and push."
+
+economia_ainda_da:
+  - "We can still do {paradas}, saving {por_volta} a lap. If you'd rather run your pace, that's fine."
+
+economia_sc_cancela:
+  - "Change of plan: the safety car already saved what we needed, no need to stop. Stay out, and push at the restart."
+
+economia_lider:
+  - "We have {vantagem} in hand, and we're {litros} short of the finish. Use that gap: map on low and ease off now, nice and calm, for about {voltas}."

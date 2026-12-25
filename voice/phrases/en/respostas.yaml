@@ -233,3 +233,9 @@ piloto_sem_posicao:
 
 piloto_e_voce:
   - "P {pos} is you."
+
+combustivel_economizando:
+  - "{mapa}We have {litros}, using {consumo} a lap, with {faltam}."
+
+estrategia_economizando:
+  - "{mapa}{Faltam}, no more stops."

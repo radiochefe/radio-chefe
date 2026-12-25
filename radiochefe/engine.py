@@ -12,6 +12,7 @@ from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.engineer.monitors.blue_flag import BlueFlagMonitor
 from radiochefe.engineer.monitors.corners import CornersMonitor
 from radiochefe.engineer.monitors.damage import DamageMonitor
+from radiochefe.engineer.monitors.economia import EconomiaMonitor
 from radiochefe.engineer.monitors.flags import FlagsMonitor
 from radiochefe.engineer.monitors.formation_speed import FormationSpeedMonitor
 from radiochefe.engineer.monitors.fuel import FuelMonitor
@@ -104,6 +105,8 @@ class Engine:
         self.live = live_log or LiveLog(enabled=False)
         self.fuel = FuelMonitor(self.phrases, rules.combustivel)
         self.damage = DamageMonitor(self.phrases, rules.tipos_de_carro)
+        self.economia = EconomiaMonitor(self.phrases, self.fuel)
+        self.fuel.economia = self.economia
         self.tyres = TyresBrakesMonitor(self.phrases, rules)
         self.guided = GuidedLapMonitor(self.phrases, rules.jogo)
         self.corners = CornersMonitor(self.phrases, self.guided.track)
@@ -114,6 +117,8 @@ class Engine:
         self.hazards = HazardMonitor(self.phrases)
         self.strategy = StrategyMonitor(self.phrases, self.hazards, self.fuel, self.pit_assist, self.damage)
         self.pit_assist.strategy = self.strategy
+        self.economia.strategy, self.economia.pit_assist = self.strategy, self.pit_assist
+        self.strategy.economia = self.corners.economia = self.economia
         self.multiclass = MulticlassMonitor(self.phrases, rules.multiclasse, rules.nomes_de_classe)
         self.flags = FlagsMonitor(self.phrases, rules.drive_through_voltas_para_cumprir)
         self.flags.hazards = self.hazards
@@ -128,6 +133,7 @@ class Engine:
         self._regras_da_anterior: dict | None = None
         self._herdadas: dict = {}
         self.monitors: list[Monitor] = [
+            self.economia,
             self.fuel,
             self.damage,
             StallMonitor(self.phrases),

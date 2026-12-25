@@ -88,10 +88,11 @@ class RacePaceMonitor(Monitor):
                 or p.pit_mode is not PitMode.NONE or f.session.phase is not SessionPhase.GREEN
                 or f.flags.full_course_yellow or f.t - self.dito_t < INTERVALO_S[nivel]):
             return []
+        poupa = self._economizando(ctx)
         m = (self._ritmo_na_chuva(ctx, volta.number, nivel)
-             or self._alerta(ctx, volta.number) or self._rivais(ctx, volta.number, nivel)
-             or self._ritmo_vale(ctx, volta.number) or self._elogio(ctx, volta.number)
-             or self._previsao(ctx, volta.number))
+             or not poupa and self._alerta(ctx, volta.number) or self._rivais(ctx, volta.number, nivel)
+             or not poupa and (self._ritmo_vale(ctx, volta.number) or self._elogio(ctx, volta.number)
+                               or self._previsao(ctx, volta.number)) or None)
         if m is None:
             return []
         m.na_disputa = True
@@ -114,6 +115,10 @@ class RacePaceMonitor(Monitor):
         if abs(muda) > IGUAL_S and abs(ultima) > IGUAL_S and muda * ultima < 0:
             return None
         return muda if abs(muda) <= INCIDENTE_S else None
+
+    def _economizando(self, ctx: RaceContext) -> bool:
+        eco = getattr(self.strategy, "economia", None)
+        return eco is not None and eco.ja(ctx)
 
     def _paradas(self, ctx: RaceContext, c: CarState) -> int:
         return self.strategy.stops_left(ctx, c) if self.strategy is not None else 0
@@ -173,7 +178,9 @@ class RacePaceMonitor(Monitor):
             elif chega is None:
                 fim = L(", no mesmo ritmo que o nosso.", ", at the same pace as us.")
             elif g < 1.0:
-                fim = L(" e vem mais rápido. Atenção na defesa.", " and he's quicker. Be ready to defend.")
+                fim = (L(" e vem mais rápido. Mantém a economia.", " and he's quicker. Keep saving.")
+                       if self._economizando(ctx) else
+                       L(" e vem mais rápido. Atenção na defesa.", " and he's quicker. Be ready to defend."))
             elif chega <= faltam:
                 fim = L(f" e vem tirando {passo} por volta. Nesse ritmo, chega em nós em {em}.",
                         f" and he's gaining {passo} a lap. At this pace, he catches us in {em}.")

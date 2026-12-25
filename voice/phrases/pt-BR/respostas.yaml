@@ -233,3 +233,9 @@ piloto_sem_posicao:
 
 piloto_e_voce:
   - "Pê {pos} é você."
+
+combustivel_economizando:
+  - "{mapa}Temos {litros}, gastando {consumo} por volta, e {faltam}."
+
+estrategia_economizando:
+  - "{mapa}{Faltam}, sem parar de novo."

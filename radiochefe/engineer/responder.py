@@ -240,8 +240,13 @@ class Responder:
         if not is_race or self.e.ctx.laps_remaining() is None:
             return self._say("combustivel", "combustivel_simples", litros=litros, voltas=voltas, consumo=consumo)
         voltas = N.voltas_aprox(fuel / use)
-        return self._fuel_plan("combustivel", litros=litros, voltas=voltas, consumo=consumo,
-                               mapa=self._map_text())
+        return self._com_economia(self._fuel_plan("combustivel", litros=litros, voltas=voltas, consumo=consumo,
+                                                  mapa=self._map_text()))
+
+    def _com_economia(self, m):
+        if m is not None:
+            m.text += self.e.economia.resposta(self.e.ctx)
+        return m
 
     def _map_text(self) -> str:
         nota = self.e.fuel.map_note(self.e.ctx)
@@ -322,6 +327,9 @@ class Responder:
         base["Faltam"] = base["faltam"][0].upper() + base["faltam"][1:]
         prefix = "combustivel" if key == "combustivel" else "estrategia"
         plano = self._plano_do_combustivel()
+        eco = self.e.economia
+        if plano != "parar" and eco.paradas == 0 and eco.resposta(ctx):
+            return self._say(key, f"{prefix}_economizando", **base)
         if short is None or plano == "chega":
             if prefix == "estrategia" and (clima := self._so_o_clima(sobra)):
                 return clima
@@ -375,8 +383,8 @@ class Responder:
                 " is lighter with no shine, I'd stop for slicks. The laps left pay for the stop."))
         texto = self._estrategia_daqui(use)
         if texto:
-            return self._say("estrategia", "estrategia_plano", texto=self._map_text() + texto)
-        return self._fuel_plan("estrategia", mapa=self._map_text())
+            return self._com_economia(self._say("estrategia", "estrategia_plano", texto=self._map_text() + texto))
+        return self._com_economia(self._fuel_plan("estrategia", mapa=self._map_text()))
 
     def _parada_na_chuva(self, ctx, use: float) -> str:
         ultima = self.e.strategy._latest_box_lap(ctx)

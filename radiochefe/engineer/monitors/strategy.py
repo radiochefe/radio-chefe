@@ -89,6 +89,7 @@ class StrategyMonitor(Monitor):
     name = "estrategia"
 
     def __init__(self, phrases, hazards=None, fuel=None, pit_assist=None, damage=None) -> None:
+        self.economia = None
         super().__init__(phrases)
         self.damage = damage
         self.hazards = hazards
@@ -390,6 +391,8 @@ class StrategyMonitor(Monitor):
                 out.append(self._undercut(ctx, e))
                 if self.undercut_lap != e.number:
                     out.append(self._antes_do_transito(ctx, e))
+                if self.economia is not None and self.economia.ativa and self.economia.paradas == 0:
+                    return [m for m in out if m]
                 aviso = self._ficou_na_pista(ctx, e) or self._aviso_da_parada(ctx, e)
                 if aviso:
                     self.contagem = 0
@@ -1194,7 +1197,8 @@ class StrategyMonitor(Monitor):
             return None
         falta = plano - atual
         no_limite = plano == self.fuel.box_lap(ctx, use) and not self.fuel.reaches_line(ctx, use)
-        if not 0 <= falta <= 2 or no_limite or (self.contagem is not None and falta >= self.contagem):
+        ja_da = self.needs_stop(ctx) == "combustivel" and self.fuel.reaches_line(ctx, use)
+        if not 0 <= falta <= 2 or no_limite or ja_da or (self.contagem is not None and falta >= self.contagem):
             return None
         self.contagem = falta
         if falta == 0:
@@ -1242,7 +1246,8 @@ class StrategyMonitor(Monitor):
         use = self.fuel.per_lap(ctx) if self.fuel else None
         agora, last = self.fuel.next_entry_lap(ctx) if self.fuel else None, self._latest_box_lap(ctx)
         w = self.stop_window(ctx)
-        if not use or agora is None or last is None or agora > last or w is None or w[0] > agora:
+        if (not use or agora is None or last is None or agora > last or w is None or w[0] > agora
+                or self.needs_stop(ctx) == "combustivel" and self.fuel.reaches_line(ctx, use)):
             return None
         loss = self.stop_loss(ctx)[0]
         saida = self.exit_text(ctx, loss, so_perto=True)
@@ -1550,6 +1555,8 @@ class StrategyMonitor(Monitor):
                 self._short += sem
             return head + texto
         first_stop = math.floor((cap - use * (formation + reserve)) / use)
+        poupa = ("" if chuva or fuel_stops < 2 or self.economia is None
+                 else self.economia.no_plano(ctx, laps + formation, use, fuel_stops, pace))
         self._short = L(f"Estratégia: {N.extenso(stops, True)} paradas; larga com o tanque cheio e para pela primeira"
                         f" vez lá pela volta {N.extenso(first_stop)}.", f"Strategy: {N.extenso(stops)} stops; start"
                         f" with a full tank and stop for the first time around lap {N.extenso(first_stop)}.")
@@ -1562,6 +1569,7 @@ class StrategyMonitor(Monitor):
                         " you then if it's worth stopping under it.") if volta_sc else
                       L(" Tem safety car programado: quando ele sair, eu digo se vale parar nele.",
                         " There's a scheduled safety car: when it comes out, I'll tell you if it's worth stopping."))
+        enche += poupa
         self._short += enche
         return head + L(f" São {N.extenso(stops, True)} paradas: larga com o tanque cheio e a primeira parada fica lá pela"
                         f" volta {N.extenso(first_stop)}.", f" It's {N.extenso(stops)} stops: start with a full tank"

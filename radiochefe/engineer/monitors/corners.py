@@ -80,6 +80,7 @@ class CornersMonitor(Monitor):
         super().__init__(phrases)
         self.track_provider = track_provider
         self.radius: list[deque[float]] = [deque(maxlen=300) for _ in range(4)]
+        self.economia = None
         self.reset()
 
     def reset(self) -> None:
@@ -346,6 +347,9 @@ class CornersMonitor(Monitor):
             self.battle_with, self.battle_since_lap = key, e.number
             return None
         if e.number - self.battle_since_lap < BATTLE_LAPS or e.number - self.battle_said_lap < BATTLE_REPEAT_LAPS:
+            return None
+        eco = self.economia
+        if target[0] == "tras" and eco is not None and eco.ja(ctx) and eco.mais_rapido(ctx, other) is not None:
             return None
         text = self.attack_text(ctx, other.index) if target[0] == "frente" else self.defend_text(ctx, other.index)
         if not text:
