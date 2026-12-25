@@ -627,7 +627,7 @@
   .filtro-piloto select { max-width: 200px; }
   .vazio-piloto { padding: 16px 0; }
   tr.melhor td { background: color-mix(in srgb, var(--good) 8%, transparent); }
-  td.invalida { color: var(--warning); text-decoration: line-through; }
+  td.invalida { color: var(--warning-text); text-decoration: line-through; }
   .btn.mini { padding: 2px 8px; font-size: 12px; }
   .linha-tempo { list-style: none; margin: 0; padding: 0; max-height: 380px; overflow: auto; }
   .linha-tempo li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--grid); align-items: baseline; }

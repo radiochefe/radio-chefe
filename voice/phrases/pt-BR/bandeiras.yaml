@@ -21,6 +21,14 @@ safety_car_ultima_volta:
   - "O safety car dá só mais uma volta. A corrida recomeça no fim dela."
   - "Última volta do safety car. Relargada no fim dela."
 
+safety_car_sai_nesta:
+  - "Fila formada atrás do safety car. Pela minha conta, ele sai no fim desta volta."
+  - "{nome_}pela minha conta, o safety car sai no fim desta volta."
+
+safety_car_fica:
+  - "Fila formada atrás do safety car. Pela minha conta, depois desta ele ainda fica mais {mais}."
+  - "{nome_}pela minha conta, o safety car não sai nesta volta: ainda fica mais {mais}."
+
 safety_car_relargada:
   - "Safety car entra nessa volta. Prepara a relargada."
   - "Relargada chegando, safety car sai nessa volta."

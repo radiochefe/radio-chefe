@@ -112,9 +112,9 @@ comandos:
 
   clima:
     descricao: Temperatura da pista e do ar, se está chovendo e a previsão da sala (passe antes pela tela Sessões do jogo)
-    exemplo: "Pista a quarenta e cinco graus, ar a vinte e sete. A pista caiu dois graus desde a largada. Sem chuva. Previsão: chuva em uns nove minutos e parando em uns dezoito. Mesmo sem chuva, a pista demora para secar. Vai anoitecer em uns três minutos."
+    exemplo: "Vem chuva em uns nove minutos, mas ela não fica muito tempo, uns oito minutos. Mesmo quando ela for embora, a pista demora para secar. Pista a quarenta e cinco graus, ar a vinte e sete. A pista caiu dois graus desde a largada. Vai anoitecer em uns três minutos."
     frases: [temperatura, temperatura da pista, temperatura do ar, temperatura do asfalto, clima, asfalto,
-             chuva, vai chover, está chovendo, tá chovendo, como está a pista, como tá a pista, pista quente,
+             chuva, vai chover, está chovendo, tá chovendo, como está a pista, como tá a pista, como está pista, como tá pista, pista quente,
              pista fria, calor, frio, previsão do tempo, previsão de clima, previsão do clima, previsão de chuva,
              vai esfriar, vai esquentar]
 
@@ -145,20 +145,20 @@ comandos:
   rival_frente:
     descricao: O rival de posição da sua classe à frente (pula outras classes e retardatários), ritmo e previsão
     exemplo: "Seu rival à frente é Piloto Um, pê três da classe, a dois segundos, anda três décimos mais lento: alcança em sete voltas. Você é mais rápido na Curva 7; ele ganha na Curva 4."
-    frases: [gap, qual o gap, gap da frente, gap pra frente, gap para frente, rival à frente, rival da frente, adversário à frente, adversário da frente, carro à frente,
+    frases: [gap, qual o gap, gap da frente, gap pra frente, gap para frente, pra frente, para frente, rival à frente, rival da frente, adversário à frente, adversário da frente, carro à frente,
              meu rival, próximo rival, quem é meu rival, quem eu estou caçando, rival na frente]
 
   rival_tras:
     descricao: O rival de posição da sua classe atrás, ritmo e se ele chega em você
     exemplo: "Seu rival atrás é Piloto Dois, pê cinco da classe, a cinco segundos, anda três décimos mais lento, você vai abrindo."
-    frases: [gap de trás, gap pra trás, gap para trás, rival atrás, rival de trás, adversário atrás, adversário de trás, rival na cola,
+    frases: [gap de trás, gap pra trás, gap para trás, pra trás, para trás, de trás, rival atrás, rival de trás, adversário atrás, adversário de trás, rival na cola,
              quem vem atrás de mim, quem está me caçando]
 
   parar_agora:
     descricao: Se parar agora, quanto a parada custa e em que posição você volta
     exemplo: "A parada custa uns trinta e cinco segundos: vinte no pit lane e quinze parado. Se parar agora, você volta em pê oito da classe, atrás de Piloto Três por quatro segundos."
     frases: [se eu parar agora, se parar agora, onde eu volto, onde eu volto do box, posição na saída,
-             se eu for pro box, se eu for para o box, onde volto, em que posição eu volto]
+             se eu for pro box, se eu for para o box, se eu for para box, onde volto, em que posição eu volto]
 
   opcoes_estrategia:
     descricao: Opções de estratégia na corrida (parar agora/undercut x seguir o plano) e a posição virtual
@@ -228,7 +228,7 @@ comandos:
   nivel_necessario:
     descricao: Só o necessário
     exemplo: "Ok, só o necessário."
-    frases: [só o necessário, fala menos, só o importante, menos conversa, só o essencial]
+    frases: [só o necessário, só necessário, fala menos, só o importante, menos conversa, só o essencial]
 
   nivel_normal:
     descricao: Nível de fala normal

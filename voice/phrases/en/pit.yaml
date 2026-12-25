@@ -60,6 +60,10 @@ saida_box_pneu_frio:
   - "Out you go. Respect the white line. Careful: cold tyres and brakes, take it easy on the first braking zones and corners."
   - "White line at pit exit. New tyres and cold brakes: take it easy in the first few corners."
 
+saida_box_slick_molhada:
+  - "Be very careful: the pit exit should still be wet, and the slicks are cold. Easy on the throttle until you're on the racing line."
+  - "{nome_}cold slicks and a wet pit exit: very gentle on the throttle until the dry line."
+
 limitador_desligar:
   - "Limiter still on!"
   - "Limiter off!"

@@ -226,7 +226,7 @@
          color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
   .numero { font-size: 32px; font-weight: 600; line-height: 1.05; }
   .numero small { font-size: 15px; color: var(--text-muted); margin-left: 2px; font-weight: 500; }
-  .numero.alerta { color: var(--warning); }
+  .numero.alerta { color: var(--warning-text); }
   .pe { font-size: 12px; color: var(--text-secondary); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .par { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; }
   .par .muted { display: inline-flex; align-items: center; gap: 3px; }

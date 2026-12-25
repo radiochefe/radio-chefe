@@ -34,6 +34,7 @@ FASTEST_NEAR_S = 10.0
 FASTEST_MIN_LAPS = 2
 POSITION_SETTLE_S = 5.0
 POSITION_COOLDOWN_S = 30.0
+VOLTOU_DO_BOX_S = 9.0
 RACING_SPEED = 10.0
 START_QUIET_S = 45.0
 INCIDENT_SPEED = 8.0
@@ -84,6 +85,7 @@ class RivalsMonitor(Monitor):
         self.pos_said: int | None = None
         self._pos_before: int | None = None
         self.pos_msg_t = -1e9
+        self.saiu_do_box_t = -1e9
         self.incident_t: dict[int, float] = {}
         self.passed_idx: int | None = None
         self.box_grupo: list[tuple[float, int]] = []
@@ -98,6 +100,8 @@ class RivalsMonitor(Monitor):
         out: list[Message | None] = []
         green = f.session.phase is SessionPhase.GREEN
         t = f.t
+        if any(isinstance(e, ev.PitExited) for e in events):
+            self.saiu_do_box_t = t
         started = ctx.race_start_t is not None and t - ctx.race_start_t >= START_QUIET_S
         mine = p.race_class
         leader_all = ctx.leader()
@@ -326,6 +330,9 @@ class RivalsMonitor(Monitor):
         p = ctx.player
         pos = ctx.class_position()
         if pos is None or p.pit_mode is not PitMode.NONE:
+            return None
+        if t - self.saiu_do_box_t < VOLTOU_DO_BOX_S:
+            self.class_pos, self.pos_said, self.pos_changed_t = pos, pos, None
             return None
         if pos != self.class_pos:
             if self.class_pos is not None and pos < self.class_pos:

@@ -21,6 +21,14 @@ safety_car_ultima_volta:
   - "Safety car has one more lap. We go racing at the end of it."
   - "Last lap of the safety car. Restart at the end of it."
 
+safety_car_sai_nesta:
+  - "The field is lined up behind the safety car. By my numbers, it comes in at the end of this lap."
+  - "{nome_}by my numbers, the safety car comes in at the end of this lap."
+
+safety_car_fica:
+  - "The field is lined up behind the safety car. By my numbers, it stays out for {mais} more after this one."
+  - "{nome_}by my numbers, the safety car isn't coming in this lap: {mais} more after this one."
+
 safety_car_relargada:
   - "Safety car in this lap. Get ready for the restart."
   - "Restart coming, safety car is in this lap."

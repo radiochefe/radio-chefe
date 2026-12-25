@@ -9,10 +9,12 @@ from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.speech_out.phrases import Phrases
 from radiochefe.state import events as ev
+from radiochefe.state.fila_sc import FilaDoSafetyCar
 from radiochefe.state.race_context import RaceContext
-from radiochefe.telemetry.model import Flag, SessionKind, SessionPhase
+from radiochefe.telemetry.model import Flag, PitMode, SessionKind, SessionPhase
 
 YELLOW_REPEAT_S = 15.0
+SC_AVISO_S = 10.0
 _YELLOWS = (Flag.YELLOW, Flag.DOUBLE_YELLOW)
 _ACCIDENT_REASONS = {"batida_individual", "batida_entre_carros", "carro_obstruindo"}
 
@@ -36,6 +38,8 @@ class FlagsMonitor(Monitor):
         self.sc_resume_said = False
         self.sc_ultima_dita = False
         self.sc_end_t = -1e9
+        self.fila = FilaDoSafetyCar()
+        self.fila_t: float | None = None
         self.tl_pending: tuple[int, float] | None = None
         self.pena_lida: float | None = None
 
@@ -52,6 +56,8 @@ class FlagsMonitor(Monitor):
             segundos, self.pena_lida = self.pena_lida, None
             out.append(self.msg(ctx, "punicao", "punicao_lida", Priority.ALTA, level=1, ttl=25,
                                 pen=N.extenso(round(segundos)), total=punicao.somar(ctx, segundos)))
+        if (fila := self._sc_quanto_falta(ctx)) is not None:
+            out.append(fila)
         running = f.session.phase in (SessionPhase.GREEN, SessionPhase.FORMATION, SessionPhase.COUNTDOWN)
 
         for e in events:
@@ -164,6 +170,28 @@ class FlagsMonitor(Monitor):
         if count == 1:
             return self.msg(ctx, "tl", "track_limits_primeiro", Priority.ALTA, level=2, ttl=15)
         return self.msg(ctx, "tl", "track_limits", Priority.ALTA, level=2, ttl=15, ordinal=ordinal)
+
+    def _sc_quanto_falta(self, ctx: RaceContext) -> Message | None:
+        f, p, lider = ctx.frame, ctx.player, ctx.leader()
+        passo = self.fila.observe(f)
+        if not f.flags.full_course_yellow:
+            self.fila_t = None
+            return None
+        if passo is not None and passo[0] == "fila":
+            self.fila_t = f.t
+        if (self.fila_t is None or f.t - self.fila_t < SC_AVISO_S or f.flags.safety_car_phase != "pits_open" or p is None
+                or p.pit_mode is not PitMode.NONE or f.session.kind is not SessionKind.RACE):
+            return None
+        verde = ctx.volta_da_relargada()
+        dele, meu = ctx.progress(lider) if lider is not None else None, ctx.progress(p)
+        if verde is None or dele is None or meu is None:
+            return None
+        self.fila_t = None
+        faltam = verde - round(dele - meu) - p.laps_completed
+        if faltam < 1:
+            return None
+        return self.msg(ctx, "sc_fila", "safety_car_sai_nesta" if faltam < 2 else "safety_car_fica", Priority.ALTA, level=2,
+                        ttl=25, mais=N.quantidade(math.ceil(faltam) - 1, L("volta", "lap"), L("voltas", "laps"), True))
 
     def _safety_car(self, ctx: RaceContext, e: ev.SafetyCarChanged) -> Message | None:
         if e.active and e.phase == "resume" and not self.sc_resume_said:

@@ -245,7 +245,7 @@ def apagar(meses: list, o_que: list, db: Path, pasta: Path) -> dict:
             with con:
                 for sid in sessoes:
                     fica = [n for s_, n in protegidos if s_ == sid]
-                    marcas = ",".join("?" * len(fica)) or "NULL"
+                    marcas = ",".join("?" * len(fica))
                     for tabela in ("tracados", "voltas"):
                         con.execute(f"DELETE FROM {tabela} WHERE sessao = ? AND n NOT IN ({marcas})",  # nosec B608
                                     (sid, *fica))

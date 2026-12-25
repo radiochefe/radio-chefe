@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.21 (2026-12-24)
+
+- Chuva: "clima" responde primeiro quando ela vem e quanto dura. Com chuva forte e a parada perto, o rádio já chama para esta volta.
+- Safety car: com a fila formada, o rádio diz se ele sai nesta volta ou se ainda fica mais. E não repete mais a mesma fala sem parar.
+- Configurações, Armazenamento: a limpeza agora libera todo o espaço que promete.
+- *Rain: "weather" now starts with when it's coming and how long it stays. In heavy rain with the stop close, the radio calls you in this lap.*
+- *Safety car: once the field is lined up, the radio tells you if it comes in this lap or stays out longer. And it no longer repeats the same message over and over.*
+- *Settings, Storage: the cleanup now frees all the space it promises.*
+
 ## 0.3.20 (2026-12-24)
 
 - Combustível: o rádio pede menos litros na parada. A conta agora considera as paradas de quem está na frente, a chuva e o safety car.

@@ -4,9 +4,10 @@ import bisect
 import math
 
 from radiochefe.engineer import punicao
-from radiochefe.engineer.car_parts import car_type
+from radiochefe.engineer.car_parts import car_type, pneu_depois_da_gasolina
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.engineer.monitors.tyres import pista_fria
+from radiochefe.engineer.monitors.weather import pneu_de_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -25,6 +26,7 @@ LIMITER_GRACE_S = 1.5
 FORGOT_LIMITER_S = 3.0
 ANDANDO = 8.0
 COUNT_FROM = 5
+FALA_ANTES_DA_CONTAGEM_S = 4.0
 COUNT_MIN_S = 3.5
 COUNT_AUDIO_LEAD_S = 0.2
 FIRST_BOXES = 3
@@ -36,6 +38,8 @@ PUNICAO_PIT_S = 10.0
 SPEEDING_SAY_AFTER_S = 2.0
 COUNT_WORDS = {5: "cinco", 4: "quatro", 3: "três", 2: "dois", 1: "um", 0: "agora!"}
 COUNT_WORDS_EN = {5: "five", 4: "four", 3: "three", 2: "two", 1: "one", 0: "now!"}
+
+SLICK_POUCAS_VOLTAS = 6.0
 
 
 class PitAssistMonitor(Monitor):
@@ -54,6 +58,7 @@ class PitAssistMonitor(Monitor):
         self.relogio: list[tuple[float, float]] = []
         self.relogio_antes: list[tuple[float, float]] = []
         self.entry_t: float | None = None
+        self.chegou_de_chuva = False
         self.entry_warned = False
         self.limiter_on_track_since: float | None = None
         self.forgot_warned = False
@@ -68,6 +73,7 @@ class PitAssistMonitor(Monitor):
         self.limiter_fast_v = 0.0
         self.limiter_pos: tuple[float, float, float] | None = None
         self.count_next: int | None = None
+        self.contagem_ate = -1e9
 
     def __init__(self, phrases, fuel=None, pit=None, car_types: dict | None = None) -> None:
         super().__init__(phrases)
@@ -126,8 +132,17 @@ class PitAssistMonitor(Monitor):
                      " already feel the grip, slicks become an option.")
         return {"chuva": L(" Põe pneu de chuva.", " Fit wet tyres."),
                 "slick": L(" A pista está secando: se já sentir aderência, põe slick.",
-                           " The track is drying: if you already feel the grip, fit slicks."),
+                           " The track is drying: if you already feel the grip, fit slicks.") + self._slick_nao_se_paga(ctx),
                 }.get(self.troca_de_tipo(ctx) or "", "")
+
+    def _slick_nao_se_paga(self, ctx: RaceContext) -> str:
+        left, st = ctx.laps_remaining(), self.strategy
+        if (st is None or self.weather is None or left is None or left > SLICK_POUCAS_VOLTAS or st.needs_stop(ctx)
+                or st.damage_stop_said or ctx.frame.session.kind is not SessionKind.RACE or self.weather.vale_slick(ctx)):
+            return ""
+        custa, voltas = N.extenso(round(st.stop_loss(ctx)[0])), N.voltas(max(math.ceil(left), 1))
+        return L(f" Só que a parada custa uns {custa} segundos, e em {voltas} o slick não deve pagar isso. Você decide.",
+                 f" But the stop costs about {custa} seconds, and in {voltas} slicks shouldn't win that back. Your call.")
 
     def _tyre_part(self, ctx: RaceContext) -> str:
         rules = ctx.session_rules
@@ -173,6 +188,9 @@ class PitAssistMonitor(Monitor):
             refill = min(refill, cap - fuel)
         return math.ceil(refill) if refill and refill > 0.3 else 0.0
 
+    def litros_da_parada(self, ctx: RaceContext) -> float:
+        return self._refill(ctx)
+
     def tyre_change_s(self, ctx: RaceContext) -> float:
         p = ctx.player
         learned = ctx.tyre_change_s_by_class.get(p.car_class) if p else None
@@ -195,15 +213,23 @@ class PitAssistMonitor(Monitor):
             gain += (min(measured, PERDA_MAX_X * espera) - espera) * n * 0.6
         return gain
 
+    def _troca_custa(self, ctx: RaceContext) -> float:
+        classe = ctx.player.car_class if ctx.player else ""
+        fuel_s = 0.0 if pneu_depois_da_gasolina(classe) else self._refill(ctx) / ctx.refuel_rate(self.pit.refuel(classe))
+        return self.tyre_change_s(ctx) - fuel_s
+
     def vale_trocar_pneus(self, ctx: RaceContext) -> bool:
         wear, after = ctx.tyre_wear_max(), self._next_stint_laps(ctx)
         if wear is None or after is None or self.troca_de_tipo(ctx):
             return True
         if after < 3:
             return False
-        extra = self.tyre_change_s(ctx)
+        extra = self._troca_custa(ctx)
         fim = wear + (ctx.tyre_wear_per_lap() or 0.0) * after
         return fim > self.tyre_limit or extra <= 0.5 or self._new_tyre_gain(ctx, wear, after) > extra
+
+    def deixa_os_pneus(self, ctx: RaceContext) -> bool:
+        return self._troca_pneus(ctx) == L("não troca os pneus", "leave the tyres")
 
     def _tyre_advice(self, ctx: RaceContext) -> str:
         tipo = self._tipo_part(ctx)
@@ -217,10 +243,7 @@ class PitAssistMonitor(Monitor):
         if after is not None and after < 3:
             return L(" Falta pouco: não precisa trocar pneus.", " Not long to go: no need to change tyres.")
         litros = self._refill(ctx)
-        p = ctx.player
-        fuel_s = litros / ctx.refuel_rate(self.pit.refuel(p.car_class if p else ""))
-        tyre_s = self.tyre_change_s(ctx)
-        extra = tyre_s - fuel_s
+        extra = self._troca_custa(ctx)
         if litros and extra <= 1.0:
             return L(f" Troca os quatro pneus: enquanto entram os {N.litros(litros)} dá tempo, não perde nada.",
                      f" Change all four tyres: there's time while the {N.litros(litros)} go in, you lose nothing.")
@@ -362,8 +385,7 @@ class PitAssistMonitor(Monitor):
             return L("confere os pneus que a regra pede", "check the tyres the rule asks for")
         if ctx.tyre_wear_max() is None:
             return None
-        p, litros = ctx.player, self._refill(ctx)
-        de_graca = litros and self.tyre_change_s(ctx) - litros / ctx.refuel_rate(self.pit.refuel(p.car_class if p else "")) <= 1.0
+        de_graca = self._refill(ctx) and self._troca_custa(ctx) <= 1.0
         after = self._next_stint_laps(ctx)
         if (after is None or after >= 3) and (de_graca or self.vale_trocar_pneus(ctx)):
             return L("troca os pneus", "change the tyres")
@@ -384,6 +406,8 @@ class PitAssistMonitor(Monitor):
         if dist is None or dist > f.session.track_length / 2:
             return None
         eta = (dist - ctx.box_brake_lead()) / max(f.car.speed, 5.0) - COUNT_AUDIO_LEAD_S
+        if self.count_next != -1 and COUNT_MIN_S <= eta < COUNT_FROM + FALA_ANTES_DA_CONTAGEM_S or (self.count_next or -1) > 0:
+            self.contagem_ate = t + 1.5
         if self.count_next is None:
             if eta < COUNT_MIN_S or self._box_is_early(ctx):
                 self.count_next = -1
@@ -566,6 +590,7 @@ class PitAssistMonitor(Monitor):
 
         if p.pit_mode is PitMode.ENTERING and self.prev_pit is PitMode.NONE:
             self.entry_t, self.entry_warned = t, False
+            self.chegou_de_chuva = pneu_de_chuva(p.tyre_compound) is True
             if self.on_entrada is not None and ctx.frame.session.kind is SessionKind.RACE:
                 self.on_entrada()
             self.count_next = None
@@ -584,8 +609,11 @@ class PitAssistMonitor(Monitor):
         if p.pit_mode is PitMode.EXITING and self.prev_pit is not PitMode.EXITING and t - self.saida_t >= SAIDA_DE_NOVO_S:
             self.saida_t = t
             if self.prev_pit is PitMode.GARAGE or ctx.tyres_changed_now():
-                m = self.msg(ctx, "saida", "saida_box_pneu_frio", Priority.ALTA, level=2, ttl=10)
-                if m is not None and pista_fria(ctx):
+                molhada = self.weather is not None and self.weather.molhou and self.chegou_de_chuva \
+                    and pneu_de_chuva(p.tyre_compound) is False
+                m = self.msg(ctx, "saida", "saida_box_slick_molhada" if molhada else "saida_box_pneu_frio", Priority.ALTA,
+                             level=1 if molhada else 2, ttl=10)
+                if m is not None and pista_fria(ctx) and not molhada:
                     g = N.extenso(round(f.weather.track_c or 0.0))
                     m.text += L(f" Pista a {g} graus: o pneu vai demorar a esquentar.",
                                 f" Track at {g} degrees: the tyres will take a while to warm up.")

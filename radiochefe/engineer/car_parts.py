@@ -21,6 +21,13 @@ CORNERS = _PorIdioma(("dianteira esquerda", "dianteira direita", "traseira esque
 CORNERS_M = _PorIdioma(("dianteiro esquerdo", "dianteiro direito", "traseiro esquerdo", "traseiro direito"), _EN)
 
 
+PNEU_DEPOIS_DA_GASOLINA = ("StockCarV8",)
+
+
+def pneu_depois_da_gasolina(classe: str | None) -> bool:
+    return (classe or "").startswith(PNEU_DEPOIS_DA_GASOLINA)
+
+
 def car_type(car_class: str, car_name: str, types: dict[str, list[str]]) -> str:
     text = f"{car_class} {car_name}".lower()
     for kind in ("formula", "prototipo", "caminhao", "gt"):

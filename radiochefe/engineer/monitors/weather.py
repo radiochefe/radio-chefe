@@ -263,7 +263,8 @@ class WeatherMonitor(Monitor):
         elif lv == "seco":
             if self.secando_dito:
                 return []
-            frase = "chuva_parou"
+            wet = pneu_de_chuva(ctx.player.tyre_compound) if ctx.player is not None else None
+            frase = "chuva_parou" if wet is not False else "chuva_parou_de_slick"
         elif ordem.index(lv) > ordem.index(antes):
             frase = "chuva_aumentou"
         else:
@@ -477,7 +478,8 @@ class WeatherMonitor(Monitor):
         self.secando_dito = self.wets_said = True
         if ganho:
             self.box_ditos, self.box_volta = self.box_ditos + 1, ctx.laps_completed
-            return self.msg(ctx, "troca", "secando_box", Priority.ALTA, level=1, ttl=40)
+            parou = (f.weather.rain or 0.0) < SECO_ABAIXO
+            return self.msg(ctx, "troca", "secando_box" if parou else "secando_box_garoa", Priority.ALTA, level=1, ttl=40)
         left = ctx.laps_remaining()
         fim = corrida and left is not None and left <= SLICK_MIN_VOLTAS
         return self.msg(ctx, "pneu", "secando_fica" if fim else "secando", Priority.ALTA, level=2, ttl=40)
@@ -526,6 +528,10 @@ class WeatherMonitor(Monitor):
             frase = "troca_para_slick" if wet else "troca_para_chuva_rivais"
             self.acompanha = (ctx.laps_completed, ganho)
             dados = {"ganho": N.quantidade(max(round(ganho), 1), L("segundo", "second"), L("segundos", "seconds"))}
+        elif (pode and not wet and self.level == "forte" and not f.car.pit_requested and self.strategy is not None
+              and self.strategy.fuel is not None and (litros := self.strategy.fuel.antecipar(ctx))):
+            frase, dados = "chuva_antecipa_parada", {"abastecer": litros}
+            self.serve_dito = True
         elif not wet and self.level == "forte" and self.slick_ainda_serve(ctx):
             if not self.serve_dito and not self.segura_dito and not f.car.pit_requested:
                 self.serve_dito = self.slick_said = True

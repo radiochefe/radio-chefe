@@ -60,6 +60,10 @@ saida_box_pneu_frio:
   - "Saindo. Respeita a linha branca. Cuidado: pneu e freio frios, pega leve nas primeiras freadas e curvas."
   - "Linha branca na saída. Pneu novo e freio frio: vai com calma nas primeiras curvas."
 
+saida_box_slick_molhada:
+  - "Muito cuidado: a saída do box ainda deve estar molhada, e o slick está frio. Pouco acelerador até chegar no traçado."
+  - "{nome_}slick frio e saída do box molhada: bem devagar no acelerador até o traçado seco."
+
 limitador_desligar:
   - "Limitador ainda ligado!"
   - "Desliga o limitador!"

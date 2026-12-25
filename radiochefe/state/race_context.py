@@ -445,6 +445,9 @@ class RaceContext:
     def in_battle(self, gap_s: float = BATTLE_GAP_S) -> bool:
         if self.frame is not None and self.frame.session.kind is SessionKind.TIME_ATTACK:
             return False
+        bandeira = self.frame.flags if self.frame is not None else None
+        if bandeira is not None and bandeira.full_course_yellow and bandeira.safety_car_phase in ("pending", "pits_open"):
+            return False
         ahead, behind = self.gaps()
         close = (ahead is not None and ahead < gap_s) or (behind is not None and behind < gap_s)
         return close or (self.multiclass() and self.car_nearby())
@@ -519,7 +522,7 @@ class RaceContext:
             return 0.0
         lider = self.leader()
         prog, meu = self.progress(lider) if lider is not None else None, self.progress(p)
-        if (verde := self._volta_da_relargada()) is not None and prog is not None and meu is not None:
+        if (verde := self.volta_da_relargada()) is not None and prog is not None and meu is not None:
             atras = (prog - meu) % 1.0
             return max(verde - prog, 0.0) + (atras if atras < 0.25 else 0.0)
         return self._voltas_lentas(p.laps_completed, self.lap_fraction(), self._sc_volta)
@@ -547,14 +550,14 @@ class RaceContext:
 
     def acaba_no_sc(self) -> bool:
         f, lider = self.frame, self.leader()
-        verde, ritmo = self._volta_da_relargada(), self._ritmo_ate_o_fim(lider)
+        verde, ritmo = self.volta_da_relargada(), self._ritmo_ate_o_fim(lider)
         if f is None or lider is None or verde is None or not ritmo:
             return False
         fim = self._bandeirada(lider, ritmo) if not f.session.laps_total and self.leader_target_laps is None else None
         alvo = f.session.laps_total or self.leader_target_laps or (fim[0] if fim is not None else None)
         return alvo is not None and verde >= alvo
 
-    def _volta_da_relargada(self) -> float | None:
+    def volta_da_relargada(self) -> float | None:
         f, lider = self.frame, self.leader()
         prog = self.progress(lider) if lider is not None else None
         fase = f.flags.safety_car_phase if f is not None and f.flags.full_course_yellow else None
@@ -587,7 +590,7 @@ class RaceContext:
         prog = self.progress(lider) if lider is not None else None
         if prog is None or lider is None or self._sc_volta_lider is None or not self.voltas_de_sc():
             return 0.0
-        if (verde := self._volta_da_relargada()) is not None:
+        if (verde := self.volta_da_relargada()) is not None:
             if self.frame is not None and self.frame.flags.safety_car_phase == "pending":
                 prog += (self.sc_abre_em() or 0.0) / ritmo
             return max(verde - prog, 0.0) * self._tempo_do_sc(ritmo)
@@ -1376,7 +1379,7 @@ class RaceContext:
 
     def _troca_s(self) -> float:
         classe = self._my_class()
-        return self.tyre_change_s_by_class.get(classe) or (5.0 if classe.upper().startswith("F-") else 15.0)
+        return self.tyre_change_s_by_class.get(classe) or (5.0 if (classe or "").upper().startswith("F-") else 15.0)
 
     def _my_class(self) -> str:
         p = self.player

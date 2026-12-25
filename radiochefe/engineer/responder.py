@@ -9,7 +9,7 @@ from radiochefe import idioma
 from radiochefe.engineer import punicao
 from radiochefe.engineer.monitors.track_mapper import LONGA_M
 from radiochefe.engineer.monitors.tyres import graus_da_pista, pista_fria
-from radiochefe.engineer.monitors.weather import PINGOS, PRIMEIROS_PINGOS, nivel, nome_da_chuva
+from radiochefe.engineer.monitors.weather import PINGOS, PRIMEIROS_PINGOS, SECO_ABAIXO, nivel, nome_da_chuva
 from radiochefe.idioma import L
 from radiochefe.speech_in.commands import Intent
 from radiochefe.speech_out import numeros as N
@@ -64,6 +64,10 @@ def _voltas_faltando(restante: float) -> int:
 
 
 FIM_DE_VOLTA = 0.2
+SO_CHUVA = {"chuva", "chover", "chovendo", "previsão", "rain", "raining", "forecast"}
+SO_TEMPERATURA = {"temperatura", "asfalto", "quente", "fria", "calor", "frio", "esfriar", "esquentar",
+                  "temperature", "temp", "asphalt", "hot", "cold", "cooling", "warming"}
+
 
 class Responder:
     def __init__(self, engine: Engine) -> None:
@@ -616,6 +620,10 @@ class Responder:
                           else L(f"Agora está {clima}.", f"Right now it's {clima}."))
         if da_sessao := weather_plan.texto_da_sessao(ctx):
             partes.append(da_sessao)
+        if not andando and r.mandatory_pit is None and r.rolling_start is None and getattr(self.e.settings, "ler_tela", True):
+            partes.append(L("O resto das regras ainda não li: deixa a tela das regras aberta uns segundos e pergunta de novo.",
+                            "I haven't read the rest of the rules yet: leave the rules screen open for a few seconds and ask"
+                            " again."))
         return self._say("regras", "regras", texto=" ".join(partes))
 
     def _duracao_do_jogo(self) -> str:
@@ -1348,7 +1356,7 @@ class Responder:
             txt = L("Cambagem: ", "Camber: ") + falta[0].lower() + falta[1:]
         return f" {txt}"
 
-    def _clima(self, _i: Intent):
+    def _clima(self, i: Intent):
         ctx = self.e.ctx
         f = ctx.frame
         w = f.weather if f else None
@@ -1366,13 +1374,25 @@ class Responder:
                       "minutos": ("nos últimos dez minutos", "in the last ten minutes")}[mudou[1]]
             tendencia = L(f" A pista {'caiu' if delta < 0 else 'subiu'} {graus} graus {pt}.",
                           f" The track has {'dropped' if delta < 0 else 'gone up'} {graus} degrees {en}.")
-        chuva = ""
-        if w.rain is not None:
-            chuva = f" {nome_da_chuva(w.rain)}."
-            if self.e.weather.chegando and w.rain < PRIMEIROS_PINGOS:
-                chuva += L(" A chuva deve chegar nos próximos minutos.", " Rain should arrive in the next few minutes.")
-        return self._say("clima", "clima", pista=N.extenso(round(w.track_c)), ar=N.extenso(round(w.air_c or 0)),
-                         tendencia=tendencia, chuva=chuva + self._previsao() + self._dia_ou_noite())
+        palavras = set((i.text or "").split())
+        previsao = self._previsao().strip()
+        chuva = []
+        if w.rain is not None and w.rain > SECO_ABAIXO:
+            chuva.append(f"{nome_da_chuva(w.rain)}.")
+        if previsao:
+            chuva.append(previsao)
+        elif self.e.weather.chegando and (w.rain or 0.0) < PRIMEIROS_PINGOS:
+            chuva.append(L("A chuva deve chegar nos próximos minutos.", "Rain should arrive in the next few minutes."))
+        graus = self.e.phrases.montar("clima", pista=N.extenso(round(w.track_c)), ar=N.extenso(round(w.air_c or 0)),
+                                      tendencia=tendencia)
+        if palavras & SO_TEMPERATURA:
+            partes = [graus, *chuva]
+        elif palavras & SO_CHUVA:
+            partes = chuva or [L("Nada de chuva por enquanto, e eu não tenho a previsão desta sala.",
+                                 "No rain for now, and I don't have the forecast for this session.")]
+        else:
+            partes = [*chuva, graus]
+        return self._say("clima", "rival_resposta", texto=" ".join(partes) + self._dia_ou_noite())
 
     def _previsao(self) -> str:
         ctx = self.e.ctx

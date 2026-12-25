@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 
 from radiochefe import idioma
+from radiochefe.engineer.car_parts import pneu_depois_da_gasolina
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.engineer.monitors.fuel import folga, half_distance
 from radiochefe.idioma import L
@@ -66,13 +67,18 @@ class _Visit:
     garage: bool = False
 
 
-PNEU_DEPOIS_DA_GASOLINA = ("StockCarV8",)
 SC_SOBRA_VOLTAS = 0.3
 PARADA_DUPLA_S = 3.0
 SC_FIRME_S = 10.0
 SC_OLHA_S = 5.0
 RIVAL_GASTA = 0.92
 CHUVA_MOLHA_S = 180.0
+
+
+def uns_litros(n: int) -> str:
+    if n <= 1:
+        return L("um litro", "about one litre")
+    return L(f"uns {N.extenso(n)} litros", f"about {N.extenso(n)} litres")
 
 
 def minimo_meio(use: float, laps: int, formation: float) -> int:
@@ -179,7 +185,7 @@ class StrategyMonitor(Monitor):
         classe = ctx.player.car_class if ctx.player else ""
         taxa = ctx.refuel_rate(self.pit_assist.pit.refuel(classe)) if self.pit_assist is not None else 2.5
         fuel_s = litros / taxa if litros > 0 else 0.0
-        return fuel_s + pneus_s if (classe or "").startswith(PNEU_DEPOIS_DA_GASOLINA) else max(fuel_s, pneus_s)
+        return fuel_s + pneus_s if pneu_depois_da_gasolina(classe) else max(fuel_s, pneus_s)
 
     def stop_loss(self, ctx: RaceContext) -> tuple[float, bool]:
         lane = ctx.pit_lane_loss()
@@ -360,7 +366,7 @@ class StrategyMonitor(Monitor):
         for e in events:
             if isinstance(e, ev.SafetyCarChanged) and not e.active:
                 self.sc_off_t = t
-                self.sc_chamou = False
+                self.sc_chamou = self.sc_disse_nao = False
             elif isinstance(e, ev.SafetyCarChanged) and e.active:
                 new_sc = self.sc_said_t < 0 or (self.sc_off_t is not None and t - self.sc_off_t > SC_NEW_AFTER_S
                                                 and self.sc_off_t > self.sc_said_t)
@@ -404,13 +410,13 @@ class StrategyMonitor(Monitor):
         left = ctx.laps_remaining()
         if p.pit_mode is not PitMode.NONE or left is None:
             return None
+        self.sc_disse_nao = False
         if ctx.acaba_no_sc() and self.fuel is not None and (self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx)) \
                 and self.chega_sem_parar(ctx):
             return self._desiste_da_parada(ctx) or self._fica_ate_o_fim(ctx)
         if left < SC_MIN_LAPS_LEFT:
             return self._desiste_da_parada(ctx)
         self.sc_said_t = ctx.frame.t
-        self.sc_disse_nao = False
         loss, _measured = self.stop_loss(ctx)
         sc_loss = self.sc_loss(ctx, loss)
         ganho = round(loss) - round(sc_loss)
@@ -751,7 +757,8 @@ class StrategyMonitor(Monitor):
 
     def _rival_exit(self, ctx: RaceContext, c) -> Message | None:
         f, p = ctx.frame, ctx.player
-        if c.race_class != p.race_class or p.pit_mode is not PitMode.NONE or c.lap_distance is None:
+        if (c.race_class != p.race_class or p.pit_mode is not PitMode.NONE or c.lap_distance is None
+                or self.exit_report_t is not None):
             return None
         length, speed = f.session.track_length, max(f.car.speed, 20.0)
         ahead_m = (c.lap_distance - p.lap_distance) % length
@@ -962,9 +969,12 @@ class StrategyMonitor(Monitor):
         quando = (L("já dá para parar nesta volta", "we can already stop this lap") if earliest <= now else
                   L(f"o mais cedo que dá é parar {N.no_fim_da_volta(earliest, ctx.laps_completed + 1)}",
                     f"the earliest we can stop is {N.no_fim_da_volta(earliest, ctx.laps_completed + 1)}"))
-        cheio = L(" enchendo o tanque", " filling the tank") if stops > 1 else ""
-        texto = L(f"{quando}, colocando uns {N.extenso(max(1, round(add)))} litros{cheio}: chega até o fim sem uma"
-                  " parada a mais", f"{quando}, putting in about {N.extenso(max(1, round(add)))} litres{cheio}: that"
+        if stops > 1:
+            return L(f"{quando}, enchendo o tanque. Mesmo assim ainda são {N.extenso(stops, True)} paradas até o fim, e cada uma"
+                     " enche o tanque.", f"{quando}, filling the tank. It's still {N.extenso(stops)} stops to the end, and each"
+                     " one fills the tank.")
+        texto = L(f"{quando}, colocando {uns_litros(round(add))}: chega até o fim sem uma"
+                  " parada a mais", f"{quando}, putting in {uns_litros(round(add))}: that"
                   " gets us to the end without an extra stop")
         if earliest > now:
             texto += L("; antes disso o tanque não comporta o que falta", "; before that the tank can't hold what's needed")
@@ -1295,6 +1305,8 @@ class StrategyMonitor(Monitor):
         molhada = self.pit_assist is not None and self.pit_assist.segue_de_chuva(ctx)
         if molhada:
             troca, change = "segue de pneu de chuva", "stay on wets"
+        elif self.pit_assist is not None and self.pit_assist.deixa_os_pneus(ctx):
+            troca, change = "segue com esses pneus", "keep these tyres"
         simples = L(f"Box nesta volta: conserta o carro e {troca}.", f"Box this lap: repair the car and {change}.")
         if w is None or now is None:
             texto = simples
@@ -1304,12 +1316,12 @@ class StrategyMonitor(Monitor):
             texto = L(f"Box nesta volta: conserta e {troca}. Combustível não precisa, já chega ao fim.{obrig}",
                       f"Box this lap: repair and {change}. No fuel needed, we make the end.{obrig}")
         elif w[0] <= now:
-            add = round(w[1])
+            add = round((self.pit_assist.litros_da_parada(ctx) if self.pit_assist is not None else 0.0) or w[1])
             obrig = (L(", e já é a obrigatória", ", and it counts as the mandatory stop")
                      if self.needs_stop(ctx) == "obrigatoria" else "")
-            texto = L(f"Box nesta volta: conserta, {troca} e coloca {N.extenso(add)} litros. Com isso vamos até o"
-                      f" fim, sem parar de novo{obrig}.", f"Box this lap: repair, {change} and put in {N.extenso(add)}"
-                      f" litres. That gets us to the end without stopping again{obrig}.")
+            texto = L(f"Box nesta volta: conserta, {troca} e coloca {N.litros(add)}. Com isso vamos até o"
+                      f" fim, sem parar de novo{obrig}.", f"Box this lap: repair, {change} and put in {N.litros(add)}."
+                      f" That gets us to the end without stopping again{obrig}.")
         else:
             texto = L(f"Box nesta volta: conserta, {troca} e enche o tanque. ",
                       f"Box this lap: repair, {change} and fill the tank. ") + self._depois_de_encher(ctx, now)
@@ -1500,13 +1512,17 @@ class StrategyMonitor(Monitor):
             janela = L(f"para na volta {N.extenso(volta, True)}", f"stop on lap {N.extenso(volta)}")
             por_que = (L("que já é a obrigatória", "which is also the mandatory one") if mandatory and fuel_stops
                        else L("a obrigatória", "the mandatory one") if mandatory else L("pelo combustível", "for fuel"))
-            texto = L(f" Uma parada, {por_que}: larga com {N.extenso(start)} litros e {janela}, colocando uns "
-                      f"{N.extenso(add)}.", f" One stop, {por_que}: start with {N.extenso(start)} litres and {janela},"
-                      f" putting in about {N.extenso(add)}.")
+            poe = (L(", sem precisar abastecer", ", no fuel needed") if add < 1 else
+                   L(", colocando ", ", putting in ") + (uns_litros(1) if add == 1 else
+                                                          L(f"uns {N.extenso(add)}", f"about {N.extenso(add)}")))
+            texto = L(f" Uma parada, {por_que}: larga com {N.extenso(start)} litros e {janela}{poe}.",
+                      f" One stop, {por_que}: start with {N.extenso(start)} litres and {janela}{poe}.")
             pneus = L(" com os pneus", " with the tyres") if mandatory and rules.min_tyres else ""
-            self._short = L(f"Estratégia: larga com {N.extenso(start)} litros; {janela}, coloca uns {N.extenso(add)}"
-                            f"{pneus} e chega até o fim.", f"Strategy: start with {N.extenso(start)} litres; {janela},"
-                            f" put in about {N.extenso(add)}{pneus} and make it to the end.")
+            poe = (L(", sem precisar abastecer", ", no fuel needed") if add < 1 else
+                   L(", coloca ", ", put in ") + (uns_litros(1) if add == 1 else
+                                                  L(f"uns {N.extenso(add)}", f"about {N.extenso(add)}")))
+            self._short = L(f"Estratégia: larga com {N.extenso(start)} litros; {janela}{poe}{pneus} e chega até o fim.",
+                            f"Strategy: start with {N.extenso(start)} litres; {janela}{poe}{pneus} and make it to the end.")
             if evento:
                 corpo = self._plano_do_evento(ctx, evento, alvo, laps, start, add, last, mandatory)
                 texto, self._short = f" {corpo}", L("Estratégia: ", "Strategy: ") + corpo[0].lower() + corpo[1:]
@@ -1539,8 +1555,15 @@ class StrategyMonitor(Monitor):
                         f" with a full tank and stop for the first time around lap {N.extenso(first_stop)}.")
         enche = L(" Em cada parada, enche o tanque; na última, só o que falta para o fim.",
                   " Fill the tank at every stop; at the last one, just what's left to the end.")
+        if rules.scheduled_sc:
+            volta_sc = max(math.ceil(laps * (rules.sc_momento or 0) / 100), 1) if (rules.sc_momento or 0) > 0 else None
+            enche += (L(f" O safety car programado deve sair lá pela volta {N.extenso(volta_sc, True)}: na hora eu digo se vale"
+                        " parar nele.", f" The scheduled safety car should come out around lap {N.extenso(volta_sc)}: I'll tell"
+                        " you then if it's worth stopping under it.") if volta_sc else
+                      L(" Tem safety car programado: quando ele sair, eu digo se vale parar nele.",
+                        " There's a scheduled safety car: when it comes out, I'll tell you if it's worth stopping."))
         self._short += enche
-        return head + L(f" São {N.extenso(stops)} paradas: larga com o tanque cheio e a primeira parada fica lá pela"
+        return head + L(f" São {N.extenso(stops, True)} paradas: larga com o tanque cheio e a primeira parada fica lá pela"
                         f" volta {N.extenso(first_stop)}.", f" It's {N.extenso(stops)} stops: start with a full tank"
                         f" and the first stop is around lap {N.extenso(first_stop)}.") + enche
 
@@ -1566,7 +1589,7 @@ class StrategyMonitor(Monitor):
     def _plano_do_evento(ctx: RaceContext, evento: str, alvo: int | None, laps: int, start: int, add: int, last: int,
                          mandatory: bool) -> str:
         larga, volta = N.extenso(start), N.extenso(min(last, laps), True)
-        mais = L(f" e uns {N.extenso(add)} litros", f" and about {N.extenso(add)} litres") if add else ""
+        mais = L(f" e {uns_litros(add)}", f" and {uns_litros(add)}") if add else ""
         cumpre = L(", e já cumpre a obrigatória", ", and that's the mandatory stop done") if mandatory else ""
         ate = (L("dá até o fim", "enough to the end") if last >= laps or not add
                else L(f"dá até a volta {volta}", f"enough to lap {N.extenso(min(last, laps))}"))
@@ -1583,7 +1606,7 @@ class StrategyMonitor(Monitor):
                      f"{cumpre}.{volta_slick}")
         if evento == "sc":
             v = N.extenso(alvo or 0, True)
-            coloca = L(f", coloca uns {N.extenso(add)} litros", f", put in about {N.extenso(add)} litres") if add else ""
+            coloca = L(f", coloca {uns_litros(add)}", f", put in {uns_litros(add)}") if add else ""
             return L(f"Larga com {larga} litros. O safety car programado deve sair lá pela volta {v}: segura até lá, para com"
                      f" ele na pista{coloca} e troca os pneus{cumpre}.", f"Start with {larga} litres. The scheduled safety car"
                      f" should come out around lap {N.extenso(alvo or 0)}: hold on until then, stop under it{coloca} and"

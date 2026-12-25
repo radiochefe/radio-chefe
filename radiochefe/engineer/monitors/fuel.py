@@ -21,6 +21,8 @@ REPEAT_SHORT_EVERY_LAPS = 8
 PLAN_CHANGE_LAPS = 2.5
 CONSUMO_MINIMO_L = 0.001
 SECO_L = 0.02
+ANTECIPA_VOLTAS = 2
+ANTECIPA_TEMPO_S = 12.0
 SC_ASSENTA_S = 3.0
 LEMBRETE_BOX_S = 20.0
 MUDOU_VOLTAS, MUDOU_L = 1.3, 4.0
@@ -77,6 +79,7 @@ class FuelMonitor(Monitor):
         self.litros_ditos_t = -1e9
         self.sc_visto_t = -1e9
         self.sc_antes, self.sc_mudou_t = False, -1e9
+        self.antecipada: int | None = None
         self.plano_contado: int | None = None
         self.box_no_sc: int | None = None
         self.mudou_desde: float | None = None
@@ -287,8 +290,25 @@ class FuelMonitor(Monitor):
         entry_lap = self.next_entry_lap(ctx)
         if left is None or entry_lap is None:
             return None
+        if entry_lap == self.antecipada:
+            return entry_lap
         skips = max(0, math.floor(left - folga(use)))
         return entry_lap + skips
+
+    def antecipar(self, ctx: RaceContext) -> str | None:
+        f, use, falta = ctx.frame, self.per_lap(ctx), ctx.laps_to_next_pit_entry()
+        volta = ctx.my_pace() or ctx.avg_lap_time() or ctx.fastest_lap_time()
+        if (not use or falta is None or not volta or falta * volta < ANTECIPA_TEMPO_S or f.car.fuel_l is None
+                or not f.car.fuel_capacity_l or self.reaches_end(ctx, use) or self.reaches_line(ctx, use)):
+            return None
+        entra, limite, litros = self.next_entry_lap(ctx), self.box_lap(ctx, use), self.litres_short(ctx, use)
+        if entra is None or limite is None or litros is None or not 1 <= limite - entra <= ANTECIPA_VOLTAS:
+            return None
+        if litros > f.car.fuel_capacity_l - max(f.car.fuel_l - use * falta, 0.0) + 0.5:
+            return None
+        self.antecipada, self.last_box_until, self.box_warned = entra, 0, True
+        self.last_box_call_t = f.t
+        return self.abastecer_txt(ctx, use, litros)
 
     def planned_box_lap(self, ctx: RaceContext, use: float) -> int | None:
         latest, first = self.box_lap(ctx, use), self.next_entry_lap(ctx)
@@ -412,6 +432,8 @@ class FuelMonitor(Monitor):
 
         if is_race and refuel_allowed and not self.reaches_end(ctx, use) and not self.reaches_line(ctx, use):
             box_lap, lap = self.box_lap(ctx, use), ctx.laps_completed + 1
+            if self.antecipada is not None and lap > self.antecipada:
+                self.antecipada = self.last_box_until = None
             if self._contagem_fala(ctx, use, lap, box_lap):
                 return False
             if box_lap is not None:

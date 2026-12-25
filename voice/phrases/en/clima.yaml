@@ -33,6 +33,9 @@ chuva_parou:
   - "The rain has stopped. I'll watch your tyres to see when the track dries."
   - "{nome_}rain has stopped. The racing line dries first."
 
+chuva_parou_de_slick:
+  - "{nome_}rain has stopped. The racing line dries first: it's still wet off the line."
+
 chuva_de_slick:
   - "You're on slicks in {nivel}. If the pace drops a lot, wets become worth it."
 
@@ -51,18 +54,25 @@ troca_para_slick:
 secando_box:
   - "The rain has stopped and the wets are heating up: the track may be drying. When you feel the grip coming back, think about slicks."
 
+secando_box_garoa:
+  - "It's barely raining now and the wets are heating up: the track may be drying. When you feel the grip coming back, think about slicks."
+
 tracado_seco:
   - "The wets keep getting hotter, the racing line must be drying. Look at the track: if there's a lighter strip with no shine where the cars run, I'd go for slicks. Just keep the wheels off the wet."
   - "{nome_}look at the racing line: if the strip where the cars run is already lighter with no shine, I'd stop for slicks. It's still wet off the line."
 
 chuva_amarelando:
-  - "The wets are turning yellow on screen: they'll overheat and slide. The racing line should be dry, I'd stop for slicks. The laps left pay for the stop."
+  - "The wets are turning yellow on screen: they'll overheat and slide. The racing line is drying, I'd stop for slicks. The laps left pay for the stop."
 
 secando:
   - "Wets are heating up: the track is drying. Careful on corner exits."
 
 secando_fica:
   - "Wets are heating up, the track is drying. Only a few laps left, not worth stopping: save the tyres on corner exits."
+
+chuva_antecipa_parada:
+  - "Heavy rain, and the stop was close anyway: box this lap. Fit wets and put in {abastecer}."
+  - "{nome_}another lap on slicks in this rain isn't worth it: box this lap. Wets and {abastecer}, one stop only."
 
 slick_ainda_segura:
   - "Heavy rain, but your last lap on slicks was still good. If the car starts to slide, it's worth stopping for wets."

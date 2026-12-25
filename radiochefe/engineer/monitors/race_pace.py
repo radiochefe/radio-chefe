@@ -252,7 +252,9 @@ class RacePaceMonitor(Monitor):
     def _alerta(self, ctx: RaceContext, volta: int) -> Message | None:
         if volta - self.alerta_volta < ALERTA_DE_NOVO_VOLTAS or ctx.damaged_since_lap is not None or self._molhado(ctx):
             return None
-        voltas = [r for r in ctx.laps if r.time and not r.first and not r.pit and r.green]
+        if any(r.wet for r in ctx.laps[-3:]) or (ctx.player is not None and pneu_de_chuva(ctx.player.tyre_compound)):
+            return None
+        voltas = [r for r in ctx.laps if r.time and not r.first and not r.pit and r.green and not r.wet]
         if len(voltas) < 4:
             return None
         base = pace_of([r.time for r in voltas[:-2]])

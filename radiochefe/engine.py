@@ -588,6 +588,12 @@ class Engine:
             def allow(m: Message) -> bool:
                 bloqueia = SO_NA_PISTA if no_box is not PitMode.EXITING else SO_NA_PISTA_SAINDO
                 return not m.key.startswith(bloqueia) and (antes is None or antes(m))
+        if now < self.pit_assist.contagem_ate:
+            sem_contagem = allow
+
+            def allow(m: Message) -> bool:
+                passa = m.priority is Priority.EMERGENCIA or m.key.startswith(("pit.", "resposta."))
+                return passa and (sem_contagem is None or sem_contagem(m))
         msg = self.scheduler.next_message(speak_ctx, allow)
         if msg is None and talking:
             self._adiantar(now)

@@ -272,7 +272,7 @@
   .testador label { color: var(--text-secondary); white-space: nowrap; }
   .testador input { flex: 1; max-width: 420px; }
   .resultado { padding: 4px 12px; border-radius: 999px; font-weight: 600; }
-  .resultado.ok { color: var(--good); border: 1px solid color-mix(in srgb, var(--good) 45%, transparent); }
+  .resultado.ok { color: var(--good-text); border: 1px solid color-mix(in srgb, var(--good) 45%, transparent); }
   .resultado.nao { color: var(--text-muted); border: 1px dashed var(--axis); font-weight: 400; }
   .abas { display: flex; gap: 6px; flex-wrap: wrap; }
   .abas button { background: var(--surface-1); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; cursor: pointer;
@@ -310,7 +310,7 @@
   .adicionar input { flex: 1; min-width: 0; }
   .msg { font-size: 12px; margin-top: 6px; }
   .msg.erro { color: var(--critical); }
-  .msg.atencao { color: var(--warning); }
+  .msg.atencao { color: var(--warning-text); }
   .rodape-dica { margin-top: 14px; font-size: 12px; }
   .fundo { position: fixed; inset: 0; background: var(--overlay); display: grid; place-items: center; z-index: 10; }
   .dialogo { max-width: 460px; padding: 22px 24px; }

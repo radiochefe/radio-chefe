@@ -323,8 +323,9 @@
   .media { font-size: 14px; margin-bottom: 2px; }
   .linha { margin-top: 3px; color: var(--text2); }
   .marca { font-size: 11px; font-weight: 500; margin-left: 6px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border); }
-  .marca.quente { color: var(--warning, #fab219); }
-  .marca.frio { color: #6da7ec; }
+  .marca.quente { color: var(--warning-text, #fab219); }
+  .marca.frio { color: #256abf; }
+  :global(:root[data-theme="dark"]) .marca.frio { color: #6da7ec; }
   .legenda-cores { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: 12px; margin-top: 12px; }
   .legenda-cores i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   .legenda-cores .nota { flex-basis: 100%; text-align: center; }

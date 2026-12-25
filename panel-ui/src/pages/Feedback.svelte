@@ -223,11 +223,11 @@
   .acoes { display: flex; gap: 14px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
   .ok { display: inline-flex; gap: 6px; align-items: center; color: var(--good-text); }
   .erro { color: var(--critical); }
-  .aviso { color: var(--warning); }
+  .aviso { color: var(--warning-text); }
   .lado ul { margin: 0; padding-left: 18px; color: var(--text-secondary); line-height: 1.6; display: grid; gap: 8px; }
   .lado b { color: var(--text-primary); }
   code { background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
   .nota { display: flex; gap: 8px; align-items: flex-start; margin-top: 16px; padding: 10px 12px; border-radius: 9px; font-size: 12.5px;
-          color: var(--warning); background: color-mix(in srgb, var(--warning) 8%, transparent);
+          color: var(--warning-text); background: color-mix(in srgb, var(--warning) 8%, transparent);
           border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); }
 </style>

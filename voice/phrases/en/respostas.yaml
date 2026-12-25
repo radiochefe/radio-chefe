@@ -129,7 +129,7 @@ volta_sem_tempo:
   - "No complete lap yet."
 
 clima:
-  - "Track {pista} degrees, air {ar}.{tendencia}{chuva}"
+  - "Track {pista} degrees, air {ar}.{tendencia}"
 
 visao_geral:
   - "{posicao}. {andamento}. {combustivel}"

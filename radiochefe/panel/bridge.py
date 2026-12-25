@@ -704,9 +704,9 @@ class Bridge:
         from radiochefe.idioma import L
 
         if self._cfg().atuais().modo == "desligado":
-            return {"ligado": False, "erro": L("O modo de funcionamento está em “Desligado”. Mude em Configurações > Corrida e "
-                                               "sistema.", "The operating mode is “Off”. Change it in Settings > Racing and "
-                                               "system.")}
+            return {"ligado": False, "erro": L("O modo de funcionamento está em “Desligado”. Mude em Configurações > "
+                                               "Sistema.", "The operating mode is “Off”. Change it in Settings > "
+                                               "System.")}
         exe = Path(sys.executable)
         if exe.name.lower() == "pythonw.exe":
             exe = exe.with_name("python.exe") if exe.with_name("python.exe").exists() else exe

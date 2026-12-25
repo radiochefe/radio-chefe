@@ -58,7 +58,7 @@ comandos:
   pneus:
     descricao: Tyre temperature and wear, and how many laps they last; in practice, test day and time trial, the camber too
     exemplo: "Tyres in the window, fronts at eighty degrees, rears at seventy-six, with ninety-five percent life. On the front left, the tyre is working too much on the inside: take off a little negative camber."
-    frases: [tyres, tires, tyre, tire, rubber, tyre temps, tire temps, tyre temperature, tire temperature, wear,
+    frases: [tyres, tires, tyre, tire, rubber, tyre temps, tire temps, tyre temperature, tire temperature, wear, where,
              tyre wear, tire wear, how are the tyres, how are the tires, tyre life, tire life,
              will the tyres last, will the tires last, tyres to the end, tires to the end]
 
@@ -103,7 +103,7 @@ comandos:
 
   clima:
     descricao: Track and air temperature, whether it is raining and the session forecast (open the game's Sessions screen first)
-    exemplo: "Track forty-five degrees, air twenty-seven. The track has dropped two degrees since the start. No rain. Forecast: rain in about nine minutes and stopping in about eighteen. Even without rain, the track takes a while to dry. Night falls in about three minutes."
+    exemplo: "Rain is coming in about nine minutes, but it won't stay long, about eight minutes. Even once it's gone, the track takes a while to dry. Track forty-five degrees, air twenty-seven. The track has dropped two degrees since the start. Night falls in about three minutes."
     frases: [temperature, track temp, track temperature, air temp, air temperature, weather, asphalt,
              rain, is it going to rain, will it rain, is it raining, how is the track, how's the track,
              track hot, track cold, forecast, weather forecast, rain forecast, is it cooling down,

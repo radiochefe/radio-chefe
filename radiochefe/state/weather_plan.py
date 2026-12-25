@@ -33,6 +33,10 @@ class Passo:
     volta: int | None = None
 
 
+FORCA = {"chuva_fina": 1, "chuva": 2, "temporal": 3, "tempestade": 3}
+JA_JA_S = 210.0
+
+
 def nome(clima: str) -> str:
     return L(*NOMES[clima])
 
@@ -239,22 +243,52 @@ def texto_do_que_vem(ctx: RaceContext) -> str:
             return ""
         x = nome(passos[-1].clima)
         return L(f"Previsão: {x} até o fim.", f"Forecast: {x} to the end.")
-    lista, parando = [], False
+    partes, comecou, vai_embora = [], None, False
     for i, x in enumerate(vem):
         j = len(passos) - len(vem) + i - 1
         antes = passos[j].clima if 0 <= j < len(passos) else None
-        para = antes in CHOVE and x.clima not in CHOVE
-        parando = parando or para
-        o_que = (L("parando", "stopping") if i else L("a chuva parando", "the rain stopping")) if para else nome(x.clima)
-        if x.em_s is not None:
-            m = max(1, round(x.em_s / 60))
-            unidade = L(" minuto" if m == 1 else " minutos", " minute" if m == 1 else " minutes") if i == 0 else ""
-            uns = "em cerca de" if m == 1 else "em uns"
-            lista.append(o_que + L(f" {uns} {N.extenso(m)}{unidade}", f" in about {N.extenso(m)}{unidade}"))
+        molhado, agora = antes in CHOVE, x.clima in CHOVE
+        if x.clima == "aleatorio":
+            partes.append(L("o clima pode mudar", "the weather may change") + _daqui(x))
+        elif molhado and not agora:
+            vai_embora = True
+            fica = round((x.em_s - comecou) / 60) if x.em_s is not None and comecou is not None else None
+            if fica is not None and len(vem) == 2:
+                uns = L("um minuto", "a minute") if fica <= 1 else L(f"{N.extenso(fica)} minutos", f"{N.extenso(fica)} minutes")
+                partes.append(L(f"mas ela não fica muito tempo, uns {uns}", f"but it won't stay long, about {uns}") if fica <= 10
+                              else L(f"e ela fica uns {uns}", f"and it stays for about {uns}"))
+            else:
+                partes.append(L("a chuva vai embora" if not i else "vai embora", "the rain clears" if not i else "clears")
+                              + _daqui(x))
+        elif agora and not molhado and i:
+            partes.append(L("a chuva volta", "the rain is back") + _daqui(x))
+        elif agora and not molhado and x.em_s is not None and x.em_s <= JA_JA_S:
+            partes.append(L(f"já já vem {nome(x.clima)} por aí", f"{nome(x.clima)} is coming any minute now"))
+        elif agora and molhado:
+            fraca = FORCA.get(x.clima, 2) < FORCA.get(antes, 2)
+            partes.append(L("a chuva " if not i else "", "the rain " if not i else "") + (L("diminui", "eases off") if fraca
+                          else L("aperta", "gets heavier")) + _daqui(x))
+        elif agora:
+            partes.append(L(f"vem {nome(x.clima)}", f"{nome(x.clima)} is coming") + _daqui(x))
         else:
-            lista.append(o_que + L(f" lá pela volta {N.extenso(x.volta or 0)}", f" around lap {N.extenso(x.volta or 0)}"))
-    seca = L(" Mesmo sem chuva, a pista demora para secar.", " Even without rain, the track takes a while to dry.")
-    return L("Previsão: ", "Forecast: ") + _junta(lista) + "." + (seca if parando else "")
+            partes.append(nome(x.clima) + _daqui(x))
+        if agora and not molhado:
+            comecou = x.em_s
+    texto = partes[0]
+    for k, parte in enumerate(partes[1:], 2):
+        ultima = k == len(partes) and not parte.startswith(("mas ", "but ", "e ", "and "))
+        texto += (L(" e ", " and ") if ultima else ", ") + parte
+    seca = L(" Mesmo quando ela for embora, a pista demora para secar.",
+             " Even once it's gone, the track takes a while to dry.") if vai_embora else ""
+    return texto[0].upper() + texto[1:] + "." + seca
+
+
+def _daqui(x: Passo) -> str:
+    if x.em_s is None:
+        return L(f" lá pela volta {N.extenso(x.volta or 0)}", f" around lap {N.extenso(x.volta or 0)}")
+    m = max(1, round(x.em_s / 60))
+    return L(" em cerca de um minuto" if m == 1 else f" em uns {N.extenso(m)} minutos",
+             " in about a minute" if m == 1 else f" in about {N.extenso(m)} minutes")
 
 
 def texto_da_sessao(ctx: RaceContext) -> str:

@@ -33,6 +33,9 @@ chuva_parou:
   - "A chuva parou. Fico de olho no seu pneu para saber quando a pista secar."
   - "{nome_}parou de chover. O traçado seca primeiro."
 
+chuva_parou_de_slick:
+  - "{nome_}parou de chover. O traçado seca primeiro: fora dele ainda está molhado."
+
 chuva_de_slick:
   - "Você está de slick com {nivel}. Se o ritmo cair muito, o pneu de chuva passa a valer."
 
@@ -51,18 +54,25 @@ troca_para_slick:
 secando_box:
   - "A chuva parou e o pneu de chuva está esquentando: a pista pode estar secando. Quando sentir a aderência voltando, vale pensar no slick."
 
+secando_box_garoa:
+  - "A chuva está bem fina e o pneu de chuva está esquentando: a pista pode estar secando. Quando sentir a aderência voltando, vale pensar no slick."
+
 tracado_seco:
   - "O pneu de chuva está esquentando cada vez mais, o traçado deve estar secando. Olha a pista: se tem uma faixa mais clara e sem brilho onde os carros passam, eu iria de slick. Só não põe a roda no molhado."
   - "{nome_}olha o traçado: se a faixa onde os carros passam já está mais clara e sem brilho, eu pararia para o slick. Fora dela ainda está molhado."
 
 chuva_amarelando:
-  - "O pneu de chuva já está amarelando na tela: vai superaquecer e escorregar. O traçado deve estar seco, eu pararia para o slick. As voltas que faltam pagam a parada."
+  - "O pneu de chuva já está amarelando na tela: vai superaquecer e escorregar. O traçado está secando, eu pararia para o slick. As voltas que faltam pagam a parada."
 
 secando:
   - "Pneu de chuva esquentando: a pista está secando. Cuidado na saída das curvas."
 
 secando_fica:
   - "Pneu de chuva esquentando, a pista está secando. Faltam poucas voltas, não compensa parar: poupa o pneu na saída das curvas."
+
+chuva_antecipa_parada:
+  - "Chuva forte, e a parada já estava perto: vem para o box nesta volta. Põe pneu de chuva e coloca {abastecer}."
+  - "{nome_}não vale outra volta de slick nessa chuva: box nesta volta. Pneu de chuva e {abastecer}, uma parada só."
 
 slick_ainda_segura:
   - "Chuva forte, mas a sua última volta de slick ainda foi boa. Se o carro começar a escorregar, vale parar e pôr pneu de chuva."

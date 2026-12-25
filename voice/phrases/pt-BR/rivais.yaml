@@ -167,7 +167,7 @@ ritmo_bom:
 
 ritmo_motivo:
   - "As duas últimas foram {perda} mais lentas que a sua média, e boa parte é por causa d{motivo}. Normal, sem se arriscar. Com pista livre, o alvo é {tempo}."
-  - "{nome_}perdemos {perda} por volta nas duas últimas, boa parte por causa d{motivo}. Faz parte: com pista livre o {tempo} volta."
+  - "{nome_}perdemos {perda} por volta nas duas últimas, boa parte por causa d{motivo}. Faz parte: com pista livre, dá para voltar ao {tempo}."
 
 ritmo_caiu:
   - "Nosso ritmo caiu: as duas últimas foram {perda} mais lentas que a sua média. O alvo é {tempo}."

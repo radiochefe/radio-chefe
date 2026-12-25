@@ -129,7 +129,7 @@ volta_sem_tempo:
   - "Ainda não temos volta completa."
 
 clima:
-  - "Pista a {pista} graus, ar a {ar}.{tendencia}{chuva}"
+  - "Pista a {pista} graus, ar a {ar}.{tendencia}"
 
 visao_geral:
   - "{posicao}. {andamento}. {combustivel}"
