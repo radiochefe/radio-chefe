@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.22 (2026-12-24)
+
+- Pediu o box enquanto o rádio falava? A confirmação com os litros e os pneus agora espera a vez e não se perde mais.
+- *Called for the pits while the radio was talking? The confirmation with fuel and tyres now waits its turn and no longer gets lost.*
+
 ## 0.3.21 (2026-12-24)
 
 - Chuva: "clima" responde primeiro quando ela vem e quanto dura. Com chuva forte e a parada perto, o rádio já chama para esta volta.

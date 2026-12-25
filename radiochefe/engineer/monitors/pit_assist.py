@@ -18,6 +18,8 @@ from radiochefe.tracks import entrada_box
 
 PERDA_MAX_X = 3.0
 LEMBRETE_S = 12.0
+PEDIDO_VALE_S = 45.0
+PEDIDO_CABE_S = 20.0
 CURTO_S = 7.0
 ACABOU_DE_DIZER_S = 20.0
 SEM_ENTRADA_VOLTA = 0.7
@@ -309,6 +311,13 @@ class PitAssistMonitor(Monitor):
         texto = st.exit_text(ctx, st.stop_loss(ctx)[0])
         return L(f" Na saída, {texto}.", f" On exit, {texto}.") if texto else ""
 
+    def _pedido_ainda_vale(self, ctx: RaceContext, pedido_t: float) -> bool:
+        f, p = ctx.frame, ctx.player
+        if f is None or p is None or f.t - pedido_t <= 15.0:
+            return True
+        falta = self._falta_para_desviar(ctx)
+        return f.car.pit_requested and p.pit_mode is PitMode.NONE and (falta is None or falta > PEDIDO_CABE_S)
+
     def _falta_para_desviar(self, ctx: RaceContext) -> float | None:
         f, p = ctx.frame, ctx.player
         linha, known = ctx.pit_entry_distance()
@@ -554,8 +563,10 @@ class PitAssistMonitor(Monitor):
                 self.approach_warned = True
                 out.append(self._lembrete_limitador(ctx))
             else:
-                out.append(self.msg(ctx, "pedido", "box_confirmado_completo", Priority.ALTA, level=2, ttl=15,
-                                    texto=self.box_request_text(ctx)))
+                m = self.msg(ctx, "pedido", "box_confirmado_completo", Priority.ALTA, level=2, ttl=PEDIDO_VALE_S,
+                             texto=self.box_request_text(ctx))
+                m.still_valid = lambda: self._pedido_ainda_vale(ctx, t)
+                out.append(m)
 
         rules = ctx.session_rules
         if rules.mandatory_pit and ctx.stops_done == 0 and f.session.kind is SessionKind.RACE \
