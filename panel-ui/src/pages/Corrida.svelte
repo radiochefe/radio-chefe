@@ -9,6 +9,7 @@
   import PosicoesTodos from "../lib/PosicoesTodos.svelte";
   import OndeGanha from "../lib/OndeGanha.svelte";
   import PneusVolta from "../lib/PneusVolta.svelte";
+  import NoCampeonato from "../lib/NoCampeonato.svelte";
   import Freadas from "../lib/Freadas.svelte";
   import Transito from "../lib/Transito.svelte";
   import { itensDosPneus } from "../lib/pneus.js";
@@ -349,9 +350,8 @@
       <h1>{F.pista(s.pista)}</h1>
       <div class="secondary">{s.carro} <span class="muted">· {s.classe}{s.multiclasse ? ` · ${t("cor.multiclasse")}` : ""}</span></div>
     </div>
-    {#if corrida && !s.compactada && s.voltas > 1}
-      <button class="btn comparar-corrida" data-teste="comparar-corrida" onclick={() => ir("compararcorridas", { a: id })}>{t("cc.botao")}</button>
-    {/if}
+    {#if corrida}<div class="acoes-corrida">{#if d.classificacao?.length}<NoCampeonato {id} {ir} />{/if}
+      {#if !s.compactada && s.voltas > 1}<button class="btn" data-teste="comparar-corrida" onclick={() => ir("compararcorridas", { a: id })}>{t("cc.botao")}</button>{/if}</div>{/if}
     {#if corrida || chegada}
       <div class="resultado">
         {#if s.abandono}
@@ -622,7 +622,7 @@
           background: radial-gradient(600px 260px at 100% 0%, var(--glow), transparent 65%),
                       repeating-linear-gradient(135deg, var(--stripe) 0 2px, transparent 2px 12px), var(--surface-1); }
   .topo h1 { margin: 6px 0 2px; font-size: 30px; letter-spacing: -0.01em; }
-  .comparar-corrida { margin-left: auto; }
+  .acoes-corrida { margin-left: auto; display: flex; gap: 8px; }
   .resultado { text-align: right; }
   .grande { font-family: var(--num); font-size: 60px; font-weight: 700; line-height: 0.95; }
   .critico { color: var(--critical); font-size: 26px; }

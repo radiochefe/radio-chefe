@@ -906,6 +906,45 @@ class Bridge:
             return {"ok": False}
         return {"ok": True, "favorita": bool(sim)}
 
+    def _camps(self):
+        from radiochefe.panel.campeonatos import Campeonatos
+
+        return Campeonatos(self.db_path)
+
+    def campeonatos(self) -> list[dict]:
+        return self._camps().lista(self._meu_nome())
+
+    def campeonato(self, cid: str) -> dict | None:
+        return self._camps().abrir(str(cid), self._meu_nome())
+
+    def campeonato_novo(self, nome: str, modelo: str = "f1") -> dict:
+        return self._camps().novo(nome, modelo)
+
+    def campeonato_salvar(self, cid: str, mudancas: dict) -> dict:
+        return self._camps().salvar(str(cid), mudancas or {})
+
+    def campeonato_apagar(self, cid: str) -> dict:
+        return self._camps().apagar(str(cid))
+
+    def campeonato_corrida(self, cid: str, sid: str, entra: bool = True) -> dict:
+        if not entra:
+            return self._camps().tirar(str(cid), str(sid))
+        c = self.corrida(sid)
+        if not c or not c["classificacao"]:
+            return {"ok": False}
+        return self._camps().por(str(cid), c["sessao"], c["classificacao"])
+
+    def campeonatos_da_corrida(self, sid: str) -> list[dict]:
+        return self._camps().da_corrida(str(sid))
+
+    def ler_regulamento(self, texto: str) -> dict:
+        from radiochefe.campeonato import ler_pontos
+
+        return {"pontos": ler_pontos(str(texto)[:20000])}
+
+    def _meu_nome(self) -> str:
+        return str(self.perfil().get("nome") or "")
+
     def corrida(self, sid: str) -> dict | None:
         s = self._q("SELECT * FROM sessoes WHERE id = ?", (sid,))
         if not s:

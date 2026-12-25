@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from radiochefe.idioma import L
+from radiochefe.speech_out.assuntos import calado
 from radiochefe.speech_out.message import Message, Priority
 
 MIN_GAP_S = 2.0
@@ -30,7 +31,8 @@ class SpeakContext:
 
 
 class Scheduler:
-    def __init__(self) -> None:
+    def __init__(self, fora: tuple[str, ...] = ()) -> None:
+        self.fora = fora
         self.queue: list[Message] = []
         self.last_spoken_at: float = -1e9
         self.dropped: list[tuple[Message, str]] = []
@@ -57,6 +59,8 @@ class Scheduler:
                 self._drop(m, L("expirou", "expired"))
             elif m.level > ctx.level and m.priority is not Priority.EMERGENCIA:
                 self._drop(m, L(f"nível de fala {ctx.level}", f"talk level {ctx.level}"))
+            elif calado(m, self.fora):
+                self._drop(m, L("assunto desligado", "topic off"))
             elif ctx.post_race and not m.post_race_ok:
                 self._drop(m, L("corrida acabou", "race over"))
         if not self.queue:

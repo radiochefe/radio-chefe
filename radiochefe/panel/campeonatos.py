@@ -1,0 +1,169 @@
+from __future__ import annotations
+
+import json
+import logging
+import sqlite3
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+from radiochefe import campeonato as K
+from radiochefe.storage.reports import open_db
+
+log = logging.getLogger(__name__)
+MAX_NOME = 60
+
+
+def _texto(x) -> str:
+    return " ".join(str(x or "").split())[:MAX_NOME]
+
+
+class Campeonatos:
+    def __init__(self, db: Path) -> None:
+        self.db = db
+
+    def _todos(self) -> list[dict]:
+        con = open_db(self.db)
+        try:
+            out = []
+            for (dados,) in con.execute("SELECT dados FROM campeonatos"):
+                try:
+                    out.append(json.loads(dados))
+                except ValueError:
+                    log.exception("campeonato ilegível")
+            return sorted(out, key=lambda c: c.get("criado", ""), reverse=True)
+        finally:
+            con.close()
+
+    def _um(self, cid: str) -> dict | None:
+        return next((c for c in self._todos() if c["id"] == cid), None)
+
+    def _guardar(self, c: dict) -> dict:
+        try:
+            con = open_db(self.db)
+            try:
+                with con:
+                    con.execute("INSERT OR REPLACE INTO campeonatos VALUES (?,?)", (c["id"], json.dumps(c, ensure_ascii=False)))
+            finally:
+                con.close()
+        except sqlite3.Error:
+            log.exception("não consegui guardar o campeonato")
+            return {"ok": False}
+        return {"ok": True, "id": c["id"]}
+
+    def lista(self, meu_nome: str) -> list[dict]:
+        out = []
+        for c in self._todos():
+            classe = self._classe(c)
+            linhas = K.tabela(c, classe)["linhas"]
+            eu = next((x for x in linhas if x["voce"]), None)
+            out.append({"id": c["id"], "nome": c["nome"], "etapas": len(c["etapas"]),
+                        "previstas": c["regras"]["etapas_previstas"],
+                        "lider": None if not linhas else meu_nome if linhas[0]["voce"] else linhas[0]["nome"],
+                        "pos": eu["pos"] if eu else None, "pontos": eu["pontos"] if eu else None,
+                        "atras": eu["atras"] if eu else None, "pilotos": len(linhas)})
+        return out
+
+    @staticmethod
+    def _classe(c: dict) -> str | None:
+        cs = K.classes(c) if c.get("por_classe") else []
+        return cs[0] if cs else None
+
+    def abrir(self, cid: str, meu_nome: str) -> dict | None:
+        c = self._um(cid)
+        if c is None:
+            return None
+        cs = K.classes(c)
+        tabelas = {k or "": self._com_evolucao(K.tabela(c, k)) for k in (cs if c.get("por_classe") else [None])}
+        return {**c, "classes": cs, "tabelas": tabelas or {"": self._com_evolucao(K.tabela(c, None))}, "eu": meu_nome,
+                "chave_eu": K.VOCE, "modelos": {k: m["pontos"] for k, m in K.MODELOS.items()}}
+
+    @staticmethod
+    def _com_evolucao(t: dict) -> dict:
+        return {**t, "evolucao": K.evolucao(t["linhas"])}
+
+    def novo(self, nome: str, modelo: str) -> dict:
+        nome = _texto(nome)
+        if not nome:
+            return {"ok": False, "erro": "nome"}
+        regras = {**K.REGRAS, **K.MODELOS.get(modelo, K.MODELOS["f1"])}
+        return self._guardar({"id": uuid.uuid4().hex, "nome": nome, "criado": datetime.now().isoformat(timespec="seconds"),
+                              "regras": K.limpar_regras(regras), "por_classe": False, "etapas": [], "iguais": {}})
+
+    def apagar(self, cid: str) -> dict:
+        try:
+            con = open_db(self.db)
+            try:
+                with con:
+                    con.execute("DELETE FROM campeonatos WHERE id = ?", (cid,))
+            finally:
+                con.close()
+        except sqlite3.Error:
+            log.exception("não consegui apagar o campeonato")
+            return {"ok": False}
+        return {"ok": True}
+
+    def por(self, cid: str, sessao: dict, classificacao: list[dict]) -> dict:
+        c = self._um(cid)
+        if c is None:
+            return {"ok": False}
+        if any(e.get("sessao") == sessao["id"] for e in c["etapas"]):
+            return {"ok": True, "id": cid}
+        if sessao.get("multiclasse") and not c["etapas"]:
+            c["por_classe"] = True
+        c["etapas"].append({"sessao": sessao["id"], "nome": str(sessao.get("pista") or "").replace("_", " "),
+                            "pista": sessao.get("pista"), "data": sessao.get("inicio"), "peso": 1, "ajustes": {},
+                            "resultado": K.resultado_da_corrida(classificacao)})
+        c["etapas"].sort(key=lambda e: e.get("data") or "")
+        return self._guardar(c)
+
+    def tirar(self, cid: str, sid: str) -> dict:
+        c = self._um(cid)
+        if c is None:
+            return {"ok": False}
+        c["etapas"] = [e for e in c["etapas"] if e.get("sessao") != sid]
+        return self._guardar(c)
+
+    def da_corrida(self, sid: str) -> list[dict]:
+        return [{"id": c["id"], "nome": c["nome"], "tem": any(e.get("sessao") == sid for e in c["etapas"])}
+                for c in self._todos()]
+
+    def salvar(self, cid: str, m: dict) -> dict:
+        c = self._um(cid)
+        if c is None:
+            return {"ok": False}
+        if "nome" in m and _texto(m["nome"]):
+            c["nome"] = _texto(m["nome"])
+        if "regras" in m:
+            c["regras"] = K.limpar_regras(m["regras"])
+        if "por_classe" in m:
+            c["por_classe"] = bool(m["por_classe"])
+        if isinstance(m.get("iguais"), dict):
+            nomes = {r["nome"] for e in c["etapas"] for r in e["resultado"]}
+            limpo = {k: v for k, v in m["iguais"].items() if k in nomes and v in nomes and k != v and k != K.VOCE}
+            c["iguais"] = {k: v for k, v in limpo.items() if v not in limpo}
+        if isinstance(m.get("etapa"), dict):
+            e = next((x for x in c["etapas"] if x["sessao"] == m["etapa"].get("sessao")), None)
+            if e is None:
+                return {"ok": False}
+            self._mudar_etapa(e, m["etapa"])
+        return self._guardar(c)
+
+    @staticmethod
+    def _mudar_etapa(e: dict, m: dict) -> None:
+        if _texto(m.get("nome")):
+            e["nome"] = _texto(m["nome"])
+        if "peso" in m:
+            e["peso"] = K._num(m["peso"], 10) or 1
+        por_nome = {r["nome"]: r for r in e["resultado"]}
+        if isinstance(m.get("ajustes"), dict):
+            e["ajustes"] = {n: K._num(v) for n, v in m["ajustes"].items() if n in por_nome and K._num(v)}
+        if isinstance(m.get("ordem"), list):
+            ordem = [n for n in dict.fromkeys(m["ordem"]) if n in por_nome]
+            ordem += [n for n in por_nome if n not in ordem]
+            e["resultado"] = [{**por_nome[n], "pos": i} for i, n in enumerate(ordem, 1)]
+            por_nome = {r["nome"]: r for r in e["resultado"]}
+        for campo in ("fora", "dsq"):
+            if isinstance(m.get(campo), list):
+                for n, r in por_nome.items():
+                    r[campo] = n in m[campo]

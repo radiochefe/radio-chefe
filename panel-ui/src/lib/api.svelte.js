@@ -6,7 +6,8 @@ function pronto() {
   });
 }
 
-const DE_NOVO = new Set(["inicio", "corrida", "eventos", "pistas", "pista", "estatisticas", "filtros", "comandos", "configuracoes"]);
+const DE_NOVO = new Set(["inicio", "corrida", "eventos", "pistas", "pista", "estatisticas", "filtros", "comandos", "configuracoes",
+  "campeonatos", "campeonato", "campeonatos_da_corrida"]);
 
 export async function api(nome, ...args) {
   await pronto();

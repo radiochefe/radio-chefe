@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.26 (2026-12-25)
+
+- Campeonatos: junte as corridas da sua liga, com pontos, descartes, punições e confronto direto. O botão fica no alto do relatório de cada corrida.
+- Escolha os assuntos do engenheiro em Configurações > Assuntos: rivais, pneus, clima e outros. O que é urgente sai sempre.
+- *Championships: bring your league races together, with points, dropped rounds, penalties and head-to-head. The button is at the top of each race report.*
+- *Choose the engineer's topics in Settings > Topics: rivals, tyres, weather and more. Urgent messages always play.*
+
 ## 0.3.25 (2026-12-25)
 
 - Aba Freadas em cada sessão: em quais curvas a roda travou, qual pneu, e de quantos metros você freou em cada volta.

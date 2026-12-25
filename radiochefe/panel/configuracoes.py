@@ -31,6 +31,33 @@ CAMPOS: list[tuple[str, str, str, str, str, dict]] = [
     ("Voz", "efeito_radio", "Efeito de rádio", "Bipe no início e no fim e voz com timbre de rádio.", "booleano", {}),
     ("Voz", "nivel_fala", "Quantidade de avisos", "Também pode ser alterada por voz durante a corrida.", "escolha",
      {"opcoes": NIVEIS}),
+    ("Assuntos", "fala_combustivel", "Combustível",
+     "Se chega ao fim, quanto falta e quando economizar. O pedido de box por falta de combustível sai sempre.",
+     "booleano", {}),
+    ("Assuntos", "fala_estrategia", "Estratégia",
+     "Quando parar, undercut, onde você volta e se vale parar no safety car.",
+     "booleano", {}),
+    ("Assuntos", "fala_pneus", "Pneus e freios",
+     "Temperatura e desgaste.",
+     "booleano", {}),
+    ("Assuntos", "fala_clima", "Clima",
+     "Chuva chegando, pista secando e temperatura da pista. A troca de pneu urgente sai sempre.",
+     "booleano", {}),
+    ("Assuntos", "fala_rivais", "Rivais e posições",
+     "Quem parou, quem abandonou, posições ganhas e perdidas e volta mais rápida.",
+     "booleano", {}),
+    ("Assuntos", "fala_ritmo", "Ritmo e previsão",
+     "O seu ritmo contra o dos carros da frente e de trás e onde você deve terminar.",
+     "booleano", {}),
+    ("Assuntos", "fala_tempos", "Tempos de volta",
+     "Melhores voltas e setores durante a corrida.",
+     "booleano", {}),
+    ("Assuntos", "fala_curvas", "Dicas de curva",
+     "Onde a roda trava ou patina e onde você perde na disputa.",
+     "booleano", {}),
+    ("Assuntos", "fala_treino", "Treino e classificação",
+     "Tempo de cada volta, posição no grid e onde melhorar. Volta anulada é avisada sempre.",
+     "booleano", {}),
     ("Microfone e chamadas", "escuta", "Comandos de voz", "Permite que o rádio ouça o seu microfone.", "booleano", {}),
     ("Microfone e chamadas", "microfone", "Microfone", "O microfone do seu headset.", "microfone", {}),
     ("Microfone e chamadas", "botao_volante", "Botão para chamar o rádio", "Substitui dizer “Rádio Chefe”. Clique em "
@@ -115,7 +142,11 @@ DICAS: dict[str, str] = {
 }
 
 
-GRUPOS_EN = {"Voz": "Voice", "Microfone e chamadas": "Microphone and calls",
+NOTAS = {"Assuntos": "Escolha o que o engenheiro comenta sozinho. Perigo na pista, bandeiras, punições, danos e box não podem "
+         "ser desativados, e os comandos de voz continuam respondendo sobre tudo."}
+NOTAS_EN = {"Topics": "Choose what the engineer talks about on his own. Track danger, flags, penalties, damage and pit calls "
+            "cannot be turned off, and voice commands still answer about everything."}
+GRUPOS_EN = {"Voz": "Voice", "Assuntos": "Topics", "Microfone e chamadas": "Microphone and calls",
              "Sistema": "System"}
 NIVEIS_EN = [(1, "Silence (urgent only)"), (2, "Essential"), (3, "Normal"), (4, "Detailed")]
 MODOS_EN = [("completo", "Full (talks and records)"), ("analise", "Analysis only (records without talking)"),
@@ -127,6 +158,24 @@ CAMPOS_EN: dict[str, tuple[str, str]] = {
     "volume": ("Radio volume", "Adjusts only Radio Chef, without changing the game or the call."),
     "efeito_radio": ("Radio effect", "Beep at the start and end and a radio-like voice."),
     "nivel_fala": ("Amount of messages", "Can also be changed by voice during the race."),
+    "fala_combustivel": ("Fuel",
+        "Whether it lasts to the end, how much is left and when to save. The pit call for lack of fuel always plays."),
+    "fala_estrategia": ("Strategy",
+        "When to stop, undercut, where you rejoin and whether to stop under the safety car."),
+    "fala_pneus": ("Tyres and brakes",
+        "Temperature and wear."),
+    "fala_clima": ("Weather",
+        "Rain coming, track drying and track temperature. The urgent tyre change call always plays."),
+    "fala_rivais": ("Rivals and positions",
+        "Who stopped, who retired, positions gained and lost and fastest lap."),
+    "fala_ritmo": ("Pace and forecast",
+        "Your pace against the cars ahead and behind and where you should finish."),
+    "fala_tempos": ("Lap times",
+        "Best laps and sectors during the race."),
+    "fala_curvas": ("Corner tips",
+        "Where the wheel locks or spins and where you lose time in a fight."),
+    "fala_treino": ("Practice and qualifying",
+        "Time of each lap, grid position and where to improve. Invalidated laps are always announced."),
     "escuta": ("Voice commands", "Lets the radio listen to your microphone."),
     "alto_falante": ("Speaker", "Where the radio's voice comes out: headset, speakers or monitor."),
     "microfone": ("Microphone", "Your headset microphone."),
@@ -278,7 +327,8 @@ class Configuracoes:
                            "dica": dica, **extra})
         prefixo = "en_" if en else "pt_BR-"
         vozes = [v for v in self.vozes() if v.startswith(prefixo)]
-        return {"campos": campos, "vozes": vozes, "grupos": list(dict.fromkeys(c["grupo"] for c in campos))}
+        return {"campos": campos, "vozes": vozes, "grupos": list(dict.fromkeys(c["grupo"] for c in campos)),
+                "notas": NOTAS_EN if en else NOTAS}
 
     def _erro(self, codigo: str, pt: str, **vars) -> str:
         return (ERROS_EN[codigo] if self.atuais().idioma == "en" else pt).format(**vars)

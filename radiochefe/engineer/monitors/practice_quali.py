@@ -186,7 +186,7 @@ class PracticeQualiMonitor(Monitor):
         said = e.number in self.invalid_laps
         if (e.pit or not e.valid) and not game_pb:
             if quali and not e.pit and not said:
-                return self.msg(ctx, "volta", "volta_invalidada", Priority.ALTA, level=2, ttl=15)
+                return self.msg(ctx, "invalida", "volta_invalidada", Priority.ALTA, level=2, ttl=15)
             return None
         best = self._best_valid(ctx)
         rival, quem = self._rivals_best(ctx)

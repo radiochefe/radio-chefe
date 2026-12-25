@@ -147,6 +147,7 @@
   {#each dados.grupos as g}
     <div class="card grupo">
       <h2>{g}</h2>
+      {#if dados.notas?.[g]}<div class="muted nota-grupo">{dados.notas[g]}</div>{/if}
       {#each dados.campos.filter((c) => c.grupo === g) as c (c.chave)}
         <div class="linha">
           <div class="rotulo">
@@ -306,6 +307,7 @@
   .faixa { display: flex; align-items: center; gap: 14px; justify-content: space-between; background: color-mix(in srgb, var(--warning) 10%, var(--surface-1));
            border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent); border-radius: var(--radius); padding: 10px 16px; margin-bottom: 14px; }
   .grupo { margin-bottom: 14px; }
+  .nota-grupo { font-size: 13px; margin: 2px 0 8px; max-width: 760px; }
   .linha { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(320px, 1.2fr); gap: 20px; padding: 12px 0;
            border-top: 1px solid var(--grid); align-items: center; }
   .linha:first-of-type { border-top: 0; }

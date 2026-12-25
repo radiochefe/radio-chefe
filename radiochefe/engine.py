@@ -34,6 +34,7 @@ from radiochefe.engineer.monitors.weather import WeatherMonitor
 from radiochefe.engineer.responder import Responder
 from radiochefe.idioma import L
 from radiochefe.speech_in.commands import Intent
+from radiochefe.speech_out.assuntos import desligados
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.speech_out.phrases import Phrases
 from radiochefe.speech_out.scheduler import Scheduler, SpeakContext
@@ -101,7 +102,7 @@ class Engine:
         self.speaker = speaker
         self.phrases = phrases or Phrases(nome=settings.nome)
         self.ctx = RaceContext()
-        self.scheduler = Scheduler()
+        self.scheduler = Scheduler(desligados(settings))
         self.live = live_log or LiveLog(enabled=False)
         self.fuel = FuelMonitor(self.phrases, rules.combustivel)
         self.damage = DamageMonitor(self.phrases, rules.tipos_de_carro)

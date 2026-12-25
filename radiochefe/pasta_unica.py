@@ -236,6 +236,10 @@ def _juntar_sessoes(de: Path, para: Path, ids: set[str]) -> int:
             for sid in entram:
                 linhas = a.execute(f"SELECT {nomes} FROM {tabela} WHERE {chave} = ?", (sid,)).fetchall()  # nosec B608
                 b.executemany(f"INSERT INTO {tabela} ({nomes}) VALUES ({marcas})", linhas)  # nosec B608
+        if a.execute("SELECT 1 FROM sqlite_master WHERE name = 'campeonatos'").fetchone() \
+                and b.execute("SELECT 1 FROM sqlite_master WHERE name = 'campeonatos'").fetchone():
+            b.executemany("INSERT OR IGNORE INTO campeonatos (id, dados) VALUES (?,?)",
+                          a.execute("SELECT id, dados FROM campeonatos").fetchall())
         _lembrar(b, ids)
         b.execute("COMMIT")
         return len(entram)

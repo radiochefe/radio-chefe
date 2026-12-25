@@ -68,6 +68,15 @@ class Settings(BaseModel):
     idioma: Literal["pt-BR", "en"] = "pt-BR"
     modo: Literal["desligado", "analise", "completo"] = "completo"
     nivel_fala: int = Field(3, ge=1, le=4)
+    fala_combustivel: bool = True
+    fala_estrategia: bool = True
+    fala_pneus: bool = True
+    fala_clima: bool = True
+    fala_rivais: bool = True
+    fala_ritmo: bool = True
+    fala_tempos: bool = True
+    fala_curvas: bool = True
+    fala_treino: bool = True
     voz: str = "pt_BR-cadu-medium"
     voz_en: str = "en_GB-northern_english_male-medium"
     velocidade_voz: float = Field(1.0, ge=0.7, le=1.5)
