@@ -152,8 +152,9 @@
            margin-bottom: 10px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
   .ideal-rotulo { font-weight: 700; color: var(--text-secondary); }
   .ideal-setor { font-family: var(--num); font-variant-numeric: tabular-nums; }
-  .s-roxo { display: inline-block; background: #7c3aed; color: #fff; font-weight: 700; border-radius: 4px;
-            padding: 0 5px; margin-right: 4px; }
+  .s-roxo { display: inline-block; background: var(--best); color: #fff; font-weight: 700; border-radius: 4px;
+            line-height: 1; padding: 4px 5px 2px; margin-right: 4px; font-size: 13px; }
+  @supports (text-box: trim-both cap alphabetic) { .s-roxo { text-box: trim-both cap alphabetic; padding: 4px 5px; } }
   .ideal-topo { font-size: 13px; }
   .ideal-total { font-weight: 700; font-family: var(--num); }
   .ideal-setores { display: flex; flex-wrap: wrap; gap: 16px; }

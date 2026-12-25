@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.29 (2026-12-25)
+
+- Sala com o consumo de combustível desligado: o rádio percebe, avisa uma vez e não fala mais em parar por combustível.
+- Freadas: o volante aparece desenhado, virado para o lado e no tanto que você virou.
+- Pista nova com nomes de curva: Road America com a chicane The Bend.
+- *Rooms with fuel usage turned off: the radio notices, tells you once and stops talking about fuel stops.*
+- *Braking: a steering wheel drawing shows which way and how far you turned.*
+- *New track with corner names: Road America with The Bend chicane.*
+
 ## 0.3.28 (2026-12-25)
 
 - Freadas: veja quanto você pisava no freio em cada metro e para que lado virou o volante. Clique numa volta para abrir.

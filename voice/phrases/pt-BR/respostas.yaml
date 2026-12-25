@@ -7,6 +7,15 @@ time_trial_sem_corrida:
 combustivel_time_trial:
   - "No time trial o combustível é fixo e não acaba. Pode andar à vontade."
 
+combustivel_nao_gasta:
+  - "O combustível não gasta nesta sala. Pode andar à vontade, sem economizar."
+
+estrategia_nao_gasta:
+  - "O combustível não gasta nesta sala: sem parada por causa dele. Só paramos se o pneu, a chuva ou um dano pedir. {clima}"
+
+estrategia_nao_gasta_obrigatoria:
+  - "O combustível não gasta nesta sala: falta só a parada obrigatória. {clima}"
+
 combustivel_chega:
   - "{mapa}Temos {litros}, gastando {consumo} por volta. {Faltam}: chega até o fim com {sobra} de sobra."
   - "{mapa}{litros} no tanque, média de {consumo} por volta. {Faltam} e dá até a bandeirada, sobrando {sobra}."

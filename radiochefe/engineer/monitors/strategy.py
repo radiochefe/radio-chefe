@@ -1369,6 +1369,9 @@ class StrategyMonitor(Monitor):
             return self.race_plan(ctx) or L("Ainda não tenho dados para montar as opções.",
                                             "I don't have enough data to put the options together yet.")
         if not self.needs_stop(ctx):
+            if ctx.sem_consumo():
+                return L("Não precisamos parar: o combustível não gasta nesta sala.",
+                         "No stop needed: fuel doesn't burn in this room.")
             if self.fuel is not None and not (self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx)):
                 return L("Ainda estou medindo o consumo. Na próxima volta te passo as opções.",
                          "Still measuring the consumption. Next lap I'll give you the options.")

@@ -115,6 +115,7 @@ SC_ABRE_S, SC_ABERTO_S, SC_TARDE = 30.0, 120.0, 0.8
 SC_ABRE_ONDE = {"Interlagos": 0.09, "Silverstone": 0.91, "Cascais": 0.94, "ImolaAMS2": 0.91, "La_Sarthe": 0.99}
 SC_ABRE_PADRAO = 0.95
 VAGAS_NO_GRID = 0.6
+SEM_GASTAR_M = 1500.0
 MEDIDO_NA_SALA_S = 45 * 60
 CONFERE_1X = 1.3
 CONSUMO_IGUAL = (0.65, 1.5)
@@ -184,6 +185,7 @@ class RaceContext:
         self.fuel_by_track_car: dict[str, list[float]] = {}
         self.wet_by_car: dict[str, list[list[float]]] = {}
         self.fuel_dist_by_track_car: dict[str, list[float]] = {}
+        self._sem_gastar: dict[str, tuple[float, float]] = {}
         self._andou_aqui: dict[str, list[float]] = {}
         self.consumo_normal: dict[str, float] = {}
         self.consumo_em: dict[str, float] = {}
@@ -1819,8 +1821,14 @@ class RaceContext:
     def medido_na_sala(self) -> bool:
         return time.time() - self.consumo_em.get(self._fuel_key(), 0.0) < MEDIDO_NA_SALA_S
 
+    def sem_consumo(self) -> bool:
+        metros, quando = self._sem_gastar.get(self._fuel_key(), (0.0, 0.0))
+        return metros >= SEM_GASTAR_M and time.time() - quando < MEDIDO_NA_SALA_S
+
     def known_fuel_per_lap(self) -> float | None:
         self.fuel_estimated = False
+        if self.sem_consumo():
+            return None
         vals = sorted(sem_extremos(self.fuel_by_track_car.get(self._fuel_key(), [])[-8:]))
         m, litros = self._andou_aqui.get(self._fuel_key(), [0.0, 0.0])
         volta = self.frame.session.track_length if self.frame else None
@@ -1888,10 +1896,22 @@ class RaceContext:
         dd = (cur[0] - prev[0]) % f.session.track_length
         df = prev[1] - cur[1]
         if 0 < dd < 200 and 0 <= df < 1.0:
+            parado = self._sem_gastar.get(key, (0.0, 0.0))[0]
+            sem = 0.0 if df > 0 else parado + dd
+            self._sem_gastar[key] = (sem, time.time())
+            if sem >= SEM_GASTAR_M:
+                if parado < SEM_GASTAR_M:
+                    for guarda in (self.fuel_dist_by_track_car, self._andou_aqui):
+                        if key in guarda:
+                            guarda[key][0] = max(guarda[key][0] - parado, 0.0)
+                return
             acc = self.fuel_dist_by_track_car.setdefault(key, [0.0, 0.0])
+            aqui = self._andou_aqui.setdefault(key, [0.0, 0.0])
+            for x in (acc, aqui):
+                if x[0] >= SEM_GASTAR_M and x[1] <= 0:
+                    x[:] = [0.0, 0.0]
             acc[0] += dd
             acc[1] += df
-            aqui = self._andou_aqui.setdefault(key, [0.0, 0.0])
             aqui[0] += dd
             aqui[1] += df
             if aqui[0] >= 0.8 * f.session.track_length:

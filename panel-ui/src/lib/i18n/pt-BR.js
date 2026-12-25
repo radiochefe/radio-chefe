@@ -946,7 +946,7 @@ export default {
   "fre.leg.volante": "Volante",
   "fre.maximo": "até {v}% {lado}, ainda freando",
   "fre.reto": "reto durante a freada",
-  "fre.ajuda_pedal": "A altura da barra é quanto você pisava em cada metro.",
+  "fre.ajuda_pedal": "A altura da barra é quanto você pisava em cada metro. A marca vermelha é o topo do volante.",
   "fre.mapa": "Voltas com roda travada, em cada curva",
   "fre.mapa_dica": "{curva}: travou em {n} voltas",
   "fre.clique": "Clique numa curva para abrir a freada dela.",

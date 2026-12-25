@@ -191,3 +191,6 @@ economia_lider:
 
 economia_nao_compensa:
   - "Saving is costing too much time: the stop is cheaper. It's {paradas}, map back to normal and run your pace."
+
+sem_consumo:
+  - "The tank isn't going down: fuel usage is off in this room. Forget about saving, no stop needed for fuel."

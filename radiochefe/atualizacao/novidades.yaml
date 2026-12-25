@@ -1,3 +1,14 @@
+- versao: 0.3.29
+  data: 2026-12-25
+  pt-BR:
+    - "Sala com o consumo de combustível desligado: o rádio percebe, avisa uma vez e não fala mais em parar por combustível."
+    - "Freadas: o volante aparece desenhado, virado para o lado e no tanto que você virou."
+    - "Pista nova com nomes de curva: Road America com a chicane The Bend."
+  en:
+    - "Rooms with fuel usage turned off: the radio notices, tells you once and stops talking about fuel stops."
+    - "Braking: a steering wheel drawing shows which way and how far you turned."
+    - "New track with corner names: Road America with The Bend chicane."
+
 - versao: 0.3.28
   data: 2026-12-25
   pt-BR:

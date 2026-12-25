@@ -74,6 +74,7 @@ class FuelMonitor(Monitor):
     def __init__(self, phrases: Phrases, rule: FuelRule | None = None) -> None:
         super().__init__(phrases)
         self.rule = rule or FuelRule()
+        self.sem_consumo_dito = False
         self.economia: EconomiaMonitor | None = None
         self.reset()
 
@@ -383,6 +384,14 @@ class FuelMonitor(Monitor):
             return []
         if f.session.kind is SessionKind.TIME_ATTACK:
             return []
+        if ctx.sem_consumo():
+            self.plano_contado = None
+            if self.sem_consumo_dito or ctx.player.pit_mode is not PitMode.NONE:
+                return []
+            self.sem_consumo_dito = True
+            m = self.msg(ctx, "fim", "sem_consumo", Priority.ALTA, level=2, ttl=60)
+            return [m] if m else []
+        self.sem_consumo_dito = False
         fuel = f.car.fuel_l
         self.watch_map(ctx)
         if any(isinstance(e, ev.LapCompleted) for e in events):

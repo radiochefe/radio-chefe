@@ -945,7 +945,7 @@ export default {
   "fre.leg.volante": "Steering",
   "fre.maximo": "up to {v}% {lado}, still braking",
   "fre.reto": "straight while braking",
-  "fre.ajuda_pedal": "The height of the bar is how hard you were pressing at each metre.",
+  "fre.ajuda_pedal": "The height of the bar is how hard you were pressing at each metre. The red mark is the top of the wheel.",
   "fre.mapa": "Laps with a locked wheel, by corner",
   "fre.mapa_dica": "{curva}: locked up on {n} laps",
   "fre.clique": "Click a corner to open its braking.",

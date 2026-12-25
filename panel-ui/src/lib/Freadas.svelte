@@ -55,7 +55,8 @@
     return ps.length < 2 ? "" : `M${X(ps[0].m)},${base} ${ps.map((x) => `L${X(x.m)},${base - (alto * x.f) / 100}`).join(" ")} L${X(ps.at(-1).m)},${base}Z`;
   };
   const lado = (s) => t(s < 0 ? "fre.esquerda" : "fre.direita");
-  const seta = (v) => (!v.volante || !v.lado ? `${v.volante}%` : v.lado < 0 ? `← ${v.volante}%` : `${v.volante}% →`);
+
+  const GIRO = 1.8;
   let volta = $state(null), dedo = $state(null);
   const aberta = $derived(temPerfil ? c.voltas.find((v) => v.n === volta && v.perfil) || c.voltas.findLast((v) => v.travou && v.perfil) || c.voltas.findLast((v) => v.perfil) : null);
   const TOPO = 30, FA = 104, VO = 178, VA = 34;
@@ -78,6 +79,14 @@
   const quantos = $derived(pneusQueTravaram(c));
   const conclusao = $derived(leitura(c));
 </script>
+
+{#snippet volanteVirado(x, y, r, pct, dica)}
+  <g transform="translate({x} {y}) rotate({pct * GIRO}) scale({r / 10})" class="desenho-volante" data-teste="volante-virado" data-pct={pct}>
+    {#if dica}<title>{dica}</title>{/if}
+    <path d="M-8.6 -0.5 L-2.6 -1.4 H2.6 L8.6 -0.5 V1.6 L2.8 2.2 L1.4 8.8 H-1.4 L-2.8 2.2 L-8.6 1.6Z" class="raio" />
+    <circle r="8.8" class="aro" /><path d="M-2.1 -8.55 A8.8 8.8 0 0 1 2.1 -8.55" class="topo" />
+  </g>
+{/snippet}
 
 <div class="freadas" data-teste="freadas">
   <div class="lado">
@@ -120,6 +129,7 @@
         <text x={L - 6} y={VO - VA + 6} text-anchor="end" class="peq">{t("fre.esq")}</text><text x={L - 6} y={VO + VA} text-anchor="end" class="peq">{t("fre.dir")}</text>
         <text x={W - R + 14} y={(TOPO + FA) / 2 + 4} class="forte">{t("fre.leg.freio")}</text><text x={W - R + 14} y={VO - 3} class="forte">{t("fre.leg.volante")}</text>
         <text x={W - R + 14} y={VO + 13} class="peq">{aberta.volante ? t("fre.maximo", { v: aberta.volante, lado: lado(aberta.lado) }) : t("fre.reto")}</text>
+        {@render volanteVirado(W - 32, VO, 27, ponto ? ponto.s : aberta.volante * aberta.lado, "")}
         {#if ponto}<line x1={X(ponto.m)} x2={X(ponto.m)} y1="22" y2="212" class="virou" /><circle cx={X(ponto.m)} cy={FA - ((FA - TOPO) * ponto.f) / 100} r="4" class="bola" /><circle cx={X(ponto.m)} cy={VO + (VA * ponto.s) / teto} r="4" class="bola" />{/if}
       </svg>
       <div class="titulo-volta"><b>{t("fre.cada_volta")}</b><span class="secondary">{t("fre.clique_volta")}</span></div>
@@ -149,7 +159,10 @@
             {/if}
             {#if v.vira != null}<line x1={X(v.vira)} x2={X(v.vira)} y1={l.y - 1} y2={l.y + BARRA + 1} class="virou" />{/if}
             <text x={W - R + 40} y={l.y + 10} text-anchor="middle" class="peq" class:cheio={v.freio >= FORTE}>{v.freio == null ? "—" : `${v.freio}%`}</text>
-            <text x={W - R + 96} y={l.y + 10} text-anchor="middle" class="peq">{seta(v)}</text>
+            {#if v.perfil}
+              {@render volanteVirado(W - R + 82, l.y + 7, 8.5, v.volante * v.lado, v.lado ? `${v.volante}% ${lado(v.lado)}` : t("fre.reto"))}
+              <text x={W - R + 97} y={l.y + 11} class="peq">{v.volante}%</text>
+            {:else}<text x={W - R + 96} y={l.y + 10} text-anchor="middle" class="peq">{v.volante}%</text>{/if}
           {/if}
         {/each}
       </svg>
@@ -200,6 +213,8 @@
   .barras .peq, .passa { pointer-events: none; }
   .linha { fill: transparent; cursor: pointer; outline: none; } .linha:hover, .linha:focus-visible, .linha.sel { fill: var(--surface-3); }
   .volante { fill: none; stroke: var(--text-primary); stroke-width: 2.2; stroke-linejoin: round; }
+  .desenho-volante .aro { fill: none; stroke: var(--text-secondary); stroke-width: 2.4; } .desenho-volante .raio { fill: var(--text-muted); }
+  .desenho-volante .topo { fill: none; stroke: #ef4b4b; stroke-width: 3; }
   .bola { fill: var(--surface-1); stroke: var(--text-primary); stroke-width: 2; }
   .virou { stroke: var(--text-primary); stroke-width: 2.5; }
   .legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--text-secondary); }

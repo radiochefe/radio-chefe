@@ -7,6 +7,15 @@ time_trial_sem_corrida:
 combustivel_time_trial:
   - "In time trial the fuel is fixed and never runs out. Drive as much as you like."
 
+combustivel_nao_gasta:
+  - "Fuel doesn't burn in this room. Push as much as you like, no need to save."
+
+estrategia_nao_gasta:
+  - "Fuel doesn't burn in this room: no stop for it. We only stop if the tyres, the rain or damage call for it. {clima}"
+
+estrategia_nao_gasta_obrigatoria:
+  - "Fuel doesn't burn in this room: only the mandatory stop is left. {clima}"
+
 combustivel_chega:
   - "{mapa}We have {litros}, using {consumo} a lap. {Faltam}: we make the end with {sobra} to spare."
   - "{mapa}{litros} in the tank, averaging {consumo} a lap. {Faltam} and it's enough for the flag, with {sobra} to spare."

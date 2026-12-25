@@ -226,6 +226,8 @@ class Responder:
     def _combustivel(self, _i: Intent):
         if self._time_trial():
             return self._say("combustivel", "combustivel_time_trial")
+        if self.e.ctx.sem_consumo():
+            return self._say("combustivel", "combustivel_nao_gasta")
         st = self._fuel_state()
         if st is None:
             return self._say("combustivel", "sem_dados")
@@ -358,6 +360,10 @@ class Responder:
         reason = self.e.damage.box_reason(self.e.ctx)
         if reason and not self.e.damage.late_no_stop(self.e.ctx):
             return self._say("estrategia", "estrategia_dano", motivo=reason)
+        sem_consumo = self.e.ctx.sem_consumo()
+        if not is_race and sem_consumo:
+            return self._say("estrategia", self._sem_consumo_frase(), clima=weather_plan.estrategia_do_clima(
+                self.e.ctx, bool(self.e.ctx.session_rules.mandatory_pit)))
         if not is_race:
             plan = self.e.strategy.race_plan(self.e.ctx)
             if plan:
@@ -371,7 +377,7 @@ class Responder:
             if self._antes_da_largada():
                 return self._say("estrategia", "estrategia_sem_volta", se_1x=self._se_1x())
             return self._say("estrategia", "estrategia_treino_sem_consumo")
-        if not use or self.e.ctx.laps_remaining() is None:
+        if (not use and not sem_consumo) or self.e.ctx.laps_remaining() is None:
             return self._say("estrategia", "estrategia_sem_dados")
         if (texto := self.e.strategy.resposta_no_sc(self.e.ctx)) is not None:
             return self._say("estrategia", "estrategia_plano", texto=texto)
@@ -381,10 +387,18 @@ class Responder:
                 " está mais clara e sem brilho, eu pararia para o slick. As voltas que faltam pagam a parada.",
                 "The racing line should be drying, the wets are heating up. Look at the track: if the strip where the cars run"
                 " is lighter with no shine, I'd stop for slicks. The laps left pay for the stop."))
+        if sem_consumo:
+            return self._say("estrategia", self._sem_consumo_frase(), clima="")
         texto = self._estrategia_daqui(use)
         if texto:
             return self._com_economia(self._say("estrategia", "estrategia_plano", texto=self._map_text() + texto))
         return self._com_economia(self._fuel_plan("estrategia", mapa=self._map_text()))
+
+    def _sem_consumo_frase(self) -> str:
+        ctx = self.e.ctx
+        falta = (self.e.strategy.needs_stop(ctx) == "obrigatoria" if ctx.race_start_t is not None
+                 else bool(ctx.session_rules.mandatory_pit))
+        return "estrategia_nao_gasta_obrigatoria" if falta else "estrategia_nao_gasta"
 
     def _parada_na_chuva(self, ctx, use: float) -> str:
         ultima = self.e.strategy._latest_box_lap(ctx)
