@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.24 (2026-12-25)
+
+- O rádio estuda como você anda: aprende quanto cada carro seu poupa e quanto tempo você perde economizando, e só sugere quando compensa para você.
+- *The radio studies how you drive: it learns how much each of your cars saves and how much time saving costs you, and only suggests it when it pays off for you.*
+
 ## 0.3.23 (2026-12-25)
 
 - Economizar combustível: quando poupar tira uma parada e ganha tempo, o rádio sugere, conta como está indo e avisa a hora de voltar ao ritmo.

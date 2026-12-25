@@ -188,3 +188,6 @@ economia_sc_cancela:
 
 economia_lider:
   - "Temos {vantagem} de vantagem, e faltam {litros} para o fim. Usa essa folga: mapa no baixo e alivia desde já, com calma, por umas {voltas}."
+
+economia_nao_compensa:
+  - "Economizar está custando tempo demais: a parada sai mais barata. São {paradas}, volta o mapa e anda no ritmo."

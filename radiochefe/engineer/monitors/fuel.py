@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from statistics import median
 
 from radiochefe.config.rules import FuelRule
 from radiochefe.engineer.monitor_base import Monitor
@@ -11,7 +12,7 @@ from radiochefe.speech_out.message import Message, Priority
 from radiochefe.speech_out.phrases import Phrases
 from radiochefe.state import events as ev
 from radiochefe.state import weather_plan
-from radiochefe.state.race_context import RaceContext
+from radiochefe.state.race_context import PISTA_GRANDE_M, RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
 SAFETY_MARGIN_LAPS = 0.3
@@ -112,6 +113,8 @@ class FuelMonitor(Monitor):
         self._map_pr_ref: float | None = None
         self._map_change_t: float | None = None
         self._map_msg: Message | None = None
+        self._voltas_no_mapa: dict[str, list[tuple[float, float]]] = {}
+        self._mapa_medido = False
 
     def per_lap(self, ctx: RaceContext, media: bool = False) -> float | None:
         piso = self.economia.piso(ctx) if self.economia is not None else 0.0
@@ -182,6 +185,33 @@ class FuelMonitor(Monitor):
                   else L("o consumo quase não muda", "consumption barely changes"))
         self._map_msg = self.msg(ctx, "mapa", "mapa_combustivel", Priority.ALTA, level=2, ttl=20, mapa=nome,
                                  efeito=efeito)
+
+    def aprende_mapa(self, ctx: RaceContext) -> None:
+        lap = ctx.laps[-1] if ctx.laps else None
+        if (lap is None or self._cap_level is None or not lap.time or not lap.fuel_used or lap.pit or lap.first or lap.stopped
+                or lap.wet or lap.damaged or not lap.green or not lap.valid
+                or (self.map_change_lap is not None and lap.number <= self.map_change_lap)):
+            return
+        mapa = "baixo" if self.mapa_baixo() else "alto" if self._cap_level >= 0.98 else "medio"
+        self._voltas_no_mapa.setdefault(mapa, []).append((lap.fuel_used, lap.time))
+        baixo = self._voltas_no_mapa.get("baixo", [])
+        normal = max((self._voltas_no_mapa.get(m, []) for m in ("alto", "medio")), key=len)
+        precisa = 2 if (ctx.frame.session.track_length or 0.0) >= PISTA_GRANDE_M else 3
+        if len(baixo) < precisa or len(normal) < precisa:
+            return
+        poupa = 1.0 - median(x for x, _ in baixo) / median(x for x, _ in normal)
+        if not 0.03 <= poupa <= 0.35:
+            return
+        custo = (median(t for _, t in baixo) / median(t for _, t in normal) - 1.0) / poupa
+        if not -0.05 <= custo <= 0.6:
+            return
+        medidas = ctx.mapa_baixo_por_carro.setdefault(ctx._fuel_key(), [])
+        if self._mapa_medido and medidas:
+            medidas.pop()
+        self._mapa_medido = True
+        medidas.append([poupa, max(custo, 0.0)])
+        del medidas[:-8]
+        ctx.save_learned()
 
     def mapa_baixo(self) -> bool:
         return self._cap_level is not None and self._cap_level < MAP_LOW_LEVEL
@@ -355,6 +385,8 @@ class FuelMonitor(Monitor):
             return []
         fuel = f.car.fuel_l
         self.watch_map(ctx)
+        if any(isinstance(e, ev.LapCompleted) for e in events):
+            self.aprende_mapa(ctx)
         aviso_mapa, self._map_msg = self._map_msg, None
         if self.last_fuel is not None and fuel > self.last_fuel + 0.5:
             refueled = True

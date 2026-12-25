@@ -5,6 +5,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
+from statistics import median
 
 from radiochefe.core.arquivo import gravar_inteiro
 from radiochefe.state import events as ev
@@ -83,6 +84,7 @@ class LapRecord:
     wet: bool = False
 
 
+PISTA_GRANDE_M = 10_000.0
 WOT_MIN_S = 20.0
 WOT_WINDOW_S = 30.0
 CAP_WINDOW_S = 5.0
@@ -244,6 +246,7 @@ class RaceContext:
         self._sc_volta_lider: int | None = None
         self._sc_aberto: tuple[float, float | None] | None = None
         self._sc_verde: int | None = None
+        self.mapa_baixo_por_carro: dict[str, list[list[float]]] = {}
         self.economia_sc_por_carro: dict[str, float] = {}
         self._sc_trecho: tuple[float, float, float] | None = None
         self._sc_medido = [0.0, 0.0]
@@ -1404,6 +1407,10 @@ class RaceContext:
                        **(data.get("consumo_normal") or {})}.items():
             if isinstance(v, int | float):
                 self.consumo_normal[key] = float(v)
+        for key, v in (data.get("mapa_baixo") or {}).items():
+            if isinstance(v, list):
+                pares = [x for x in v if isinstance(x, list) and len(x) == 2]
+                self.mapa_baixo_por_carro[key] = [[float(a), float(b)] for a, b in pares][-8:]
         for key, v in (data.get("economia_sc") or {}).items():
             if isinstance(v, int | float):
                 self.economia_sc_por_carro[key] = min(max(float(v), 0.0), SC_ECONOMIA_MAXIMA)
@@ -1462,6 +1469,8 @@ class RaceContext:
                                    if t},
                 "consumo_normal": {k: round(v, 2) for k, v in sorted(self.consumo_normal.items()) if k},
                 "economia_sc": {k: round(v, 3) for k, v in sorted(self.economia_sc_por_carro.items()) if k},
+                "mapa_baixo": {k: [[round(a, 3), round(b, 3)] for a, b in v]
+                               for k, v in sorted(self.mapa_baixo_por_carro.items()) if k},
                 "consumo_em": {k: round(v) for k, v in sorted(self.consumo_em.items()) if k},
                 "consumo": {k: [round(x, 2) for x in v] for k, v in sorted(self.fuel_by_track_car.items()) if k},
                 "na_chuva": {k: [[round(a, 3), round(b, 3)] for a, b in v] for k, v in sorted(self.wet_by_car.items())},
@@ -1726,6 +1735,19 @@ class RaceContext:
             return CHUVA_CONSUMO, CHUVA_RITMO
         consumo, tempo = sorted(a for a, _ in vals), sorted(b for _, b in vals)
         return min(consumo[int(0.75 * len(consumo))], 1.0), min(max(tempo[len(tempo) // 4], 1.0), 1.15)
+
+    def mapa_baixo_deste_carro(self) -> tuple[float | None, float | None]:
+        f, p = self.frame, self.player
+        if f is None or p is None:
+            return None, None
+        aqui = self.mapa_baixo_por_carro.get(self._fuel_key())
+        if aqui:
+            return median(a for a, _ in aqui), median(b for _, b in aqui)
+        base, grande = self._car_base(p.car_name or ""), (f.session.track_length or 0.0) >= PISTA_GRANDE_M
+        outras = [(k.partition("|")[0], x) for k, v in self.mapa_baixo_por_carro.items()
+                  if self._car_base(k.partition("|")[2]) == base for x in v]
+        custo = [x[1] for tid, x in outras if tid in self.track_lengths and (self.track_lengths[tid] >= PISTA_GRANDE_M) == grande]
+        return median(x[0] for _, x in outras) if outras else None, median(custo) if custo else None
 
     def anotar(self, chave: str) -> None:
         if len(self.anotados) < 200:

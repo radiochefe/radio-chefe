@@ -188,3 +188,6 @@ economia_sc_cancela:
 
 economia_lider:
   - "We have {vantagem} in hand, and we're {litros} short of the finish. Use that gap: map on low and ease off now, nice and calm, for about {voltas}."
+
+economia_nao_compensa:
+  - "Saving is costing too much time: the stop is cheaper. It's {paradas}, map back to normal and run your pace."

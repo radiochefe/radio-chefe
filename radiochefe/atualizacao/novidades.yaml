@@ -1,3 +1,10 @@
+- versao: 0.3.24
+  data: 2026-12-25
+  pt-BR:
+    - "O rádio estuda como você anda: aprende quanto cada carro seu poupa e quanto tempo você perde economizando, e só sugere quando compensa para você."
+  en:
+    - "The radio studies how you drive: it learns how much each of your cars saves and how much time saving costs you, and only suggests it when it pays off for you."
+
 - versao: 0.3.23
   data: 2026-12-25
   pt-BR:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import statistics
 from dataclasses import dataclass
 
 from radiochefe.engineer.monitor_base import Monitor
@@ -9,11 +10,12 @@ from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
 from radiochefe.state import field, weather_plan
-from radiochefe.state.race_context import RaceContext
+from radiochefe.state.race_context import PISTA_GRANDE_M, RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind
 
 POUPA_PCT = 0.10
 CUSTO_POR_VOLTA_POUPADA = 0.08
+CUSTO_PISTA_GRANDE = 0.16
 TIRA_ATE_VOLTAS = 3.5
 GANHO_MINIMO_S = 10.0
 FOLGA_VOLTAS = 0.6
@@ -21,12 +23,13 @@ FOLGA_KM = 2.6
 LIDER_FOLGADO_S = 15.0
 CEDO_VOLTAS = 4
 ADIA_MIN_VOLTAS = 12
-PISTA_GRANDE_M = 10_000.0
 NAO_POUPOU_PCT = 0.02
 RAPIDO_S = 0.5
 RAPIDO_MAX_S = 6.0
 CHEGANDO_S = 2.0
 COLADO_FIRME_S = 12.0
+CURTA_VOLTAS = 2
+MEDE_VOLTAS = 4
 DISPUTA_VOLTAS = 2
 MAIS_LENTO_S = 0.3
 LEMBRA_RELATOS = 2
@@ -74,6 +77,8 @@ class EconomiaMonitor(Monitor):
         self.disputa_volta = -99
         self.ritmo: float | None = None
         self.acabou_volta: int | None = None
+        self.curta: bool | None = None
+        self.desde = 0
         self.sc_desde: float | None = None
 
     @property
@@ -141,17 +146,46 @@ class EconomiaMonitor(Monitor):
         lane = ctx.pit_lane_loss()
         from radiochefe.engineer.monitors.strategy import DEFAULT_LANE_LOSS_S
         parada = (lane if lane is not None else DEFAULT_LANE_LOSS_S) + self.strategy._parado(ctx, falta, 0.0)
-        return parada - CUSTO_POR_VOLTA_POUPADA * falta / use * volta
+        medido = self.custo_por_litro(ctx)
+        if medido is not None:
+            return parada - medido * falta
+        return parada - self._custo(ctx) * falta / use * volta
+
+    @staticmethod
+    def _grande(ctx: RaceContext) -> bool:
+        return (ctx.frame.session.track_length or 0.0) >= PISTA_GRANDE_M
+
+    def _custo(self, ctx: RaceContext) -> float:
+        medido = ctx.mapa_baixo_deste_carro()[1]
+        if medido is not None:
+            return max(medido, 0.03)
+        return CUSTO_PISTA_GRANDE if self._grande(ctx) else CUSTO_POR_VOLTA_POUPADA
+
+    @staticmethod
+    def _poupa(ctx: RaceContext) -> float:
+        medido = ctx.mapa_baixo_deste_carro()[0]
+        return min(max(0.8 * medido, 0.05), 0.15) if medido is not None else POUPA_PCT
+
+    def custo_por_litro(self, ctx: RaceContext) -> float | None:
+        if not self.tira_parada or not self.ritmo:
+            return None
+        voltas = [lap for lap in ctx.laps if lap.number > self.desde and lap.time and lap.fuel_used and not lap.pit and lap.green
+                  and lap.valid and not lap.stopped and self.normal - lap.fuel_used >= NAO_POUPOU_PCT * self.normal]
+        if len(voltas) < (MEDE_VOLTAS // 2 if self._grande(ctx) else MEDE_VOLTAS):
+            return None
+        perde = statistics.median(lap.time for lap in voltas) - self.ritmo
+        poupa = sum(self.normal - lap.fuel_used for lap in voltas) / len(voltas)
+        return max(perde, 0.0) / poupa
 
     def no_plano(self, ctx: RaceContext, voltas: float, use: float, paradas: int, ritmo: float) -> str:
         cap, util, regra = ctx.frame.car.fuel_capacity_l or 0.0, self._util(ctx, use), self.fuel.rule
-        falta = use * (voltas + 0.3) - cap - (paradas - 1) * util
+        falta = use * (voltas + folga_no_fim(ctx.frame.session.track_length)) - cap - (paradas - 1) * util
         if falta <= 0 or falta > TIRA_ATE_VOLTAS * use or 100 * falta / voltas / use > regra.economia_maxima_pct:
             return ""
         lane = ctx.pit_lane_loss()
         from radiochefe.engineer.monitors.strategy import DEFAULT_LANE_LOSS_S
         ganho = ((lane if lane is not None else DEFAULT_LANE_LOSS_S) + falta / 2.5
-                 - CUSTO_POR_VOLTA_POUPADA * falta / use * ritmo)
+                 - self._custo(ctx) * falta / use * ritmo)
         if ganho < GANHO_MINIMO_S:
             return ""
         return L(f" Economizando uns {N.litros(falta)} na corrida toda, dá para fazer {self._quantas(paradas - 1)}: eu te aviso"
@@ -170,7 +204,7 @@ class EconomiaMonitor(Monitor):
 
     def _quando_comecar(self, ctx: RaceContext, falta: float, use: float) -> tuple[int | None, int]:
         restam = self._restam(ctx) or 0.0
-        voltas = max(math.ceil(falta / (POUPA_PCT * use)), 2)
+        voltas = max(math.ceil(falta / (self._poupa(ctx) * use)), 2)
         if restam < ADIA_MIN_VOLTAS or restam < 2 * voltas:
             return None, voltas
         return ctx.laps_completed + 1 + math.floor((restam - voltas) / 2), voltas
@@ -195,6 +229,7 @@ class EconomiaMonitor(Monitor):
         self.comeca, self.dito_volta, self.sem_poupar = None, ctx.laps_completed, 0
         self.resolvida = self.falhou = False
         self.deixou, self.taxa = set(), None
+        self.desde, self.curta = ctx.laps_completed, None
         self.ritmo = ctx.my_pace()
 
     def desliga(self, volta: int | None = None) -> None:
@@ -264,7 +299,10 @@ class EconomiaMonitor(Monitor):
         return self.msg(ctx, "fim", "economia_sc_cancela" if mandou else "economia_sc_resolve", Priority.ALTA, level=2, ttl=60)
 
     def _sugere(self, ctx: RaceContext) -> Message | None:
-        if ctx.laps_completed < CEDO_VOLTAS or (c := self.tirar_parada(ctx)) is None:
+        cedo = CEDO_VOLTAS // 2 if self._grande(ctx) else CEDO_VOLTAS
+        if ctx.laps_completed < cedo or (c := self.tirar_parada(ctx)) is None:
+            return None
+        if (ctx.frame.car.fuel_l or 0.0) < 1.5 * c.normal:
             return None
         self._liga(ctx, c.paradas, c.normal, tira=True)
         mapa = not self.fuel.mapa_baixo()
@@ -312,18 +350,21 @@ class EconomiaMonitor(Monitor):
                 return None
             self.comeca, self.dito_volta = None, volta
             _, voltas = self._quando_comecar(ctx, c.falta, c.normal)
+            self.curta = voltas <= CURTA_VOLTAS
             return self.msg(ctx, "fim", "economia_agora" if not self.fuel.mapa_baixo() else "economia_agora_ja_baixo",
                             Priority.ALTA, level=2, ttl=60, litros=N.litros(c.falta), voltas=N.voltas(voltas))
-        impossivel = c.por_volta > 1.25 * POUPA_PCT * c.normal
+        impossivel = c.por_volta > 1.25 * self._poupa(ctx) * c.normal
         if self.tira_parada and self.paradas and impossivel:
             return self._nao_tira(ctx, "economia_deixa" if self.sem_poupar else "economia_nao_tira")
         if not self.paradas and ctx.session_rules.refuel_allowed is not False and self._nao_chega(ctx, c):
             self.desliga(volta)
             self.falhou = True
             return None
-        grande = (ctx.frame.session.track_length or 0.0) >= PISTA_GRANDE_M
+        if self.curta is None:
+            self.curta = self._quando_comecar(ctx, c.falta, c.normal)[1] <= CURTA_VOLTAS
+        toda_volta = self.curta or self._grande(ctx)
         poupou, voltas = self._poupado(ctx)
-        if voltas < (1 if grande else 2) or c.voltas < 1.0:
+        if voltas < (1 if toda_volta else 2) or c.voltas < 1.0:
             return None
         self.dito_volta = volta
         por_volta = self.taxa = poupou / voltas
@@ -337,6 +378,10 @@ class EconomiaMonitor(Monitor):
             return self.msg(ctx, "fim", "economia_nao_comecou", Priority.ALTA, level=2, ttl=45, litros=N.litros(c.falta),
                             por_volta=N.litros_por_volta(c.por_volta))
         self.sem_poupar = 0
+        if self.tira_parada and self.paradas and self.custo_por_litro(ctx) is not None:
+            resta = self._ganho(ctx, c.falta, c.normal)
+            if resta is not None and resta < 0:
+                return self._nao_tira(ctx, "economia_nao_compensa")
         nestas = L("nesta volta", "this lap") if voltas == 1 else L(f"nas últimas {N.extenso(voltas, True)} voltas",
                                                                      f"in the last {N.extenso(voltas)} laps")
         bom = por_volta >= 0.9 * c.por_volta
@@ -350,7 +395,7 @@ class EconomiaMonitor(Monitor):
             return False
         if self.taxa is not None and c.voltas <= PERTO_DO_FIM and falta > max(self.taxa, 0.0) * c.voltas:
             return True
-        return falta / max(c.voltas, 0.5) > POUPA_PCT * c.normal
+        return falta / max(c.voltas, 0.5) > self._poupa(ctx) * c.normal
 
     def cuida(self, ctx: RaceContext) -> bool:
         c = self.conta(ctx) if self.paradas == 0 else None
