@@ -22,11 +22,11 @@ class Campeonatos:
     def __init__(self, db: Path) -> None:
         self.db = db
 
-    def _todos(self) -> list[dict]:
+    def _todos(self, tabela: str = "campeonatos") -> list[dict]:
         con = open_db(self.db)
         try:
             out = []
-            for (dados,) in con.execute("SELECT dados FROM campeonatos"):
+            for (dados,) in con.execute(f"SELECT dados FROM {tabela}"):  # nosec B608 - tabela fixa
                 try:
                     out.append(json.loads(dados))
                 except ValueError:
@@ -38,12 +38,13 @@ class Campeonatos:
     def _um(self, cid: str) -> dict | None:
         return next((c for c in self._todos() if c["id"] == cid), None)
 
-    def _guardar(self, c: dict) -> dict:
+    def _guardar(self, c: dict, tabela: str = "campeonatos") -> dict:
         try:
             con = open_db(self.db)
             try:
                 with con:
-                    con.execute("INSERT OR REPLACE INTO campeonatos VALUES (?,?)", (c["id"], json.dumps(c, ensure_ascii=False)))
+                    con.execute(f"INSERT OR REPLACE INTO {tabela} VALUES (?,?)",  # nosec B608 - tabela fixa
+                                (c["id"], json.dumps(c, ensure_ascii=False)))
             finally:
                 con.close()
         except sqlite3.Error:
@@ -51,18 +52,49 @@ class Campeonatos:
             return {"ok": False}
         return {"ok": True, "id": c["id"]}
 
+    def ligas(self) -> list[dict]:
+        return [{"id": x["id"], "nome": x["nome"], "cor": self._cor(x.get("cor"))} for x in self._todos("ligas")]
+
+    def liga_salvar(self, lid: str | None, nome, cor) -> dict:
+        velha = next((x for x in self._todos("ligas") if x["id"] == lid), None)
+        if not _texto(nome) or (lid and velha is None):
+            return {"ok": False}
+        base = velha or {"id": uuid.uuid4().hex, "criado": datetime.now().isoformat(timespec="seconds")}
+        return self._guardar({**base, "nome": _texto(nome), "cor": self._cor(cor)}, "ligas")
+
+    def liga_apagar(self, lid: str) -> dict:
+        for c in self._todos():
+            if c.get("liga") == lid and not self._guardar({**c, "liga": None})["ok"]:
+                return {"ok": False}
+        return self.apagar(lid, "ligas")
+
+    def _liga(self, lid) -> str | None:
+        return lid if any(x["id"] == lid for x in self._todos("ligas")) else None
+
     def lista(self, meu_nome: str) -> list[dict]:
         out = []
         for c in self._todos():
             classe = self._classe(c)
             linhas = K.tabela(c, classe)["linhas"]
             eu = next((x for x in linhas if x["voce"]), None)
-            out.append({"id": c["id"], "nome": c["nome"], "etapas": len(c["etapas"]),
+            mostra = [x for i, x in enumerate(linhas) if i < 3 or x["voce"]]
+            if len(mostra) > 3:
+                mostra = [*mostra[:2], eu]
+            ultima = c["etapas"][-1] if c["etapas"] else {}
+            out.append({"id": c["id"], "nome": c["nome"], "cor": self._cor(c.get("cor")),
+                        "liga": c.get("liga"), "etapas": len(c["etapas"]),
+                        "ultima": ultima.get("nome"), "pista_id": ultima.get("pista_id"),
+                        "topo": [{"pos": x["pos"], "nome": meu_nome if x["voce"] else x["nome"], "pontos": x["pontos"],
+                                  "voce": x["voce"]} for x in mostra],
                         "previstas": c["regras"]["etapas_previstas"],
                         "lider": None if not linhas else meu_nome if linhas[0]["voce"] else linhas[0]["nome"],
                         "pos": eu["pos"] if eu else None, "pontos": eu["pontos"] if eu else None,
                         "atras": eu["atras"] if eu else None, "pilotos": len(linhas)})
         return out
+
+    @staticmethod
+    def _cor(cor) -> str:
+        return cor if cor in K.CORES else K.CORES[0]
 
     @staticmethod
     def _classe(c: dict) -> str | None:
@@ -75,27 +107,29 @@ class Campeonatos:
             return None
         cs = K.classes(c)
         tabelas = {k or "": self._com_evolucao(K.tabela(c, k)) for k in (cs if c.get("por_classe") else [None])}
-        return {**c, "classes": cs, "tabelas": tabelas or {"": self._com_evolucao(K.tabela(c, None))}, "eu": meu_nome,
-                "chave_eu": K.VOCE, "modelos": {k: m["pontos"] for k, m in K.MODELOS.items()}}
+        return {**c, "cor": self._cor(c.get("cor")), "classes": cs, "eu": meu_nome, "chave_eu": K.VOCE,
+                "tabelas": tabelas or {"": self._com_evolucao(K.tabela(c, None))}}
 
     @staticmethod
     def _com_evolucao(t: dict) -> dict:
         return {**t, "evolucao": K.evolucao(t["linhas"])}
 
-    def novo(self, nome: str, modelo: str) -> dict:
+    def novo(self, nome: str, cor: str = "", regras: dict | None = None,
+             liga: str | None = None) -> dict:
         nome = _texto(nome)
         if not nome:
             return {"ok": False, "erro": "nome"}
-        regras = {**K.REGRAS, **K.MODELOS.get(modelo, K.MODELOS["f1"])}
+        regras = {**K.REGRAS, **(regras or {})}
         return self._guardar({"id": uuid.uuid4().hex, "nome": nome, "criado": datetime.now().isoformat(timespec="seconds"),
-                              "regras": K.limpar_regras(regras), "por_classe": False, "etapas": [], "iguais": {}})
+                              "cor": self._cor(cor), "regras": K.limpar_regras(regras), "por_classe": False,
+                              "liga": self._liga(liga), "etapas": [], "iguais": {}})
 
-    def apagar(self, cid: str) -> dict:
+    def apagar(self, cid: str, tabela: str = "campeonatos") -> dict:
         try:
             con = open_db(self.db)
             try:
                 with con:
-                    con.execute("DELETE FROM campeonatos WHERE id = ?", (cid,))
+                    con.execute(f"DELETE FROM {tabela} WHERE id = ?", (cid,))  # nosec B608 - tabela fixa
             finally:
                 con.close()
         except sqlite3.Error:
@@ -112,7 +146,8 @@ class Campeonatos:
         if sessao.get("multiclasse") and not c["etapas"]:
             c["por_classe"] = True
         c["etapas"].append({"sessao": sessao["id"], "nome": str(sessao.get("pista") or "").replace("_", " "),
-                            "pista": sessao.get("pista"), "data": sessao.get("inicio"), "peso": 1, "ajustes": {},
+                            "pista": sessao.get("pista"), "pista_id": sessao.get("pista_id"),
+                            "data": sessao.get("inicio"), "peso": 1, "ajustes": {},
                             "resultado": K.resultado_da_corrida(classificacao)})
         c["etapas"].sort(key=lambda e: e.get("data") or "")
         return self._guardar(c)
@@ -134,6 +169,10 @@ class Campeonatos:
             return {"ok": False}
         if "nome" in m and _texto(m["nome"]):
             c["nome"] = _texto(m["nome"])
+        if "cor" in m:
+            c["cor"] = self._cor(m["cor"])
+        if "liga" in m:
+            c["liga"] = self._liga(m["liga"])
         if "regras" in m:
             c["regras"] = K.limpar_regras(m["regras"])
         if "por_classe" in m:

@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.27 (2026-12-25)
+
+- Ligas e campeonatos, de cara nova: crie a liga dos amigos, monte a pontuação posição por posição e escolha as corridas direto do Histórico.
+- Comparar corridas agora abre também pelo menu Comparar voltas.
+- *Leagues and championships, redesigned: create your friends' league, set the points position by position and pick races straight from History.*
+- *Compare races now also opens from the Compare laps menu.*
+
 ## 0.3.26 (2026-12-25)
 
 - Campeonatos: junte as corridas da sua liga, com pontos, descartes, punições e confronto direto. O botão fica no alto do relatório de cada corrida.

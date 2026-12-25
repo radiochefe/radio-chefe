@@ -1,0 +1,109 @@
+<script>
+
+  import { api } from "./api.svelte.js";
+  import { CORES, MODELOS, modeloDe, pontuamAte } from "./camp.js";
+  import { t } from "./i18n.svelte.js";
+  import EscolheCor from "./EscolheCor.svelte";
+  import MaisMenos from "./MaisMenos.svelte";
+
+  let { dados, ligas = [], botao, salvar } = $props();
+
+  let d = $state({ nome: dados.nome || "", cor: dados.cor || "vermelho", liga: dados.liga || "" });
+
+  let r = $state({ pole: 0, melhor_volta: 0, descartes: 0, etapas_previstas: 8, abandono_pontua: false, ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)] });
+
+  let livre = $state(!modeloDe(r.pontos)), colado = $state(""), lido = $state(null), ocupado = $state(false);
+  const modelo = $derived(livre ? null : modeloDe(r.pontos));
+  const maximo = $derived((r.pontos[0] || 0) + r.pole + r.melhor_volta);
+  const num = (x) => String(x).replace(".", ",");
+  const resumo = $derived([r.etapas_previstas && t(r.etapas_previstas === 1 ? "camp.etapa1" : "camp.etapas", { n: r.etapas_previstas }),
+    r.descartes && t(r.descartes === 1 ? "camp.n_descarte1" : "camp.n_descartes", { n: r.descartes }), t("camp.ate_pontos", { n: num(maximo) })].filter(Boolean).join(" · "));
+  const ler = async () => (lido = (await api("ler_regulamento", colado)).pontos);
+  async function enviar(e) {
+    e.preventDefault();
+    if (!d.nome.trim() || ocupado) return;
+    ocupado = true;
+    try { await salvar({ ...$state.snapshot(d), liga: d.liga || null, regras: $state.snapshot(r) }); } finally { ocupado = false; }
+  }
+  const REGRAS = [["etapas_previstas", 100], ["pole", 99], ["melhor_volta", 99], ["descartes", 20]];
+  const LARGURAS = [62, 48, 70, 55, 44, 66, 52, 60, 46, 58, 50, 64];
+</script>
+
+<form class="cria" style:--cor={CORES[d.cor]} onsubmit={enviar}>
+  <div class="passos">
+    <div class="card"><h3>{t("camp.nome_cor")}</h3>
+      <input type="text" class="nome" bind:value={d.nome} maxlength="60" placeholder={t("camp.nome_novo")} aria-label={t("camp.nome_novo")} data-teste="camp-nome" />
+      <EscolheCor bind:cor={d.cor} />
+      {#if ligas.length}<label class="liga">{t("camp.liga")}<select bind:value={d.liga} data-teste="camp-liga"><option value="">{t("camp.sem_liga")}</option>{#each ligas as l (l.id)}<option value={l.id}>{l.nome}</option>{/each}</select></label>{/if}
+    </div>
+    <div class="card"><h3>{t("camp.pontuacao")}</h3>
+      <div class="estilos">
+        {#each Object.entries(MODELOS) as [k, lista] (k)}
+          <button type="button" class:s={modelo === k} aria-pressed={modelo === k} onclick={() => { livre = false; r.pontos = [...lista]; }}><b>{t(`camp.modelo.${k}`)}</b><span>{lista.slice(0, 5).join(" · ")}</span></button>
+        {/each}
+        <button type="button" class:s={!modelo} aria-pressed={!modelo} onclick={() => (livre = true)} data-teste="camp-livre"><b>{t("camp.modelo.livre")}</b><span>{t("camp.modelo.livre_dica")}</span></button>
+      </div>
+      {#if !modelo}
+        <details><summary>{t("camp.colar")}</summary>
+          <textarea bind:value={colado} placeholder={t("camp.colar_exemplo")} aria-label={t("camp.colar")} data-teste="camp-colar"></textarea>
+          <div class="campos"><button type="button" class="btn" disabled={!colado.trim()} onclick={ler} data-teste="camp-ler">{t("camp.ler")}</button>
+            {#if lido?.length}<span>{t("camp.achei", { lista: lido.join(" - ") })}</span><button type="button" class="btn primario" onclick={() => { r.pontos = [...lido]; lido = null; }}>{t("camp.usar")}</button>
+            {:else if lido}<span class="erro">{t("camp.nao_achei")}</span>{/if}</div></details>
+      {/if}
+    </div>
+    <div class="card"><h3>{t("camp.regras")}</h3>
+      {#each REGRAS as [k, max] (k)}
+        <div class="regua"><div>{t(`camp.r.${k}`)}<small>{t(`camp.r.${k}_dica`)}</small></div>
+          <MaisMenos valor={r[k]} {max} nome={t(`camp.r.${k}`)} vazio={k === "etapas_previstas" ? "—" : ""} teste="camp-r-{k}" mudar={(v) => (r[k] = v)} /></div>
+      {/each}
+      <label class="regua marca"><div>{t("camp.abandono_pontua")}<small>{t("camp.abandono_dica")}</small></div><input type="checkbox" bind:checked={r.abandono_pontua} /></label>
+    </div>
+  </div>
+  <div class="previa">
+    <div class="faixa"><b>{d.nome.trim() || t("camp.nome_novo")}</b>
+      <span>{resumo}</span></div>
+    {#each r.pontos as p, i (i)}
+      <div class="lp p{i + 1}"><span class="n">{t("camp.ord", { n: i + 1 })}</span><span class="fant" style:width="{LARGURAS[i % 12]}%"></span>
+        {#if modelo}<b class="pt">{num(p)}</b>{:else}<MaisMenos valor={p} nome={t("camp.pontos_de", { n: i + 1 })} mudar={(v) => (r.pontos[i] = v)} />{/if}</div>
+    {/each}
+    <div class="fim">{t("camp.pontuam")}<MaisMenos valor={r.pontos.length} min={1} max={60} nome={t("camp.pontuam")} teste="camp-ate" mudar={(v) => { r.pontos = pontuamAte(r.pontos, Math.round(v)); livre = !modeloDe(r.pontos); }} /></div>
+    <div class="enviar"><button class="btn primario" disabled={!d.nome.trim() || ocupado} data-teste="camp-salvar">{botao}</button></div>
+  </div>
+</form>
+
+<style>
+  .cria { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; align-items: start; }
+  .passos { display: grid; gap: 14px; }
+  h3 { margin: 0 0 14px; font-size: 15px; }
+  .nome { width: 100%; margin-bottom: 14px; box-sizing: border-box; }
+  .liga { display: flex; align-items: center; gap: 12px; margin-top: 16px; color: var(--text-secondary); font-size: 14px; }
+  .liga select { flex: 1; min-width: 0; }
+  .estilos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .estilos button { text-align: left; border: 1.5px solid var(--border-strong); border-radius: 12px; padding: 12px 14px; cursor: pointer; background: none; color: inherit; font: inherit; }
+  .estilos button:hover { border-color: var(--cor); }
+  .estilos .s { border-color: var(--cor); background: color-mix(in srgb, var(--cor) 13%, transparent); }
+  .estilos b { display: block; font-size: 14.5px; }
+  .estilos span { color: var(--text-muted); font-size: 12.5px; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--text-secondary); font-size: 13.5px; }
+  textarea { width: 100%; min-height: 70px; margin: 10px 0; box-sizing: border-box; }
+  .campos { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13.5px; }
+  .erro { color: var(--critical-text); }
+  .regua { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--border); }
+  h3 + .regua { border-top: 0; padding-top: 0; }
+  .regua small { display: block; color: var(--text-muted); font-size: 12.5px; }
+  input[type="checkbox"] { accent-color: var(--cor); }
+  .marca { cursor: pointer; padding-bottom: 0; }
+  .previa { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--surface-1); }
+  .faixa { background: var(--cor); color: #fff; padding: 18px 22px; }
+  .faixa b { font-size: 20px; display: block; overflow-wrap: anywhere; }
+  .faixa span { font-size: 13px; }
+  .lp { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; padding: 6px 22px; border-top: 1px solid var(--border); min-height: 36px; }
+  .n { font-family: var(--num); font-size: 19px; font-weight: 700; }
+  .p1 .n { color: var(--ouro); } .p2 .n { color: var(--prata); } .p3 .n { color: var(--bronze); }
+  .previa { --ouro: #c99410; --prata: #8b97a5; --bronze: #bd7a45; }
+  .fant { height: 9px; border-radius: 5px; background: var(--surface-3); }
+  .pt { font-family: var(--num); font-size: 18px; }
+  .fim, .enviar { display: flex; justify-content: space-between; align-items: center; padding: 12px 22px; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 14px; }
+  .enviar { justify-content: flex-end; position: sticky; bottom: 0; background: var(--surface-1); }
+</style>

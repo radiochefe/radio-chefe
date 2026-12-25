@@ -239,8 +239,9 @@
     if (opDistancia) a.push(["distancia", t("cor.aba.distancia")]);
 
     if (!outro && itensDosPneus(voltasPneus, d.trechos).length) a.push(["pneus", t("cor.aba.pneus")]);
-    if (!outro && freadas) a.push(["freadas", t("cor.aba.freadas")]);
-    if (!outro && corrida && transito) a.push(["transito", t("cor.aba.transito")]);
+
+    if (!outro && (freadas || !s.compactada)) a.push(["freadas", t("cor.aba.freadas")]);
+    if (!outro && corrida && (transito || !s.compactada)) a.push(["transito", t("cor.aba.transito")]);
     return a;
   });
   $effect(() => {
@@ -499,6 +500,8 @@
           guardar={(i) => { curvaFreada = i; guardar({ curvaFreada, aba, voltaMapa, falasFiltro, voltasAbertas, piloto, modoPos, escolhidos, rivalMapa }); }} />
       {:else if aba === "transito" && transito}
         <Transito dados={transito} multiclasse={!!s.multiclasse} />
+      {:else if aba === "freadas" || aba === "transito"}
+        <div class="vazio" data-teste="sem-medida">{t("cor.sem_medida")}</div>
       {:else if aba === "voltas"}
         <div class="rolagem">
           <table>

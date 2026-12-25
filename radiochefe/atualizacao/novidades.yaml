@@ -1,3 +1,12 @@
+- versao: 0.3.27
+  data: 2026-12-25
+  pt-BR:
+    - "Ligas e campeonatos, de cara nova: crie a liga dos amigos, monte a pontuação posição por posição e escolha as corridas direto do Histórico."
+    - "Comparar corridas agora abre também pelo menu Comparar voltas."
+  en:
+    - "Leagues and championships, redesigned: create your friends' league, set the points position by position and pick races straight from History."
+    - "Compare races now also opens from the Compare laps menu."
+
 - versao: 0.3.26
   data: 2026-12-25
   pt-BR:

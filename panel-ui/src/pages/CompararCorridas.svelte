@@ -13,18 +13,28 @@
   let outra = $state(inicial.outra ?? "");
   const LARANJA = "#e8833a";
   const cores = $derived([C.series[0], LARANJA]);
-  $effect(() => guardar({ outra }));
 
-  Promise.all([api("corrida", a), api("corridas", { tipo: "corrida" })]).then(([r, l]) => {
+  let principal = $state(inicial.principal ?? a ?? ""), corridas = $state(null);
+  $effect(() => guardar({ principal, outra }));
+  api("corridas", { tipo: "corrida" }).then((l) => {
+    corridas = l.filter((s) => !s.compactada && s.voltas > 1);
+    if (!principal) principal = (corridas.find((s) => corridas.some((x) => x.id !== s.id && x.pista_id === s.pista_id)) || corridas[0])?.id ?? "";
+    if (principal) abrir();
+    else lista = [];
+  });
+
+  async function abrir() {
+    const id = principal, r = await api("corrida", id);
+    if (id !== principal) return;
     da = r;
-    lista = l.filter((s) => s.id !== a && !s.compactada && s.voltas > 1);
+    lista = corridas.filter((s) => s.id !== id);
     if (!lista.some((s) => s.id === outra)) {
       const longe = (s) => Math.abs(new Date(s.inicio) - new Date(r.sessao.inicio));
       const boas = lista.filter((s) => s.pista_id === r.sessao.pista_id);
       const iguais = boas.filter((s) => s.carro === r.sessao.carro);
       outra = (iguais.length ? iguais : boas).sort((x, y) => longe(x) - longe(y))[0]?.id ?? "";
     }
-  });
+  }
   let pedido = 0;
   $effect(() => {
     const id = outra, n = ++pedido;
@@ -98,18 +108,23 @@
 
 <div class="tela" data-teste="comparar-corridas">
   <button class="btn" onclick={voltar}>← {t("bv.voltar")}</button>
-  {#if !da || !lista}
+  {#if lista && !da}<div class="cabeca"><h1>{t("cc.titulo")}</h1></div><div class="card vazio">{t("cc.nenhuma")}</div>
+  {:else if !da || !lista}
     <Esqueleto tipo="corrida" />
   {:else}
     <div class="cabeca"><div><h1>{t("cc.titulo")}</h1>
         <div class="sub">{F.pista(da.sessao.pista)} · {F.carroCurto(da.sessao.carro)} · {F.data(da.sessao.inicio)}</div></div>
       {#if lista.length}
-        <label class="acoes">{t("cc.escolha")}
+        <div class="escolhas"><label>{t("cc.esta")}
+          <select value={principal} onchange={(e) => { principal = e.target.value; outra = ""; da = null; abrir(); }} aria-label={t("cc.esta")} data-teste="esta-corrida">
+            {#each corridas as s (s.id)}<option value={s.id}>{F.pista(s.pista)} · {opcao(s)}</option>{/each}
+          </select></label>
+        <label>{t("cc.escolha")}
           <select bind:value={outra} aria-label={t("cc.escolha")} data-teste="outra-corrida">
             {#if !outra}<option value="">{t("cc.vazia")}</option>{/if}
             {#if daPista.length}<optgroup label={t("cc.mesma_pista")}>{#each daPista as s (s.id)}<option value={s.id}>{opcao(s)}</option>{/each}</optgroup>{/if}
             {#if deFora.length}<optgroup label={t("cc.outras")}>{#each deFora as s (s.id)}<option value={s.id}>{F.pista(s.pista)} · {opcao(s)}</option>{/each}</optgroup>{/if}
-          </select></label>
+          </select></label></div>
       {/if}
     </div>
     {#if !lista.length}<div class="card vazio">{t("cc.nenhuma")}</div>
@@ -164,6 +179,7 @@
 
 <style>
   .cabeca { margin-top: 14px; }
+  .escolhas { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: flex-end; } .escolhas label { display: grid; gap: 4px; font-size: 13px; color: var(--text-secondary); } .escolhas select { max-width: 330px; }
   label.acoes { font-size: 13px; color: var(--text-secondary); }
   label.acoes select { max-width: 420px; }
   .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }

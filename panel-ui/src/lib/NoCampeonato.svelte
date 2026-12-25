@@ -16,7 +16,7 @@
   async function criar(e) {
     e.preventDefault();
     if (!nome.trim()) return;
-    const r = await api("campeonato_novo", nome);
+    const r = await api("campeonato_novo", { nome });
     if (r.ok) erro = !(await api("campeonato_corrida", r.id, id, true)).ok;
     else erro = true;
     nome = "";

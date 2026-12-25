@@ -302,7 +302,8 @@
 </script>
 <div class="tela">
 
-<div class="cabeca"><div><h1>{t("menu.comparar")}</h1><div class="sub">{t("cmp.sub")}</div></div></div>
+<div class="cabeca"><div><h1>{t("menu.comparar")}</h1><div class="sub">{t("cmp.sub")}</div></div>
+  <button class="btn" onclick={() => ir("compararcorridas")} data-teste="ir-corridas">{t("cc.titulo")}</button></div>
 
 <div class="card">
   <h2>{t("cmp.na_comparacao")}</h2>

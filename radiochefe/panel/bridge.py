@@ -912,13 +912,44 @@ class Bridge:
         return Campeonatos(self.db_path)
 
     def campeonatos(self) -> list[dict]:
-        return self._camps().lista(self._meu_nome())
+        return [{**c, "contorno": self.contorno(c["pista_id"]) if c["pista_id"] else ""}
+                for c in self._camps().lista(self._meu_nome())]
 
     def campeonato(self, cid: str) -> dict | None:
-        return self._camps().abrir(str(cid), self._meu_nome())
+        c = self._camps().abrir(str(cid), self._meu_nome())
+        if c:
+            pistas = {e.get("pista_id") for e in c["etapas"]} - {None}
+            c["contornos"] = {p: self.contorno(p) for p in pistas}
+        return c
 
-    def campeonato_novo(self, nome: str, modelo: str = "f1") -> dict:
-        return self._camps().novo(nome, modelo)
+    def campeonato_novo(self, dados: dict) -> dict:
+        d = dados or {}
+        return self._camps().novo(d.get("nome"), cor=d.get("cor"), regras=d.get("regras"), liga=d.get("liga"))
+
+    def ligas(self) -> list[dict]:
+        return self._camps().ligas()
+
+    def liga_salvar(self, lid: str | None, nome: str, cor: str) -> dict:
+        return self._camps().liga_salvar(lid, nome, cor)
+
+    def liga_apagar(self, lid: str) -> dict:
+        return self._camps().liga_apagar(str(lid))
+
+    def campeonato_candidatas(self, cid: str) -> list[dict]:
+        c = self._camps().abrir(str(cid), "")
+        dentro = {e["sessao"] for e in c["etapas"]} if c else set()
+        out = []
+        for s in self._q("SELECT s.id, s.pista, s.pista_id, s.inicio, s.carro, s.classe, c.dados FROM sessoes s "
+                         "JOIN classificacao c ON c.sessao = s.id WHERE s.tipo = 'corrida' ORDER BY s.inicio DESC LIMIT 200"):
+            try:
+                cl = json.loads(s.pop("dados")) or []
+            except (TypeError, ValueError):
+                continue
+            if cl:
+                pos = next((i for i, x in enumerate(cl, 1) if x.get("voce")), None)
+                out.append({**s, "carros": len(cl), "pos": pos, "tem": s["id"] in dentro})
+        contornos = {p: self.contorno(p) for p in {x["pista_id"] for x in out}}
+        return [{**x, "contorno": contornos[x["pista_id"]]} for x in out]
 
     def campeonato_salvar(self, cid: str, mudancas: dict) -> dict:
         return self._camps().salvar(str(cid), mudancas or {})

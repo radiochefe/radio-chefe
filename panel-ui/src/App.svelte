@@ -4,6 +4,7 @@
   import Corrida from "./pages/Corrida.svelte";
   import Comparar from "./pages/Comparar.svelte";
   import Campeonatos from "./pages/Campeonatos.svelte";
+  import NovoCampeonato from "./pages/NovoCampeonato.svelte";
   import Campeonato from "./pages/Campeonato.svelte";
   import CompararCorridas from "./pages/CompararCorridas.svelte";
   import Pistas from "./pages/Pistas.svelte";
@@ -54,7 +55,7 @@
 
   const memoria = {};
   const ultimaDaSecao = {};
-  const secaoDe = (p) => (p === "corrida" || p === "compararcorridas" ? "corridas" : p === "pista" ? "pistas" : p === "campeonato" ? "campeonatos" : p);
+  const secaoDe = (p) => (p === "corrida" || p === "compararcorridas" ? "corridas" : p === "pista" ? "pistas" : p === "campeonato" || p === "novocampeonato" ? "campeonatos" : p);
   $effect(() => {
     memoria[rota.pagina] = rota;
     ultimaDaSecao[secaoDe(rota.pagina)] = rota.pagina;
@@ -123,7 +124,7 @@
       ["estatisticas", "estatisticas"]]],
     ["ajustes", [["comandos", "comandos"], ["configuracoes", "configuracoes"], ["feedback", "feedback"], ["tutorial", "tutorial"]]],
   ];
-  const ativo = (id) => rota.pagina === id || (id === "corridas" && (rota.pagina === "corrida" || rota.pagina === "compararcorridas")) || (id === "pistas" && rota.pagina === "pista") || (id === "campeonatos" && rota.pagina === "campeonato");
+  const ativo = (id) => rota.pagina === id || (id === "corridas" && (rota.pagina === "corrida" || rota.pagina === "compararcorridas")) || (id === "pistas" && rota.pagina === "pista") || (id === "campeonatos" && (rota.pagina === "campeonato" || rota.pagina === "novocampeonato"));
 </script>
 
 <svelte:window onmousedown={botaoDoMouse} onmouseup={botaoDoMouse} onauxclick={botaoDoMouse} onkeydown={teclaDeNavegar} />
@@ -193,8 +194,10 @@
           guardar={(e) => (rota.params.estado = e)} />{/key}
       {:else if rota.pagina === "campeonatos"}
         <Campeonatos {ir} />
+      {:else if rota.pagina === "novocampeonato"}
+        <NovoCampeonato {ir} {voltar} liga={rota.params.liga} />
       {:else if rota.pagina === "campeonato"}
-        {#key rota.params.id}<Campeonato id={rota.params.id} {ir} {voltar} inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />{/key}
+        {#key rota.params.id}<Campeonato id={rota.params.id} {ir} inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />{/key}
       {:else if rota.pagina === "comparar"}
         <Comparar {ir} inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />
       {:else if rota.pagina === "comandos"}

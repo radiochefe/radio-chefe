@@ -4,13 +4,9 @@ import re
 
 VOCE = "::voce::"
 MAX_POSICOES = 60
-MODELOS: dict[str, dict] = {
-    "f1": {"pontos": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]},
-    "sprint": {"pontos": [8, 7, 6, 5, 4, 3, 2, 1]},
-    "quinze": {"pontos": [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]},
-    "vinte": {"pontos": list(range(20, 0, -1))},
-}
-REGRAS = {"pontos": MODELOS["f1"]["pontos"], "pole": 0.0, "melhor_volta": 0.0, "descartes": 0, "abandono_pontua": False,
+PONTOS_F1 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
+CORES = ("vermelho", "azul", "verde", "laranja", "roxo", "grafite")
+REGRAS = {"pontos": PONTOS_F1, "pole": 0.0, "melhor_volta": 0.0, "descartes": 0, "abandono_pontua": False,
           "etapas_previstas": 0}
 
 
