@@ -1,3 +1,10 @@
+- versao: 0.3.28
+  data: 2026-12-25
+  pt-BR:
+    - "Freadas: veja quanto você pisava no freio em cada metro e para que lado virou o volante. Clique numa volta para abrir."
+  en:
+    - "Braking: see how hard you were pressing the brake at each metre and which way you turned the wheel. Click a lap to open it."
+
 - versao: 0.3.27
   data: 2026-12-25
   pt-BR:

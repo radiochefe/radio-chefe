@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.28 (2026-12-25)
+
+- Freadas: veja quanto você pisava no freio em cada metro e para que lado virou o volante. Clique numa volta para abrir.
+- *Braking: see how hard you were pressing the brake at each metre and which way you turned the wheel. Click a lap to open it.*
+
 ## 0.3.27 (2026-12-25)
 
 - Ligas e campeonatos, de cara nova: crie a liga dos amigos, monte a pontuação posição por posição e escolha as corridas direto do Histórico.

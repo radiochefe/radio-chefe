@@ -71,8 +71,10 @@ export function numerosDaCorrida(d) {
   const s = d.sessao, eu = d.classificacao?.find((l) => l.voce);
 
   const molhadas = new Set(d.molhadas ?? d.voltas.filter((v) => v.chuva >= CHUVA_VOLTA).map((v) => v.n));
+
+  const secoAte = d.molhadas ? Infinity : Math.min(Infinity, ...molhadas);
   const partes = [false, true].map((m) => {
-    const vs = d.voltas.filter((v) => v.tempo > 0 && molhadas.has(v.n) === m);
+    const vs = d.voltas.filter((v) => v.tempo > 0 && molhadas.has(v.n) === m && (m || v.n < secoAte));
     const r = boas(vs).length >= 3 || (vs.length && vs.length === d.voltas.length) ? ritmoMedio(vs) : null;
     const normais = boas(vs).map((v) => v.tempo).filter((x) => r && x < r * 1.05);
     return { ritmo: r, desvios: normais.length > 3 ? normais.map((x) => Math.abs(x - mediana(normais))) : [] };
@@ -91,9 +93,9 @@ export function numerosDaCorrida(d) {
   };
 }
 
-export function ritmoContra(dele, seu) {
-  const voltas = (l) => new Map((l?.voltas_det || []).filter(([n, t, pit]) => n > 1 && t > 0 && !pit).map(([n, t]) => [n, t]));
-  const eu = voltas(seu), difs = [...voltas(dele)].filter(([n]) => eu.has(n)).map(([n, t]) => t - eu.get(n));
+export function ritmoContra(dele, minhas) {
+  const eu = new Map((minhas || []).filter((v) => v.n > 1 && v.tempo > 0 && !v.pit).map((v) => [v.n, v.tempo]));
+  const voltas = (dele?.voltas_det || []).filter(([n, t, pit]) => n > 1 && t > 0 && !pit), difs = voltas.filter(([n]) => eu.has(n)).map(([n, t]) => t - eu.get(n));
   return difs.length >= 4 ? mediana(difs) : null;
 }
 
@@ -102,7 +104,7 @@ export function mesmosPilotos(da, db) {
   const repete = (xs) => new Set(xs.filter((n, i) => xs.indexOf(n) !== i));
   const na = nomes(da), nb = new Set(nomes(db)), fora = new Set([...repete(na), ...repete(nomes(db))]);
   const linha = (d, nome) => d.classificacao.find((l) => l.nome === nome);
-  const contra = (d, nome) => ritmoContra(linha(d, nome), d.classificacao.find((l) => l.voce));
+  const contra = (d, nome) => ritmoContra(linha(d, nome), d.voltas);
   return na.filter((n) => nb.has(n) && !fora.has(n))
     .map((nome) => ({ nome, a: linha(da, nome)?.pos, b: linha(db, nome)?.pos, ra: contra(da, nome), rb: contra(db, nome) }));
 }

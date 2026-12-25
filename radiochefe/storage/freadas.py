@@ -21,6 +21,7 @@ TORTO_GRAUS = 20.0
 SALTO_M = 200.0
 CALIBRAR = 40
 GUARDA_M = 900.0
+PASSO_M = 5.0
 
 
 @dataclass(slots=True)
@@ -129,7 +130,8 @@ class Freadas:
         rodas = [[x.t, x.m - a.base, x.v, x.rps] for x in trecho if x.v > MIN_MS and not x.torto]
         self.prontas.append([a.n, round(a.de - a.base, 1), round(solta - a.base, 1), round(trecho[0].v * 3.6),
                              None if vira is None else round(vira - a.base, 1), None if freio is None else round(freio, 2),
-                             round(volante, 2), rodas])
+                             round(volante, 2), rodas,
+                             [lado if vira is not None else 0, *_perfil(janela, a.de, max(solta, vira or 0) + 10)]])
         if all(len(r) >= CALIBRAR for r in self.raios):
             self._medir_rodas()
 
@@ -140,11 +142,26 @@ class Freadas:
                 z[7] = travadas(z[7], raio)
 
     def dados(self, molhadas: set[int], valem: set[int] | None = None) -> str | None:
-        saida = [[*z[:7], [] if z[7] and isinstance(z[7][0][-1], tuple) else z[7]] for z in self.prontas
+        saida = [[*z[:7], [] if z[7] and isinstance(z[7][0][-1], tuple) else z[7], z[8]] for z in self.prontas
                  if valem is None or z[0] in valem]
         if not saida:
             return None
         return json.dumps({"f": saida, "molhadas": sorted(molhadas & {z[0] for z in saida})}, separators=(",", ":"))
+
+
+def _perfil(janela: list[_Leitura], de: float, ate: float) -> tuple[list[int], list[int]]:
+    freio, volante, k = [], [], 0
+    ate = min(ate, janela[-1].m)
+    m = de
+    while m <= ate:
+        while k < len(janela) - 2 and janela[k + 1].m < m:
+            k += 1
+        a, b = janela[k], janela[min(k + 1, len(janela) - 1)]
+        parte = min(1.0, max(0.0, (m - a.m) / (b.m - a.m))) if b.m > a.m else 0.0
+        freio.append(round(100 * (a.freio + (b.freio - a.freio) * parte)))
+        volante.append(round(100 * (a.volante + (b.volante - a.volante) * parte)))
+        m += PASSO_M
+    return freio, volante
 
 
 def travadas(rodas: list, raio: list[float | None]) -> list[list]:
