@@ -10,6 +10,7 @@ from radiochefe.state.race_context import GAP_MINIMO_S, RaceContext
 from radiochefe.telemetry.model import CarState, CarStatus, PitMode, SessionKind, SessionPhase
 
 UNDERCUT_BEHIND_S = 5.5
+WAS_BEHIND_S = 20.0
 BOX_BEHIND_S = 30.0
 WAS_AHEAD_S = 6.0
 UNDERCUT_PACE = 1.005
@@ -72,6 +73,7 @@ class RivalsMonitor(Monitor):
         self.prev_front: int | None = None
         self.prev_back: int | None = None
         self.front_t: dict[int, float] = {}
+        self.back_t: dict[int, float] = {}
         self.leader_idx: int | None = None
         self.lead_candidate: tuple[int, float] | None = None
         self.lead_visto: int | None = None
@@ -135,6 +137,9 @@ class RivalsMonitor(Monitor):
         self.prev_front, self.prev_back = (fr.index if fr else None), (bk.index if bk else None)
         if fr is not None:
             self.front_t[fr.index] = t
+        atras = ctx.gaps()[1]
+        if bk is not None and bk.pit_mode is PitMode.NONE and atras is not None and atras <= UNDERCUT_BEHIND_S:
+            self.back_t[bk.index] = t
         out.append(self._box_em_grupo(ctx, t))
         if green and not f.flags.full_course_yellow:
             out.append(self._lead(ctx, t, started))
@@ -205,21 +210,25 @@ class RivalsMonitor(Monitor):
         _ahead, behind = ctx.gaps()
         front, back = ctx.class_neighbor(-1), ctx.class_neighbor(+1)
         era_frente = t - self.front_t.get(c.index, -1e9) <= WAS_AHEAD_S
+        era_tras = t - self.back_t.get(c.index, -1e9) <= WAS_BEHIND_S
+        longe = not era_frente and not era_tras
         if lead is not None and (lead.index == c.index or (self.leader_idx == c.index and era_frente)):
             frase = "lider_box"
         elif (front is not None and front.index == c.index) or self.prev_front == c.index or era_frente:
             frase = "frente_box"
-        elif (((back is not None and back.index == c.index) or self.prev_back == c.index)
+        elif (((back is not None and back.index == c.index) or self.prev_back == c.index or era_tras)
               and (behind if back is not None and back.index == c.index else self._track_gap(ctx, c) or 99)
               <= UNDERCUT_BEHIND_S and self._same_pace(ctx, c)):
             frase = "tras_box_undercut"
         else:
-            de_tras = (back is not None and back.index == c.index) or self.prev_back == c.index
+            de_tras = (back is not None and back.index == c.index) or self.prev_back == c.index or era_tras
             dist = behind if back is not None and back.index == c.index else self._track_gap(ctx, c)
             if not de_tras or dist is None or dist > BOX_BEHIND_S:
                 return None
             self.pit_said_t[c.index] = t
             return self.msg(ctx, f"box.{c.index}", "tras_box", Priority.NORMAL, level=3, ttl=25, piloto=nome)
+        if frase == "lider_box" and longe and self.strategy is not None and self.strategy.parada_nesta_volta(ctx):
+            return None
         self.pit_said_t[c.index] = t
         m = self.msg(ctx, f"box.{c.index}", frase, Priority.ALTA, level=2, ttl=20,
                      piloto=nome)

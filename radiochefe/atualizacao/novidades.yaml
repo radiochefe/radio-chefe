@@ -1,3 +1,21 @@
+- versao: 0.3.31
+  data: 2026-12-25
+  pt-BR:
+    - "\"Cala a boca\" agora vale na hora, no meio da fala, e ele fica uns segundos só com o que é urgente."
+    - "Corrida com duas ou mais paradas: a posição virtual e a volta do box contam todas as paradas de cada piloto, e o conserto do carro."
+    - "Opções de estratégia (undercut) em poucas palavras, e menos avisos na volta de entrar no box."
+  en:
+    - "\"Stop talking\" now works right away, mid-sentence, and for a few seconds it only says what's urgent."
+    - "Races with two or more stops: the virtual position and the pit exit count every driver's stops, plus car repairs."
+    - "Strategy options (undercut) in a few words, and fewer messages on the lap you pit."
+
+- versao: 0.3.30
+  data: 2026-12-25
+  pt-BR:
+    - "Largada em movimento sem volta de apresentação: o rádio reconhece e não fala mais em volta de apresentação."
+  en:
+    - "Rolling start without a formation lap: the radio recognizes it and no longer mentions a formation lap."
+
 - versao: 0.3.29
   data: 2026-12-25
   pt-BR:

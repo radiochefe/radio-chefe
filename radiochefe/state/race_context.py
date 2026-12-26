@@ -92,6 +92,8 @@ DEFAULT_PIT_ENTRY_FRACTION = 0.85
 TYRE_CHANGED_DROP = 0.004
 DEFAULT_PIT_LOSS_S = 25.0
 FORMATION_END_WARN_M = 700.0
+VAGA_DO_GRID_M = 8.0
+SOLTO_LONGE_M = 250.0
 GRID_APRESENTACAO_M = 100.0
 GRID_STILL_S = 1.0
 DEFAULT_BOX_BRAKE_LEAD_M = 30.0
@@ -175,6 +177,7 @@ class RaceContext:
         from radiochefe.vision.session_rules import SessionRules
 
         self.session_rules = SessionRules()
+        self._linha: dict[str, tuple[float, float]] = {}
         self.box_obs_by_track: dict[str, dict[int, float]] = {}
         self.box_brake_leads: list[float] = []
         self.refuel_rates_by_class: dict[str, list[float]] = {}
@@ -239,6 +242,7 @@ class RaceContext:
         self.choveu = False
         self.grid_announced = False
         self._formation_seen = False
+        self._soltou_a: float | None = None
         self._formation_m = 0.0
         self._grid_still_t: float | None = None
         self.track_limits = 0
@@ -1058,9 +1062,30 @@ class RaceContext:
                 self._sector_times[idx] = p.current_sectors[idx]
         self._track_rival_speeds(f)
         self._track_classification(f)
+        self._aprende_linha(f, prev)
 
         self._voltas(f, prev, out)
         return out
+
+    def _aprende_linha(self, f: TelemetryFrame, prev: TelemetryFrame) -> None:
+        s = f.session
+        if (s.track_id in self._linha or not s.track_length or s.phase is not SessionPhase.GREEN
+                or prev.session.track_id != s.track_id):
+            return
+        antes = {c.index: c for c in prev.cars}
+        for c in f.cars:
+            a = antes.get(c.index)
+            if (a is not None and a.world_pos and c.world_pos and a.lap_distance and c.lap_distance
+                    and a.lap_distance > s.track_length - 60 and c.lap_distance < 60):
+                self._linha[s.track_id] = (c.world_pos[0], c.world_pos[2])
+                return
+
+    def sem_apresentacao(self) -> bool:
+        lida = self.session_rules.formation_lap
+        if lida is not None:
+            return lida is False
+        return (self.session_rules.rolling_start is not False and self._soltou_a is not None
+                and self._soltou_a > SOLTO_LONGE_M)
 
     def _largada_e_fases(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
         t, p = f.t, f.player
@@ -1076,6 +1101,10 @@ class RaceContext:
             self._grid_still_t = t
         if (is_race_session and self.race_start_t is None and f.in_car and p.pit_mode is PitMode.NONE
                 and f.session.phase in (SessionPhase.COUNTDOWN, SessionPhase.FORMATION)):
+            linha = self._linha.get(f.session.track_id)
+            if self._soltou_a is None and linha and p.world_pos and any(p.world_pos) and p.position and f.car.speed < 1.0:
+                self._soltou_a = (math.hypot(p.world_pos[0] - linha[0], p.world_pos[2] - linha[1])
+                                  - VAGA_DO_GRID_M * p.position)
             self._formation_m += f.car.speed * min(max(t - prev.t, 0.0), 0.5)
             if f.car.speed < 1.0 and p.position:
                 self._grid_parado = {c.index: c.position for c in f.cars if c.position}

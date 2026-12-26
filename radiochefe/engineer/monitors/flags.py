@@ -14,6 +14,7 @@ from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import Flag, PitMode, SessionKind, SessionPhase
 
 YELLOW_REPEAT_S = 15.0
+DT_PELO_LIMITE_S = 10.0
 SC_AVISO_S = 10.0
 _YELLOWS = (Flag.YELLOW, Flag.DOUBLE_YELLOW)
 _ACCIDENT_REASONS = {"batida_individual", "batida_entre_carros", "carro_obstruindo"}
@@ -41,6 +42,7 @@ class FlagsMonitor(Monitor):
         self.fila = FilaDoSafetyCar()
         self.fila_t: float | None = None
         self.tl_pending: tuple[int, float] | None = None
+        self.tl_t = self.dt_t = -1e9
         self.pena_lida: float | None = None
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
@@ -51,7 +53,7 @@ class FlagsMonitor(Monitor):
         quali_lap = f.session.kind is SessionKind.QUALIFY
         if self.tl_pending and (ctx.track_limit_max or f.t - self.tl_pending[1] >= self.wait_limit_s):
             count, self.tl_pending = self.tl_pending[0], None
-            out.append(self._track_limits(ctx, count))
+            out.append(self._aviso_de_limite(ctx, count))
         if self.pena_lida is not None:
             segundos, self.pena_lida = self.pena_lida, None
             out.append(self.msg(ctx, "punicao", "punicao_lida", Priority.ALTA, level=1, ttl=25,
@@ -71,11 +73,16 @@ class FlagsMonitor(Monitor):
                 if self.wait_limit_s > 0 and ctx.track_limit_max is None:
                     self.tl_pending = (e.count, f.t)
                 else:
-                    out.append(self._track_limits(ctx, e.count))
+                    out.append(self._aviso_de_limite(ctx, e.count))
             elif isinstance(e, ev.SafetyCarChanged):
                 out.append(self._safety_car(ctx, e))
             elif isinstance(e, ev.DriveThroughReceived):
                 self.dt_last_lap_warned = False
+                self.dt_t = f.t
+                pelo_limite = self.tl_pending is not None or f.t - self.tl_t <= DT_PELO_LIMITE_S or any(
+                    isinstance(x, ev.TrackLimitWarning) for x in events)
+                self.tl_pending = None
+                n_antes = len(out)
                 acaba = self.corrida_acaba_em(ctx)
                 if acaba is not None:
                     ultima = acaba <= 1
@@ -88,6 +95,9 @@ class FlagsMonitor(Monitor):
                                                                                                           "laps"), True)))
                 else:
                     out.append(self.msg(ctx, "dt", "drive_through_sem_prazo", Priority.ALTA, level=1, ttl=20))
+                for m in out[n_antes:]:
+                    if m is not None and pelo_limite:
+                        m.text += L(" Foi pelo limite de pista.", " It's for track limits.")
             elif isinstance(e, ev.DriveThroughServed):
                 out.append(self.msg(ctx, "dt", "drive_through_cumprido", Priority.NORMAL, level=3, ttl=30))
             elif isinstance(e, ev.StopGoReceived):
@@ -146,6 +156,15 @@ class FlagsMonitor(Monitor):
         if e.new is Flag.BLACK:
             return [self.msg(ctx, "preta", "preta", Priority.EMERGENCIA, level=1, ttl=15)]
         return []
+
+    def _aviso_de_limite(self, ctx: RaceContext, count: int) -> Message | None:
+        t = self.tl_t = ctx.frame.t
+        if t - self.dt_t <= DT_PELO_LIMITE_S:
+            return None
+        m = self._track_limits(ctx, count)
+        if m is not None:
+            m.still_valid = lambda: self.dt_t < t
+        return m
 
     def _track_limits(self, ctx: RaceContext, count: int) -> Message | None:
         limit = ctx.track_limit_max

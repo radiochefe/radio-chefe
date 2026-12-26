@@ -27,6 +27,10 @@ class RulesWatcher:
         self._anotou = False
         self.last_read_at = 0.0
         self.race_happened = False
+        self.sala_desde: float | None = None
+        self.sessao_desde = 0.0
+        self._corrida_em = 0.0
+        self._lido_em: dict[str, float] = {}
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="regras", daemon=True)
 
@@ -38,6 +42,7 @@ class RulesWatcher:
 
     def mark_race(self) -> None:
         self.race_happened = True
+        self._corrida_em = time.monotonic()
 
     def read_once(self) -> SessionRules | None:
         from radiochefe.vision.screen_ocr import capture, find_game_window, ocr, window_client_rect
@@ -68,13 +73,23 @@ class RulesWatcher:
         now = time.monotonic()
         screen = found.present()
         conflicts = self.rules.conflicts(found, same_screen=screen == self._last_screen)
-        if self.race_happened or now - self.last_read_at > NEW_SETUP_AFTER_S or conflicts:
-            if conflicts and self.on_new_setup:
+        ainda_nela = self.race_happened and self.sala_desde is not None and self.sessao_desde <= self._corrida_em
+        nova_corrida = self.race_happened and not ainda_nela
+        if nova_corrida or now - self.last_read_at > NEW_SETUP_AFTER_S or conflicts:
+            fica = SessionRules()
+            if not nova_corrida and self.sala_desde is not None:
+                for nome in self.rules.present():
+                    if self._lido_em.get(nome, 0.0) >= self.sala_desde:
+                        setattr(fica, nome, getattr(self.rules, nome))
+                fica.raw = {k: v for k, v in self.rules.raw.items() if getattr(fica, k, None) is not None}
+            if conflicts and not fica.known() and self.on_new_setup:
                 self.on_new_setup(conflicts)
-            self.rules = SessionRules()
-            self.race_happened = False
+            self.rules = fica
+            if nova_corrida:
+                self.race_happened = False
         self._last_screen = screen
         self.rules.merge(found)
+        self._lido_em.update(dict.fromkeys(screen, now))
         self.last_read_at = now
         if self.on_rules:
             self.on_rules(self.rules)

@@ -105,7 +105,7 @@ def parse_int(value: str) -> int | None:
     if len(v) <= 3:
         v = v.replace("O", "0").replace("o", "0")
     m = re.search(r"\d+", v)
-    return int(m.group()) if m else None
+    return int(m.group()) if m and len(m.group()) <= 3 else None
 
 
 def _match_label(text: str) -> tuple[str, str, str] | None:

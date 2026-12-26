@@ -14,6 +14,7 @@ SECTOR_OK_S = 0.10
 IGUAL_S = 0.05
 FANTASMA_SETOR_MAX_S = 1.0
 PRACTICE_EVERY_LAPS = 3
+ESPERA_TEMPO_S = 4.0
 END_WAIT_S = 150.0
 INVALID_HOLD_S = 0.8
 LATE_LAP_FRACTION = 0.8
@@ -47,6 +48,8 @@ class PracticeQualiMonitor(Monitor):
         self.start_said = False
         self.chequered_t: float | None = None
         self.end_said = False
+        self.linha_antes: float | None = None
+        self.linha_t = -1e9
         self.laps_since_talk = 0
         self.invalid_prev = False
         self.dist_antes: float | None = None
@@ -127,6 +130,7 @@ class PracticeQualiMonitor(Monitor):
                 else:
                     out.append(self._lap(ctx, e, quali))
 
+        self._cruzou_ou_saiu(f, p)
         out.append(self._invalid(ctx))
         if quali and not self.start_said and f.session.phase in (SessionPhase.GREEN, SessionPhase.COUNTDOWN) \
                 and f.in_car and p.pit_mode is PitMode.NONE and self.chequered_t is None:
@@ -134,9 +138,17 @@ class PracticeQualiMonitor(Monitor):
             out.append(self.msg(ctx, "inicio", "classificacao_comecou", Priority.NORMAL, level=3, ttl=30))
 
         if self.chequered_t is not None and not self.end_said and \
-                (p.pit_mode is not PitMode.NONE or f.t - self.chequered_t > END_WAIT_S):
+                (p.pit_mode is not PitMode.NONE or f.t - self.chequered_t > END_WAIT_S
+                 or self.linha_t >= self.chequered_t - 0.5 and f.t - self.linha_t > ESPERA_TEMPO_S):
             out.append(self._end(ctx))
         return out
+
+    def _cruzou_ou_saiu(self, f, p) -> None:
+        d, antes = p.lap_distance, self.linha_antes
+        self.linha_antes = d
+        volta = f.session.track_length
+        if d is not None and antes is not None and volta and antes - d > volta / 2:
+            self.linha_t = f.t
 
     def _invalid(self, ctx: RaceContext) -> Message | None:
         f, p = ctx.frame, ctx.player

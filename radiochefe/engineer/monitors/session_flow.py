@@ -100,7 +100,7 @@ class SessionFlowMonitor(Monitor):
                 else:
                     atras = L(" Atrás de você larga um carro de outra classe: cuidado na primeira curva.",
                               " A car from another class starts behind you: careful into the first corner.")
-            frase = ("briefing_largada_movimento" if ctx.session_rules.formation_lap is False
+            frase = ("briefing_largada_movimento" if ctx.sem_apresentacao()
                      else "briefing_apresentacao")
             return self._antes_do_verde(ctx, self.msg(ctx, "briefing", frase, Priority.ALTA, level=2, ttl=40,
                                                       longa=longa, atras=atras))

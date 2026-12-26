@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import queue
+import re
 import threading
 import time
 from collections.abc import Callable, Iterable
@@ -16,6 +17,15 @@ BLOCK = 1600
 CONVERSA_S, CONVERSA_FRASES = 15.0, 3
 MUTE_MAX_S = 15.0
 UNMUTE_AFTER_S = 0.8
+
+
+_CALA = re.compile(r"\b(cala a boca|cala boca|para de falar|parar de falar|stop talking)\b")
+
+
+def pedidos_de_calar(texto: str) -> int:
+    from radiochefe.speech_in.commands import normalize
+
+    return len(_CALA.findall(normalize(texto)))
 
 
 class VoiceListener:
@@ -146,6 +156,21 @@ class VoiceListener:
         self.escuta_parcial = parcial
         self.on_listen_start()
 
+    _calou = 0
+
+    def calar_no_meio(self, parcial: str) -> bool:
+        n = pedidos_de_calar(parcial)
+        if n <= self._calou or not self.is_speaking():
+            return False
+        piloto_falou = getattr(self, "piloto_falou", None)
+        if piloto_falou is not None and not piloto_falou():
+            return False
+        self._calou = n
+        intent = Intent("parar_fala", parcial)
+        self.on_heard(parcial, intent)
+        self.on_intent(intent)
+        return True
+
     _soltas: tuple[float, ...] = ()
 
     def em_conversa(self, now: float) -> bool:
@@ -158,6 +183,9 @@ class VoiceListener:
     def handle_text(self, text: str, now: float) -> Intent | None:
         cs = self.commands
         intent: Intent | None = None
+        ja_calou, self._calou = self._calou, 0
+        if ja_calou and pedidos_de_calar(text) <= ja_calou:
+            return None
         piloto_falou = getattr(self, "piloto_falou", None)
         if piloto_falou is not None and self.is_speaking() and not piloto_falou():
             log.info("Ignorado (era o eco do próprio rádio no microfone): %s", text)
@@ -170,7 +198,7 @@ class VoiceListener:
                 self.wake(now, parcial=parcial)
         elif now < self.awake_until:
             intent = self._procurar_piloto(text, cs.match(text, estrito=self.escuta_parcial, janela=True))
-        elif self.is_speaking():
+        elif self.is_speaking() or pedidos_de_calar(text):
             intent = cs.match(text, only_always_on=True)
         if intent is None and len(text) > 2:
             self._soltas = (*self._soltas[1 - CONVERSA_FRASES:], now)
@@ -257,3 +285,5 @@ class VoiceListener:
                 text = self._rec.feed(block)
                 if text:
                     self.handle_text(text, time.monotonic())
+                elif self.is_speaking():
+                    self.calar_no_meio(self._rec.parcial())

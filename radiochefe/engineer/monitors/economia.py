@@ -19,6 +19,7 @@ CUSTO_PISTA_GRANDE = 0.16
 TIRA_ATE_VOLTAS = 3.5
 GANHO_MINIMO_S = 10.0
 FOLGA_VOLTAS = 0.6
+CHEGA_NO_BOX_VOLTAS = 0.25
 FOLGA_KM = 2.6
 LIDER_FOLGADO_S = 15.0
 CEDO_VOLTAS = 4
@@ -101,7 +102,7 @@ class EconomiaMonitor(Monitor):
 
     def _util(self, ctx: RaceContext, use: float) -> float:
         from radiochefe.engineer.monitors.fuel import folga
-        return (ctx.frame.car.fuel_capacity_l or 0.0) - use * (folga(use) + 0.5)
+        return (ctx.frame.car.fuel_capacity_l or 0.0) - use * (folga(use) + CHEGA_NO_BOX_VOLTAS)
 
     def _falta(self, ctx: RaceContext, use: float, paradas: int) -> float | None:
         restam, fuel = self._restam(ctx), ctx.frame.car.fuel_l
@@ -131,8 +132,7 @@ class EconomiaMonitor(Monitor):
             return None
         paradas = math.ceil(precisa / util) - 1
         falta = precisa - paradas * util
-        regra = self.fuel.rule
-        if falta > TIRA_ATE_VOLTAS * use or 100 * falta / max(restam - 0.5, 1.0) / use > regra.economia_maxima_pct:
+        if falta > TIRA_ATE_VOLTAS * use or falta / max(restam - 0.5, 1.0) / use > self._poupa(ctx):
             return None
         ganho = self._ganho(ctx, falta, use)
         if ganho is None or ganho < GANHO_MINIMO_S or not self._pneus_aguentam(ctx, restam, paradas):
@@ -176,21 +176,6 @@ class EconomiaMonitor(Monitor):
         perde = statistics.median(lap.time for lap in voltas) - self.ritmo
         poupa = sum(self.normal - lap.fuel_used for lap in voltas) / len(voltas)
         return max(perde, 0.0) / poupa
-
-    def no_plano(self, ctx: RaceContext, voltas: float, use: float, paradas: int, ritmo: float) -> str:
-        cap, util, regra = ctx.frame.car.fuel_capacity_l or 0.0, self._util(ctx, use), self.fuel.rule
-        falta = use * (voltas + folga_no_fim(ctx.frame.session.track_length)) - cap - (paradas - 1) * util
-        if falta <= 0 or falta > TIRA_ATE_VOLTAS * use or 100 * falta / voltas / use > regra.economia_maxima_pct:
-            return ""
-        lane = ctx.pit_lane_loss()
-        from radiochefe.engineer.monitors.strategy import DEFAULT_LANE_LOSS_S
-        ganho = ((lane if lane is not None else DEFAULT_LANE_LOSS_S) + falta / 2.5
-                 - self._custo(ctx) * falta / use * ritmo)
-        if ganho < GANHO_MINIMO_S:
-            return ""
-        return L(f" Economizando uns {N.litros(falta)} na corrida toda, dá para fazer {self._quantas(paradas - 1)}: eu te aviso"
-                 " na hora.", f" Saving about {N.litros(falta)} over the race, we can do it with {self._quantas(paradas - 1)}:"
-                 " I'll tell you when.")
 
     def _pneus_aguentam(self, ctx: RaceContext, restam: float, paradas: int) -> bool:
         gasto, por_volta = ctx.tyre_wear_max(), ctx.tyre_wear_per_lap()
@@ -468,4 +453,19 @@ class EconomiaMonitor(Monitor):
                      f" gente ganha uns {N.segundos(round(s.ganho_s))}.",
                      f" Saving {N.litros_por_volta(s.por_volta)} a lap, we can do it with {self._quantas(s.paradas)}, and gain"
                      f" about {N.segundos(round(s.ganho_s))}.")
+        if c is None and ctx.laps_completed >= 2 and (litros := self._quase_da(ctx)) is not None:
+            return L(f" Tirar uma parada não dá: teria que poupar {N.litros_por_volta(litros)} por volta.",
+                     f" Dropping a stop won't work: we'd have to save {N.litros_por_volta(litros)} a lap.")
         return ""
+
+    def _quase_da(self, ctx: RaceContext) -> float | None:
+        use, restam = self.fuel.per_lap(ctx) if self.fuel else None, self._restam(ctx)
+        if (not use or restam is None or restam < 3 or not ctx.frame.car.fuel_capacity_l or self.recusada or ctx.choveu
+                or ctx.session_rules.refuel_allowed is False or ctx.frame.flags.full_course_yellow):
+            return None
+        util, precisa = self._util(ctx, use), self._falta(ctx, use, 0)
+        if util <= 0 or precisa is None or precisa <= util:
+            return None
+        por_volta = (precisa - (math.ceil(precisa / util) - 1) * util) / max(restam - 0.5, 1.0)
+        limite = self._poupa(ctx) * use
+        return por_volta if limite < por_volta <= 1.6 * limite else None

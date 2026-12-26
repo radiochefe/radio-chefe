@@ -149,14 +149,14 @@ comandos:
 
   opcoes_estrategia:
     descricao: Race strategy options (stop now/undercut vs. follow the plan) and the virtual position
-    exemplo: "Normal plan: stop on lap eighteen. Option one, undercut: we can already stop this lap. Stopping now, you rejoin in P eight in class, behind Driver Three by four seconds. But you'll come out in GT3 traffic: three cars just ahead. Passing them costs time. Option two, overcut, stop as late as possible: new tyres for the end and a chance of catching a safety car."
+    exemplo: "Undercut: we can already stop this lap, putting in about thirty litres: that gets us to the end without an extra stop. You rejoin in P eight, behind Driver Three by four seconds. Overcut: we can stay out and stop on lap twenty-three."
     frases: [strategy options, strategy option, options, what are the options, give me the options,
              what if i stop earlier, stop earlier, pit earlier, pit early, other strategy, undercut,
              under cut, over cut, stop later, pit later, stay out, stay out longer, extend the stint]
 
   posicao_virtual:
     descricao: Your position taking into account the stops the others still have to make
-    exemplo: "On track we're P four in class; virtually, P two, counting our stop and those of the cars that haven't stopped yet."
+    exemplo: "On track we're P four in class; virtually, P two, counting the stops still to come, ours and everyone else's."
     frases: [virtual position, virtually, where am i virtually, what's the virtual position, real position]
 
   rivais_pararam:

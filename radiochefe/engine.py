@@ -37,7 +37,7 @@ from radiochefe.speech_in.commands import Intent
 from radiochefe.speech_out.assuntos import desligados
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.speech_out.phrases import Phrases
-from radiochefe.speech_out.scheduler import Scheduler, SpeakContext
+from radiochefe.speech_out.scheduler import IMPORTANTES, Scheduler, SpeakContext
 from radiochefe.speech_out.speaker import Speaker
 from radiochefe.state import events as ev
 from radiochefe.state import field
@@ -63,6 +63,10 @@ SO_NA_PISTA = ("bandeiras.amarela", "bandeiras.azul", "azul.", "perigo.frente", 
 SO_NA_PISTA_SAINDO = ("multiclasse.", "curvas.", "tempos.", "clima.", "treino.volta")
 MESMA_SALA_S = 2 * 3600.0
 EM_CALL_S = 60.0
+CALADO_S = 10.0
+FORA_DA_VOLTA_DO_BOX = ("rivais.box_grupo", "rivais.lideranca", "rivais.briga_lideranca", "rivais.volta_rapida",
+                        "curvas.slip", "curvas.consistencia", "tempos.", "ritmo.", "estrategia.undercut",
+                        "estrategia.antes_do_transito")
 ESPERA_NA_CALL_S = {"tempos.volta": 60, "tempos.recorde": 60, "tempos.donos": 80, "rivais.volta_rapida": 60,
                     "rivais.fora.": 60, "rivais.box.": 40, "rivais.posicao": 30, "pneus.desgaste": 90,
                     "curvas.consistencia": 80, "curvas.habito": 60, "combustivel.metade": 90, "pit.obrigatoria": 60,
@@ -170,6 +174,7 @@ class Engine:
         self.last_spoken_at = -1e9
         self._spoke_over_voice = False
         self._was_busy = False
+        self.calado_ate = -1e9
         self.last_speech_end = -1e9
         self._call_t = -1e9
         self._adiantado = ""
@@ -305,7 +310,17 @@ class Engine:
         self._avisar_pilotos(frame)
         key = (frame.session.track_id, frame.session.kind)
         if key != self._session_seen or any(isinstance(e, ev.SessionReset) for e in events):
+            mesma_sala = self._session_seen is not None and self._session_seen[0] == key[0]
             self._session_seen, self._session_began = key, time.monotonic()
+            if self.rules_watcher is not None:
+                self.rules_watcher.sessao_desde = self._session_began
+                if not mesma_sala:
+                    self.rules_watcher.sala_desde = None
+        if self.rules_watcher is not None:
+            if self.fora_da_sessao or not frame.session.track_id:
+                self.rules_watcher.sala_desde = None
+            elif self.rules_watcher.sala_desde is None:
+                self.rules_watcher.sala_desde = time.monotonic()
         self._eventos(frame, events)
         watching = self._assistindo(frame)
         tocando = self.speaker.playing or self.speaker.preparando
@@ -380,6 +395,8 @@ class Engine:
             try:
                 for msg in mon.on_tick(self.ctx, events):
                     if msg is not None and (not watching or mon.name in self.SPECTATING_OK):
+                        if msg.key.startswith(FORA_DA_VOLTA_DO_BOX) and self.strategy.parada_nesta_volta(self.ctx):
+                            continue
                         self._espera_da_call(msg, frame.t)
                         self.scheduler.submit(msg)
                 self._falhas_seguidas.pop(mon.name, None)
@@ -441,6 +458,7 @@ class Engine:
 
     def hush(self) -> None:
         self.speaker.stop()
+        self.calado_ate = (self.ctx.frame.t if self.ctx.frame else time.perf_counter()) + CALADO_S
         self.scheduler.queue = [m for m in self.scheduler.queue
                                 if m.priority is Priority.EMERGENCIA
                                 or not (m.retries or m.key.startswith("resposta."))]
@@ -601,6 +619,12 @@ class Engine:
             def allow(m: Message) -> bool:
                 passa = m.priority is Priority.EMERGENCIA or m.key.startswith(("pit.", "resposta."))
                 return passa and (sem_contagem is None or sem_contagem(m))
+        if now < self.calado_ate:
+            sem_silencio = allow
+
+            def allow(m: Message) -> bool:
+                passa = m.priority is Priority.EMERGENCIA or m.key.startswith(("resposta.", *IMPORTANTES))
+                return passa and (sem_silencio is None or sem_silencio(m))
         msg = self.scheduler.next_message(speak_ctx, allow)
         if msg is None and talking:
             self._adiantar(now)

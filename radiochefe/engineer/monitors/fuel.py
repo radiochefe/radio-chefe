@@ -292,6 +292,8 @@ class FuelMonitor(Monitor):
             return certo
         falta = (self.real_short(ctx, self.per_lap(ctx, media=True) or use) or 0.0) - espaco
         texto = L("até encher o tanque", "a full tank")
+        if falta > 0.5:
+            falta = max(falta, litros - espaco)
         if falta > 0.5 and self.economia is not None and self.economia.ativa and not self.economia.sem_poupar:
             texto += L(", e o resto a gente economiza", ", and we save the rest")
         elif falta > 0.5 and (self.economia is None or self.economia.tirar_parada(ctx) is None):

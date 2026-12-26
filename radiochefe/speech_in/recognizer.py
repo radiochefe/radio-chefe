@@ -44,8 +44,11 @@ class Recognizer:
         self._trecho = bytearray()
         self._ultimo = b""
 
+    def parcial(self) -> str:
+        return json.loads(self._rec.PartialResult()).get("partial", "").strip()
+
     def no_meio_da_frase(self) -> bool:
-        return bool(json.loads(self._rec.PartialResult()).get("partial", "").strip())
+        return bool(self.parcial())
 
     def ouvir_de_novo(self, grammar: list[str]) -> str | None:
         if not self._ultimo:

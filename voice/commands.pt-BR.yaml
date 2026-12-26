@@ -162,7 +162,7 @@ comandos:
 
   opcoes_estrategia:
     descricao: Opções de estratégia na corrida (parar agora/undercut x seguir o plano) e a posição virtual
-    exemplo: "Plano normal: parar na volta dezoito. Opção um, undercut: já dá para parar nesta volta. Parando agora, você volta em pê oito da classe, atrás de Piloto Três por quatro segundos. Mas vai sair do box no trânsito dos GT3: três carros logo à frente. Perde tempo para passar. Opção dois, overcut, parar o mais tarde possível: pneu novo para o final e chance de pegar um safety car."
+    exemplo: "Undercut: já dá para parar nesta volta, colocando uns trinta litros: chega até o fim sem uma parada a mais. Você volta em pê oito, atrás de Piloto Três por quatro segundos. Overcut: dá para ficar na pista e parar na volta vinte e três."
     frases: [opções de estratégia, opção de estratégia, opções estratégia, opção estratégia, e se eu parar antes, parar antes, adiantar a parada,
              antecipar a parada, parar mais cedo, quais as opções, me dá as opções, outra estratégia,
              under kate, under cate, under carte, under quete, anda kate, andar kate, anda cate, anda quete,
@@ -172,7 +172,7 @@ comandos:
 
   posicao_virtual:
     descricao: A posição descontando as paradas que os outros ainda vão fazer
-    exemplo: "Na pista somos pê quatro na classe; virtualmente, pê dois, contando a nossa parada e a de quem ainda não parou."
+    exemplo: "Na pista somos pê quatro na classe; virtualmente, pê dois, contando as paradas que ainda faltam, as nossas e as dos outros."
     frases: [posição virtual, virtualmente, onde estou virtualmente, qual a posição virtual, posição real]
 
   rivais_pararam:

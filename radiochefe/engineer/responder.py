@@ -136,7 +136,15 @@ class Responder:
         msgs = [m for m in (out if isinstance(out, list) else [out]) if m]
         for m in msgs:
             m.key = f"resposta.{name}"
+            if name in self.SOBRE_A_PARADA and self._na_pista():
+                m.still_valid = self._na_pista
         return msgs
+
+    SOBRE_A_PARADA = frozenset({"estrategia", "opcoes_estrategia", "posicao_virtual"})
+
+    def _na_pista(self) -> bool:
+        p = self.e.ctx.player
+        return p is not None and p.pit_mode is PitMode.NONE
 
     def _parar_fala(self, i: Intent) -> None:
         if _so_confirmacao(i.text):
