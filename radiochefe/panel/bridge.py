@@ -951,6 +951,12 @@ class Bridge:
     def liga_apagar(self, lid: str, com_campeonatos: bool = False) -> dict:
         return self._camps().liga_apagar(str(lid), bool(com_campeonatos))
 
+    def liga_finalizar(self, lid: str, sim: bool) -> dict:
+        return self._camps().finalizar(str(lid), bool(sim), "ligas")
+
+    def campeonato_finalizar(self, cid: str, sim: bool) -> dict:
+        return self._camps().finalizar(str(cid), bool(sim))
+
     def campeonato_candidatas(self, cid: str) -> list[dict]:
         c = self._camps().abrir(str(cid), "")
         dentro = {e["sessao"] for e in c["etapas"]} if c else set()

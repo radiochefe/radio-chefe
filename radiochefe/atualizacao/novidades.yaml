@@ -1,3 +1,10 @@
+- versao: 0.3.35
+  data: 2026-12-26
+  pt-BR:
+    - "Ligas e Campeonatos: botão Finalizar para guardar os que já acabaram. Eles saem da primeira tela e ficam em Finalizados, com as tabelas inteiras, e dá para reabrir."
+  en:
+    - "Leagues and Championships: a Finish button to put away the ones that are over. They leave the first screen and stay in Finished, with their full tables, and you can reopen them."
+
 - versao: 0.3.34
   data: 2026-12-26
   pt-BR:

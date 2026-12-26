@@ -202,7 +202,7 @@
         {#key rota.params.a}<CompararCorridas a={rota.params.a} {ir} {voltar} inicial={rota.params.estado || {}}
           guardar={(e) => (rota.params.estado = e)} />{/key}
       {:else if rota.pagina === "campeonatos"}
-        <Campeonatos {ir} />
+        <Campeonatos {ir} finalizados={!!rota.params.finalizados} />
       {:else if rota.pagina === "novocampeonato"}
         <NovoCampeonato {ir} {voltar} liga={rota.params.liga} />
       {:else if rota.pagina === "campeonato"}

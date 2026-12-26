@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.35 (2026-12-26)
+
+- Ligas e Campeonatos: botão Finalizar para guardar os que já acabaram. Eles saem da primeira tela e ficam em Finalizados, com as tabelas inteiras, e dá para reabrir.
+- *Leagues and Championships: a Finish button to put away the ones that are over. They leave the first screen and stay in Finished, with their full tables, and you can reopen them.*
+
 ## 0.3.34 (2026-12-26)
 
 - Freadas: as voltas na ordem da corrida. Dá para ver só as que travaram, só as que não travaram, ou ordenar pela freada, pelo freio ou pelo volante.

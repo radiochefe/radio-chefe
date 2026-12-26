@@ -76,7 +76,8 @@ class Campeonatos:
         return {"ok": True, "id": c["id"]}
 
     def ligas(self) -> list[dict]:
-        return [{"id": x["id"], "nome": x["nome"], "cor": self._cor(x.get("cor")), "foto": _fundo(x)}
+        return [{"id": x["id"], "nome": x["nome"], "cor": self._cor(x.get("cor")), "foto": _fundo(x),
+                 "finalizada": bool(x.get("finalizado"))}
                 for x in self._todos("ligas")]
 
     def liga_salvar(self, lid: str | None, nome, cor, foto=None) -> dict:
@@ -94,6 +95,10 @@ class Campeonatos:
                 return {"ok": False}
         return self.apagar(lid, "ligas")
 
+    def finalizar(self, qual: str, sim: bool, tabela: str = "campeonatos") -> dict:
+        x = next((x for x in self._todos(tabela) if x["id"] == qual), None)
+        return self._guardar({**x, "finalizado": sim}, tabela) if x else {"ok": False}
+
     def _liga(self, lid) -> str | None:
         return lid if any(x["id"] == lid for x in self._todos("ligas")) else None
 
@@ -108,7 +113,7 @@ class Campeonatos:
                 mostra = [*mostra[:2], eu]
             ultima = c["etapas"][-1] if c["etapas"] else {}
             out.append({"id": c["id"], "nome": c["nome"], "cor": self._cor(c.get("cor")), "foto": _fundo(c, *K.classes(c)),
-                        "liga": c.get("liga"), "etapas": len(c["etapas"]),
+                        "liga": c.get("liga"), "finalizado": bool(c.get("finalizado")), "etapas": len(c["etapas"]),
                         "ultima": ultima.get("nome"), "pista_id": ultima.get("pista_id"),
                         "topo": [{"pos": x["pos"], "nome": meu_nome if x["voce"] else x["nome"], "pontos": x["pontos"],
                                   "voce": x["voce"]} for x in mostra],
@@ -186,8 +191,10 @@ class Campeonatos:
         return self._guardar(c)
 
     def da_corrida(self, sid: str) -> list[dict]:
-        return [{"id": c["id"], "nome": c["nome"], "tem": any(e.get("sessao") == sid for e in c["etapas"])}
-                for c in self._todos()]
+        fechadas = {x["id"] for x in self._todos("ligas") if x.get("finalizado")}
+        out = [({"id": c["id"], "nome": c["nome"], "tem": any(e.get("sessao") == sid for e in c["etapas"])},
+                c.get("finalizado") or c.get("liga") in fechadas) for c in self._todos()]
+        return [x for x, fim in out if x["tem"] or not fim]
 
     def salvar(self, cid: str, m: dict) -> dict:
         c = self._um(cid)

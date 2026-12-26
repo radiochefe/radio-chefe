@@ -17,6 +17,7 @@
   let aba = $state(inicial.aba || "tabela"), classe = $state(inicial.classe ?? null);
   $effect(() => guardar({ aba, classe }));
   const carregar = () => api("campeonato", id).then((r) => { c = r; sumiu = !r; });
+  const fim = $derived(!!c && (!!c.finalizado || ligas.some((l) => l.id === c.liga && l.finalizada)));
   let ligas = $state([]), adicionando = $state(false), guardado = $state(false);
   api("ligas").then((l) => (ligas = l)).catch(() => {});
   async function mudar(m) {
@@ -87,7 +88,7 @@
 </script>
 
 <div class="tela" data-teste="tela-campeonato">
-  <div class="topo"><button class="btn" onclick={() => ir("campeonatos")} data-teste="camp-lista">← {t("camp.titulo")}</button>
+  <div class="topo"><button class="btn" onclick={() => ir("campeonatos", { finalizados: fim })} data-teste="camp-lista">← {t(fim ? "camp.finalizados" : "camp.titulo")}</button>
     {#if c}<span class="acoes">
       {#if apagando}<span class="muted">{t("camp.apagar_certeza")}</span><button class="btn perigo" onclick={apagar} data-teste="camp-apagar-sim">{t("camp.apagar_sim")}</button><button class="btn" onclick={() => (apagando = false)}>{t("cmd.cancelar")}</button>
       {:else}<button class="btn" onclick={() => (aba = "regras")} data-teste="camp-editar">{t("camp.editar")}</button><button class="btn" onclick={() => (apagando = true)} data-teste="camp-apagar">{t("camp.excluir")}</button>{/if}</span>{/if}</div>

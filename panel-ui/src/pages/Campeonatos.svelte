@@ -9,9 +9,16 @@
   import FormLiga from "../lib/FormLiga.svelte";
   import { t } from "../lib/i18n.svelte.js";
 
-  let { ir } = $props();
-  let camps = $state(null), ligas = $state([]), editando = $state(undefined), apagandoLiga = $state(false);
-  const carregar = () => Promise.all([api("campeonatos"), api("ligas")]).then(([c, l]) => { ligas = l; camps = c; }).catch(() => (camps = []));
+  let { ir, finalizados = false } = $props();
+
+  let todos = $state(null), todasLigas = $state([]), vendo = $state(finalizados);
+  const ligaFim = $derived(new Set(todasLigas.filter((l) => l.finalizada).map((l) => l.id)));
+  const acabou = (c) => c.finalizado || ligaFim.has(c.liga);
+  const camps = $derived(todos && todos.filter((c) => acabou(c) === vendo));
+  const ligas = $derived(todasLigas.filter((l) => (vendo ? l.finalizada || camps?.some((c) => c.liga === l.id) : !l.finalizada)));
+  const guardados = $derived((todos || []).filter(acabou).length + todasLigas.filter((l) => l.finalizada && !todos?.some((c) => c.liga === l.id)).length);
+  let editando = $state(undefined), apagandoLiga = $state(false);
+  const carregar = () => Promise.all([api("campeonatos"), api("ligas")]).then(([c, l]) => { todasLigas = l; todos = c; if (vendo && !guardados) vendo = false; }).catch(() => (todos = []));
   carregar();
   const grupos = $derived([...ligas.map((l) => ({ ...l, camps: camps.filter((c) => c.liga === l.id) })),
     { id: "", nome: "", camps: (camps || []).filter((c) => !ligas.some((l) => l.id === c.liga)) }].filter((g) => g.id || g.camps.length));
@@ -22,13 +29,15 @@
     const c = arrasta;
     arrasta = sobre = null;
     if (!c || (c.liga || "") === liga) return;
-    camps = camps.map((x) => (x.id === c.id ? { ...x, liga: liga || null } : x));
+    todos = todos.map((x) => (x.id === c.id ? { ...x, liga: liga || null } : x));
     erro = !(await api("campeonato_salvar", c.id, { liga: liga || null })).ok;
     carregar();
   }
   const cai = (g) => arrasta && (arrasta.liga || "") !== g.id;
   async function apagar(id) { some = null; erro = !(await api("campeonato_apagar", id)).ok; carregar(); }
-  const mudarLiga = (g, apaga) => { apagandoLiga = apaga; editando = g; };
+  async function finalizar(qual, id, sim) { erro = !(await api(`${qual}_finalizar`, id, sim)).ok; carregar(); }
+
+  const mudarLiga = (g, apaga) => { apagandoLiga = apaga; editando = { ...g, camps: todos.filter((c) => c.liga === g.id) }; };
   const novo = (liga) => ir("novocampeonato", { liga });
 
   const COLUNA = 296, VAO = 16;
@@ -39,7 +48,7 @@
 
 <div class="tela">
   {#if camps === null}<Esqueleto tipo="tabela" />
-  {:else if !camps.length && !ligas.length}
+  {:else if !todos.length && !todasLigas.length}
     <div class="cabeca"><div><h1>{t("camp.titulo")}</h1><div class="sub">{t("camp.sub")}</div></div></div>
     <div class="escolha">
       <div class="card"><svg viewBox="0 0 260 150" aria-hidden="true"><rect x="20" y="12" width="220" height="126" rx="12" fill="none" stroke="var(--border-strong)" stroke-width="2" />
@@ -51,10 +60,12 @@
         <h3>{t("camp.criar_liga")}</h3><p>{t("camp.o_que_liga")}</p><button class="btn primario" onclick={() => (editando = null)} data-teste="liga-criar">{t("camp.criar_liga")}</button></div>
     </div>
   {:else}
-    <div class="cabeca"><div><h1>{t("camp.titulo")}</h1><div class="sub">{ligas.length ? `${n("camp.n_liga", ligas.length)} · ` : ""}{n("camp.n_camp", camps.length)}</div></div>
-      <div class="acoes"><button class="btn" onclick={() => (editando = null)} data-teste="liga-criar">{t("camp.criar_liga")}</button><button class="btn primario" onclick={() => novo()} data-teste="camp-criar">{t("camp.criar_camp")}</button></div></div>
+    <div class="cabeca"><div><h1>{t(vendo ? "camp.finalizados" : "camp.titulo")}</h1><div class="sub">{ligas.length ? `${n("camp.n_liga", ligas.length)} · ` : ""}{n("camp.n_camp", camps.length)}</div></div>
+      <div class="acoes">{#if vendo}<button class="btn" onclick={() => (vendo = false)} data-teste="ver-ativos">← {t("camp.titulo")}</button>
+        {:else}{#if guardados}<button class="btn" onclick={() => (vendo = true)} data-teste="ver-finalizados">{t("camp.finalizados")} ({guardados})</button>{/if}<button class="btn" onclick={() => (editando = null)} data-teste="liga-criar">{t("camp.criar_liga")}</button><button class="btn primario" onclick={() => novo()} data-teste="camp-criar">{t("camp.criar_camp")}</button>{/if}</div></div>
     {#if erro}<div class="erro">{t("camp.erro")}</div>{/if}
-    {#if ligas.length && camps.length}<div class="muted arraste">{t("camp.arraste")}</div>{/if}
+    {#if vendo || (ligas.length && camps.length)}<div class="muted arraste">{t(vendo ? "camp.finalizados_dica" : "camp.arraste")}</div>{/if}
+    {#if !camps.length && !ligas.length}<div class="card vazio-t">{t("camp.todos_finalizados")}</div>{/if}
     <div class="grupos" bind:clientWidth={largura} style:--colunas={cabem} style:--topo={ligas.some((l) => l.foto) ? "80px" : "48px"}>
     {#each mostra as g (g.id)}
       {@const cols = g.id ? colunasDa(g.camps.length, cabem) : cabem}
@@ -67,7 +78,7 @@
         {#if cai(g)}<div class="aqui"><b>{t(g.id ? "camp.soltar" : "camp.soltar_fora", { liga: g.nome })}</b></div>{/if}
         <div class="cs" class:vazio={!g.id && !g.camps.length}>
           {#each g.camps as c (c.id)}
-            <div class="cx" class:indo={arrasta?.id === c.id} style:--cor={CORES[c.cor]} role="group" aria-label={c.nome} draggable={ligas.length > 0} data-teste="cartao-camp"
+            <div class="cx" class:indo={arrasta?.id === c.id} style:--cor={CORES[c.cor]} role="group" aria-label={c.nome} draggable={!vendo && ligas.length > 0} data-teste="cartao-camp"
               ondragstart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.nome); setTimeout(() => (arrasta = c)); }} ondragend={() => (arrasta = sobre = null)}>
             <button class="cc" data-teste="campeonato" onclick={() => ir("campeonato", { id: c.id })}>
               <span class="faixa"><FundoFoto foto={c.foto} />{#if c.contorno && !c.foto}<svg viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={c.contorno} /></svg>{/if}
@@ -78,12 +89,12 @@
               {#if c.previstas}<span class="segs">{#each { length: c.previstas } as _, i}<i class:ok={i < c.etapas}></i>{/each}</span>{/if}
             </button>
             <div class="pe">{#if some === c.id}<span class="muted">{t("camp.excluir_este")}</span><button class="btn mini perigo" onclick={() => apagar(c.id)} data-teste="cartao-excluir-sim">{t("camp.excluir")}</button><button class="btn mini" onclick={() => (some = null)}>{t("cmd.cancelar")}</button>
-              {:else}<button class="btn mini" onclick={() => ir("campeonato", { id: c.id, estado: { aba: "regras" } })} data-teste="cartao-editar">{t("camp.editar")}</button><button class="btn mini" onclick={() => (some = c.id)} data-teste="cartao-excluir">{t("camp.excluir")}</button>{/if}</div></div>
+              {:else}<button class="btn mini" onclick={() => ir("campeonato", { id: c.id, estado: { aba: "regras" } })} data-teste="cartao-editar">{t("camp.editar")}</button>{#if !ligaFim.has(c.liga)}<button class="btn mini" title={vendo ? "" : t("camp.finalizar_dica")} onclick={() => finalizar("campeonato", c.id, !vendo)} data-teste="cartao-finalizar">{t(vendo ? "camp.reabrir" : "camp.finalizar")}</button>{/if}<button class="btn mini" onclick={() => (some = c.id)} data-teste="cartao-excluir">{t("camp.excluir")}</button>{/if}</div></div>
           {/each}
-          {#if g.id && !g.camps.length}<button class="mais" onclick={() => novo(g.id)} data-teste="liga-novo"><b>+</b>{t("camp.criar_camp")}</button>{/if}
+          {#if g.id && !g.camps.length && !vendo}<button class="mais" onclick={() => novo(g.id)} data-teste="liga-novo"><b>+</b>{t("camp.criar_camp")}</button>{/if}
         </div>
-        {#if g.id}<div class="pe-liga">{#if g.camps.length}<button class="btn mini" onclick={() => novo(g.id)} title={t("camp.criar_nesta")} data-teste="liga-novo">+ {t("camp.campeonato")}</button>{/if}
-          <button class="btn mini fim" onclick={() => mudarLiga(g, false)} data-teste="liga-mudar">{t("camp.editar")}</button><button class="btn mini" onclick={() => mudarLiga(g, true)} data-teste="liga-excluir">{t("camp.excluir")}</button></div>{/if}
+        {#if g.id && (!vendo || g.finalizada)}<div class="pe-liga">{#if g.camps.length && !vendo}<button class="btn mini" onclick={() => novo(g.id)} title={t("camp.criar_nesta")} data-teste="liga-novo">+ {t("camp.campeonato")}</button>{/if}
+          <button class="btn mini fim" onclick={() => mudarLiga(g, false)} data-teste="liga-mudar">{t("camp.editar")}</button><button class="btn mini" title={vendo ? "" : t("camp.finalizar_liga_dica")} onclick={() => finalizar("liga", g.id, !vendo)} data-teste="liga-finalizar">{t(vendo ? "camp.reabrir" : "camp.finalizar")}</button><button class="btn mini" onclick={() => mudarLiga(g, true)} data-teste="liga-excluir">{t("camp.excluir")}</button></div>{/if}
       </section>
     {/each}
     </div>
@@ -96,7 +107,7 @@
   .escolha .card { padding: 26px; display: grid; gap: 12px; justify-items: start; align-content: start; }
   .escolha svg { width: 260px; height: 150px; justify-self: center; }
   .escolha h3 { margin: 0; font-size: 21px; } .escolha p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
-  .acoes { display: flex; gap: 10px; }
+  .acoes { display: flex; gap: 10px; flex-wrap: wrap; } .vazio-t { padding: 26px; color: var(--text-secondary); }
   .grupos { display: grid; grid-template-columns: repeat(var(--colunas), minmax(0, 1fr)); gap: 24px 16px; align-items: stretch; }
   section { position: relative; min-width: 0; display: flex; flex-direction: column; } .vazio { min-height: 90px; }
   .liga { border: 1px solid var(--border); border-radius: 18px; padding: 12px; background: color-mix(in srgb, var(--surface-2) 45%, transparent); }

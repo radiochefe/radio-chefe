@@ -5,7 +5,7 @@
   import Esqueleto from "../lib/Esqueleto.svelte";
   let { ir, voltar, liga = null } = $props();
   let ligas = $state(null), erro = $state(false);
-  api("ligas").then((l) => (ligas = l)).catch(() => (ligas = []));
+  api("ligas").then((l) => (ligas = l.filter((x) => !x.finalizada))).catch(() => (ligas = []));
   async function criar(d) {
     const r = await api("campeonato_novo", d);
     if (r.ok) ir("campeonato", { id: r.id });
