@@ -54,6 +54,35 @@ Sobre o Piper (GPL-3.0): o Rádio Chefe usa o Piper como biblioteca e vai distri
 Rádio Chefe é aberto (MIT, compatível com a GPL) em https://github.com/radiochefe/radio-chefe, e o do Piper está
 no endereço acima. O texto da GPL-3.0 vai na instalação (`_internal\piper_tts-1.8.0.dist-info\licenses\COPYING`).
 
+### Fotos de corrida
+
+Fundos das ligas e dos campeonatos (`radiochefe/panel/media/fotos`), cortados e encolhidos. Todas do Unsplash, com a licença
+dele (uso livre, https://unsplash.com/license). Marcas que aparecem nos carros são dos seus donos; o Rádio Chefe não tem ligação com elas.
+
+| Foto | Autor | Origem |
+|---|---|---|
+| `formula-1` | @clementdelacre | https://unsplash.com/photos/M5s9Ffs1KqU |
+| `formula-2` | @chethan_kanakamurthy | https://unsplash.com/photos/DAhUu3oe64I |
+| `formula-3` | @maxpion21 | https://unsplash.com/photos/qhrOcbW_qSU |
+| `formula-4` | @ed_wingate | https://unsplash.com/photos/r0pQWPQqe6c |
+| `prototipo-1` | @raphaelrousseauphotography | https://unsplash.com/photos/Ytv6XSxyG7k |
+| `prototipo-2` | @tlamtran_11 | https://unsplash.com/photos/XCK53qGxh0Y |
+| `prototipo-3` | @sbexley | https://unsplash.com/photos/lwpxXkQ5EfA |
+| `gt-1` | @tioneb | https://unsplash.com/photos/6l6XOeYS6BY |
+| `gt-2` | @appic_cc | https://unsplash.com/photos/I_nDdpCM2bw |
+| `gt-3` | @dani4ka | https://unsplash.com/photos/NnQoF8OdaIc |
+| `gt-4` | @maxboettinger | https://unsplash.com/photos/0k_dCKxyIHc |
+| `turismo-1` | @caseycalhoun | https://unsplash.com/photos/8we7cSRgupg |
+| `turismo-2` | @caseycalhoun | https://unsplash.com/photos/pOgARDhQn-Y |
+| `kart-1` | @vits | https://unsplash.com/photos/du6GXSc21cw |
+| `box-1` | @paulkrueger | https://unsplash.com/photos/gg0ZAFpRHHU |
+| `pista-1` | @jespergb | https://unsplash.com/photos/QQRDlUWrohM |
+| `pista-2` | @jespergb | https://unsplash.com/photos/yn8-sVBtys8 |
+| `pista-3` | @javaistan | https://unsplash.com/photos/QcEqOzZQnqs |
+| `bandeira-1` | @chris_robert | https://unsplash.com/photos/65oNjZMX5NY |
+| `bandeira-2` | @a_chosensoul | https://unsplash.com/photos/HXU0iJHIuos |
+| `pneus-1` | @imthaz | https://unsplash.com/photos/vVLrfAzmWYw |
+
 ### Janela, áudio e sistema
 
 | Componente | Uso | Licença |

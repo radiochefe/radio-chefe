@@ -175,7 +175,7 @@
       </svg>
       {#if ponto}
         <div class="balao" data-teste="fre-ponto" style:left="{(100 * XD(ponto.m)) / W}%" class:antes={XD(ponto.m) > W * 0.6}>
-          <b>{t(ponto.m >= 0 ? "fre.ponto_antes" : "fre.ponto_depois", { m: de5(Math.abs(ponto.m)) })}</b>
+          <b>{t(ponto.m >= 0 ? "fre.ponto_antes" : "fre.ponto_depois", { m: Math.round(Math.abs(ponto.m)) })}</b>
           {#if ponto.a != null}<span style:color={C.good}>{t("fre.leg.acel")}</span><em>{ponto.a}%</em>{/if}
           <span style:color={C.freio}>{t("fre.leg.freio")}</span><em>{ponto.f}%</em>
           {#if ponto.s != null}<span>{t("fre.leg.volante")}</span><em class="com-volante"><svg viewBox="-13 -13 26 26" width="26" height="26" aria-hidden="true">{@render volanteVirado(0, 0, 11, ponto.s, "")}</svg>{fraseVolante(ponto.s)}</em>{/if}
@@ -262,7 +262,7 @@
   .marco { stroke: var(--border-strong); stroke-dasharray: 3 4; }
   .zero { stroke: var(--text-muted); stroke-opacity: 0.6; }
   .titulo-volta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; font-size: 13px; margin-top: 6px; font-variant-numeric: tabular-nums; }
-  .detalhe { margin-bottom: 8px; cursor: crosshair; }
+  .detalhe { margin-bottom: 8px; cursor: pointer; }
   .barras .peq, .passa { pointer-events: none; }
   .linha { fill: transparent; cursor: pointer; outline: none; } .linha:hover, .linha:focus-visible, .linha.sel { fill: var(--surface-3); }
   .volante { fill: none; stroke: var(--text-primary); stroke-width: 2.2; stroke-linejoin: round; }

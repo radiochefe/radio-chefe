@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from radiochefe.core import control
+from radiochefe.panel import fotos
 from radiochefe.panel.algarismos import algarismos
 from radiochefe.storage.rastros import velocidades, velocidades_do_rival
 from radiochefe.storage.reports import DB_PATH, TRACE_STEP_M, open_db
@@ -694,7 +695,9 @@ class Bridge:
             st["pista"] = nome_pista(st["pista"])
         proc = getattr(self, "_proc", None)
         ligando = pid is None and proc is not None and proc.poll() is None
-        return {"ligado": pid is not None, "ligando": ligando, "pid": pid, "status": st}
+        n = self._q("SELECT COUNT(*) AS n, CAST(TOTAL(voltas) AS INTEGER) AS v FROM sessoes")
+        return {"ligado": pid is not None, "ligando": ligando, "pid": pid, "status": st,
+                "sessoes": f"{n[0]['n']}/{n[0]['v']}" if n else None}
 
     def radio_ligar(self) -> dict:
         import subprocess
@@ -931,13 +934,20 @@ class Bridge:
 
     def campeonato_novo(self, dados: dict) -> dict:
         d = dados or {}
-        return self._camps().novo(d.get("nome"), cor=d.get("cor"), regras=d.get("regras"), liga=d.get("liga"))
+        return self._camps().novo(d.get("nome"), cor=d.get("cor"), regras=d.get("regras"), liga=d.get("liga"),
+                                 foto=d.get("foto"))
+
+    def fotos_de_corrida(self) -> list[dict]:
+        return fotos.galeria()
+
+    def foto_de_corrida(self, nome: str) -> str | None:
+        return fotos.foto(str(nome))
 
     def ligas(self) -> list[dict]:
         return self._camps().ligas()
 
-    def liga_salvar(self, lid: str | None, nome: str, cor: str) -> dict:
-        return self._camps().liga_salvar(lid, nome, cor)
+    def liga_salvar(self, lid: str | None, nome: str, cor: str, foto: dict | None = None) -> dict:
+        return self._camps().liga_salvar(lid, nome, cor, foto)
 
     def liga_apagar(self, lid: str, com_campeonatos: bool = False) -> dict:
         return self._camps().liga_apagar(str(lid), bool(com_campeonatos))

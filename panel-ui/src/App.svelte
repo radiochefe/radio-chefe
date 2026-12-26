@@ -100,6 +100,15 @@
     if (futuro.length) { const anterior = rota; mudar(futuro.pop()); historico.push(anterior); }
   }
 
+  const LISTAS = ["inicio", "corridas", "pistas", "pista", "estatisticas"];
+  let recarga = $state(0), vistas = null;
+  $effect(() => {
+    const agora = radio.sessoes;
+    if (agora === null || agora === vistas) return;
+    if (vistas !== null && LISTAS.includes(rota.pagina)) { recarga++; rolarPara(principal()?.scrollTop); }
+    vistas = agora;
+  });
+
   let primeira = true;
   $effect(() => {
     rota.pagina; rota.params.id;
@@ -178,7 +187,7 @@
       </div>
     </nav>
     <main>
-      {#key tema}
+      {#key `${tema}${recarga}`}
       {#if rota.pagina === "aovivo"}
         <AoVivo />
       {:else if rota.pagina === "inicio"}

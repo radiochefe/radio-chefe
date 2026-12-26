@@ -194,6 +194,8 @@ class RaceContext:
         self._andou_aqui: dict[str, list[float]] = {}
         self.consumo_normal: dict[str, float] = {}
         self.consumo_em: dict[str, float] = {}
+        self.mapa_baixo_por_carro: dict[str, list[list[float]]] = {}
+        self.economia_sc_por_carro: dict[str, float] = {}
         self._fd_prev: tuple[float, float] | None = None
         self.track_lengths: dict[str, float] = {}
         self.records: dict[str, float] = {}
@@ -256,8 +258,6 @@ class RaceContext:
         self._sc_volta_lider: int | None = None
         self._sc_aberto: tuple[float, float | None] | None = None
         self._sc_verde: int | None = None
-        self.mapa_baixo_por_carro: dict[str, list[list[float]]] = {}
-        self.economia_sc_por_carro: dict[str, float] = {}
         self._sc_trecho: tuple[float, float, float] | None = None
         self._sc_medido = [0.0, 0.0]
         self._sc_volta: int | None = None

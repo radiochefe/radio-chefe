@@ -29,6 +29,7 @@ _JA_FALHOU: set[str] = set()
 DB_PATH = Path("data/radiochefe.db")
 TRACE_STEP_M = 20.0
 SOBRA_PONTOS = 3
+FREANDO_M = 1.5
 FINO_M = 4.0
 JUNTAR_HORAS = 1.0
 
@@ -398,6 +399,7 @@ class ReportWriter:
         self.inicio = inicio
         self._t_base: float | None = None
         self.cur: _Sessao | None = None
+        self._volta_aberta_em: tuple[_Sessao, int] | None = None
         self._db: sqlite3.Connection | None = None
         self.saved: list[str] = []
 
@@ -586,14 +588,10 @@ class ReportWriter:
         if tr["d"] and (b < tr["d"][-1] - 20 or (b < tr["d"][-1] and len(tr["d"]) <= SOBRA_PONTOS)):
             for k in tr:
                 tr[k].clear()
-        if not tr["fd"] or p.lap_distance - tr["fd"][-1] >= FINO_M:
-            tr["fd"].append(round(p.lap_distance, 1))
-            tr["fv"].append(round(f.car.speed * 3.6, 1))
-            tr["fa"].append(round(foot, 2))
-            tr["ff"].append(round(f.car.brake or 0.0, 2))
-            tr["fm"].append(f.car.gear)
-            tr["fs"].append(round(100 * (f.car.steering or 0.0)))
-            tr["ft"].append(round(f.car.lap_time, 3) if f.car.lap_time is not None else None)
+        freando = (f.car.brake or 0.0) > 0.03 or abs(f.car.steering or 0.0) > 0.05
+        if not tr["fd"] or p.lap_distance - tr["fd"][-1] >= (FREANDO_M if freando else FINO_M):
+            self._ponto_fino(tr, f, p.lap_distance, foot)
+        self._volta_aberta_em = (s, lap)
         if tr["d"] and b <= tr["d"][-1]:
             return
         wp = p.world_pos or (None, None, None)
@@ -604,6 +602,24 @@ class ReportWriter:
         tr["m"].append(f.car.gear)
         tr["x"].append(round(wp[0], 1) if wp[0] is not None else None)
         tr["z"].append(round(wp[2], 1) if len(wp) > 2 and wp[2] is not None else None)
+
+    @staticmethod
+    def _ponto_fino(tr: dict, f, metro: float, foot: float) -> None:
+        tr["fd"].append(round(metro, 1))
+        tr["fv"].append(round(f.car.speed * 3.6, 1))
+        tr["fa"].append(round(foot, 2))
+        tr["ff"].append(round(f.car.brake or 0.0, 2))
+        tr["fm"].append(f.car.gear)
+        tr["fs"].append(round(100 * (f.car.steering or 0.0)))
+        tr["ft"].append(round(f.car.lap_time, 3) if f.car.lap_time is not None else None)
+
+    def freada_de_perto(self, f) -> None:
+        aberta, p = self._volta_aberta_em, f.player
+        if aberta is None or aberta[0] is not self.cur or p is None or p.lap_distance is None or not f.in_car or f.paused:
+            return
+        tr = aberta[0].tracados.get(aberta[1])
+        if tr and tr["fd"] and FREANDO_M <= p.lap_distance - tr["fd"][-1] < 20:
+            self._ponto_fino(tr, f, p.lap_distance, f.car.foot or 0.0)
 
     @staticmethod
     def _pe_sem_pausa(f, metro: float, s: _Sessao, tr: dict) -> float:

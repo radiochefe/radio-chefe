@@ -2,6 +2,17 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.33 (2026-12-26)
+
+- Sua evolução por pista: gráfico novo, com o tipo de cada sessão, a data e quem bateu o recorde. Em Estatísticas dá para ver primeiro onde você mais evoluiu.
+- Ligas e campeonatos: três lado a lado, com 21 fotos de corrida para o fundo, ou uma foto sua.
+- O treino aparece no Histórico assim que você sai da pista.
+- Freadas: o dobro de pontos no gráfico, para ver a travada por dentro.
+- *Your progress by track: new chart, with each session's type, date and which ones beat the record. In Statistics you can see first where you improved the most.*
+- *Leagues and championships: three side by side, with 21 racing photos for the background, or one of your own.*
+- *Practice shows up in History as soon as you leave the track.*
+- *Braking: twice as many points on the chart, to see inside a lock-up.*
+
 ## 0.3.32 (2026-12-26)
 
 - Economizando combustível: a cada 2 voltas o rádio diz quanto já poupou do total, e avisa na hora de voltar ao ritmo.

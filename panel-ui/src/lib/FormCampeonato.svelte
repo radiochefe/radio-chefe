@@ -3,12 +3,14 @@
   import { api } from "./api.svelte.js";
   import { CORES, MODELOS, modeloDe, pontuamAte } from "./camp.js";
   import { t } from "./i18n.svelte.js";
+  import EscolheFoto from "./EscolheFoto.svelte";
+  import FundoFoto from "./FundoFoto.svelte";
   import EscolheCor from "./EscolheCor.svelte";
   import MaisMenos from "./MaisMenos.svelte";
 
   let { dados, ligas = [], botao, salvar } = $props();
 
-  let d = $state({ nome: dados.nome || "", cor: dados.cor || "vermelho", liga: dados.liga || "" });
+  let d = $state({ nome: dados.nome || "", cor: dados.cor || "vermelho", liga: dados.liga || "" }), foto = $state.raw(dados.foto || null);
 
   let r = $state({ pole: 0, melhor_volta: 0, descartes: 0, etapas_previstas: 8, abandono_pontua: false, ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)] });
 
@@ -23,7 +25,7 @@
     e.preventDefault();
     if (!d.nome.trim() || ocupado) return;
     ocupado = true;
-    try { await salvar({ ...$state.snapshot(d), liga: d.liga || null, regras: $state.snapshot(r) }); } finally { ocupado = false; }
+    try { await salvar({ ...$state.snapshot(d), foto, liga: d.liga || null, regras: $state.snapshot(r) }); } finally { ocupado = false; }
   }
 
   function enter(e) {
@@ -41,6 +43,7 @@
     <div class="card"><h3>{t("camp.nome_cor")}</h3>
       <input type="text" class="nome" bind:value={d.nome} maxlength="60" placeholder={t("camp.nome_novo")} aria-label={t("camp.nome_novo")} data-teste="camp-nome" />
       <EscolheCor bind:cor={d.cor} />
+      <EscolheFoto bind:foto sortear={!dados.id} />
       {#if ligas.length}<label class="liga">{t("camp.liga")}<select bind:value={d.liga} data-teste="camp-liga"><option value="">{t("camp.sem_liga")}</option>{#each ligas as l (l.id)}<option value={l.id}>{l.nome}</option>{/each}</select></label>{/if}
     </div>
     <div class="card"><h3>{t("camp.pontuacao")}</h3>
@@ -67,7 +70,7 @@
     </div>
   </div>
   <div class="previa">
-    <div class="faixa"><b>{d.nome.trim() || t("camp.nome_novo")}</b>
+    <div class="faixa"><FundoFoto {foto} /><b>{d.nome.trim() || t("camp.nome_novo")}</b>
       <span>{resumo}</span></div>
     {#each r.pontos as p, i (i)}
       <div class="lp p{i + 1}"><span class="n">{t("camp.ord", { n: i + 1 })}</span><span class="fant" style:width="{LARGURAS[i % 12]}%"></span>
@@ -102,9 +105,9 @@
   input[type="checkbox"] { accent-color: var(--cor); }
   .marca { cursor: pointer; padding-bottom: 0; }
   .previa { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--surface-1); }
-  .faixa { background: var(--cor); color: #fff; padding: 18px 22px; }
-  .faixa b { font-size: 20px; display: block; overflow-wrap: anywhere; }
-  .faixa span { font-size: 13px; }
+  .faixa { position: relative; background: var(--cor); color: #fff; padding: 18px 22px; }
+  .faixa b { position: relative; font-size: 20px; display: block; overflow-wrap: anywhere; }
+  .faixa > span:last-child { position: relative; font-size: 13px; }
   .lp { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; padding: 6px 22px; border-top: 1px solid var(--border); min-height: 36px; }
   .n { font-family: var(--num); font-size: 19px; font-weight: 700; }
   .p1 .n { color: var(--ouro); } .p2 .n { color: var(--prata); } .p3 .n { color: var(--bronze); }

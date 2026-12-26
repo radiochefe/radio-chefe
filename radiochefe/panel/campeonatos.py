@@ -2,16 +2,39 @@ from __future__ import annotations
 
 import json
 import logging
+import math
+import re
 import sqlite3
 import uuid
 from datetime import datetime
 from pathlib import Path
 
 from radiochefe import campeonato as K
+from radiochefe.panel import fotos
 from radiochefe.storage.reports import open_db
 
 log = logging.getLogger(__name__)
 MAX_NOME = 60
+
+
+FOTO = re.compile(r"data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}")
+FOTO_MAX = 1_500_000
+
+
+def _foto(x) -> dict | None:
+    if not isinstance(x, dict) or not isinstance(x.get("src"), str) or len(x["src"]) > FOTO_MAX or not FOTO.fullmatch(x["src"]):
+        return None
+    try:
+        px, py, z = (float(x.get(k, padrao)) for k, padrao in (("x", 50), ("y", 50), ("z", 1)))
+    except (TypeError, ValueError):
+        return None
+    if not all(map(math.isfinite, (px, py, z))):
+        return None
+    return {"src": x["src"], "x": min(max(px, 0), 100), "y": min(max(py, 0), 100), "z": min(max(z, 1), 4)}
+
+
+def _fundo(x: dict, *textos: str) -> dict | None:
+    return _foto(x["foto"]) if "foto" in x else fotos.sugerida(x["id"], x["nome"], *textos)
 
 
 def _texto(x) -> str:
@@ -53,14 +76,15 @@ class Campeonatos:
         return {"ok": True, "id": c["id"]}
 
     def ligas(self) -> list[dict]:
-        return [{"id": x["id"], "nome": x["nome"], "cor": self._cor(x.get("cor"))} for x in self._todos("ligas")]
+        return [{"id": x["id"], "nome": x["nome"], "cor": self._cor(x.get("cor")), "foto": _fundo(x)}
+                for x in self._todos("ligas")]
 
-    def liga_salvar(self, lid: str | None, nome, cor) -> dict:
+    def liga_salvar(self, lid: str | None, nome, cor, foto=None) -> dict:
         velha = next((x for x in self._todos("ligas") if x["id"] == lid), None)
         if not _texto(nome) or (lid and velha is None):
             return {"ok": False}
         base = velha or {"id": uuid.uuid4().hex, "criado": datetime.now().isoformat(timespec="seconds")}
-        return self._guardar({**base, "nome": _texto(nome), "cor": self._cor(cor)}, "ligas")
+        return self._guardar({**base, "nome": _texto(nome), "cor": self._cor(cor), "foto": _foto(foto)}, "ligas")
 
     def liga_apagar(self, lid: str, com_campeonatos: bool = False) -> dict:
         for c in self._todos():
@@ -83,7 +107,7 @@ class Campeonatos:
             if len(mostra) > 3:
                 mostra = [*mostra[:2], eu]
             ultima = c["etapas"][-1] if c["etapas"] else {}
-            out.append({"id": c["id"], "nome": c["nome"], "cor": self._cor(c.get("cor")),
+            out.append({"id": c["id"], "nome": c["nome"], "cor": self._cor(c.get("cor")), "foto": _fundo(c, *K.classes(c)),
                         "liga": c.get("liga"), "etapas": len(c["etapas"]),
                         "ultima": ultima.get("nome"), "pista_id": ultima.get("pista_id"),
                         "topo": [{"pos": x["pos"], "nome": meu_nome if x["voce"] else x["nome"], "pontos": x["pontos"],
@@ -109,7 +133,7 @@ class Campeonatos:
             return None
         cs = K.classes(c)
         tabelas = {k or "": self._com_evolucao(K.tabela(c, k)) for k in (cs if c.get("por_classe") else [None])}
-        return {**c, "cor": self._cor(c.get("cor")), "classes": cs, "eu": meu_nome, "chave_eu": K.VOCE,
+        return {**c, "cor": self._cor(c.get("cor")), "foto": _fundo(c, *cs), "classes": cs, "eu": meu_nome, "chave_eu": K.VOCE,
                 "tabelas": tabelas or {"": self._com_evolucao(K.tabela(c, None))}}
 
     @staticmethod
@@ -117,13 +141,13 @@ class Campeonatos:
         return {**t, "evolucao": K.evolucao(t["linhas"])}
 
     def novo(self, nome: str, cor: str = "", regras: dict | None = None,
-             liga: str | None = None) -> dict:
+             liga: str | None = None, foto=None) -> dict:
         nome = _texto(nome)
         if not nome:
             return {"ok": False, "erro": "nome"}
         regras = {**K.REGRAS, **(regras or {})}
         return self._guardar({"id": uuid.uuid4().hex, "nome": nome, "criado": datetime.now().isoformat(timespec="seconds"),
-                              "cor": self._cor(cor), "regras": K.limpar_regras(regras), "por_classe": False,
+                              "cor": self._cor(cor), "foto": _foto(foto), "regras": K.limpar_regras(regras), "por_classe": False,
                               "liga": self._liga(liga), "etapas": [], "iguais": {}})
 
     def apagar(self, cid: str, tabela: str = "campeonatos") -> dict:
@@ -173,6 +197,8 @@ class Campeonatos:
             c["nome"] = _texto(m["nome"])
         if "cor" in m:
             c["cor"] = self._cor(m["cor"])
+        if "foto" in m:
+            c["foto"] = _foto(m["foto"])
         if "liga" in m:
             c["liga"] = self._liga(m["liga"])
         if "regras" in m:

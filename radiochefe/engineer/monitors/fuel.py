@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 from statistics import median
 
 from radiochefe.config.rules import FuelRule
@@ -36,6 +37,9 @@ MAP_HOLD_S = 8.0
 MAP_EFFECT = 0.7
 REFUEL_EXTRA_LAPS = 2.0
 MAP_LOW_LEVEL = 0.925
+MAPA_NA_VOLTA = 1.0
+TROCA_PERTO_VOLTAS = 3
+TROCOU_NO_COMECO = 0.15
 WOT_SHARE = 0.8
 
 
@@ -115,7 +119,8 @@ class FuelMonitor(Monitor):
         self._map_pr_ref: float | None = None
         self._map_change_t: float | None = None
         self._map_msg: Message | None = None
-        self._voltas_no_mapa: dict[str, list[tuple[float, float]]] = {}
+        self._voltas_no_mapa: list[tuple[int, str, float, float]] = []
+        self._mapa_desde = 0
         self._mapa_medido = False
 
     def per_lap(self, ctx: RaceContext, media: bool = False) -> float | None:
@@ -179,15 +184,22 @@ class FuelMonitor(Monitor):
         self._map_step = step
         self.map_ratio = (self._map_before or 1.0) * step
         self.map_change_lap = ctx.laps_completed + 1
+        self._mapa_desde = ctx.laps_completed + (0 if (ctx.lap_fraction() or 0.0) <= TROCOU_NO_COMECO else 1)
         nome = (L("alto", "high") if level >= 0.98 else L("médio", "medium") if level >= 0.925
                 else L("baixo", "low"))
-        pct = round(100 * WOT_SHARE * abs(1 - step))
+        pct = round(100 * self._efeito_na_volta(ctx, level, old))
         efeito = (L(f"o consumo deve {'cair' if step < 1 else 'subir'} uns {N.extenso(pct)} por cento",
                     f"consumption should go {'down' if step < 1 else 'up'} about {N.extenso(pct)} percent") if pct >= 1
                   else L("o consumo quase não muda", "consumption barely changes"))
         eco = self.economia.mapa_mudou(ctx, nome, level < MAP_LOW_LEVEL) if self.economia is not None else None
         self._map_msg = eco or self.msg(ctx, "mapa", "mapa_combustivel", Priority.ALTA, level=2, ttl=20, mapa=nome,
                                         efeito=efeito)
+
+    @staticmethod
+    def _efeito_na_volta(ctx: RaceContext, level: float, old: float) -> float:
+        medido, queda = ctx.mapa_baixo_deste_carro()[0], 1 - min(level, old) / max(level, old)
+        poupa = min(medido * queda / 0.1 if medido is not None else MAPA_NA_VOLTA * queda, 0.35)
+        return poupa if level < old else poupa / (1 - poupa)
 
     def _dano_leve(self, ctx: RaceContext) -> bool:
         d = ctx.frame.car.damage
@@ -197,19 +209,23 @@ class FuelMonitor(Monitor):
         lap = ctx.laps[-1] if ctx.laps else None
         if (lap is None or self._cap_level is None or not lap.time or not lap.fuel_used or lap.pit or lap.first or lap.stopped
                 or lap.wet or lap.damaged and not self._dano_leve(ctx) or not lap.green or not lap.valid
-                or (self.map_change_lap is not None and lap.number <= self.map_change_lap)):
+                or lap.number <= self._mapa_desde):
             return
         mapa = "baixo" if self.mapa_baixo() else "alto" if self._cap_level >= 0.98 else "medio"
-        self._voltas_no_mapa.setdefault(mapa, []).append((lap.fuel_used, lap.time))
-        baixo = self._voltas_no_mapa.get("baixo", [])
-        normal = max((self._voltas_no_mapa.get(m, []) for m in ("alto", "medio")), key=len)
+        self._voltas_no_mapa.append((lap.number, mapa, lap.fuel_used, lap.time))
+        baixo, alto, medio = ([(x, t) for _, m, x, t in self._voltas_no_mapa if m == qual] for qual in ("baixo", "alto", "medio"))
+        normal, usado = (alto, "alto") if len(alto) >= len(medio) else (medio, "medio")
         precisa = 2 if (ctx.frame.session.track_length or 0.0) >= PISTA_GRANDE_M else 3
         if len(baixo) < precisa or len(normal) < precisa:
             return
         poupa = 1.0 - median(x for x, _ in baixo) / median(x for x, _ in normal)
         if not 0.03 <= poupa <= 0.35:
             return
-        custo = (median(t for _, t in baixo) / median(t for _, t in normal) - 1.0) / poupa
+        trocas = [(a, b) if a[1] == "baixo" else (b, a) for a, b in pairwise(self._voltas_no_mapa)
+                  if {a[1], b[1]} == {"baixo", usado} and b[0] - a[0] <= TROCA_PERTO_VOLTAS]
+        perde = (median(b[3] / n[3] for b, n in trocas) if trocas
+                 else median(t for _, t in baixo) / median(t for _, t in normal)) - 1.0
+        custo = perde / poupa
         if not -0.05 <= custo <= 0.6:
             return
         medidas = ctx.mapa_baixo_por_carro.setdefault(ctx._fuel_key(), [])

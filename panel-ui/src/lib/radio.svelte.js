@@ -1,7 +1,7 @@
 
 import { api } from "./api.svelte.js";
 
-export const radio = $state({ ligado: false, ligando: false, ocupado: false, erro: "", estado: "", status: null,
+export const radio = $state({ ligado: false, ligando: false, ocupado: false, erro: "", estado: "", status: null, sessoes: null,
   pendente: false });
 
 export async function atualizar() {
@@ -10,6 +10,7 @@ export async function atualizar() {
     radio.ligado = r.ligado;
     if (!r.ligado) radio.pendente = false;
     radio.status = r.status || null;
+    radio.sessoes = r.sessoes ?? null;
 
     if (radio.ligando && !r.ligando) radio.ocupado = false;
     radio.ligando = !!r.ligando;

@@ -3,6 +3,7 @@
   import { api } from "../lib/api.svelte.js";
   import * as F from "../lib/fmt.js";
   import Chart from "../lib/Chart.svelte";
+  import FundoFoto from "../lib/FundoFoto.svelte";
   import Esqueleto from "../lib/Esqueleto.svelte";
   import FormCampeonato from "../lib/FormCampeonato.svelte";
   import AdicionarCorridas from "../lib/AdicionarCorridas.svelte";
@@ -94,7 +95,8 @@
   {:else if !c}<Esqueleto tipo="tabela" />
   {:else}
     <div class="capa" style:--cor={CORES[c.cor]}>
-      {#if ultima}<svg viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={ultima} /></svg>{/if}
+      <FundoFoto foto={c.foto} />
+      {#if ultima && !c.foto}<svg viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={ultima} /></svg>{/if}
       <div class="nome"><h1>{c.nome}</h1>
         <div>{previstas ? t("camp.x_de_y", { n: c.etapas.length, total: previstas }) : t(c.etapas.length === 1 ? "camp.etapa1" : "camp.etapas", { n: c.etapas.length })}{tab.em_jogo ? ` · ${t("camp.em_jogo", { n: pts(tab.em_jogo) })}` : ""}{ligas.some((l) => l.id === c.liga) ? ` · ${ligas.find((l) => l.id === c.liga).nome}` : ""}</div></div>
       {#if eu}<div class="q"><b>{F.pos(eu.pos)}</b><span>{frase}</span></div>{/if}

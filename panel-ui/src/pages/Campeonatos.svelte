@@ -3,6 +3,8 @@
   import { api } from "../lib/api.svelte.js";
   import * as F from "../lib/fmt.js";
   import { CORES, iniciais } from "../lib/camp.js";
+  import FundoFoto from "../lib/FundoFoto.svelte";
+  import { colunasDa } from "../lib/foto.js";
   import Esqueleto from "../lib/Esqueleto.svelte";
   import FormLiga from "../lib/FormLiga.svelte";
   import { t } from "../lib/i18n.svelte.js";
@@ -28,6 +30,10 @@
   async function apagar(id) { some = null; erro = !(await api("campeonato_apagar", id)).ok; carregar(); }
   const mudarLiga = (g, apaga) => { apagandoLiga = apaga; editando = g; };
   const novo = (liga) => ir("novocampeonato", { liga });
+
+  const COLUNA = 296, VAO = 16;
+  let largura = $state(980);
+  const cabem = $derived(Math.max(1, Math.floor((largura + VAO) / (COLUNA + VAO))));
   const n = (k, x) => t(x === 1 ? `${k}1` : `${k}s`, { n: x });
 </script>
 
@@ -49,13 +55,14 @@
       <div class="acoes"><button class="btn" onclick={() => (editando = null)} data-teste="liga-criar">{t("camp.criar_liga")}</button><button class="btn primario" onclick={() => novo()} data-teste="camp-criar">{t("camp.criar_camp")}</button></div></div>
     {#if erro}<div class="erro">{t("camp.erro")}</div>{/if}
     {#if ligas.length && camps.length}<div class="muted arraste">{t("camp.arraste")}</div>{/if}
+    <div class="grupos" bind:clientWidth={largura} style:--colunas={cabem} style:--topo={ligas.some((l) => l.foto) ? "80px" : "48px"}>
     {#each mostra as g (g.id)}
-      <section class:cai={cai(g)} class:sobre={cai(g) && sobre === g.id} aria-label={g.nome || t("camp.soltos")} data-teste="grupo-liga"
+      {@const cols = g.id ? colunasDa(g.camps.length, cabem) : cabem}
+      <section class:liga={g.id} style:grid-column="span {cols}" style:--dentro={cols} class:cai={cai(g)} class:sobre={cai(g) && sobre === g.id} aria-label={g.nome || t("camp.soltos")} data-teste="grupo-liga"
         ondragover={(e) => { if (cai(g)) { e.preventDefault(); sobre = g.id; } }} ondragleave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) sobre = null; }}
         ondrop={(e) => { e.preventDefault(); solta(g.id); }}>
-        {#if g.id}<div class="liga-t" data-teste="liga"><span class="escudo" style:background={CORES[g.cor]}>{iniciais(g.nome)}</span>
-            <div class="meio"><h2>{g.nome}</h2><div class="muted">{n("camp.n_camp", g.camps.length)} · {n("camp.n_corrida", g.camps.reduce((s, c) => s + c.etapas, 0))}</div></div>
-            <button class="btn mini" onclick={() => mudarLiga(g, false)} data-teste="liga-mudar">{t("camp.editar")}</button><button class="btn mini" onclick={() => mudarLiga(g, true)} data-teste="liga-excluir">{t("camp.excluir")}</button></div>
+        {#if g.id}<div class="liga-t" class:com-foto={g.foto} data-teste="liga"><FundoFoto foto={g.foto} /><span class="escudo" style:background={CORES[g.cor]}>{iniciais(g.nome)}</span>
+            <div class="meio"><h2 title={g.nome}>{g.nome}</h2><div class="muted">{n("camp.n_camp", g.camps.length)} · {n("camp.n_corrida", g.camps.reduce((s, c) => s + c.etapas, 0))}</div></div></div>
         {:else if ligas.length}<div class="liga-t"><h2>{t("camp.soltos")}</h2></div>{/if}
         {#if cai(g)}<div class="aqui"><b>{t(g.id ? "camp.soltar" : "camp.soltar_fora", { liga: g.nome })}</b></div>{/if}
         <div class="cs" class:vazio={!g.id && !g.camps.length}>
@@ -63,8 +70,8 @@
             <div class="cx" class:indo={arrasta?.id === c.id} style:--cor={CORES[c.cor]} role="group" aria-label={c.nome} draggable={ligas.length > 0} data-teste="cartao-camp"
               ondragstart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.nome); setTimeout(() => (arrasta = c)); }} ondragend={() => (arrasta = sobre = null)}>
             <button class="cc" data-teste="campeonato" onclick={() => ir("campeonato", { id: c.id })}>
-              <span class="faixa">{#if c.contorno}<svg viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={c.contorno} /></svg>{/if}
-                <b>{c.nome}</b><span>{c.previstas ? t("camp.x_de_y", { n: c.etapas, total: c.previstas }) : n("camp.etapa", c.etapas)}{c.ultima ? ` · ${t("camp.ultima", { nome: c.ultima })}` : ""}</span></span>
+              <span class="faixa"><FundoFoto foto={c.foto} />{#if c.contorno && !c.foto}<svg viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={c.contorno} /></svg>{/if}
+                <b title={c.nome}>{c.nome}</b><span>{c.previstas ? t("camp.x_de_y", { n: c.etapas, total: c.previstas }) : n("camp.etapa", c.etapas)}{c.ultima ? ` · ${t("camp.ultima", { nome: c.ultima })}` : ""}</span></span>
               {#if c.topo.length}<span class="corpo"><span><span class="posg">{F.pos(c.pos)}</span><span class="muted">{t("camp.sua_pos")}</span></span>
                 <span class="mini">{#each c.topo as x (x.pos)}<span class:eu={x.voce}><i>{x.pos}</i><span class="nm">{x.nome || t("camp.voce")}</span><span>{F.numero(x.pontos, { maximumFractionDigits: 2 })}</span></span>{/each}</span></span>
               {:else}<span class="corpo so"><span class="muted">{t("camp.sem_corridas")}</span></span>{/if}
@@ -75,9 +82,11 @@
           {/each}
           {#if g.id && !g.camps.length}<button class="mais" onclick={() => novo(g.id)} data-teste="liga-novo"><b>+</b>{t("camp.criar_camp")}</button>{/if}
         </div>
-        {#if g.id && g.camps.length}<button class="btn mini" style="margin-top:10px" onclick={() => novo(g.id)} data-teste="liga-novo">+ {t("camp.criar_nesta")}</button>{/if}
+        {#if g.id}<div class="pe-liga">{#if g.camps.length}<button class="btn mini" onclick={() => novo(g.id)} title={t("camp.criar_nesta")} data-teste="liga-novo">+ {t("camp.campeonato")}</button>{/if}
+          <button class="btn mini fim" onclick={() => mudarLiga(g, false)} data-teste="liga-mudar">{t("camp.editar")}</button><button class="btn mini" onclick={() => mudarLiga(g, true)} data-teste="liga-excluir">{t("camp.excluir")}</button></div>{/if}
       </section>
     {/each}
+    </div>
   {/if}
 </div>
 {#if editando !== undefined}<FormLiga liga={editando} apagando={apagandoLiga} fechar={(mudou) => { editando = undefined; apagandoLiga = false; if (mudou) carregar(); }} />{/if}
@@ -88,33 +97,38 @@
   .escolha svg { width: 260px; height: 150px; justify-self: center; }
   .escolha h3 { margin: 0; font-size: 21px; } .escolha p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
   .acoes { display: flex; gap: 10px; }
-  section { margin-bottom: 28px; position: relative; } .vazio { min-height: 90px; }
-  .liga-t { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-  .liga-t h2 { margin: 0; font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
+  .grupos { display: grid; grid-template-columns: repeat(var(--colunas), minmax(0, 1fr)); gap: 24px 16px; align-items: stretch; }
+  section { position: relative; min-width: 0; display: flex; flex-direction: column; } .vazio { min-height: 90px; }
+  .liga { border: 1px solid var(--border); border-radius: 18px; padding: 12px; background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+  .liga-t { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; position: relative; min-height: var(--topo); box-sizing: border-box; border-radius: 12px; }
+  .liga-t > :global(:not(.fundo-foto)) { position: relative; }
+  .com-foto { padding: 10px 14px; } .com-foto h2, .com-foto .muted { color: #fff; }
+  .pe-liga { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; } .pe-liga .fim { margin-left: auto; }
+  .liga-t h2 { overflow-wrap: anywhere; margin: 0; font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
   .liga-t .meio { flex: 1; min-width: 0; } .liga-t .muted { font-size: 13px; }
   .escudo { width: 36px; height: 40px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%); padding-bottom: 5px; box-sizing: border-box; }
-  .cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+  .cs { display: grid; grid-template-columns: repeat(var(--dentro), minmax(0, 1fr)); gap: 14px; }
   .cx { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-1); transition: border-color 0.15s, transform 0.15s; }
   .cx:hover { border-color: var(--cor); transform: translateY(-2px); } .indo { opacity: 0.45; }
   .cc { display: flex; flex-direction: column; flex: 1; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .pe { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: 13px; } .pe .muted { margin-right: auto; }
+  .pe { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); font-size: 13px; } .pe .muted { margin-right: auto; }
   .arraste { font-size: 13px; margin: -6px 0 16px; } .erro { color: var(--critical-text); margin-bottom: 12px; }
-  .cai { outline: 2px dashed var(--border-strong); outline-offset: 10px; border-radius: 12px; } .sobre { outline-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, transparent); }
-  .aqui { position: absolute; inset: -10px; z-index: 2; display: grid; place-items: center; border-radius: 14px; pointer-events: none; background: color-mix(in srgb, var(--surface-1) 55%, transparent); }
+  .cai { outline: 2px dashed var(--border-strong); outline-offset: 3px; border-radius: 18px; } .sobre { outline-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, transparent); }
+  .aqui { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; border-radius: 14px; pointer-events: none; background: color-mix(in srgb, var(--surface-1) 55%, transparent); }
   .aqui b { padding: 12px 22px; border-radius: 999px; background: var(--surface-3); font-size: 15px; } .sobre .aqui b { background: var(--brand); color: #fff; }
-  .faixa { position: relative; min-height: 104px; background: var(--cor); color: #fff; padding: 16px 20px; overflow: hidden; box-sizing: border-box; }
-  .faixa svg { position: absolute; right: 14px; top: -8px; width: 130px; height: 120px; opacity: 0.32; }
+  .faixa { position: relative; min-height: 92px; background: var(--cor); color: #fff; padding: 12px 16px; overflow: hidden; box-sizing: border-box; }
+  .faixa svg { position: absolute; right: 8px; top: -4px; width: 104px; height: 100px; opacity: 0.32; }
   .faixa polyline { fill: none; stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
-  .faixa b { font-size: 20px; display: block; position: relative; overflow-wrap: anywhere; } .faixa span { position: relative; font-size: 13px; }
-  .corpo { padding: 16px 20px 18px; display: grid; grid-template-columns: 104px 1fr; gap: 18px; align-items: center; flex: 1; }
-  .so { grid-template-columns: 1fr; }
-  .posg { display: block; font-family: var(--num); font-size: 48px; font-weight: 700; line-height: 1; }
-  .corpo .muted { font-size: 13px; }
-  .mini { display: grid; gap: 7px; font-size: 13.5px; color: var(--text-secondary); min-width: 0; }
+  .faixa b { font-size: 17px; line-height: 1.25; min-height: 2.5em; display: block; position: relative; overflow-wrap: anywhere; } .faixa > span:last-child { position: relative; font-size: 12.5px; }
+  .corpo { padding: 12px 16px; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; flex: 1; }
+  .so { grid-template-columns: 1fr; min-height: 66px; }
+  .posg { display: block; font-family: var(--num); font-size: 38px; font-weight: 700; line-height: 1; }
+  .corpo .muted { font-size: 12px; }
+  .mini { display: grid; gap: 5px; font-size: 13px; color: var(--text-secondary); min-width: 0; }
   .mini > span { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; min-width: 0; }
   .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mini i { font-style: normal; color: var(--text-muted); } .mini .eu { font-weight: 700; color: var(--text-primary); }
-  .segs { display: flex; gap: 4px; padding: 0 20px 18px; } .segs i { flex: 1; height: 5px; border-radius: 3px; background: var(--surface-3); } .segs .ok { background: var(--cor); }
+  .segs { display: flex; gap: 4px; padding: 0 16px 14px; } .segs i { flex: 1; height: 5px; border-radius: 3px; background: var(--surface-3); } .segs .ok { background: var(--cor); }
   .mais { min-height: 130px; border: 1.5px dashed var(--border-strong); border-radius: 16px; background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
   .mais b { display: block; font-size: 28px; color: var(--brand); } .mais:hover { border-color: var(--brand); color: var(--text-primary); }
   @media (max-width: 900px) { .escolha { grid-template-columns: 1fr; } }

@@ -2,14 +2,15 @@
 
   import { api } from "./api.svelte.js";
   import { t } from "./i18n.svelte.js";
+  import EscolheFoto from "./EscolheFoto.svelte";
   import EscolheCor from "./EscolheCor.svelte";
   let { liga = null, apagando = false, fechar } = $props();
 
-  let nome = $state(liga?.nome || ""), cor = $state(liga?.cor || "azul"), erro = $state(false), certeza = $state(apagando), campo, salvar;
+  let nome = $state(liga?.nome || ""), cor = $state(liga?.cor || "azul"), foto = $state.raw(liga?.foto || null), erro = $state(false), certeza = $state(apagando), campo, salvar;
   const n = $derived(liga?.camps?.length || 0);
   $effect(() => campo?.focus());
   async function feito(r) { if ((await r).ok) fechar(true); else erro = true; }
-  function enviar(e) { e.preventDefault(); if (nome.trim()) feito(api("liga_salvar", liga?.id || null, nome, cor)); }
+  function enviar(e) { e.preventDefault(); if (nome.trim()) feito(api("liga_salvar", liga?.id || null, nome, cor, foto)); }
 </script>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && fechar(false)} />
@@ -20,7 +21,7 @@
     <p class="muted">{t("camp.liga_dica")}</p>
     <input type="text" bind:this={campo} bind:value={nome} maxlength="60" placeholder={t("camp.liga_nome")} aria-label={t("camp.liga_nome")} data-teste="liga-nome"
       onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); salvar?.focus(); } }} />
-    <EscolheCor bind:cor />
+    <EscolheCor bind:cor /><EscolheFoto bind:foto sortear={!liga} />
     {/if}
     {#if erro}<div class="erro">{t("camp.erro")}</div>{/if}
     {#if certeza}<div class="apagar"><b>{t(n ? "camp.liga_apagar_oque" : "camp.liga_apagar_vazia")}</b>
@@ -36,7 +37,7 @@
 
 <style>
   .fundo { position: fixed; inset: 0; background: var(--overlay); display: grid; place-items: center; z-index: 60; padding: 20px; }
-  .dialogo { width: min(480px, 100%); display: grid; gap: 14px; }
+  .dialogo { width: min(480px, 100%); display: grid; gap: 14px; max-height: calc(100vh - 40px); overflow-y: auto; box-sizing: border-box; }
   h2, p { margin: 0; }
   h2 { font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
   .linha { display: flex; gap: 10px; align-items: center; }

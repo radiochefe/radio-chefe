@@ -95,6 +95,7 @@ PROBLEMAS_MICROFONE = {
 }
 
 
+FREANDO = 0.03
 PILOTO_FALOU_S = 4.0
 
 
@@ -345,6 +346,17 @@ def rodar_replay_rapido(path: Path, engine: Engine) -> int:
     return 0
 
 
+def freada_de_perto(source, convert, engine: Engine, quando: float) -> None:
+    time.sleep(max(0.0, quando - time.perf_counter()))
+    try:
+        raw = source.read_raw()
+        f = convert(raw, time.perf_counter()) if raw is not None else None
+        if f is not None:
+            engine.report.freada_de_perto(f)
+    except Exception:  # noqa: BLE001 - é um extra: nunca atrapalha o rádio
+        engine.registrar_erro("leitura extra da freada (o rádio segue)")
+
+
 def rodar_fonte(source, convert, engine: Engine, hz: int, relogio_da_fonte: bool, gravador=None,
                 vigia=None, parar=None, status=None) -> int:
     periodo = 1.0 / hz
@@ -381,6 +393,8 @@ def rodar_fonte(source, convert, engine: Engine, hz: int, relogio_da_fonte: bool
                 print("Fim da gravação.")
                 time.sleep(3)
                 return 0
+            if not relogio_da_fonte and f is not None and (f.car.brake or 0.0) > FREANDO:
+                freada_de_perto(source, convert, engine, t0 + periodo / 2)
             time.sleep(max(0.0, periodo - (time.perf_counter() - t0)))
     except KeyboardInterrupt:
         print("\nAté a próxima!")

@@ -63,6 +63,7 @@ SO_NA_PISTA = ("bandeiras.amarela", "bandeiras.azul", "azul.", "perigo.frente", 
 SO_NA_PISTA_SAINDO = ("multiclasse.", "curvas.", "tempos.", "clima.", "treino.volta")
 MESMA_SALA_S = 2 * 3600.0
 EM_CALL_S = 60.0
+SAIU_S = 3.0
 CALADO_S = 10.0
 FORA_DA_VOLTA_DO_BOX = ("rivais.box_grupo", "rivais.lideranca", "rivais.briga_lideranca", "rivais.volta_rapida",
                         "curvas.slip", "curvas.consistencia", "tempos.", "ritmo.", "estrategia.undercut",
@@ -185,6 +186,8 @@ class Engine:
         self._erros: dict[str, list] = {}
         self._falhas_seguidas: dict[str, int] = {}
         self.jogo_aberto = True
+        self._saiu_em: float | None = None
+        self._guardou_ao_sair = False
         self.fora_da_sessao = True
         self.watching: str | None = None
         self.watching_end_t: float | None = None
@@ -282,6 +285,7 @@ class Engine:
 
     def idle(self, now: float) -> Message | None:
         self.fora_da_sessao = True
+        self._guardar_ao_sair(now)
         self._process_intents(now)
         if not self.talking_enabled:
             return None
@@ -307,6 +311,7 @@ class Engine:
 
     def tick(self, frame: TelemetryFrame) -> Message | None:
         self.fora_da_sessao = frame.session.phase is SessionPhase.MENU
+        self._guardar_ao_sair(frame.t)
         events = self.ctx.update(frame)
         self._avisar_pilotos(frame)
         key = (frame.session.track_id, frame.session.kind)
@@ -451,6 +456,19 @@ class Engine:
             self.report.save(self.speaker.spoken)
         finally:
             self.report.close()
+
+    def _guardar_ao_sair(self, now: float) -> None:
+        if not self.fora_da_sessao:
+            self._saiu_em, self._guardou_ao_sair = None, False
+            return
+        if self._saiu_em is None or now < self._saiu_em:
+            self._saiu_em = now
+        cur = getattr(self.report, "cur", None)
+        if self._guardou_ao_sair or now - self._saiu_em < SAIU_S or cur is None:
+            return
+        self._guardou_ao_sair = True
+        if cur.meta and cur.meta.get("tipo") != "corrida":
+            self.report.save(self.speaker.spoken)
 
     def guardar_treino_aberto(self) -> None:
         f = self.ctx.frame
