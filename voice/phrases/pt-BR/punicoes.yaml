@@ -73,6 +73,10 @@ largada_movimento_fila:
   - "Largada em movimento: até a linha ninguém ultrapassa. Se passar sem querer, devolve na hora."
   - "{nome_}na largada em movimento, fica no seu lugar na fila até o verde. Passou, devolve logo."
 
+largada_jogo_guia:
+  - "O jogo está guiando o carro até a luz verde. Fica pronto para assumir."
+  - "{nome_}quem guia agora é o jogo. Na luz verde o carro é seu."
+
 apresentacao_passou:
   - "Devolve a posição agora, ou é punição!"
 

@@ -324,6 +324,7 @@ def convert(sm: SharedMemory, t: float) -> TelemetryFrame | None:
         lap_time=float(sm.mCurrentTime) if sm.mCurrentTime >= 0 else None,
         brake=float(sm.mBrake),
         clutch=float(sm.mClutch),
+        clutch_pedal=float(sm.mUnfilteredClutch),
         steering=float(sm.mSteering),
         yaw_rate=float(sm.mAngularVelocity[1]),
         local_velocity=(float(sm.mLocalVelocity[0]), -float(sm.mLocalVelocity[2])),

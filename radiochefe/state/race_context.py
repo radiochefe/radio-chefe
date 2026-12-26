@@ -92,6 +92,9 @@ CAP_WINDOW_S = 5.0
 DEFAULT_PIT_ENTRY_FRACTION = 0.85
 TYRE_CHANGED_DROP = 0.004
 DEFAULT_PIT_LOSS_S = 25.0
+GUIA_LONGA_S = 4.0
+GUIA_MIN_S = 2.0
+SOLTOU_S = 0.5
 FORMATION_END_WARN_M = 700.0
 VAGA_DO_GRID_M = 8.0
 SOLTO_LONGE_M = 250.0
@@ -316,6 +319,11 @@ class RaceContext:
         self.tyre_set_start_lap = 0
         self.tyre_set_wear0 = 0.0
         self._box_approach: list[tuple[float, float, float]] = []
+        self.jogo_guia = False
+        self.jogo_solta_ja = False
+        self._solto = False
+        self._anda_t: float | None = None
+        self._guia_t = 0.0
         self._grid_apresentacao: dict[int, int] = {}
         self._grid_apresentacao_classe: int | None = None
         self._grid_parado: dict[int, int] = {}
@@ -1119,6 +1127,18 @@ class RaceContext:
         return (self.session_rules.rolling_start is not False and self._soltou_a is not None
                 and self._soltou_a > SOLTO_LONGE_M)
 
+    def _quem_guia(self, f: TelemetryFrame) -> None:
+        if self._solto or f.car.speed < 8.0:
+            return
+        if self._anda_t is None:
+            self._anda_t = self._guia_t = f.t
+        if f.car.clutch > 0.9 and f.car.clutch_pedal is not None and f.car.clutch_pedal < 0.1:
+            self._guia_t = f.t
+            self.jogo_guia = self.jogo_guia or f.t - self._anda_t >= GUIA_LONGA_S
+            self.jogo_solta_ja = not self.jogo_guia
+        elif f.t - self._anda_t >= GUIA_MIN_S and f.t - self._guia_t >= SOLTOU_S:
+            self._solto, self.jogo_guia, self.jogo_solta_ja = True, False, False
+
     def _largada_e_fases(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
         t, p = f.t, f.player
         racing = f.session.phase is SessionPhase.GREEN
@@ -1138,6 +1158,7 @@ class RaceContext:
                 self._soltou_a = (math.hypot(p.world_pos[0] - linha[0], p.world_pos[2] - linha[1])
                                   - VAGA_DO_GRID_M * p.position)
             self._formation_m += f.car.speed * min(max(t - prev.t, 0.0), 0.5)
+            self._quem_guia(f)
             if f.car.speed < 1.0 and p.position:
                 self._grid_parado = {c.index: c.position for c in f.cars if c.position}
                 self._grid_parado_classe = field.class_position(f, p)

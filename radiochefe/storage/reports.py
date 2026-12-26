@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS eventos (
 CREATE INDEX IF NOT EXISTS eventos_sessao ON eventos (sessao);
 """
 
+SEM_TEMPO_SEM_LUGAR = ("classificacao", "treino")
 TABELA_S = 3.0
 TABELA_PROVA_S = 20.0
 PAIS_MIN_S = 30.0
@@ -87,6 +88,10 @@ NEW_SESSION_COLUMNS = [("origem", "TEXT"), ("melhor_sessao", "REAL"), ("largada_
 SESSION_COLUMNS = ["id", "jogo", "pista_id", "pista", "carro", "classe", "tipo", "inicio", "fim", "voltas",
                    "largada", "chegada", "carros", "melhor_volta", "abandono", "punicao_s", "multiclasse", "regras",
                    *[c for c, _ in NEW_SESSION_COLUMNS]]
+
+
+_TIRAR_LUGAR_SEM_TEMPO = ("UPDATE sessoes SET chegada = NULL, chegada_classe = NULL WHERE tipo IN ('classificacao', 'treino') "
+                          "AND COALESCE(melhor_volta, 0) <= 0")
 
 
 def open_db(path: Path, readonly: bool = False) -> sqlite3.Connection:
@@ -126,6 +131,9 @@ def open_db(path: Path, readonly: bool = False) -> sqlite3.Connection:
         con.execute("UPDATE sessoes SET tipo = ? WHERE tipo = 'treino' AND carros = 1 "
                     "AND COALESCE(regras, '') NOT LIKE '%\"duration\"%'", (DIA_TESTE,))
         con.execute("PRAGMA user_version = 1")
+    if con.execute("PRAGMA user_version").fetchone()[0] < 2:
+        con.execute(_TIRAR_LUGAR_SEM_TEMPO)
+        con.execute("PRAGMA user_version = 2")
     con.commit()
     return con
 
@@ -513,6 +521,8 @@ class ReportWriter:
                 s.meta["chegada_classe"] = eu + 1
                 s.meta["carros_classe"] = max(len(da_classe), s.meta["carros_classe"])
                 s.meta["chegada"] = next(r["pos"] for r in s.classificacao if r.get("voce"))
+        if modo in SEM_TEMPO_SEM_LUGAR and not s.meta["melhor_volta"]:
+            s.meta["chegada"] = s.meta["chegada_classe"] = None
         if s.fim and not end and modo == "corrida":
             if len(s.laps) != s.salva_em:
                 self.save(spoken)
@@ -862,6 +872,9 @@ def guardar_tabela(db: sqlite3.Connection, sid: str, linhas: list[dict]) -> None
     da_classe = [r for r in linhas if r.get("classe") == voce.get("classe")]
     db.execute("UPDATE sessoes SET chegada = ?, chegada_classe = ?, carros_classe = MAX(COALESCE(carros_classe, 0), ?) "
                "WHERE id = ?", (voce["pos"], da_classe.index(voce) + 1, len(da_classe), sid))
+    if not voce.get("melhor"):
+        db.execute("UPDATE sessoes SET chegada = NULL, chegada_classe = NULL "
+                   "WHERE id = ? AND tipo IN ('classificacao', 'treino')", (sid,))
 
 
 OUTRA_SALA = 0.6

@@ -90,7 +90,7 @@ a { color: var(--brand); }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; color: var(--text-muted); font-weight: 700; font-size: 10.5px; padding: 8px 10px;
      text-transform: uppercase; letter-spacing: 0.07em; border-bottom: 1px solid var(--border); white-space: nowrap; }
-td { padding: 10px 10px; border-bottom: 1px solid #f1f5f9; font-variant-numeric: tabular-nums; }
+td { padding: 10px 10px; border-bottom: 1px solid #d9e1ea; font-variant-numeric: tabular-nums; }
 tbody tr:last-child td { border-bottom: 0; }
 
 th.num, td.num, th.centro, td.centro { text-align: center; }

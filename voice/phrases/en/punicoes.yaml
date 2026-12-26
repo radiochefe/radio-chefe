@@ -73,6 +73,10 @@ largada_movimento_fila:
   - "Rolling start: no overtaking until the line. If you pass by mistake, give it straight back."
   - "{nome_}on the rolling start, hold your place in the queue until the green. If you pass, hand it back quickly."
 
+largada_jogo_guia:
+  - "The game is driving the car until the green light. Be ready to take over."
+  - "{nome_}the game has the car for now. It's yours at the green light."
+
 apresentacao_passou:
   - "Give the place back now, or it's a penalty!"
 

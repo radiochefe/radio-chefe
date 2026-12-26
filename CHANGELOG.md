@@ -2,6 +2,17 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.34 (2026-12-26)
+
+- Freadas: as voltas na ordem da corrida. Dá para ver só as que travaram, só as que não travaram, ou ordenar pela freada, pelo freio ou pelo volante.
+- Distância para o líder: gráfico novo, com você e quem estava perto. Dá para tirar e pôr quem você quiser.
+- Histórico: Online e Offline agora ficam junto dos tipos de sessão. Quali sem volta válida aparece como "sem tempo".
+- Largada em movimento com o jogo guiando o carro: o rádio reconhece e não manda mais devolver posição.
+- *Braking: laps in race order. You can see only the ones with a lock-up, only the ones without, or sort by braking point, brake or steering.*
+- *Gap to the leader: new chart, with you and whoever was close. You can remove and add any driver.*
+- *History: Online and Offline are now with the session types. Qualifying without a valid lap shows as "no time".*
+- *Rolling start with the game driving the car: the radio recognises it and no longer tells you to give the place back.*
+
 ## 0.3.33 (2026-12-26)
 
 - Sua evolução por pista: gráfico novo, com o tipo de cada sessão, a data e quem bateu o recorde. Em Estatísticas dá para ver primeiro onde você mais evoluiu.

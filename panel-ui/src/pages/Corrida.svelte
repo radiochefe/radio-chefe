@@ -109,14 +109,14 @@
     return linha?.paradas?.length ? linha.paradas : voltasVis.filter((v, i) => v.pit && !(i && voltasVis[i - 1].pit)).map((v) => v.n);
   });
 
-  const tracoBox = () => ({ color: C.text, type: [6, 4], width: 2, opacity: 0.9 });
+  const tracoBox = () => ({ color: C.text, type: [5, 5], width: 1.5, opacity: 0.45 });
   const linhasDoBox = (voltas, iniX, fimX, position) => {
     let ultimo = -Infinity;
     return voltas.filter((n) => n >= iniX && n <= fimX).map((n) => {
       const cabe = (n - ultimo) / (fimX - iniX) > 0.05;
       if (cabe) ultimo = n;
       return { xAxis: n, lineStyle: tracoBox(),
-        label: { show: cabe, formatter: t("cor.box"), color: C.text, fontWeight: 700, position } };
+        label: { show: cabe, formatter: t("cor.box"), color: C.text2, fontWeight: 600, position } };
     });
   };
 
@@ -149,6 +149,9 @@
     };
   });
 
+  let comparados = $state(null);
+  const corRival = (k) => (k + 1 < C.series.length ? C.series[k + 1] : `hsl(${Math.round((k * 137.5) % 360)} 62% 58%)`);
+  const ocupar = (vagas, nome) => { const k = vagas.indexOf(null); return k < 0 ? [...vagas, nome] : vagas.with(k, nome); };
   const distancia = $derived.by(() => {
     if (!d || !corrida) return null;
     const pilotos = distanciaLider(d.classificacao, d.voltas, s.multiclasse ? s.classe : null);
@@ -157,48 +160,55 @@
     if (i < 0) return null;
 
     const [nFim, gFim] = pilotos[i].pts[pilotos[i].pts.length - 1];
-    const rivais = pilotos.filter((p, k) => k !== i && p.pts.some((x) => x[0] === nFim))
-      .sort((a, b) => Math.abs(a.pts.find((x) => x[0] === nFim)[1] - gFim) - Math.abs(b.pts.find((x) => x[0] === nFim)[1] - gFim))
-      .slice(0, 2);
+    const outros = pilotos.filter((p, k) => k !== i);
+    const rivais = comparados ? comparados.map((n) => outros.find((p) => p.nome === n))
+      : outros.filter((p) => p.pts.some((x) => x[0] === nFim))
+        .sort((a, b) => Math.abs(a.pts.find((x) => x[0] === nFim)[1] - gFim) - Math.abs(b.pts.find((x) => x[0] === nFim)[1] - gFim))
+        .slice(0, 2);
     const faixas = faixasSC;
     const naClasse = s.multiclasse && voltasVis.some((v) => v.posicao_classe);
     const posicoes = voltasVis.map((v) => [v.n, naClasse ? v.posicao_classe : v.posicao]).filter((x) => x[1]);
-    return { pilotos, foco: pilotos[i], rivais, faixas, resumo: resumoDistancia(pilotos[i].pts, faixas, posicoes) };
+    const cores = new Map(rivais.map((p, k) => [p, corRival(k)]).filter(([p]) => p));
+    return { foco: pilotos[i], vagas: rivais.map((p) => p?.nome ?? null), rivais: [...cores.keys()], cores, faltam: outros.filter((p) => !rivais.includes(p)), faixas, resumo: resumoDistancia(pilotos[i].pts, faixas, posicoes) };
   });
   const UMA = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 
   const curto = (nome) => { const n = nome.split(" ")[0]; return n.length > 12 ? `${n.slice(0, 11)}…` : n; };
   const nomeDe = (p) => (p.voce ? t("cor.voce") : p.nome);
+  const distNoFim = (p) => { const g = p.pts[p.pts.length - 1][1]; return g === 0 ? t("cor.dist.lider") : `+${F.numero(g, UMA)} s`; };
   const ALTURA_DIST = 230;
   const opDistancia = $derived.by(() => {
     const D = distancia;
     if (!D) return null;
-    const ultima = Math.max(...D.pilotos.flatMap((p) => p.pts.map((x) => x[0])));
-    const destaque = [D.foco, ...D.rivais].flatMap((p) => p.pts.map((x) => x[1]));
+    const naTela = [D.foco, ...D.rivais];
+    const ultima = Math.max(...naTela.flatMap((p) => p.pts.map((x) => x[0])));
+    const destaque = naTela.flatMap((p) => p.pts.map((x) => x[1]));
 
     const alto = Math.max(...destaque) * 1.15;
     const passo = alto > 150 ? 60 : alto > 60 ? 30 : 10;
     const teto = Math.max(30, Math.ceil(alto / passo) * passo);
-    const corDe = (p) => (p === D.foco ? C.series[0] : D.rivais.includes(p) ? C.series[D.rivais.indexOf(p) + 1] : null);
+    const corDe = (p) => (p === D.foco ? C.series[0] : D.cores.get(p));
 
     const px = (p) => (p.pts[p.pts.length - 1][1] / teto) * ALTURA_DIST;
-    const nomes = [D.foco, ...D.rivais].filter((p) => p.pts[p.pts.length - 1][0] >= ultima - 1).sort((a, b) => px(a) - px(b));
+    const nomes = naTela.filter((p) => p.pts[p.pts.length - 1][0] >= ultima - 1).sort((a, b) => px(a) - px(b));
     const desce = new Map();
     nomes.forEach((p, k) => {
       const antes = k ? px(nomes[k - 1]) + desce.get(nomes[k - 1]) : -Infinity;
       desce.set(p, Math.max(0, antes + 16 - px(p)));
     });
-    const series = D.pilotos.map((p) => {
+    const series = naTela.map((p) => {
       const cor = corDe(p), f = p === D.foco;
       return {
-        type: "line", name: nomeDe(p), z: f ? 5 : cor ? 4 : 2, smooth: 0.15, smoothMonotone: "x",
+        type: "line", name: nomeDe(p), z: f ? 5 : 4,
         data: p.pts.map(([n, g, , parada]) => ({ value: [n, g], box: parada,
           ...(f && parada ? { symbol: "circle", symbolSize: 8, itemStyle: { color: cor, borderColor: C.surface, borderWidth: 1.5 } } : {}) })),
         showSymbol: f, symbol: "none", symbolSize: 0,
-        lineStyle: { width: f ? 3.5 : cor ? 2.5 : 1.2, color: cor || C.axis, opacity: cor ? 1 : 0.7 },
-        itemStyle: { color: cor || C.axis },
-        endLabel: cor ? { show: true, formatter: curto(nomeDe(p)), color: cor, fontWeight: 600, distance: 8, offset: [0, desce.get(p) || 0] } : undefined,
-        emphasis: { focus: "series", lineStyle: { width: f ? 3.5 : 2.5 } },
+        lineStyle: { width: f ? 3.5 : 2.2, color: cor, join: "round" },
+        itemStyle: { color: cor },
+
+        areaStyle: f ? { opacity: 1, color: { type: "linear", x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: `${cor}08` }, { offset: 1, color: `${cor}3d` }] } } : undefined,
+        endLabel: { show: true, formatter: `${curto(nomeDe(p))}  ${distNoFim(p)}`, color: cor, fontWeight: f ? 700 : 600, distance: 8, offset: [0, desce.get(p) || 0] },
+        emphasis: { disabled: true },
         markLine: f ? (() => {
           const box = p.pts.filter((x, k) => x[3] && !(k && p.pts[k - 1][3])).map((x) => x[0]);
           return { symbol: "none", silent: true, data: linhasDoBox(paradas.length ? paradas : box, 1, ultima, "start") };
@@ -207,7 +217,7 @@
       };
     });
     return {
-      grid: { ...grade(), right: 96 },
+      grid: { ...grade(), right: 140 },
       tooltip: tooltip({ trigger: "axis", formatter: (lista) => {
         const n = lista[0].value[0];
         const linhas = lista.filter((p) => p.value[0] === n).sort((a, b) => a.value[1] - b.value[1]).slice(0, 12)
@@ -340,7 +350,7 @@
       {#each d.grupo as g}
         <button role="tab" aria-selected={g.id === id} class:ativa={g.id === id} onclick={() => g.id !== id && trocar(g.id)}>
           {F.tipo(g.tipo)}
-          <span class="muted">{g.chegada ? `P${g.chegada}` : F.tempo(g.melhor_volta)}</span>
+          <span class="muted">{g.chegada ? `P${g.chegada}` : g.melhor_volta ? F.tempo(g.melhor_volta) : g.tipo === "classificacao" ? t("sl.sem_tempo") : "—"}</span>
         </button>
       {/each}
     </div>
@@ -472,14 +482,21 @@
         </div>
 
         <div class="muted dist-ajuda">{t("cor.dist.ajuda")}</div>
-        <Chart option={opDistancia} height={340} />
-        <div class="muted legenda-mini dist-legenda">
-          <span><span class="traco" style="background:{C.series[0]}" aria-hidden="true"></span>{nomeDe(distancia.foco)}</span>
+        <div class="dist-quem" data-teste="dist-quem">
+          <span class="quem"><i style:background={C.series[0]}></i>{nomeDe(distancia.foco)}</span>
           {#each distancia.rivais as r, k (r.nome + k)}
-            <span><span class="traco medio" style="background:{C.series[k + 1]}" aria-hidden="true"></span>{nomeDe(r)}</span>
+            <button type="button" class="quem" title={t("cor.dist.tirar", { nome: nomeDe(r) })} aria-label={t("cor.dist.tirar", { nome: nomeDe(r) })} onclick={() => (comparados = distancia.vagas.map((n) => (n === r.nome ? null : n)))}><i style:background={distancia.cores.get(r)}></i>{nomeDe(r)}<em>×</em></button>
           {/each}
-          <span><span class="traco fino" style="background:{C.axis}" aria-hidden="true"></span>{t("cor.dist.outros")}</span>
-          <span><span class="traco-box" style="border-color:{C.text}" aria-hidden="true"></span>{t("cor.dist.parada")}</span>
+          {#if distancia.faltam.length}
+            <select aria-label={t("cor.dist.por")} value="" onchange={(e) => { const n = e.currentTarget.value; e.currentTarget.value = ""; if (n) comparados = ocupar(distancia.vagas, n); }} data-teste="dist-por">
+              <option value="">{t("cor.dist.por")}</option>
+              {#each distancia.faltam as p, k (p.nome + k)}<option value={p.nome}>{nomeDe(p)}</option>{/each}
+            </select>
+          {/if}
+        </div>
+        <Chart option={opDistancia} height={360} />
+        <div class="muted legenda-mini dist-legenda">
+          <span><span class="traco-box" style="border-color:{C.text2}" aria-hidden="true"></span>{t("cor.dist.parada")}</span>
           {#if faixasChuva.length}<span><span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")}</span>{/if}
           {#if distancia.faixas.length}<span><span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}</span>{/if}
         </div>
@@ -601,14 +618,15 @@
 </div>
 
 <style>
-  .traco { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: 3px; }
-  .traco.fino { height: 2px; }
-  .traco.medio { height: 2.5px; }
   .dist-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 4px 0 10px; }
   .dist-tile { background: var(--surface-2); border-radius: 10px; padding: 9px 12px; }
   .dist-tile .label { font-size: 12px; color: var(--text-secondary); }
   .dist-tile .value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
   .dist-ajuda { font-size: 12.5px; margin: 0 0 2px; }
+  .dist-quem { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+  .quem { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 13px; }
+  .quem i { width: 14px; height: 4px; border-radius: 2px; } .quem em { font-style: normal; color: var(--text-muted); } button.quem { cursor: pointer; } button.quem:hover em { color: var(--text-primary); }
+  .dist-quem select { font-size: 13px; padding: 5px 9px; border-radius: 999px; }
   .dist-legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; }
   .dist-legenda > span { display: inline-flex; align-items: center; gap: 6px; }
   .traco-box { display: inline-block; width: 0; height: 12px; border-left: 2px dashed; margin: 0 6px -1px 4px; }

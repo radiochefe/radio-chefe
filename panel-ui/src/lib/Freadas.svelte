@@ -5,7 +5,7 @@
   import { medidas, tipoDoCarro } from "./carro.js";
   import { asas } from "./pneus.js";
   import { nomeCurva } from "./curvas.js";
-  import { voltasNoGrafico, contaTravou, pneusQueTravaram, leitura, pontosDaFreada, degrausDoVolante, de5, FORTE } from "./analise.js";
+  import { voltasDaLista, ORDENS_DA_LISTA, contaTravou, pneusQueTravaram, leitura, pontosDaFreada, degrausDoVolante, de5, FORTE } from "./analise.js";
   import { C } from "./theme.js";
   import { api } from "./api.svelte.js";
   import { t, lingua } from "./i18n.svelte.js";
@@ -28,14 +28,17 @@
   const marcas = $derived(curvas.map((x) => ({ m: x.metro, texto: contaTravou(x), cor: corDe(contaTravou(x)), r: contaTravou(x) ? 13 : 9,
     nome: x.vez > 1 ? "" : nome(x), dica: t("fre.mapa_dica", { curva: nome(x), n: contaTravou(x) }) })));
 
+  let ordem = $state("volta"), quais = $state("");
+
   let largura = $state(760);
   const W = $derived(Math.max(620, Math.round(largura))), L = 76, R = 262;
   const temPerfil = $derived(c.metros && c.voltas.some((v) => v.perfil));
   const H = $derived(temPerfil ? 34 : 16), BARRA = $derived(temPerfil ? 25 : 9);
   const MEIO = $derived(temPerfil ? 17 : 10);
-  const partes = $derived([false, true].map((m) => ({ m, vs: c.voltas.filter((v) => v.molhado === m) })).filter((x) => x.vs.length));
+  const lista = $derived(voltasDaLista(c.voltas, ordem, quais));
+  const partes = $derived([false, true].map((m) => ({ m, vs: lista.filter((v) => v.molhado === m) })).filter((x) => x.vs.length));
   const cabem = $derived(LIMITE * (partes.length === 1 ? 2 : 1));
-  const sobram = $derived(partes.some((x) => voltasNoGrafico(x.vs, cabem).length < x.vs.length - FOLGA));
+  const sobram = $derived(partes.some((x) => x.vs.length > cabem + FOLGA));
   const max = $derived(todas || !sobram ? Infinity : cabem);
   const longe = $derived(c.metros ? Math.max(...c.voltas.map((v) => v.de)) + 6 : 0);
   const perto = $derived(c.metros ? Math.min(-8, ...c.voltas.map((v) => v.ate)) - 3 : 0);
@@ -47,7 +50,7 @@
     const out = [];
     for (const { m, vs } of partes) {
       if (partes.length > 1 || m) { out.push({ titulo: t(m ? "fre.molhado" : "fre.seco"), y }); y += 15; }
-      for (const v of voltasNoGrafico(vs, max)) { out.push({ v, y }); y += H; }
+      for (const v of vs.slice(0, max)) { out.push({ v, y }); y += H; }
       y += 14;
     }
     return { out, alto: y };
@@ -62,7 +65,9 @@
 
   const GIRO = 1.8;
   let volta = $state(null), dedo = $state(null);
-  const aberta = $derived(temPerfil ? c.voltas.find((v) => v.n === volta && v.perfil) || c.voltas.findLast((v) => v.travou && v.perfil) || c.voltas.findLast((v) => v.perfil) : null);
+
+  const abre = (vs) => vs.find((v) => v.n === volta && v.perfil) || vs.find((v) => v.travou && v.perfil) || vs.find((v) => v.perfil);
+  const aberta = $derived(temPerfil ? abre(lista) || abre(c.voltas) : null);
 
   let telemetria = $state.raw({ n: null, tr: null });
   $effect(() => {
@@ -182,9 +187,18 @@
         </div>
       {/if}
       </div>
-      <div class="titulo-volta"><b>{t("fre.cada_volta")}</b><span class="secondary">{t("fre.clique_volta")}</span></div>
     {/if}
-    {#if c.metros}
+    <div class="titulo-volta"><b>{t("fre.cada_volta")}</b>{#if aberta}<span class="secondary">{t("fre.clique_volta")}</span>{/if}</div>
+    <div class="filtros-volta">
+      <div class="escolha" role="group" aria-label={t("fre.quais")}>
+        {#each [["", c.voltas.length], ["travou", contaTravou(c)], ["limpa", c.voltas.length - contaTravou(c)]] as [k, n] (k)}
+          <button type="button" class:s={quais === k} aria-pressed={quais === k} onclick={() => (quais = k)} data-teste="fre-quais-{k || "todas"}">{t(`fre.quais.${k || "todas"}`)} <em>{n}</em></button>
+        {/each}
+      </div>
+      {#if c.metros}<label>{t("fre.ordem")}<select bind:value={ordem} data-teste="fre-ordem">{#each ORDENS_DA_LISTA as o (o)}<option value={o}>{t(`fre.ordem.${o}`)}</option>{/each}</select></label>{/if}
+    </div>
+    {#if !lista.length}<div class="muted vazia">{t(quais === "travou" ? "fre.vazia_travou" : "fre.vazia_limpa")}</div>
+    {:else if c.metros}
       <svg viewBox="0 0 {W} {linhas.alto}" class="barras" role="img" aria-label={t("fre.barras")}>
         {#each marcos as m (m)}
           <line x1={X(m)} x2={X(m)} y1="22" y2={linhas.alto - 14} class="marco" /><text x={X(m)} y="14" text-anchor="middle" class="forte">{m} m</text>
@@ -219,7 +233,7 @@
           {/if}
         {/each}
       </svg>
-      {#if sobram}<button class="btn mini" onclick={() => (todas = !todas)}>{t(todas ? "fre.menos" : "fre.todas", { n: c.voltas.length })}</button>{/if}
+      {#if sobram}<button class="btn mini" onclick={() => (todas = !todas)}>{t(todas ? "fre.menos" : "fre.todas", { n: lista.length })}</button>{/if}
       <div class="muted dica">{t("fre.ajuda")}{temPerfil ? ` ${t("fre.ajuda_pedal")}` : ""}</div>
       <div class="legenda">
         <span><i class="traco" style:background={C.freio}></i>{t("fre.leg.freio")}</span>
@@ -231,7 +245,7 @@
 
       <div class="sem-metros">{t("fre.sem_metros")}</div>
       <div class="simples">
-        {#each c.voltas as v (v.n)}
+        {#each lista as v (v.n)}
           <span class="chip" class:travou={v.travou && !v.leve} class:leve={v.leve} title={t(v.leve ? "fre.leg.leve" : v.travou ? "fre.leg.travou" : "fre.limpa")}>{v.n}</span>
         {/each}
       </div>
@@ -262,6 +276,13 @@
   .marco { stroke: var(--border-strong); stroke-dasharray: 3 4; }
   .zero { stroke: var(--text-muted); stroke-opacity: 0.6; }
   .titulo-volta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; font-size: 13px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .filtros-volta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; margin: 8px 0 10px; }
+  .escolha { display: inline-flex; background: var(--surface-2); border-radius: 9px; padding: 3px; }
+  .escolha button { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 7px; cursor: pointer; }
+  .escolha button:hover { color: var(--text-primary); } .escolha .s { background: var(--surface-1); color: var(--text-primary); font-weight: 600; box-shadow: 0 0 0 1px var(--border-strong); }
+  .escolha em { font-style: normal; color: var(--text-muted); font-variant-numeric: tabular-nums; margin-left: 3px; }
+  .filtros-volta label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); } .filtros-volta select { font-size: 13px; padding: 5px 9px; }
+  .vazia { padding: 18px 0; }
   .detalhe { margin-bottom: 8px; cursor: pointer; }
   .barras .peq, .passa { pointer-events: none; }
   .linha { fill: transparent; cursor: pointer; outline: none; } .linha:hover, .linha:focus-visible, .linha.sel { fill: var(--surface-3); }

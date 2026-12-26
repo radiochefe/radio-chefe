@@ -865,7 +865,9 @@ class Bridge:
 
     def eventos(self, filtro: dict | None = None) -> list[dict]:
         f = dict(filtro or {})
-        tipo, modo = f.pop("tipo", None), f.pop("modo", None)
+        tipo, modo = f.pop("tipo", None), None
+        if tipo in ("online", "offline"):
+            tipo, modo = None, tipo
         modos = self._modos() if modo else {}
         todas = self.corridas({})
         multi = {s["id"] for s in todas if s.get("multiclasse")}
@@ -876,9 +878,6 @@ class Bridge:
             g["favorita"] = any(s["id"] in fav for s in g["grupo"])
             if tipo == "multiclasse":
                 if not any(s["id"] in multi for s in g["grupo"]):
-                    continue
-            elif tipo and tipo.startswith("so_"):
-                if {s["tipo"] for s in g["grupo"]} != {tipo[3:]}:
                     continue
             elif tipo and not any(s["tipo"] == tipo for s in g["grupo"]):
                 continue

@@ -10,14 +10,12 @@ const mediana = (xs) => {
   return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2;
 };
 
-export function voltasNoGrafico(voltas, max) {
-  const ordem = [...voltas].sort((a, b) => b.de - a.de || a.n - b.n);
-  if (ordem.length <= max) return ordem;
-  const travou = (v) => v.travou;
-  const outras = ordem.filter((v) => !travou(v)), cabem = Math.max(0, max - ordem.filter(travou).length);
-  const fica = new Set(cabem ? Array.from({ length: Math.min(cabem, outras.length) },
-    (_, k) => outras[Math.round((k * (outras.length - 1)) / Math.max(1, Math.min(cabem, outras.length) - 1))]) : []);
-  return ordem.filter((v) => travou(v) || fica.has(v));
+const ORDENS = { volta: () => 0, cedo: (a, b) => b.de - a.de, freio: (a, b) => (b.freio ?? -1) - (a.freio ?? -1),
+  volante: (a, b) => (b.volante ?? -1) - (a.volante ?? -1) };
+export const ORDENS_DA_LISTA = Object.keys(ORDENS);
+
+export function voltasDaLista(voltas, ordem = "volta", quais = "") {
+  return voltas.filter((v) => !quais || !!v.travou === (quais === "travou")).sort((a, b) => (ORDENS[ordem] || ORDENS.volta)(a, b) || a.n - b.n);
 }
 
 export const contaTravou = (c) => c.voltas.filter((v) => v.travou).length;

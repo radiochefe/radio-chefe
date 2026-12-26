@@ -172,6 +172,7 @@ class PlayerTelemetry:
     throttle_pedal: float | None = None
     brake: float = 0.0
     clutch: float = 0.0
+    clutch_pedal: float | None = None
     steering: float = 0.0
     yaw_rate: float | None = None
     local_velocity: tuple[float, float] | None = None

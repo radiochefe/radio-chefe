@@ -10,7 +10,7 @@
   const ganho = $derived(s.tipo === "corrida" && !s.abandono && largou && p ? largou - p : null);
   const sessoes = $derived(s.grupo || [{ id: s.id, tipo: s.tipo, chegada: p }]);
 
-  const temQuali = $derived(sessoes.some((x) => x.tipo === "classificacao"));
+  const temQuali = $derived(sessoes.some((x) => x.tipo === "classificacao" && x.chegada));
   const curto = (tp) => (tp === "classificacao" ? t("sl.quali") : F.tipo(tp));
 
   let mudou = $state(null);
@@ -37,6 +37,7 @@
           {:else if x.tipo === "corrida" && s.abandono && x.id === s.id}<span class="pos aband">{t("sl.aband")}</span>
           {:else if x.chegada}<span class="pos digitos" class:forte={x.tipo === "corrida"}>{F.pos(x.chegada)}</span>
             {#if x.tipo === "corrida" && x.id === s.id && !temQuali && largou}<span class="largou">{t("sl.largou", { pos: F.pos(largou) })}</span>{/if}
+          {:else if x.tipo === "classificacao"}<span class="largou">{t("sl.sem_tempo")}</span>
           {:else}<span class="pos muted">—</span>{/if}
         </span>
       {/each}

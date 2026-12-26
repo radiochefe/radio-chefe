@@ -52,6 +52,10 @@ class FormationSpeedMonitor(Monitor):
                 self.andando_desde = f.t
                 self.ordem = {c.index: c.position for c in f.cars if c.position}
             return []
+        if ctx.jogo_guia:
+            self.ordem = {c.index: c.position for c in f.cars if c.position}
+            self.passou_desde = self.acima_desde = None
+            return [self._lembrete(ctx)]
         return [self._lembrete(ctx), self._passou(ctx), self._correu_demais(ctx)]
 
     def _na_frente_de_quem_nao_devia(self, ctx: RaceContext) -> bool:
@@ -76,7 +80,7 @@ class FormationSpeedMonitor(Monitor):
             total = punicao.somar(ctx, PUNICAO_S)
             return self.msg(ctx, "punido_passou", "apresentacao_punido_passou", Priority.ALTA, level=1, ttl=20,
                             punicao=N.extenso(int(PUNICAO_S)), total=total)
-        if self.avisou_passou or t - self.passou_desde < PASSOU_S:
+        if self.avisou_passou or ctx.jogo_solta_ja or t - self.passou_desde < PASSOU_S:
             return None
         self.avisou_passou = True
         m = self.msg(ctx, "passou", "apresentacao_passou", Priority.EMERGENCIA, level=1, ttl=3)
@@ -108,6 +112,11 @@ class FormationSpeedMonitor(Monitor):
         if f.t - self.andando_desde < DEPOIS_DO_BRIEFING_S:
             return None
         self.lembrou = True
+        if ctx.jogo_guia:
+            m = self.msg(ctx, "jogo_guia", "largada_jogo_guia", Priority.ALTA, level=2, ttl=8)
+            if m is not None:
+                m.still_valid = lambda: ctx.jogo_guia and ctx.frame is not None and ctx.frame.session.phase in FASES
+            return m
         sem_volta = ctx.sem_apresentacao()
         if p.position == 1:
             frase = "largada_movimento_lider" if sem_volta else "apresentacao_lider"
