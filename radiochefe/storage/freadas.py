@@ -14,7 +14,8 @@ MIN_PICO = 0.30
 ANTES_M = 30.0
 DEPOIS_M = 60.0
 VIROU = 0.05
-ESCORREGOU = 0.72
+ESCORREGOU = 0.75
+COMECOU_A_TRAVAR = 0.80
 MIN_TRAVA_S = 0.1
 MIN_MS = 12.0
 TORTO_GRAUS = 20.0
@@ -22,6 +23,7 @@ SALTO_M = 200.0
 CALIBRAR = 40
 GUARDA_M = 900.0
 PASSO_M = 5.0
+SAIDA_M = 25.0
 
 
 @dataclass(slots=True)
@@ -34,6 +36,7 @@ class _Leitura:
     volante: float
     fora: bool
     torto: bool
+    acel: float = 0.0
 
 
 @dataclass(slots=True)
@@ -86,7 +89,8 @@ class Freadas:
         lado, frente = car.local_velocity or (0.0, car.speed)
         torto = math.degrees(math.atan2(abs(lado), frente)) > TORTO_GRAUS
         x = _Leitura(f.t, m, car.brake or 0.0, car.speed, rps, car.steering or 0.0,
-                     p.pit_mode is not PitMode.NONE or bool(f.flags.full_course_yellow), torto)
+                     p.pit_mode is not PitMode.NONE or bool(f.flags.full_course_yellow), torto,
+                     car.foot or 0.0)
         if x.freio < 0.01 and x.v > 25 and abs(x.volante) < VIROU and not torto and not x.fora:
             for i, r in enumerate(rps):
                 if r and r > 1 and len(self.raios[i]) < 400:
@@ -131,7 +135,7 @@ class Freadas:
         self.prontas.append([a.n, round(a.de - a.base, 1), round(solta - a.base, 1), round(trecho[0].v * 3.6),
                              None if vira is None else round(vira - a.base, 1), None if freio is None else round(freio, 2),
                              round(volante, 2), rodas,
-                             [lado if vira is not None else 0, *_perfil(janela, a.de, max(solta, vira or 0) + 10)]])
+                             [lado if vira is not None else 0, *_perfil(janela, a.de, max(solta, vira or 0) + SAIDA_M)]])
         if all(len(r) >= CALIBRAR for r in self.raios):
             self._medir_rodas()
 
@@ -149,8 +153,8 @@ class Freadas:
         return json.dumps({"f": saida, "molhadas": sorted(molhadas & {z[0] for z in saida})}, separators=(",", ":"))
 
 
-def _perfil(janela: list[_Leitura], de: float, ate: float) -> tuple[list[int], list[int]]:
-    freio, volante, k = [], [], 0
+def _perfil(janela: list[_Leitura], de: float, ate: float) -> tuple[list[int], list[int], list[int]]:
+    freio, volante, acel, k = [], [], [], 0
     ate = min(ate, janela[-1].m)
     m = de
     while m <= ate:
@@ -160,8 +164,9 @@ def _perfil(janela: list[_Leitura], de: float, ate: float) -> tuple[list[int], l
         parte = min(1.0, max(0.0, (m - a.m) / (b.m - a.m))) if b.m > a.m else 0.0
         freio.append(round(100 * (a.freio + (b.freio - a.freio) * parte)))
         volante.append(round(100 * (a.volante + (b.volante - a.volante) * parte)))
+        acel.append(round(100 * (a.acel + (b.acel - a.acel) * parte)))
         m += PASSO_M
-    return freio, volante
+    return freio, volante, acel
 
 
 def travadas(rodas: list, raio: list[float | None]) -> list[list]:
@@ -172,12 +177,12 @@ def travadas(rodas: list, raio: list[float | None]) -> list[list]:
         ini, menor = None, 1.0
         for k, (t, m, v, rps) in enumerate(rodas):
             giro = None if len(rps) <= w or rps[w] is None else rps[w] * raio[w] / v
-            preso = giro is not None and giro < ESCORREGOU
+            preso = giro is not None and giro < COMECOU_A_TRAVAR
             if preso:
                 ini = k if ini is None else ini
                 menor = min(menor, giro)
             if ini is not None and (not preso or k == len(rodas) - 1):
-                if t - rodas[ini][0] >= MIN_TRAVA_S:
+                if menor < ESCORREGOU and t - rodas[ini][0] >= MIN_TRAVA_S:
                     out.append([w, round(rodas[ini][1], 1), round(m, 1), round(menor, 2)])
                 ini, menor = None, 1.0
     return out

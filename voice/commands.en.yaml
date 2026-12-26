@@ -3,14 +3,14 @@ ativacao: ["radio chef"]
 comandos:
   combustivel:
     descricao: How much fuel there is, how many laps it lasts and how much is needed to finish
-    exemplo: "We have twenty-six litres, using two point one litres a lap: good for almost twelve laps, with twenty laps to go. Not enough: box at the end of lap eighteen, put in twenty litres."
+    exemplo: "We have twenty-six litres, using two point one litres a lap: good for almost twelve laps, with twenty laps to go counting this one. Not enough: box at the end of lap eighteen, put in twenty litres."
     frases: [fuel, gas, petrol, tank, consumption, fuel level, how much fuel, how much fuel is left,
              fuel left, how many litres, how many liters, litres, liters, how is the fuel, how's the fuel,
              fuel check, do we make it, will the fuel last, enough fuel, fuel to the end]
 
   estrategia:
     descricao: Whether you need to stop, when and how much to put in
-    exemplo: "Twenty laps to go and the fuel won't make it: one more stop, box at the end of lap eighteen, put in twenty litres, with margin."
+    exemplo: "Twenty laps to go counting this one and the fuel won't make it: one more stop, box at the end of lap eighteen, put in twenty litres, with margin."
     frases: [strategy, do i need to stop, do i need to pit, when do i stop, when do i pit, when should i pit,
              when should i stop, should i pit, should i stop, pit stop, pit stops, how many stops, box, when is the box, pit, plan,
              what's the plan, what is the plan, pit window, stop plan]
@@ -24,7 +24,7 @@ comandos:
 
   track_limits:
     descricao: How many track limits warnings you have, or the drive-through still to serve
-    exemplo: "Two warnings for track limits, out of three. You can still take one without a penalty."
+    exemplo: "You've had two warnings for track limits, out of three. We still have one to spare."
     frases: [track limits, track limit, limits, warnings, warning, how many warnings, cuts, track cuts,
              cut, strikes, how many strikes, penalties, penalty, off track, how many cuts]
 
@@ -160,10 +160,22 @@ comandos:
     frases: [virtual position, virtually, where am i virtually, what's the virtual position, real position]
 
   rivais_pararam:
-    descricao: Which cars of your class ahead of you (and just behind) have already pitted and who hasn't
-    exemplo: "Of the three ahead of you, one has stopped. Still to stop: Driver One, Driver Two."
+    descricao: Who in your class has pitted, ahead and behind, how many times and whether they still have to stop
+    exemplo: "Of the three ahead of you, one has stopped. Driver One, P three, has stopped once, on lap twelve, and will have to stop again. Both cars behind you have stopped. Driver Two, P five, has stopped twice, the last one on lap eighteen, and shouldn't stop again. We've stopped once, on lap twelve."
     frases: [have the rivals stopped, have the rivals pitted, who has pitted, who has stopped, who still has to stop,
-             who hasn't stopped, who hasn't pitted, who's pitted, have they stopped, have they pitted]
+             who hasn't stopped, who hasn't pitted, who's pitted, have they stopped, have they pitted, has everyone stopped]
+
+  rivais_pararam_frente:
+    descricao: Only the cars ahead of you - who has pitted, how many times and whether they still have to stop
+    exemplo: "Of the three ahead of you, one has stopped. Driver One, P three, has stopped once, on lap twelve, and will have to stop again. We've stopped once, on lap twelve."
+    frases: [have the rivals ahead stopped, have the rivals ahead pitted, have the cars ahead stopped,
+             have the cars ahead pitted, has the car ahead stopped, has the car ahead pitted, who ahead has stopped]
+
+  rivais_pararam_tras:
+    descricao: Only the cars behind you - who has pitted, how many times and whether they still have to stop
+    exemplo: "Of the two behind you, one has stopped. Driver Two, P five, has stopped twice, the last one on lap eighteen, and shouldn't stop again. We've stopped once, on lap twelve."
+    frases: [have the rivals behind stopped, have the rivals behind pitted, have the cars behind stopped,
+             have the cars behind pitted, has the car behind stopped, has the car behind pitted, who behind has stopped]
 
   lider:
     descricao: Who leads (your class) and how far away
@@ -173,13 +185,17 @@ comandos:
 
   piloto_info:
     descricao: 'A driver by name (or position): where he is, his pace against yours and whether he has stopped'
-    exemplo: "Driver Two, P five, five point two seconds behind you. His average pace is worse than yours, about three tenths a lap slower. He hasn't stopped yet."
+    exemplo: "Driver Two, P five, five point two seconds behind you. His average pace is worse than yours, about three tenths a lap slower. Has stopped once, on lap twelve. Even a full tank won't get him to the end: he'll have to stop again."
     frases: ["information about {piloto}", "information on {piloto}", "info on {piloto}", "info about {piloto}",
              "tell me about {piloto}", "how is {piloto}", "how's {piloto}", "what about {piloto}", "where is {piloto}",
              "where's {piloto}", "pace of {piloto}", "gap to {piloto}", "has {piloto} stopped", "has {piloto} pitted",
              "driver {piloto}", "{piloto}",
              "information on p {n}", "info on p {n}", "info on position {n}", "tell me about p {n}", "how is p {n}",
-             "has p {n} stopped",
+             "has p {n} stopped", "information about p {n}", "info about p {n}", "information about position {n}",
+             "what about p {n}", "where is p {n}", "driver p {n}",
+             information about the leader, information on the leader, info on the leader, how is the leader,
+             information on second, info on second, information on third, info on third, information on fourth,
+             information on fifth,
              information, information about, information on, info on, info about, tell me about]
 
   repete:

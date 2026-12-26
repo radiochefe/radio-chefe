@@ -8,18 +8,22 @@
   const dura = (x) => (x ? t(x[2] ? "pit.cerca" : "pit.seg", { s: x[2] ? F.numero(Math.round(x[1] - x[0])) : n1(x[1] - x[0]) }) : "—");
   const passou = $derived(!box.parado), saiu = $derived(box.fase === "abandonou");
   const lista = $derived(passou ? [] : [
-    { k: "combustivel", cor: "#e8872e", x: box.servicos.combustivel,
+
+    { k: "combustivel", cor: "#e8872e", x: box.servicos.combustivel && [0, box.servicos.combustivel[1], box.servicos.combustivel[2]],
       feito: box.litros ? t("pit.litros", { l: F.numero(box.litros, { maximumFractionDigits: 1 }) }) : t("pit.nao_abasteceu") },
     { k: "pneus", cor: "#35c46a", x: box.servicos.pneus,
       feito: box.pneus.length ? t(box.pneus.length === 1 ? "pit.trocou1" : "pit.trocou", { n: box.pneus.length }) : t("pit.nao_trocou") },
     { k: "conserto", cor: "#4c9be8", x: box.servicos.conserto,
       feito: box.consertou.length ? box.consertou.map((p) => t(`pit.parte.${p}`)).join(", ") : t("pit.nao_consertou") },
   ]);
+  const x = $derived(Object.fromEntries(lista.map((l) => [l.k, l.x])));
+  const juntos = $derived(x.combustivel && x.pneus && x.pneus[0] < x.combustivel[1] - 1);
+  const tempos = $derived([["pit.t_parado", passou ? null : box.parado], ["pit.na_pista", box.pista], ["pit.perdido", box.perdido]].filter(([, v]) => v));
   const nome = { combustivel: "pit.combustivel", pneus: "pit.troca", conserto: "pit.conserto" };
 </script>
 
 <div class="serv" data-teste="pit-servicos">
-  {#if !saiu}<div class="total"><span>{t(passou ? "pit.na_pista" : "pit.total")}</span><b>{t("pit.seg", { s: n1(passou ? box.pista : box.parado) })}</b></div>{/if}
+  {#if !saiu}<div class="tempos" data-teste="pit-tempos">{#each tempos as [k, v] (k)}<div title={k === "pit.perdido" ? t("pit.perdido_dica") : undefined}><span>{t(k)}</span><b>{t("pit.seg", { s: n1(v) })}</b></div>{/each}</div>{/if}
   {#if saiu || box.pagou}
     <div class="linha punicao" class:primeira={saiu} data-teste={saiu ? "pit-abandonou" : "pit-pagou"}>
       <span class="nome"><i style:background="#e5484d" style:border-color="#e5484d"></i>{t(saiu ? "pit.abandonou" : "pit.pagou")}</span>
@@ -47,14 +51,17 @@
           <span><PneuComposto nome={box.composto[1]} />{box.composto[1]}</span>
         </div>
       {/if}
+      {#if l.k === "conserto" && l.x}<small>{t("pit.conserto_dica")}</small>{/if}
     </div>
   {/each}
+  {#if juntos}<div class="linha nota" data-teste="pit-juntos"><small class="rente">{t("pit.juntos")}</small></div>{/if}
 </div>
 
 <style>
   .serv { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 10px; font-size: 12.5px; }
-  .total { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 10px; background: var(--stripe); font-weight: 600; }
-  .total b { font-size: 16px; font-family: var(--num); }
+  .tempos { padding: 6px 10px; background: var(--stripe); display: grid; gap: 3px; }
+  .tempos div { display: flex; justify-content: space-between; align-items: baseline; }
+  .tempos b { font-family: var(--num); font-size: 15px; } .tempos div:first-child { font-weight: 600; } .tempos div:first-child b { font-size: 17px; }
   .linha { display: grid; grid-template-columns: 1fr auto; padding: 5px 10px; border-top: 1px solid var(--border); }
   .linha small { grid-column: 1 / -1; padding-left: 15px; color: var(--text-secondary); font-size: 11.5px; }
   .nome { display: flex; align-items: center; gap: 7px; }

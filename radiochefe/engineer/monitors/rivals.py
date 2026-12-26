@@ -25,6 +25,11 @@ LEAD_BRIGA_SETTLE_S = 12.0
 LEAD_BRIGA_DE_NOVO_S = 240.0
 LEAD_ANY_COOLDOWN_S = 30.0
 LEAD_PERTO_S = 15.0
+RETARD_M, RETARD_S = 300.0, 3.5
+RETARD_VISTO_S, RETARD_CHEGA_MS = 1.5, 1.0
+RETARD_DE_NOVO_S = 180.0
+VOLTA_TIPICA_S = 95.0
+BOX_JUNTO_S = 3.0
 BOX_GRUPO_MIN = 3
 BOX_GRUPO_JUNTO_S = 30.0
 LEAD_LONGE_SETTLE_S = 90.0
@@ -90,6 +95,9 @@ class RivalsMonitor(Monitor):
         self.saiu_do_box_t = -1e9
         self.incident_t: dict[int, float] = {}
         self.passed_idx: int | None = None
+        self.retard_visto: tuple[int, float, float] | None = None
+        self.retard_t: dict[int, float] = {}
+        self.box_espera: list[tuple[float, CarState, str, int | None]] = []
         self.box_grupo: list[tuple[float, int]] = []
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
@@ -140,6 +148,8 @@ class RivalsMonitor(Monitor):
         atras = ctx.gaps()[1]
         if bk is not None and bk.pit_mode is PitMode.NONE and atras is not None and atras <= UNDERCUT_BEHIND_S:
             self.back_t[bk.index] = t
+        out.append(self._fala_do_box(ctx, t))
+        out.append(self._retardatario(ctx, t))
         out.append(self._box_em_grupo(ctx, t))
         if green and not f.flags.full_course_yellow:
             out.append(self._lead(ctx, t, started))
@@ -204,8 +214,8 @@ class RivalsMonitor(Monitor):
             if his is None or mine is None or abs(his - mine) > BATTLE_PACE * mine:
                 return None
             self.pit_said_t[c.index] = t
-            return self.msg(ctx, f"box.{c.index}", "briga_box", Priority.ALTA, level=2, ttl=20, piloto=nome,
-                            classe=c.race_class)
+            frase = "briga_box_ia" if ctx.da_ia(c) else "briga_box"
+            return self.msg(ctx, f"box.{c.index}", frase, Priority.ALTA, level=2, ttl=20, piloto=nome, classe=c.race_class)
         lead = field.class_leader(ctx.frame, c.car_class)
         _ahead, behind = ctx.gaps()
         front, back = ctx.class_neighbor(-1), ctx.class_neighbor(+1)
@@ -225,13 +235,75 @@ class RivalsMonitor(Monitor):
             dist = behind if back is not None and back.index == c.index else self._track_gap(ctx, c)
             if not de_tras or dist is None or dist > BOX_BEHIND_S:
                 return None
-            self.pit_said_t[c.index] = t
-            return self.msg(ctx, f"box.{c.index}", "tras_box", Priority.NORMAL, level=3, ttl=25, piloto=nome)
+            frase = "tras_box"
         if frase == "lider_box" and longe and self.strategy is not None and self.strategy.parada_nesta_volta(ctx):
             return None
         self.pit_said_t[c.index] = t
-        m = self.msg(ctx, f"box.{c.index}", frase, Priority.ALTA, level=2, ttl=20,
-                     piloto=nome)
+        self.box_espera.append((t, c, frase, ctx.class_position(c)))
+        return None
+
+    def _retardatario(self, ctx: RaceContext, t: float):
+        f, vel = ctx.frame, max(ctx.frame.car.speed or 0.0, 1.0)
+        if ctx.player.pit_mode is not PitMode.NONE or f.flags.full_course_yellow or vel < RACING_SPEED:
+            self.retard_visto = None
+            return None
+        achado = ctx.retardatario(1, RETARD_M)
+        if achado is None or not field.running(achado[1]):
+            self.retard_visto = None
+            return None
+        d, c = achado
+        if self.retard_visto is None or self.retard_visto[0] != c.index:
+            self.retard_visto = (c.index, d, t)
+            return None
+        _i, d0, t0 = self.retard_visto
+        if d / vel > RETARD_S or t - t0 < RETARD_VISTO_S or t - self.retard_t.get(c.index, -1e9) < RETARD_DE_NOVO_S:
+            return None
+        if d0 - d < RETARD_CHEGA_MS * (t - t0):
+            return None
+        self.retard_t[c.index] = t
+        pos = ctx.class_position(c)
+        m = self.msg(ctx, "retardatario", "retardatario_frente", Priority.ALTA, level=2, ttl=6, gap=N.segundos(d / vel),
+                     quem=self._quem_parou(ctx, c, pos))
+        if m is not None:
+            m.still_valid = lambda: (x := ctx.retardatario(1, RETARD_M)) is not None and x[1].index == c.index
+        return m
+
+    def _outro_chegando(self, ctx: RaceContext, c: CarState) -> bool:
+        dele = ctx.progress(c)
+        volta = ctx.my_pace() or ctx.fastest_lap_time() or VOLTA_TIPICA_S
+        if dele is None:
+            return False
+        ditos = {x[1].index for x in self.box_espera}
+        return any(0 < dele - (ctx.progress(o) or -9.0) <= BOX_JUNTO_S / volta for o in field.class_cars(ctx.frame, c.car_class)
+                   if not o.is_player and o.index not in ditos and o.pit_mode is PitMode.NONE and field.running(o))
+
+    def _quem_parou(self, ctx: RaceContext, c: CarState, pos: int | None) -> str:
+        nome = ctx.nome_de(c)
+        return nome or (L(f"o pê {N.extenso(pos)}", f"P {N.extenso(pos)}") if pos else L("um rival", "a rival"))
+
+    def _fala_do_box(self, ctx: RaceContext, t: float):
+        if not self.box_espera:
+            return None
+        if ctx.player.pit_mode is not PitMode.NONE:
+            self.box_espera = []
+            return None
+        if t - self.box_espera[0][0] < BOX_JUNTO_S and self._outro_chegando(ctx, self.box_espera[-1][1]):
+            return None
+        fila, self.box_espera = self.box_espera, []
+        _t, c, frase, pos = next((x for x in fila if x[2] != "tras_box"), fila[0])
+        ia, so_tras = ctx.da_ia(c), all(x[2] == "tras_box" for x in fila)
+        nome = self._quem_parou(ctx, c, pos)
+        prio, nivel, ttl = (Priority.NORMAL, 3, 25) if so_tras else (Priority.ALTA, 2, 20)
+        if len(fila) > 1:
+            nomes = [self._quem_parou(ctx, x[1], x[3]) for x in sorted(fila, key=lambda x: x[3] or 99)]
+            juntos = ", ".join(nomes[:-1]) + L(" e ", " and ") + nomes[-1]
+            m = self.msg(ctx, f"box.{c.index}", "box_juntos", prio, level=nivel, ttl=ttl, quem=juntos)
+            if m is not None and any(x[2] == "tras_box_undercut" for x in fila):
+                m.text += L(" Risco de undercut.", " Undercut risk.")
+        else:
+            m = self.msg(ctx, f"box.{c.index}", frase + ("_ia" if ia else ""), prio, level=nivel, ttl=ttl, piloto=nome)
+        if so_tras:
+            return m
         opcoes = self.strategy.opcoes_rival_parou(ctx, c) if self.strategy is not None else ""
         if m is not None and opcoes:
             m.text, m.ttl = f"{m.text} {opcoes}", 45.0

@@ -36,7 +36,7 @@ ANDANDO_KMH = 50.0
 
 def sem_sobra_da_sessao(tr: dict) -> dict:
     out = dict(tr)
-    for chaves, vel in ((("d", "v", "a", "f", "m", "x", "z"), "v"), (("fd", "fv", "fa", "ff", "fm", "ft"), "fv")):
+    for chaves, vel in ((("d", "v", "a", "f", "m", "x", "z"), "v"), (("fd", "fv", "fa", "ff", "fm", "ft", "fs"), "fv")):
         v = tr.get(vel) or []
         if len(v) > 2 and v[0] is not None and v[1] is not None and v[0] < PARADO_KMH and v[1] > ANDANDO_KMH:
             for k in chaves:
@@ -145,6 +145,7 @@ def _row(r: sqlite3.Row) -> dict:
 
 ORDEM_SESSAO = {"treino": 0, "time_attack": 0, "dia_teste": 0, "desconhecida": 0, "warmup": 1, "classificacao": 2, "corrida": 3}
 GRUPO_HORAS = 3.0
+MODO_DO_TIPO = {"time_attack": "online", "dia_teste": "offline"}
 
 
 def agrupar(sessoes: list[dict]) -> list[dict]:
@@ -861,7 +862,8 @@ class Bridge:
 
     def eventos(self, filtro: dict | None = None) -> list[dict]:
         f = dict(filtro or {})
-        tipo = f.pop("tipo", None)
+        tipo, modo = f.pop("tipo", None), f.pop("modo", None)
+        modos = self._modos() if modo else {}
         todas = self.corridas({})
         multi = {s["id"] for s in todas if s.get("multiclasse")}
         grupos = agrupar(todas)
@@ -872,7 +874,12 @@ class Bridge:
             if tipo == "multiclasse":
                 if not any(s["id"] in multi for s in g["grupo"]):
                     continue
+            elif tipo and tipo.startswith("so_"):
+                if {s["tipo"] for s in g["grupo"]} != {tipo[3:]}:
+                    continue
             elif tipo and not any(s["tipo"] == tipo for s in g["grupo"]):
+                continue
+            if modo and MODO_DO_TIPO.get(g["tipo"], modos.get(g["id"])) != modo:
                 continue
             if f.get("categoria") and self._categoria(g.get("classe"), g.get("carro")) != f["categoria"]:
                 continue
@@ -932,8 +939,8 @@ class Bridge:
     def liga_salvar(self, lid: str | None, nome: str, cor: str) -> dict:
         return self._camps().liga_salvar(lid, nome, cor)
 
-    def liga_apagar(self, lid: str) -> dict:
-        return self._camps().liga_apagar(str(lid))
+    def liga_apagar(self, lid: str, com_campeonatos: bool = False) -> dict:
+        return self._camps().liga_apagar(str(lid), bool(com_campeonatos))
 
     def campeonato_candidatas(self, cid: str) -> list[dict]:
         c = self._camps().abrir(str(cid), "")

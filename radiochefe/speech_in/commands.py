@@ -24,10 +24,13 @@ NUMEROS = {
 NUMEROS = {normalize_key: v for k, v in NUMEROS.items() for normalize_key in (k, k.replace("ê", "e"))}
 _NUMEROS_FALADOS = ["um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez",
                     "onze", "doze", "treze", "catorze", "quinze", "dezesseis", "dezessete", "dezoito",
-                    "dezenove", "vinte"]
+                    "dezenove", "vinte", "vinte e um", "vinte e dois", "vinte e três", "vinte e quatro", "vinte e cinco",
+                    "vinte e seis", "vinte e sete", "vinte e oito", "vinte e nove", "trinta"]
 _NUMEROS_EN = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
-               "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
-_NUM_EN = {w: i for i, w in enumerate(_NUMEROS_EN, 1)} | {"to": 2, "too": 2, "for": 4}
+               "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty one",
+               "twenty two", "twenty three", "twenty four", "twenty five", "twenty six", "twenty seven", "twenty eight",
+               "twenty nine", "thirty"]
+_NUM_EN = {w: i for i, w in enumerate(_NUMEROS_EN, 1) if " " not in w} | {"to": 2, "too": 2, "for": 4}
 
 
 NOME_CURTO = 6
@@ -36,7 +39,7 @@ WAKE_MAX_ANTES = 1
 JANELA_MAX_PALAVRAS = 2
 _ANTES_E_CONVERSA = {"quando", "que", "do", "no", "pro", "ao", "com", "when", "that", "the", "of", "to", "with"}
 _PENDURADAS = {"da", "de", "do", "das", "dos", "que", "um", "uma", "com", "the", "of", "with", "to", "that"}
-_SO_COM_A_CHAMADA_INTEIRA = {"tanque", "tank", "carro", "car"}
+_SO_COM_A_CHAMADA_INTEIRA = {"tanque", "tank", "carro", "car", "motor", "engine"}
 _ENCHIMENTO = {"o", "a", "os", "as", "e", "ai", "ae", "me", "da", "de", "do", "na", "no", "pra", "por", "favor",
                "ta", "hey", "the", "uh", "please", "oh"}
 _MUDA_O_SENTIDO = {"devo", "deve", "vou", "vai", "quando", "tenho", "tem", "preciso", "precisa", "posso", "pode",
@@ -67,7 +70,9 @@ def read_number(words: list[str], i: int) -> tuple[int, int] | None:
     if idioma.ingles():
         if w not in _NUM_EN or (w in ("to", "too", "for") and (i == 0 or words[i - 1] != "number")):
             return None
-        return _NUM_EN[w], i + 1
+        seguinte = words[i + 1] if w == "twenty" and i + 1 < len(words) else ""
+        depois = _NUM_EN.get(seguinte, 0) if seguinte not in ("to", "too", "for") else 0
+        return (20 + depois, i + 2) if 0 < depois < 10 else (_NUM_EN[w], i + 1)
     total, j, ok = 0, i, False
 
     def conj(k: int) -> bool:

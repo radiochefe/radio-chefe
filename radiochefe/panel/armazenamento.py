@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import re
 import sqlite3
@@ -62,6 +63,18 @@ def _ler(db: Path) -> sqlite3.Connection | None:
     return sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
 
 
+def _de_campeonato(con: sqlite3.Connection) -> set[str]:
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'campeonatos'").fetchone():
+        return set()
+    out = set()
+    for (dados,) in con.execute("SELECT dados FROM campeonatos"):
+        try:
+            out |= {str(e["sessao"]) for e in json.loads(dados).get("etapas", []) if e.get("sessao")}
+        except (ValueError, TypeError, AttributeError):
+            log.exception("campeonato ilegível")
+    return out
+
+
 def _favoritas(db: Path) -> tuple[list[str], list[tuple[datetime, datetime]]]:
     from radiochefe.panel.bridge import agrupar
 
@@ -72,7 +85,7 @@ def _favoritas(db: Path) -> tuple[list[str], list[tuple[datetime, datetime]]]:
     try:
         if not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'favoritas'").fetchone():
             return [], []
-        marcadas = {r[0] for r in con.execute("SELECT sessao FROM favoritas")}
+        marcadas = {r[0] for r in con.execute("SELECT sessao FROM favoritas")} | _de_campeonato(con)
         sessoes = {r["id"]: dict(r) for r in con.execute("SELECT * FROM sessoes")} if marcadas else {}
     finally:
         con.close()

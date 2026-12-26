@@ -82,6 +82,7 @@ class LapRecord:
     wot_per_rev: float | None = None
     rain: float = 0.0
     wet: bool = False
+    eco: bool = False
 
 
 PISTA_GRANDE_M = 10_000.0
@@ -170,6 +171,7 @@ def sem_extremos(vals: list[float]) -> list[float]:
 class RaceContext:
     def __init__(self) -> None:
         self.frame: TelemetryFrame | None = None
+        self.economizou = False
         self.track_limit_max: float | None = None
         self.pit_entry_by_track: dict[str, float] = {}
         self.reference_by_track_car: dict[tuple[str, str], dict[str, float]] = {}
@@ -246,6 +248,8 @@ class RaceContext:
         self._formation_m = 0.0
         self._grid_still_t: float | None = None
         self.track_limits = 0
+        self.minhas_paradas: list[int] = []
+        self._volta_da_parada = 0
         self.stops_done = 0
         self.fuel_at_lap_start: float | None = None
         self._lap_fuel_added = 0.0
@@ -288,6 +292,7 @@ class RaceContext:
         self._pit_enter_t: float | None = None
         self._pit_stop_t: float | None = None
         self._pit_parado = 0.0
+        self._pit_pausa = 0.0
         self._pit_fuel_in: float | None = None
         self._pit_compound_in: tuple[str | None, ...] = ()
         self._dt_active = False
@@ -322,6 +327,7 @@ class RaceContext:
         self.asas_numeros: tuple[float, tuple] | None = None
         self.anotados: list[str] = []
         self.cars_stopped: set[int] = set()
+        self._rival_entrou: dict[int, int] = {}
         self.rival_stops: dict[int, list[int]] = {}
         self.pit_losses: list[float] = []
         self.my_box_seen: float | None = None
@@ -516,6 +522,32 @@ class RaceContext:
         if not f or not f.session.track_length or car.lap_distance is None:
             return None
         return car.laps_completed + min(max(car.lap_distance / f.session.track_length, 0.0), 0.999)
+
+    def da_ia(self, car: CarState) -> bool:
+        if field.da_ia(car.name):
+            return True
+        cars = self.frame.cars if self.frame else []
+        return len(cars) > 1 and all(c.nationality == 0 for c in cars)
+
+    def nome_de(self, car: CarState) -> str:
+        return "" if self.da_ia(car) else field.spoken_name(car.name)
+
+    def retardatario(self, lado: int, max_m: float = 800.0) -> tuple[float, CarState] | None:
+        f, p, meu = self.frame, self.player, self.class_position()
+        if (f is None or p is None or p.lap_distance is None or not f.session.track_length or not meu
+                or f.session.kind is not SessionKind.RACE):
+            return None
+        pista, melhor, minhas = f.session.track_length, None, self.progress(p)
+        for c in field.class_cars(f, p.car_class):
+            pos, dele = self.class_position(c), self.progress(c)
+            if c.is_player or not c.lap_distance or c.pit_mode is not PitMode.NONE or pos is None or (pos - meu) * lado < 0:
+                continue
+            if minhas is None or dele is None or (minhas - dele) * lado < 0.5:
+                continue
+            d = (c.lap_distance - p.lap_distance) * lado % pista
+            if d <= max_m and (melhor is None or d < melhor[0]):
+                melhor = (d, c)
+        return melhor
 
     def leader(self) -> CarState | None:
         cars = [c for c in field.competitors(self.frame) if c.position]
@@ -1218,6 +1250,8 @@ class RaceContext:
     def _box(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
         t, p = f.t, f.player
         pp = prev.player
+        if self._pit_enter_t is not None and (f.paused or t - prev.t > PAUSE_GAP_S):
+            self._pit_pausa += t - prev.t
         if pp.pit_mode is PitMode.STOPPED and not f.paused and 0 < t - prev.t <= PAUSE_GAP_S:
             self._pit_parado += t - prev.t
             if f.car.fuel_l is not None and prev.car.fuel_l is not None and f.car.fuel_l > prev.car.fuel_l + 0.005:
@@ -1230,14 +1264,14 @@ class RaceContext:
             self.lap_pit = True
         if p.pit_mode != pp.pit_mode:
             if p.pit_mode is PitMode.ENTERING and self._pit_enter_t is None:
-                self._pit_enter_t = t
+                self._pit_enter_t, self._volta_da_parada = t, p.laps_completed + 1
                 if p.lap_distance and p.lap_distance > 0 and f.session.track_id:
                     self.pit_entry_by_track[f.session.track_id] = p.lap_distance
                     self.save_learned()
                 self._pit_fuel_in = f.car.fuel_l
                 self._pit_compound_in = tuple(ty.compound for ty in f.car.tyres)
                 self._pit_wear_in = tuple(ty.wear for ty in f.car.tyres)
-                self._pit_parado, self._pit_tanque = 0.0, None
+                self._pit_parado, self._pit_pausa, self._pit_tanque = 0.0, 0.0, None
                 self._pit_metros = [p.lap_distance, None] if p.lap_distance is not None else None
                 self._box_approach = []
                 out.append(ev.PitEntered(t))
@@ -1255,6 +1289,7 @@ class RaceContext:
                 changed, quais, partes = None, (), []
                 if self._pit_stop_t:
                     self.stops_done += 1
+                    self.minhas_paradas.append(self._volta_da_parada)
                     quais = self._quais_pneus(f)
                     changed = len(quais)
                     partes = parada.consertados(*self._pit_dano)
@@ -1272,7 +1307,7 @@ class RaceContext:
                                            if added and self._pit_tanque else None, changed or 0, self._troca_s(), partes)
                 k = quais[0] if quais else 0
                 out.append(ev.PitExited(
-                    t, t - self._pit_enter_t, self._pit_parado if self._pit_stop_t else None, added,
+                    t, t - self._pit_enter_t - self._pit_pausa, self._pit_parado if self._pit_stop_t else None, added,
                     self._pit_compound_in[k] if self._pit_compound_in else None,
                     f.car.tyres[k].compound if f.car.tyres else None, changed,
                     quais, onde, serv, tuple(partes)))
@@ -1286,13 +1321,18 @@ class RaceContext:
             self._box_approach.append((p.lap_distance, f.car.brake, f.car.speed))
         if self.grid_positions:
             for c in f.cars:
+                if c.pit_mode is PitMode.NONE:
+                    self._rival_entrou.pop(c.index, None)
+                else:
+                    self._rival_entrou.setdefault(c.index, c.laps_completed + 1)
                 if not c.is_player and c.pit_mode is PitMode.STOPPED and c.lap_distance and \
                         c.speed is not None and c.speed < 0.5:
                     self._learn_box(c, c.lap_distance)
                     self.cars_stopped.add(c.index)
                     paradas = self.rival_stops.setdefault(c.index, [])
-                    if not paradas or paradas[-1] != c.laps_completed + 1:
-                        paradas.append(c.laps_completed + 1)
+                    volta = self._rival_entrou.get(c.index, c.laps_completed + 1)
+                    if not paradas or paradas[-1] < volta:
+                        paradas.append(volta)
 
     def _voltas(self, f: TelemetryFrame, prev: TelemetryFrame, out: list[ev.Event]) -> None:
         t, p = f.t, f.player
@@ -1318,9 +1358,9 @@ class RaceContext:
                 damaged=self.damaged_since_lap is not None, wear=self.tyre_wear_max(),
                 wear_avg=self.tyre_wear_avg(),
                 full_throttle=self._lap_ft[0] / self._lap_ft[1] if self._lap_ft[1] >= 50 else None,
-                stopped=self._lap_stopped, rain=self._lap_rain,
+                stopped=self._lap_stopped, rain=self._lap_rain, eco=self.economizou,
                 wot_per_rev=self._lap_wot[0] / self._lap_wot[1] if self._lap_wot[2] >= WOT_MIN_S else None))
-            self._lap_stopped = False
+            self._lap_stopped = self.economizou = False
             self._lap_rain = 0.0
             self._lap_wot = [0.0, 0.0, 0.0]
             self._lap_ft = [0, 0]

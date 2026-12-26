@@ -11,6 +11,32 @@ lider_geral_abandonou:
 lider_geral_desclassificado:
   - "O líder geral foi desclassificado: {quem}."
 
+lider_box_ia:
+  - "O líder está entrando no box."
+  - "{nome_}o líder foi para o box."
+
+frente_box_ia:
+  - "O carro da frente, {piloto}, está entrando no box."
+  - "{nome_}{piloto}, na sua frente, foi para o box."
+
+tras_box_undercut_ia:
+  - "O carro de trás, {piloto}, foi para o box: risco de undercut."
+  - "{nome_}{piloto}, colado atrás de você, entrou no box. Risco de undercut, atenção ao ritmo nas próximas voltas."
+
+tras_box_ia:
+  - "O de trás, {piloto}, foi para o box."
+
+briga_box_ia:
+  - "O {classe} que estava brigando com você foi para o box."
+
+box_juntos:
+  - "{quem} foram para o box."
+  - "{nome_}{quem} entraram no box."
+
+retardatario_frente:
+  - "Retardatário à frente, {quem}, a {gap}."
+  - "{nome_}chegando num retardatário, {quem}, a {gap}."
+
 lider_box:
   - "O líder, {piloto}, está entrando no box."
   - "{nome_}o líder foi para o box: {piloto}."

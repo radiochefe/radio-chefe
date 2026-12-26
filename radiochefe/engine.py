@@ -124,6 +124,7 @@ class Engine:
         self.pit_assist.strategy = self.strategy
         self.economia.strategy, self.economia.pit_assist = self.strategy, self.pit_assist
         self.strategy.economia = self.corners.economia = self.economia
+        self.economia.damage = self.damage
         self.multiclass = MulticlassMonitor(self.phrases, rules.multiclasse, rules.nomes_de_classe)
         self.flags = FlagsMonitor(self.phrases, rules.drive_through_voltas_para_cumprir)
         self.flags.hazards = self.hazards

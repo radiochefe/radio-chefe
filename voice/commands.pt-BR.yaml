@@ -3,14 +3,14 @@ ativacao: ["rádio chefe"]
 comandos:
   combustivel:
     descricao: Quanto tem, quantas voltas dá e quanto precisa para terminar
-    exemplo: "Temos vinte e seis litros, gastando dois vírgula um litros por volta: dá para quase doze voltas, e faltam vinte voltas. Não chega: box no fim da volta dezoito, coloca vinte litros."
+    exemplo: "Temos vinte e seis litros, gastando dois vírgula um litros por volta: dá para quase doze voltas, e faltam vinte voltas contando esta. Não chega: box no fim da volta dezoito, coloca vinte litros."
     frases: [combustível, gasolina, tanque, consumo, quanto combustível, quanto de gasolina, litros,
              quantos litros, quanto tem no tanque, como está o combustível, como tá o combustível,
              nível do tanque, abastecimento, dá até o fim, chega até o fim]
 
   estrategia:
     descricao: Se precisa parar, quando e quanto colocar
-    exemplo: "Faltam vinte voltas e o combustível não chega: mais uma parada, box no fim da volta dezoito, coloca vinte litros, já com margem."
+    exemplo: "Faltam vinte voltas contando esta e o combustível não chega: mais uma parada, box no fim da volta dezoito, coloca vinte litros, já com margem."
     frases: [estratégia, preciso parar, vou parar, tenho que parar, quando paro, quando eu paro, quando parar,
              parar quando, quando devo parar, devo parar, eu devo parar, parada,
              paradas, quantas paradas, box, quando é o box, pit, pit stop, plano, qual o plano]
@@ -24,9 +24,10 @@ comandos:
 
   track_limits:
     descricao: Quantos avisos de limite de pista você já tomou, ou o drive-through que falta pagar
-    exemplo: "Dois avisos de limite de pista, de três. Ainda pode tomar um sem punição."
+    exemplo: "Você já tomou dois avisos de limite de pista, de três. Ainda temos um de sobra."
     frases: [limite de pista, limites de pista, limite, limites, track, corte de pista, cortes de pista,
              cortei a pista, corte, cortes, avisos, aviso, quantos avisos, advertência, advertências,
+             quantos limites, quantos limites de pista, avisos de limite, avisos de pista, track limites, quantos track limits,
              punição, punições, saída de pista, saídas de pista, quantos cortes, fora da pista,
              pista, da pista, de pista]
 
@@ -176,11 +177,25 @@ comandos:
     frases: [posição virtual, virtualmente, onde estou virtualmente, qual a posição virtual, posição real]
 
   rivais_pararam:
-    descricao: Quem da sua classe na sua frente (e logo atrás) já parou no box e quem ainda falta
-    exemplo: "Dos três da sua frente, um já parou. Ainda falta parar: Piloto Um, Piloto Dois."
-    frases: [rivais já pararam, os rivais já pararam, rivais na frente já pararam, os da frente já pararam,
-             quem já parou, quem falta parar, quem ainda não parou, quem já foi pro box, quem já foi para o box,
-             já pararam, eles já pararam]
+    descricao: Quem da sua classe já parou, na frente e atrás, quantas vezes e se ainda vai parar
+    exemplo: "Dos três na sua frente, um já parou. Piloto Um, pê três, parou uma vez, na volta doze, e vai ter que parar de novo. Os dois atrás de você já pararam. Piloto Dois, pê cinco, já parou duas vezes, a última na volta dezoito, e não deve parar mais. Nós paramos uma vez, na volta doze."
+    frases: [rivais já pararam, os rivais já pararam, quem já parou, quem falta parar, quem ainda não parou,
+             quem já foi pro box, quem já foi para o box, já pararam, eles já pararam, todos já pararam, todo mundo já parou]
+
+  rivais_pararam_frente:
+    descricao: Só os da sua frente - quem já parou, quantas vezes e se ainda vai parar
+    exemplo: "Dos três na sua frente, um já parou. Piloto Um, pê três, parou uma vez, na volta doze, e vai ter que parar de novo. Nós paramos uma vez, na volta doze."
+    frases: [rivais à frente já pararam, rivais na frente já pararam, rivais da frente já pararam, os rivais da frente já pararam,
+             os rivais à frente já pararam, os da frente já pararam, os da frente pararam, da frente já parou,
+             quem está na frente já parou, quem tá na frente já parou, quem da frente já parou, quem na frente já parou,
+             o da frente já parou, o cara da frente já parou, na frente já pararam]
+
+  rivais_pararam_tras:
+    descricao: Só os de trás - quem já parou, quantas vezes e se ainda vai parar
+    exemplo: "Os dois atrás de você já pararam. Piloto Dois, pê cinco, já parou duas vezes, a última na volta dezoito, e não deve parar mais. Nós paramos uma vez, na volta doze."
+    frases: [rivais atrás já pararam, rivais de trás já pararam, os rivais de trás já pararam, os rivais atrás já pararam,
+             os de trás já pararam, os de trás pararam, de trás já parou, quem está atrás já parou, quem tá atrás já parou,
+             quem de trás já parou, quem atrás já parou, o de trás já parou, o cara de trás já parou, atrás já pararam]
 
   lider:
     descricao: Quem lidera (a sua classe) e a que distância
@@ -190,7 +205,7 @@ comandos:
 
   piloto_info:
     descricao: 'Um piloto pelo nome (ou pela posição): onde está, ritmo comparado com o seu e se já parou'
-    exemplo: "Piloto Dois, pê cinco, a cinco segundos e dois décimos atrás de você. O ritmo médio é pior que o seu, cerca de três décimos mais lento por volta. Ainda não parou."
+    exemplo: "Piloto Dois, pê cinco, a cinco segundos e dois décimos atrás de você. O ritmo médio é pior que o seu, cerca de três décimos mais lento por volta. Parou uma vez, na volta doze. Nem com o tanque cheio chega ao fim: vai ter que parar de novo."
     frases: ["informações sobre {piloto}", "informações sobre o {piloto}", "informações do {piloto}",
              "informações da {piloto}", "informações de {piloto}", "informação sobre {piloto}", "informação do {piloto}",
              "informações {piloto}", "info do {piloto}", "dados do {piloto}", "fala do {piloto}", "fala sobre {piloto}",
@@ -198,8 +213,15 @@ comandos:
              "onde está o {piloto}", "onde tá o {piloto}", "ritmo do {piloto}", "ritmo de {piloto}",
              "diferença para o {piloto}", "diferença pro {piloto}", "o {piloto} já parou", "{piloto} já parou",
              "situação do {piloto}", "piloto {piloto}", "{piloto}",
-             "informações do pê {n}", "informações pê {n}", "informações o pê {n}", "informações sobre o pê {n}", "informações da posição {n}", "como está o pê {n}",
+             "informações do pê {n}", "informações pê {n}", "informações o pê {n}", "informações sobre o pê {n}", "informações sobre pê {n}",
+             "informação do pê {n}", "informação sobre o pê {n}", "info do pê {n}", "piloto pê {n}", "onde está o pê {n}",
+             "cadê o pê {n}", "e o pê {n}", "fala do pê {n}", "me fala do pê {n}", "situação do pê {n}",
+             "informações sobre a posição {n}", "informações da posição {n}", "como está o pê {n}",
              "como tá o pê {n}", "ritmo do pê {n}", "o pê {n} já parou", "piloto da posição {n}",
+             informações sobre o líder, informações do líder, informações sobre líder, como está o líder, ritmo do líder,
+             informações do segundo, informações sobre o segundo, informações do terceiro, informações sobre o terceiro,
+             informações do quarto, informações sobre o quarto, informações do quinto, informações sobre o quinto,
+             informações do primeiro, informações sobre o primeiro,
              informações, informações sobre, informações sobre o, informações do, informações do piloto]
 
   repete:

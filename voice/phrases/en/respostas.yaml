@@ -99,10 +99,13 @@ tl_nenhum:
   - "No track limits warnings."
 
 tl_conta:
-  - "{avisos} for track limits. I haven't seen the lobby's limit yet: the game shows it on the rules screen and on the first warning."
+  - "You've had {avisos} for track limits, careful."
 
 tl_conta_limite:
-  - "{avisos} for track limits, out of {limite}. {resto}"
+  - "You've had {avisos} for track limits, out of {limite}. {resto}"
+
+tl_conta_ultimo:
+  - "{n} out of {limite}, that was the last one. The next is a penalty."
 
 pneus:
   - "Tyres{estado} fronts at {frente} degrees, rears at {tras}, with {desgaste} percent life.{vida}"

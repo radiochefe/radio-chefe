@@ -9,7 +9,7 @@ SOLTOU_E_PISOU_M = 40.0
 MIN_VOLTAS = 3
 PARTE_DAS_VOLTAS = 0.3
 VIRA_IGUAL_M = 15.0
-TRAVOU = 0.5
+FORTE = 0.5
 
 
 def _curva(curvas: list[dict], metro: float, pista: float) -> dict | None:
@@ -49,7 +49,10 @@ def _emendar(a: list, z: list) -> list:
     k = round((z[1] - a[1]) / PASSO_M)
     vao = max(0, k - len(a[8][1]))
     dono = a if a[4] is not None else z
-    return [[dono[8][0], [*a[8][1][:k], *[0] * vao, *z[8][1]], [*a[8][2][:k], *[a[8][2][-1]] * vao, *z[8][2]]]]
+    out = [dono[8][0], [*a[8][1][:k], *[0] * vao, *z[8][1]], [*a[8][2][:k], *[a[8][2][-1]] * vao, *z[8][2]]]
+    if len(a[8]) > 3 and len(z[8]) > 3:
+        out.append([*a[8][3][:k], *[a[8][3][-1]] * vao, *z[8][3]])
+    return [out]
 
 
 def _grupo(g: list[list], molhadas: set[int]) -> dict:
@@ -63,15 +66,16 @@ def _grupo(g: list[list], molhadas: set[int]) -> dict:
         trava = min(rodas, key=lambda r: r[3]) if rodas else None
         v = {"n": n, "molhado": n in molhadas, "freio": None if freio is None else round(freio * 100),
              "volante": round(volante * 100), "lado": resto[0][0] if resto else 0,
-             "travou": bool(trava and trava[3] < TRAVOU), "quase": bool(trava and trava[3] >= TRAVOU),
-             "rodas": sorted({r[0] for r in rodas if r[3] < TRAVOU}), "roda": trava[0] if trava else None}
+             "travou": bool(trava), "leve": bool(trava and trava[3] >= FORTE),
+             "rodas": sorted({r[0] for r in rodas}), "roda": trava[0] if trava else None}
         if em_metros:
             v |= {"de": round(zero - de), "ate": round(zero - ate), "vira": None if vira is None else round(zero - vira),
                   "trava": [round(zero - trava[1]), round(zero - trava[2])] if trava else None}
             if resto:
-                v["perfil"] = {"passo": PASSO_M, "freio": resto[0][1], "volante": resto[0][2]}
+                v["perfil"] = {"passo": PASSO_M, "freio": resto[0][1], "volante": resto[0][2],
+                               "acel": resto[0][3] if len(resto[0]) > 3 else None}
         voltas.append(v)
-    return {"metro": ini, "vel": round(statistics.median(z[3] for z in g)), "metros": em_metros, "voltas": voltas,
+    return {"metro": ini, "vel": round(statistics.median(z[3] for z in g)), "metros": em_metros, "zero": zero, "voltas": voltas,
             "alvo": zero if zero is not None else ini + 30}
 
 

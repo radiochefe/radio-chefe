@@ -579,7 +579,8 @@ class ReportWriter:
         f, p = ctx.frame, ctx.player
         if p.lap_distance is None or not f.in_car:
             return
-        tr = s.tracados.setdefault(lap, {k: [] for k in ("d", "v", "a", "f", "m", "x", "z", "fd", "fv", "fa", "ff", "fm", "ft")})
+        tr = s.tracados.setdefault(lap, {k: [] for k in ("d", "v", "a", "f", "m", "x", "z",
+                                                         "fd", "fv", "fa", "ff", "fm", "ft", "fs")})
         foot = self._pe_sem_pausa(f, p.lap_distance, s, tr)
         b = int(p.lap_distance // TRACE_STEP_M)
         if tr["d"] and (b < tr["d"][-1] - 20 or (b < tr["d"][-1] and len(tr["d"]) <= SOBRA_PONTOS)):
@@ -591,6 +592,7 @@ class ReportWriter:
             tr["fa"].append(round(foot, 2))
             tr["ff"].append(round(f.car.brake or 0.0, 2))
             tr["fm"].append(f.car.gear)
+            tr["fs"].append(round(100 * (f.car.steering or 0.0)))
             tr["ft"].append(round(f.car.lap_time, 3) if f.car.lap_time is not None else None)
         if tr["d"] and b <= tr["d"][-1]:
             return

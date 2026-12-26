@@ -79,6 +79,12 @@ def spoken_name(name: str) -> str:
     return n if sum(ch.isalpha() for ch in n) >= 2 else ""
 
 
+def da_ia(name: str) -> bool:
+    from radiochefe.storage.sala import pilotos_ia
+
+    return (name or "").strip().lower().removesuffix(" (ai)") in pilotos_ia()
+
+
 def class_label(cls: str, names: dict[str, str] | None = None) -> str:
     if names and cls in names:
         return names[cls]

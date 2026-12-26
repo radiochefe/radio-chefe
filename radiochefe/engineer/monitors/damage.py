@@ -55,7 +55,7 @@ def _pushing(lap, ref_throttle: float | None) -> bool:
 
 
 def _good(lap) -> bool:
-    return bool(lap.time and lap.valid and not lap.pit and lap.green and not lap.first)
+    return bool(lap.time and lap.valid and not lap.pit and lap.green and not lap.first and not lap.eco)
 
 
 class DamageMonitor(Monitor):
@@ -251,7 +251,7 @@ class DamageMonitor(Monitor):
         before = [lap for lap in ctx.laps if _good(lap) and lap.number < hit_lap and not lap.damaged]
         ft = [lap.full_throttle for lap in before[-3:] if lap.full_throttle is not None]
         ref_ft = median(ft) if ft else None
-        after = [lap for lap in ctx.laps if lap.damaged and lap.number > hit_lap and lap.time and not lap.pit
+        after = [lap for lap in ctx.laps if lap.damaged and lap.number > hit_lap and lap.time and not lap.pit and not lap.eco
                  and _pushing(lap, ref_ft)]
         if not after:
             return None
@@ -514,7 +514,9 @@ class DamageMonitor(Monitor):
             return dano + L(". Dano leve, não deve atrapalhar: não compensa parar para reparar.",
                             ". Light damage, shouldn't hurt: not worth stopping for repairs.")
         if imp is None:
-            analise = L(" Ainda estou medindo se está custando tempo.", " Still measuring whether it's costing time.")
+            analise = (L(" Economizando combustível, não dá para medir quanto ele custa.",
+                         " While we're saving fuel, I can't measure what it costs.") if ctx.laps and ctx.laps[-1].eco else
+                       L(" Ainda estou medindo se está custando tempo.", " Still measuring whether it's costing time."))
         else:
             analise = " " + self.impact_text(imp) + self.repair_advice(ctx, imp)
         return dano + "." + analise

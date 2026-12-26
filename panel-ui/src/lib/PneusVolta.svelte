@@ -8,7 +8,7 @@
   import * as F from "./fmt.js";
   import { C, eixoX, eixoY, tooltip, grade, legenda } from "./theme.js";
   import { t } from "./i18n.svelte.js";
-  import { itensDosPneus, psi, extremos, asas, tanque, comBoxes } from "./pneus.js";
+  import { itensDosPneus, psi, extremos, asas, tanque, comBoxes, tempoPerdido } from "./pneus.js";
 
   let { sc = [], voltas, trechos = [], eventos = [], corrida = false, pista = 0, classe = "", carro = "" } = $props();
 
@@ -164,7 +164,7 @@
     </div>
 
   <div class="palco" class:com-box={lista.some((v) => v.box)}>
-  {#if volta.box}<BoxDaVolta box={volta.box.fase === "parou" && comb?.box ? { ...volta.box, litros: comb.box.pos } : volta.box} tipo={TIPO} {asaTraseira} />{/if}
+  {#if volta.box}<BoxDaVolta box={{ ...volta.box, perdido: corrida ? tempoPerdido(volta.box, voltas) : null, ...(volta.box.fase === "parou" && comb?.box ? { litros: comb.box.pos } : {}) }} tipo={TIPO} {asaTraseira} />{/if}
   <div class="carro" data-teste="pneus-volta" bind:this={quadro}>
     {#each [0, 1, 2, 3] as i}
       {@const p = volta.pneus[i]}

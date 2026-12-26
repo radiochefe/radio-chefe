@@ -13,7 +13,7 @@ const mediana = (xs) => {
 export function voltasNoGrafico(voltas, max) {
   const ordem = [...voltas].sort((a, b) => b.de - a.de || a.n - b.n);
   if (ordem.length <= max) return ordem;
-  const travou = (v) => v.travou || v.quase;
+  const travou = (v) => v.travou;
   const outras = ordem.filter((v) => !travou(v)), cabem = Math.max(0, max - ordem.filter(travou).length);
   const fica = new Set(cabem ? Array.from({ length: Math.min(cabem, outras.length) },
     (_, k) => outras[Math.round((k * (outras.length - 1)) / Math.max(1, Math.min(cabem, outras.length) - 1))]) : []);
@@ -34,11 +34,11 @@ const CLARO = 0.1;
 
 export function leitura(c) {
   const pistas = [true, false].map((m) => c.voltas.filter((v) => v.molhado === m))
-    .map((vs) => ({ vs, ruins: vs.filter((v) => v.travou || v.quase) })).sort((a, b) => b.ruins.length - a.ruins.length);
+    .map((vs) => ({ vs, ruins: vs.filter((v) => v.travou) })).sort((a, b) => b.ruins.length - a.ruins.length);
   const { vs, ruins } = pistas[0];
   const pista = vs[0]?.molhado ? "molhado" : "seco";
   if (ruins.length < 3) return null;
-  const ruim = (v) => v.travou || v.quase;
+  const ruim = (v) => v.travou;
   const com = vs.filter((v) => v.freio != null && v.freio >= FORTE), sem = vs.filter((v) => v.freio != null && v.freio < FORTE);
   const a = com.filter(ruim).length, b = sem.filter(ruim).length;
   if (com.length >= 3 && sem.length >= 3 && a / com.length >= 0.5 && a / com.length - b / sem.length >= 0.4
@@ -107,4 +107,35 @@ export function mesmosPilotos(da, db) {
   const contra = (d, nome) => ritmoContra(linha(d, nome), d.voltas);
   return na.filter((n) => nb.has(n) && !fora.has(n))
     .map((nome) => ({ nome, a: linha(da, nome)?.pos, b: linha(db, nome)?.pos, ra: contra(da, nome), rb: contra(db, nome) }));
+}
+
+const entre = (xs, k) => {
+  const i = Math.floor(k), a = xs?.[i], b = xs?.[Math.min(i + 1, xs.length - 1)];
+  return k < 0 || a == null || i > xs.length - 1 ? null : a + (b - a) * (k - i);
+};
+
+const PISOU = 12, ANTES = 25, DEPOIS = 60;
+export function pontosDaFreada(v, zero, tr) {
+  const { passo, freio, volante, acel } = v.perfil;
+  const s = (m) => { const x = entre(volante, (v.de - m) / passo); return x == null ? null : Math.round(x); };
+  if (tr?.fd && zero != null) {
+    const ps = tr.fd.map((d, i) => ({ m: zero - d, f: Math.round(tr.ff[i] * 100), a: Math.round(tr.fa[i] * 100), s: tr.fs?.[i] ?? s(zero - d) }));
+    const antes = v.de + Math.max(ANTES, 0.2 * (v.de - v.ate));
+    const ini = ps.findLastIndex((x) => x.m > v.de + 12 && (x.f >= PISOU || x.m > antes)) + 1;
+    let fim = ps.findIndex((x) => x.m < v.ate - 5 && (x.f >= PISOU || x.a >= 95 || x.m < v.ate - DEPOIS));
+    const out = ps.slice(ini, fim < 0 ? ps.length : fim);
+    if (out.some((x) => x.f >= PISOU)) return out;
+  }
+  return freio.map((f, i) => ({ m: v.de - i * passo, f, a: acel?.[i] ?? null, s: volante[i] }));
+}
+
+export function degrausDoVolante(ps, lado, vira = Infinity) {
+  const xs = ps.filter((x) => x.s != null && x.m <= vira + 5), topo = Math.max(0, ...xs.map((x) => x.s * lado));
+  if (topo < 5) return [];
+  const passo = Math.max(4, topo / 5), fim = xs.findIndex((x) => x.s * lado === topo), out = [];
+  for (const x of xs.slice(0, fim + 1)) {
+    const v = x.s * lado;
+    if (out.length ? v >= out.at(-1).v + passo || v === topo && v > out.at(-1).v : v >= 5) out.push({ m: x.m, v });
+  }
+  return out;
 }

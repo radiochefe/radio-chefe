@@ -62,9 +62,11 @@ class Campeonatos:
         base = velha or {"id": uuid.uuid4().hex, "criado": datetime.now().isoformat(timespec="seconds")}
         return self._guardar({**base, "nome": _texto(nome), "cor": self._cor(cor)}, "ligas")
 
-    def liga_apagar(self, lid: str) -> dict:
+    def liga_apagar(self, lid: str, com_campeonatos: bool = False) -> dict:
         for c in self._todos():
-            if c.get("liga") == lid and not self._guardar({**c, "liga": None})["ok"]:
+            if c.get("liga") != lid:
+                continue
+            if not (self.apagar(c["id"]) if com_campeonatos else self._guardar({**c, "liga": None}))["ok"]:
                 return {"ok": False}
         return self.apagar(lid, "ligas")
 

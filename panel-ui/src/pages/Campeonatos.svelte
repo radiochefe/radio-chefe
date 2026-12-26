@@ -8,11 +8,25 @@
   import { t } from "../lib/i18n.svelte.js";
 
   let { ir } = $props();
-  let camps = $state(null), ligas = $state([]), editando = $state(undefined);
+  let camps = $state(null), ligas = $state([]), editando = $state(undefined), apagandoLiga = $state(false);
   const carregar = () => Promise.all([api("campeonatos"), api("ligas")]).then(([c, l]) => { ligas = l; camps = c; }).catch(() => (camps = []));
   carregar();
   const grupos = $derived([...ligas.map((l) => ({ ...l, camps: camps.filter((c) => c.liga === l.id) })),
     { id: "", nome: "", camps: (camps || []).filter((c) => !ligas.some((l) => l.id === c.liga)) }].filter((g) => g.id || g.camps.length));
+
+  let arrasta = $state(null), sobre = $state(null), some = $state(null), erro = $state(false);
+  const mostra = $derived(arrasta && ligas.length && !grupos.some((g) => !g.id) ? [...grupos, { id: "", nome: "", camps: [] }] : grupos);
+  async function solta(liga) {
+    const c = arrasta;
+    arrasta = sobre = null;
+    if (!c || (c.liga || "") === liga) return;
+    camps = camps.map((x) => (x.id === c.id ? { ...x, liga: liga || null } : x));
+    erro = !(await api("campeonato_salvar", c.id, { liga: liga || null })).ok;
+    carregar();
+  }
+  const cai = (g) => arrasta && (arrasta.liga || "") !== g.id;
+  async function apagar(id) { some = null; erro = !(await api("campeonato_apagar", id)).ok; carregar(); }
+  const mudarLiga = (g, apaga) => { apagandoLiga = apaga; editando = g; };
   const novo = (liga) => ir("novocampeonato", { liga });
   const n = (k, x) => t(x === 1 ? `${k}1` : `${k}s`, { n: x });
 </script>
@@ -33,15 +47,22 @@
   {:else}
     <div class="cabeca"><div><h1>{t("camp.titulo")}</h1><div class="sub">{ligas.length ? `${n("camp.n_liga", ligas.length)} · ` : ""}{n("camp.n_camp", camps.length)}</div></div>
       <div class="acoes"><button class="btn" onclick={() => (editando = null)} data-teste="liga-criar">{t("camp.criar_liga")}</button><button class="btn primario" onclick={() => novo()} data-teste="camp-criar">{t("camp.criar_camp")}</button></div></div>
-    {#each grupos as g (g.id)}
-      <section>
+    {#if erro}<div class="erro">{t("camp.erro")}</div>{/if}
+    {#if ligas.length && camps.length}<div class="muted arraste">{t("camp.arraste")}</div>{/if}
+    {#each mostra as g (g.id)}
+      <section class:cai={cai(g)} class:sobre={cai(g) && sobre === g.id} aria-label={g.nome || t("camp.soltos")} data-teste="grupo-liga"
+        ondragover={(e) => { if (cai(g)) { e.preventDefault(); sobre = g.id; } }} ondragleave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) sobre = null; }}
+        ondrop={(e) => { e.preventDefault(); solta(g.id); }}>
         {#if g.id}<div class="liga-t" data-teste="liga"><span class="escudo" style:background={CORES[g.cor]}>{iniciais(g.nome)}</span>
             <div class="meio"><h2>{g.nome}</h2><div class="muted">{n("camp.n_camp", g.camps.length)} · {n("camp.n_corrida", g.camps.reduce((s, c) => s + c.etapas, 0))}</div></div>
-            <button class="btn mini" onclick={() => (editando = g)} data-teste="liga-mudar">{t("camp.liga_mudar")}</button></div>
+            <button class="btn mini" onclick={() => mudarLiga(g, false)} data-teste="liga-mudar">{t("camp.editar")}</button><button class="btn mini" onclick={() => mudarLiga(g, true)} data-teste="liga-excluir">{t("camp.excluir")}</button></div>
         {:else if ligas.length}<div class="liga-t"><h2>{t("camp.soltos")}</h2></div>{/if}
-        <div class="cs">
+        {#if cai(g)}<div class="aqui"><b>{t(g.id ? "camp.soltar" : "camp.soltar_fora", { liga: g.nome })}</b></div>{/if}
+        <div class="cs" class:vazio={!g.id && !g.camps.length}>
           {#each g.camps as c (c.id)}
-            <button class="cc" style:--cor={CORES[c.cor]} data-teste="campeonato" onclick={() => ir("campeonato", { id: c.id })}>
+            <div class="cx" class:indo={arrasta?.id === c.id} style:--cor={CORES[c.cor]} role="group" aria-label={c.nome} draggable={ligas.length > 0} data-teste="cartao-camp"
+              ondragstart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.nome); setTimeout(() => (arrasta = c)); }} ondragend={() => (arrasta = sobre = null)}>
+            <button class="cc" data-teste="campeonato" onclick={() => ir("campeonato", { id: c.id })}>
               <span class="faixa">{#if c.contorno}<svg viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={c.contorno} /></svg>{/if}
                 <b>{c.nome}</b><span>{c.previstas ? t("camp.x_de_y", { n: c.etapas, total: c.previstas }) : n("camp.etapa", c.etapas)}{c.ultima ? ` · ${t("camp.ultima", { nome: c.ultima })}` : ""}</span></span>
               {#if c.topo.length}<span class="corpo"><span><span class="posg">{F.pos(c.pos)}</span><span class="muted">{t("camp.sua_pos")}</span></span>
@@ -49,6 +70,8 @@
               {:else}<span class="corpo so"><span class="muted">{t("camp.sem_corridas")}</span></span>{/if}
               {#if c.previstas}<span class="segs">{#each { length: c.previstas } as _, i}<i class:ok={i < c.etapas}></i>{/each}</span>{/if}
             </button>
+            <div class="pe">{#if some === c.id}<span class="muted">{t("camp.excluir_este")}</span><button class="btn mini perigo" onclick={() => apagar(c.id)} data-teste="cartao-excluir-sim">{t("camp.excluir")}</button><button class="btn mini" onclick={() => (some = null)}>{t("cmd.cancelar")}</button>
+              {:else}<button class="btn mini" onclick={() => ir("campeonato", { id: c.id, estado: { aba: "regras" } })} data-teste="cartao-editar">{t("camp.editar")}</button><button class="btn mini" onclick={() => (some = c.id)} data-teste="cartao-excluir">{t("camp.excluir")}</button>{/if}</div></div>
           {/each}
           {#if g.id && !g.camps.length}<button class="mais" onclick={() => novo(g.id)} data-teste="liga-novo"><b>+</b>{t("camp.criar_camp")}</button>{/if}
         </div>
@@ -57,7 +80,7 @@
     {/each}
   {/if}
 </div>
-{#if editando !== undefined}<FormLiga liga={editando} fechar={(mudou) => { editando = undefined; if (mudou) carregar(); }} />{/if}
+{#if editando !== undefined}<FormLiga liga={editando} apagando={apagandoLiga} fechar={(mudou) => { editando = undefined; apagandoLiga = false; if (mudou) carregar(); }} />{/if}
 
 <style>
   .escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -65,14 +88,20 @@
   .escolha svg { width: 260px; height: 150px; justify-self: center; }
   .escolha h3 { margin: 0; font-size: 21px; } .escolha p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
   .acoes { display: flex; gap: 10px; }
-  section { margin-bottom: 28px; }
+  section { margin-bottom: 28px; position: relative; } .vazio { min-height: 90px; }
   .liga-t { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
   .liga-t h2 { margin: 0; font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
   .liga-t .meio { flex: 1; min-width: 0; } .liga-t .muted { font-size: 13px; }
   .escudo { width: 36px; height: 40px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%); padding-bottom: 5px; box-sizing: border-box; }
   .cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
-  .cc { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-1); padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
-  .cc:hover { border-color: var(--cor); transform: translateY(-2px); }
+  .cx { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-1); transition: border-color 0.15s, transform 0.15s; }
+  .cx:hover { border-color: var(--cor); transform: translateY(-2px); } .indo { opacity: 0.45; }
+  .cc { display: flex; flex-direction: column; flex: 1; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .pe { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: 13px; } .pe .muted { margin-right: auto; }
+  .arraste { font-size: 13px; margin: -6px 0 16px; } .erro { color: var(--critical-text); margin-bottom: 12px; }
+  .cai { outline: 2px dashed var(--border-strong); outline-offset: 10px; border-radius: 12px; } .sobre { outline-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, transparent); }
+  .aqui { position: absolute; inset: -10px; z-index: 2; display: grid; place-items: center; border-radius: 14px; pointer-events: none; background: color-mix(in srgb, var(--surface-1) 55%, transparent); }
+  .aqui b { padding: 12px 22px; border-radius: 999px; background: var(--surface-3); font-size: 15px; } .sobre .aqui b { background: var(--brand); color: #fff; }
   .faixa { position: relative; min-height: 104px; background: var(--cor); color: #fff; padding: 16px 20px; overflow: hidden; box-sizing: border-box; }
   .faixa svg { position: absolute; right: 14px; top: -8px; width: 130px; height: 120px; opacity: 0.32; }
   .faixa polyline { fill: none; stroke: #fff; stroke-width: 3; stroke-linejoin: round; }

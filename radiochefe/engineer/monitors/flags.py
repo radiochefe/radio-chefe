@@ -85,10 +85,9 @@ class FlagsMonitor(Monitor):
                 n_antes = len(out)
                 acaba = self.corrida_acaba_em(ctx)
                 if acaba is not None:
-                    ultima = acaba <= 1
-                    self.dt_last_lap_warned = ultima
-                    out.append(self.msg(ctx, "dt", "drive_through_ultima" if ultima else "drive_through_no_fim",
-                                        Priority.ALTA, level=1, ttl=20, voltas=N.voltas(acaba)))
+                    self.dt_last_lap_warned = acaba <= 1
+                    frase = ("drive_through_sem_tempo", "drive_through_fim_agora")[acaba] if acaba < 2 else "drive_through_no_fim"
+                    out.append(self.msg(ctx, "dt", frase, Priority.ALTA, level=1, ttl=20, voltas=N.voltas(acaba)))
                 elif self.drive_through_laps:
                     out.append(self.msg(ctx, "dt", "drive_through", Priority.ALTA, level=1, ttl=20,
                                         voltas=N.quantidade(self.drive_through_laps, L("volta", "lap"), L("voltas",
@@ -105,20 +104,22 @@ class FlagsMonitor(Monitor):
             elif isinstance(e, ev.LapCompleted) and ctx.dt_received_lap is not None and self.drive_through_laps:
                 deadline = ctx.dt_received_lap + self.drive_through_laps
                 acaba = self.corrida_acaba_em(ctx)
-                if not self.dt_last_lap_warned and (e.number >= deadline - 1 or acaba == 1):
+                if not self.dt_last_lap_warned and (e.number >= deadline - 1 or (acaba is not None and acaba <= 1)):
                     self.dt_last_lap_warned = True
                     self.dt_warn_pending = True
         if self.dt_warn_pending and ctx.player and not ctx.pagando_drive_through():
             self.dt_warn_pending = False
             if ctx.dt_received_lap is not None:
-                out.append(self.msg(ctx, "dt", "drive_through_ultima", Priority.EMERGENCIA, level=1, ttl=30))
+                frase = "drive_through_fim_agora" if self.corrida_acaba_em(ctx) == 1 else "drive_through_ultima"
+                if self.corrida_acaba_em(ctx) != 0:
+                    out.append(self.msg(ctx, "dt", frase, Priority.EMERGENCIA, level=1, ttl=30))
         return out
 
     def corrida_acaba_em(self, ctx: RaceContext) -> int | None:
         faltam = ctx.laps_remaining()
         if faltam is None or not self.drive_through_laps:
             return None
-        n = max(math.ceil(faltam - 0.2), 1)
+        n = max(math.ceil(faltam - 0.2), 1) - 1
         usadas = ctx.laps_completed - ctx.dt_received_lap if ctx.dt_received_lap is not None else 0
         return n if n < self.drive_through_laps - usadas else None
 
@@ -166,6 +167,12 @@ class FlagsMonitor(Monitor):
             m.still_valid = lambda: self.dt_t < t
         return m
 
+    @staticmethod
+    def _cedo(ctx: RaceContext) -> bool:
+        falta = ctx.laps_remaining()
+        return (ctx.frame.session.kind is SessionKind.RACE and falta is not None
+                and ctx.laps_completed + ctx.lap_fraction() < falta)
+
     def _track_limits(self, ctx: RaceContext, count: int) -> Message | None:
         limit = ctx.track_limit_max
         ordinal = N.ordinal(count)
@@ -175,6 +182,9 @@ class FlagsMonitor(Monitor):
             if count > limit:
                 return self.msg(ctx, "tl", "track_limits_passou", Priority.EMERGENCIA, level=1, ttl=15,
                                 ordinal=ordinal, limite=de)
+            if count > 1 and limit - count <= 1 and self._cedo(ctx):
+                return self.msg(ctx, "tl", "track_limits_cedo_ultimo" if count == limit else "track_limits_cedo", Priority.ALTA,
+                                level=1, ttl=15, ordinal=ordinal, limite=de)
             if count == limit:
                 return self.msg(ctx, "tl", "track_limits_ultimo", Priority.ALTA, level=1, ttl=15, ordinal=ordinal,
                                 limite=de)

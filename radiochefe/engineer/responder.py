@@ -11,7 +11,7 @@ from radiochefe.engineer.monitors.track_mapper import LONGA_M
 from radiochefe.engineer.monitors.tyres import graus_da_pista, pista_fria
 from radiochefe.engineer.monitors.weather import PINGOS, PRIMEIROS_PINGOS, SECO_ABAIXO, nivel, nome_da_chuva
 from radiochefe.idioma import L
-from radiochefe.speech_in.commands import Intent
+from radiochefe.speech_in.commands import Intent, normalize
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import field, weather_plan
@@ -259,13 +259,19 @@ class Responder:
         return m
 
     def _map_text(self) -> str:
+        eco = self.e.economia
+        if eco.ja(self.e.ctx) and eco.poupou > 0:
+            volta = N.extenso(eco.desde + 1, feminino=True)
+            return L(f"A gente está economizando desde a volta {volta}. ", f"We've been saving since lap {volta}. ")
         nota = self.e.fuel.map_note(self.e.ctx)
         if nota is None:
             return ""
-        menos, volta = nota[0] == "menos", N.extenso(nota[1], feminino=True)
-        return L(f"Desde a volta {volta} o motor gasta {'menos' if menos else 'mais'}: mapa mais "
-                 f"{'econômico' if menos else 'forte'}. ", f"Since lap {volta} the engine uses {'less' if menos else 'more'}:"
-                 f" {'leaner' if menos else 'richer'} map. ")
+        volta = N.extenso(nota[1], feminino=True)
+        if nota[0] == "menos":
+            return L(f"Você baixou o mapa na volta {volta} e está gastando menos. ",
+                     f"You turned the map down on lap {volta} and you're using less. ")
+        return L(f"Você subiu o mapa na volta {volta} e está gastando mais. ",
+                 f"You turned the map up on lap {volta} and you're using more. ")
 
     def _fuel_outlook(self):
         ctx, mon = self.e.ctx, self.e.fuel
@@ -334,6 +340,8 @@ class Responder:
         sobra, short, remaining, use = out
         base.setdefault("mapa", "")
         base["faltam"] = N.faltam_voltas(remaining)
+        if remaining > 1.05:
+            base["faltam"] += L(" contando esta", " counting this one")
         base["Faltam"] = base["faltam"][0].upper() + base["faltam"][1:]
         prefix = "combustivel" if key == "combustivel" else "estrategia"
         plano = self._plano_do_combustivel()
@@ -522,6 +530,9 @@ class Responder:
             if acaba is not None and acaba > 1:
                 quando = L(f" A corrida acaba antes do prazo: só {N.voltas(acaba)} para pagar, contando esta.",
                            f" The race ends before the deadline: only {N.voltas(acaba)} to do it, counting this one.")
+            elif acaba == 0:
+                quando = L(" Não dá mais para pagar: o jogo soma uns vinte segundos no fim.",
+                           " There's no time left to serve it: the game adds about twenty seconds at the end.")
             elif acaba == 1:
                 quando = L(" Tem que ser nesta volta.", " It has to be this lap.")
             elif restam is None:
@@ -538,12 +549,11 @@ class Responder:
         if ctx.track_limit_max:
             restam = int(ctx.track_limit_max) - n
             if restam > 0:
-                resto = L(f"Ainda pode tomar {N.extenso(restam)} sem punição.",
-                          f"You can still take {N.extenso(restam)} without a penalty.")
+                resto = L(f"Ainda temos {N.extenso(restam)} de sobra.", f"We still have {N.extenso(restam)} to spare.")
             elif restam == 0:
-                resto = L("Acabou a margem: o próximo dá punição.", "No margin left: the next one is a penalty.")
+                return self._say("tl", "tl_conta_ultimo", n=N.extenso(n).capitalize(), limite=N.extenso(n))
             else:
-                resto = L("Já passou do limite.", "You're already over the limit.")
+                resto = L("Já passou do limite, cada novo é punição.", "You're over the limit, every new one is a penalty.")
             return self._say("tl", "tl_conta_limite", avisos=avisos, limite=N.extenso(int(ctx.track_limit_max)),
                              resto=resto)
         return self._say("tl", "tl_conta", avisos=avisos)
@@ -774,7 +784,11 @@ class Responder:
             partes.append(L(f" O melhor ritmo é do pê {N.extenso(melhor[1].position)}, {N.segundos(mine - melhor[0])}"
                             " mais rápido que você.", f" The best pace is P {N.extenso(melhor[1].position)}'s,"
                             f" {N.segundos(mine - melhor[0])} faster than you."))
-        return self._say("ritmo", "ritmo", texto="".join(partes))
+        return self._say("ritmo", "ritmo", texto="".join(partes) + self._mais_lento_de_proposito())
+
+    def _mais_lento_de_proposito(self) -> str:
+        return L(" Mas lembra: a gente está mais lento de propósito, economizando.",
+                 " But remember: we're slower on purpose, saving fuel.") if self.e.economia.ja(self.e.ctx) else ""
 
     def _melhor_volta_vs(self, car, quem: str) -> str:
         p = self.e.ctx.player
@@ -855,27 +869,7 @@ class Responder:
                  f" {quem}{dist} is {N.segundos(delta)} slower, you're pulling away.")
 
     def _backmarker(self, ahead: bool, max_m: float = 800.0):
-        ctx = self.e.ctx
-        f, p = ctx.frame, ctx.player
-        my_pos = ctx.class_position()
-        if f is None or p is None or p.lap_distance is None or not f.session.track_length or not my_pos:
-            return None
-        if f.session.kind is not SessionKind.RACE:
-            return None
-        length, best = f.session.track_length, None
-        for c in field.class_cars(f, p.car_class):
-            if c.is_player or c.lap_distance is None or c.pit_mode is not PitMode.NONE:
-                continue
-            pos = ctx.class_position(c)
-            if pos is None or (ahead and pos < my_pos) or (not ahead and pos > my_pos):
-                continue
-            mine, his = ctx.progress(p), ctx.progress(c)
-            if mine is None or his is None or (mine - his if ahead else his - mine) < 0.5:
-                continue
-            d = (c.lap_distance - p.lap_distance) % length if ahead else (p.lap_distance - c.lap_distance) % length
-            if d <= max_m and (best is None or d < best[0]):
-                best = (d, c)
-        return best
+        return self.e.ctx.retardatario(1 if ahead else -1, max_m)
 
     def _rival(self, ahead: bool):
         ctx = self.e.ctx
@@ -1061,6 +1055,15 @@ class Responder:
         return self._say("virtual", "rival_resposta", texto=self.e.strategy.virtual_text(ctx))
 
     def _rivais_pararam(self, _i: Intent):
+        return self._pararam(True, True)
+
+    def _rivais_pararam_frente(self, _i: Intent):
+        return self._pararam(True, False)
+
+    def _rivais_pararam_tras(self, _i: Intent):
+        return self._pararam(False, True)
+
+    def _pararam(self, na_frente: bool, atras: bool):
         ctx = self.e.ctx
         f, p = ctx.frame, ctx.player
         if f is None or p is None or not p.position:
@@ -1072,58 +1075,73 @@ class Responder:
         idx = next((i for i, c in enumerate(cars) if c.is_player), None)
         if idx is None:
             return self._say("pararam", "sem_dados")
-        frente, tras = cars[:idx], cars[idx + 1:idx + 4]
-
-        def nome(c) -> str:
-            return field.spoken_name(c.name) or L(f"o pê {N.extenso(ctx.class_position(c))}",
-                                                  f"P {N.extenso(ctx.class_position(c))}")
-
-        sem_parada = (not ctx.session_rules.mandatory_pit and p.index not in ctx.cars_stopped
-                      and ctx.laps_remaining() is not None and self.e.strategy.needs_stop(ctx) is None)
+        frente = [c for c in cars[:idx] if field.running(c)]
+        tras = [c for c in cars[idx + 1:] if field.running(c)]
         partes = []
-        if not frente:
-            partes.append(L("Ninguém da sua classe na sua frente.", "Nobody from your class ahead of you.") if ctx.multiclass()
-                          else L("Ninguém na sua frente.", "Nobody ahead of you."))
-        else:
-            ja = [c for c in frente if c.index in ctx.cars_stopped]
-            falta = [c for c in frente if c.index not in ctx.cars_stopped]
-            n = N.extenso(len(frente))
-            if not falta:
-                partes.append(L(f"Os {n} da sua frente já pararam.",
-                                f"All {n} cars ahead of you have stopped.") if len(frente) > 1
-                              else L("O da sua frente já parou.", "The car ahead of you has stopped."))
-            elif not ja:
-                partes.append(L(f"Nenhum dos {n} da sua frente parou ainda.",
-                                f"None of the {n} cars ahead of you has stopped yet.")
-                              if len(frente) > 1 else
-                              L(f"O da sua frente, {nome(frente[0])}, ainda não parou.",
-                                f"The car ahead of you, {nome(frente[0])}, hasn't stopped yet."))
+        if na_frente:
+            if frente:
+                partes.append(self._pararam_lado(frente, L("na sua frente", "ahead of you"), list(reversed(frente))))
             else:
-                lista = ", ".join(nome(c) for c in falta[:4])
-                if idioma.ingles():
-                    partes.append(f"Of the {n} cars ahead of you, {N.extenso(len(ja))} {'has' if len(ja) == 1 else 'have'}"
-                                  f" stopped. {'No stop yet' if sem_parada else 'Still to stop'}: {lista}.")
-                else:
-                    verbo = "já parou" if len(ja) == 1 else "já pararam"
-                    falta = "Não parou" if sem_parada else "Ainda falta parar"
-                    partes.append(f"Dos {n} da sua frente, {N.extenso(len(ja))} {verbo}. {falta}: {lista}.")
-        if tras:
-            falta_tras = [c for c in tras if c.index not in ctx.cars_stopped]
-            if falta_tras:
-                partes.append((L("Atrás, ainda não parou: ", "Behind, no stop yet: ") if sem_parada
-                               else L("Atrás, ainda falta parar: ", "Behind, still to stop: "))
-                              + ", ".join(nome(c) for c in falta_tras) + ".")
-            else:
-                partes.append(L("Os logo atrás de você já pararam.", "The cars just behind you have stopped."))
-        if sem_parada and any(c.index not in ctx.cars_stopped for c in frente + tras):
+                classe = L(" da classe", " in class") if ctx.multiclass() else ""
+                partes.append(L(f"Não tem ninguém na sua frente, você é o pê um{classe}.",
+                                f"There's nobody ahead of you, you're P one{classe}."))
+        if atras:
+            partes.append(self._pararam_lado(tras, L("atrás de você", "behind you"), tras) if tras else
+                          L("Não tem ninguém atrás de você.", "There's nobody behind you."))
+        st = self.e.strategy
+        if (not ctx.session_rules.mandatory_pit and p.index not in ctx.cars_stopped and ctx.laps_remaining() is not None
+                and st.needs_stop(ctx) is None
+                and any(c.index not in ctx.cars_stopped for c in (frente if na_frente else []) + (tras if atras else []))):
             partes.append(L("O nosso combustível dá até o fim, então eles também podem ir direto.",
                             "Our fuel makes the end, so they may go straight through too."))
-        if self.e.strategy.needs_stop(ctx) == "obrigatoria":
+        if ctx.stops_done:
+            n, ult = ctx.stops_done, self._ultima_parada_nossa(ctx.minhas_paradas)
+            partes.append(L(f"Nós paramos {N.quantidade(n, 'vez', 'vezes', True)}{ult}.",
+                            f"We've stopped {'once' if n == 1 else N.extenso(n) + ' times'}{ult}."))
+        if st.needs_stop(ctx) == "obrigatoria":
             partes.append(L("Nós ainda temos a parada obrigatória.", "We still have the mandatory stop to make."))
         if ctx.joined_late:
             partes.insert(0, L("Liguei com a corrida andando: só vi as paradas daqui para a frente.",
                                "I came on with the race already running: I've only seen the stops from now on."))
         return self._say("pararam", "rival_resposta", texto=" ".join(partes))
+
+    @staticmethod
+    def _ultima_parada_nossa(paradas: list[int]) -> str:
+        if not paradas:
+            return ""
+        n = N.extenso(paradas[-1])
+        return L(f", {'a última ' if len(paradas) > 1 else ''}na volta {n}", f", {'last ' if len(paradas) > 1 else ''}on lap {n}")
+
+    def _pararam_lado(self, carros: list, onde: str, por_perto: list) -> str:
+        ctx = self.e.ctx
+        ja, n = [c for c in carros if c.index in ctx.cars_stopped], len(carros)
+        partes = []
+        if n > 1:
+            total = N.extenso(n)
+            if not ja:
+                partes.append(L(f"Nenhum dos {total} {onde} parou ainda.", f"None of the {total} {onde} has stopped yet."))
+                return partes[0] + (" " + self._deve_parar(carros) if self._deve_parar(carros) else "")
+            if len(ja) == n:
+                partes.append(L(f"Os {total} {onde} já pararam.", f"All {total} {onde} have stopped."))
+            else:
+                partes.append(L(f"Dos {total} {onde}, {N.extenso(len(ja))} {'já parou' if len(ja) == 1 else 'já pararam'}.",
+                                f"Of the {total} {onde}, {N.extenso(len(ja))} {'has' if len(ja) == 1 else 'have'} stopped."))
+        for c in por_perto[:3]:
+            txt = f"{self._quem_e(c)} {self.e.strategy.paradas_do_rival(ctx, c, curto=True)}."
+            partes.append(txt[0].upper() + txt[1:])
+        return " ".join(partes)
+
+    def _deve_parar(self, carros: list) -> str:
+        faltam = {self.e.strategy.stops_left(self.e.ctx, c) for c in carros[:3]} if not self.e.ctx.joined_late else {0}
+        if len(faltam) != 1 or not (n := faltam.pop()):
+            return ""
+        return L(f"Cada um deve parar {N.quantidade(n, 'vez', 'vezes', True)}.",
+                 f"Each should stop {'once' if n == 1 else N.extenso(n) + ' times'}.")
+
+    def _quem_e(self, c) -> str:
+        pos = N.extenso(self.e.ctx.class_position(c) or c.position or 0)
+        nome = self.e.ctx.nome_de(c)
+        return L(f"{nome}, pê {pos}," if nome else f"o pê {pos}", f"{nome}, P {pos}," if nome else f"P {pos}")
 
     def _lider(self, _i: Intent):
         ctx = self.e.ctx
@@ -1178,6 +1196,10 @@ class Responder:
                 return self._say("piloto", "piloto_sem_posicao", pos=N.extenso(i.number))
             if achados[0].is_player:
                 return self._say("piloto", "piloto_e_voce", pos=N.extenso(i.number))
+        elif (dito := self._posicao_falada(i.text)) == 1:
+            return self._lider(i)
+        elif dito:
+            return self._piloto_info(Intent(i.name, i.text, dito))
         else:
             return self._say("piloto", "piloto_qual")
         achados.sort(key=lambda c: (c.race_class != p.race_class, abs((c.position or 99) - (p.position or 99))))
@@ -1196,6 +1218,12 @@ class Responder:
                 pos += self._na_classe(o)
                 partes.append(L(f"Tem também {nome}, pê {pos}.", f"There's also {nome}, P {pos}."))
         return self._say("piloto", "rival_resposta", texto=" ".join(x for x in partes if x))
+
+    @staticmethod
+    def _posicao_falada(texto: str) -> int | None:
+        ordem = ({"leader": 1, "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5} if idioma.ingles() else
+                 {"lider": 1, "primeiro": 1, "segundo": 2, "terceiro": 3, "quarto": 4, "quinto": 5})
+        return next((ordem[w] for w in normalize(texto).split() if w in ordem), None)
 
     def _na_classe(self, car) -> str:
         ctx = self.e.ctx
@@ -1248,19 +1276,8 @@ class Responder:
         ctx = self.e.ctx
         if car.pit_mode is not PitMode.NONE:
             return L("Está no box agora.", "He's in the pits right now.")
-        voltas = ctx.rival_stops.get(car.index, [])
-        if len(voltas) > 1:
-            return L(f"Já parou {N.quantidade(len(voltas), 'vez', 'vezes', True)}, a última na volta {N.extenso(voltas[-1])}.",
-                     f"He has stopped {N.extenso(len(voltas))} times, the last one on lap {N.extenso(voltas[-1])}.")
-        if voltas:
-            return L(f"Já parou, na volta {N.extenso(voltas[0])}.", f"He has stopped, on lap {N.extenso(voltas[0])}.")
-        if car.index in ctx.cars_stopped:
-            return L("Já parou no box.", "He has already stopped.")
-        if ctx.joined_late:
-            return L("Desde que eu liguei, não parou.", "He hasn't stopped since I came on.")
-        if ctx.session_rules.mandatory_pit:
-            return L("Ainda não parou, e falta a parada obrigatória.", "He hasn't stopped yet and still owes the mandatory stop.")
-        return L("Ainda não parou.", "He hasn't stopped yet.")
+        texto = self.e.strategy.paradas_do_rival(ctx, car)
+        return texto[0].upper() + texto[1:] + "."
 
     def _melhorar(self, _i: Intent):
         text = self.e.corners.improve_text(self.e.ctx)

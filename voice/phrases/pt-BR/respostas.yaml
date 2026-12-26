@@ -99,10 +99,13 @@ tl_nenhum:
   - "Nenhum aviso de limite de pista."
 
 tl_conta:
-  - "{avisos} de limite de pista. O limite da sala eu ainda não vi: o jogo mostra na tela das regras e no primeiro aviso."
+  - "Você já tomou {avisos} de limite de pista, cuidado."
 
 tl_conta_limite:
-  - "{avisos} de limite de pista, de {limite}. {resto}"
+  - "Você já tomou {avisos} de limite de pista, de {limite}. {resto}"
+
+tl_conta_ultimo:
+  - "{n} de {limite}, esse foi o último. No próximo é punição."
 
 pneus:
   - "Pneus{estado} dianteiros a {frente} graus, traseiros a {tras}, com {desgaste} por cento de vida.{vida}"

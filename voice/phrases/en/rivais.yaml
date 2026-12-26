@@ -11,6 +11,32 @@ lider_geral_abandonou:
 lider_geral_desclassificado:
   - "The overall leader has been disqualified: {quem}."
 
+lider_box_ia:
+  - "The leader is going into the pits."
+  - "{nome_}the leader is pitting."
+
+frente_box_ia:
+  - "The car ahead, {piloto}, is going into the pits."
+  - "{nome_}{piloto}, ahead of you, is pitting."
+
+tras_box_undercut_ia:
+  - "The car behind, {piloto}, is pitting: undercut risk."
+  - "{nome_}{piloto}, right behind you, is in the pits. Undercut risk, mind your pace over the next laps."
+
+tras_box_ia:
+  - "The car behind, {piloto}, is pitting."
+
+briga_box_ia:
+  - "The {classe} that was fighting you is pitting."
+
+box_juntos:
+  - "{quem} are pitting."
+  - "{nome_}{quem} have gone into the pits."
+
+retardatario_frente:
+  - "Backmarker ahead, {quem}, {gap} away."
+  - "{nome_}coming up on a backmarker, {quem}, {gap} ahead."
+
 lider_box:
   - "The leader, {piloto}, is coming into the pits."
   - "{nome_}the leader has pitted: {piloto}."

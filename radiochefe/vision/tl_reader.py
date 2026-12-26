@@ -14,6 +14,7 @@ PASTA_AMOSTRAS = Path("data/logs/limite_tela")
 TENTATIVAS_S = (0.25, 0.9, 1.6)
 _FRACAO = re.compile(r"(?<!\d)(\d{1,2})\s*(?:/|de)\s*(\d{1,2})(?!\d)")
 _PENA = re.compile(r"(\d{1,2})\s*:\s*([\do]{2})\s*[.,]\s*[\do]{3}\s*(?:de|of)?\s*pen")
+_ULTIMO = re.compile(r"aviso final|final warning")
 _EVITAR = ("volta", "lap", "posic", "pos ", "pos.", "marcha", "gear", "km", "setor", "sector", "tempo")
 _FAVOR = ("limite", "pista", "aviso", "track", "advert", "corte", "fora", "exced")
 
@@ -24,6 +25,8 @@ def _norm(t: str) -> str:
 
 
 def parse_limit(lines: list[str], count: int) -> int | None:
+    if any(_ULTIMO.search(_norm(x)) for x in lines):
+        return count
     melhor: tuple[int, int] | None = None
     for linha in lines:
         n = _norm(linha)
@@ -80,7 +83,10 @@ class TrackLimitReader:
                 if not rect:
                     return
                 img = capture(rect)
-                linhas = [ln.text for ln in ocr(img)]
+                lidas = ocr(img)
+                linhas = [ln.text for ln in lidas]
+                if limite is None and parse_limit(linhas, count) is None:
+                    linhas += self._de_perto(img, lidas, ocr)
                 ultimo = (img, linhas)
                 if limite is None:
                     limite = parse_limit(linhas, count)
@@ -98,6 +104,16 @@ class TrackLimitReader:
             log.exception("Não consegui ler o limite de pista na tela")
         finally:
             self._ocupado.release()
+
+    @staticmethod
+    def _de_perto(img, lidas: list, ocr) -> list[str]:
+        ln = next((x for x in lidas if "limite" in _norm(x.text) or "track limit" in _norm(x.text)), None)
+        if ln is None or not getattr(ln, "w", 0):
+            return []
+        caixa = (max(int(ln.x - 0.8 * ln.w), 0), max(int(ln.y - 4 * ln.h), 0),
+                 min(int(ln.x + 1.8 * ln.w), img.width), min(int(ln.y + 6 * ln.h), img.height))
+        return [f"limite {x.text}" if _FRACAO.search(x.text) and not any(p in _norm(x.text) for p in _EVITAR) else x.text
+                for x in ocr(img.crop(caixa), upscale=3.0)]
 
     def _amostra(self, img, linhas: list[str], count: int) -> None:
         del img

@@ -2,6 +2,21 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.32 (2026-12-26)
+
+- Economizando combustível: a cada 2 voltas o rádio diz quanto já poupou do total, e avisa na hora de voltar ao ritmo.
+- "Rivais já pararam" agora diz quantas vezes cada um parou e se ainda vai parar. Dá para perguntar só dos da frente ou só dos de trás.
+- Freadas: gráfico novo, com freio, acelerador e volante juntos, e as travadas leves também aparecem.
+- Ligas e campeonatos: arraste um campeonato para dentro da liga, com Editar e Excluir à vista. Corrida de campeonato não some na limpeza.
+- Aba Pneus: o tempo parado, o tempo dentro do box e quanto a parada custou, separados.
+- Histórico: filtro Online ou Offline.
+- *Saving fuel: every 2 laps the radio says how much of the total you've saved, and tells you when to go back to full pace.*
+- *"Have the rivals stopped" now says how many times each one stopped and whether they still have to. You can ask only about those ahead or behind.*
+- *Braking: new chart, with brake, throttle and steering together, and light lock-ups now show up too.*
+- *Leagues and championships: drag a championship into a league, with Edit and Delete in plain sight. Championship races are never cleaned up.*
+- *Tyres tab: time stopped, time in the pits and what the stop cost, shown separately.*
+- *History: Online or Offline filter.*
+
 ## 0.3.31 (2026-12-25)
 
 - "Cala a boca" agora vale na hora, no meio da fala, e ele fica uns segundos só com o que é urgente.

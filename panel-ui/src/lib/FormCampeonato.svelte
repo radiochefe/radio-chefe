@@ -25,11 +25,18 @@
     ocupado = true;
     try { await salvar({ ...$state.snapshot(d), liga: d.liga || null, regras: $state.snapshot(r) }); } finally { ocupado = false; }
   }
+
+  function enter(e) {
+    if (e.key !== "Enter" || !["INPUT", "SELECT"].includes(e.target.tagName)) return;
+    e.preventDefault();
+    const campos = [...e.currentTarget.querySelectorAll("input, select")].filter((x) => !x.disabled && x.offsetParent);
+    (campos[campos.indexOf(e.target) + 1] || e.currentTarget.querySelector("[data-teste=camp-salvar]")).focus();
+  }
   const REGRAS = [["etapas_previstas", 100], ["pole", 99], ["melhor_volta", 99], ["descartes", 20]];
   const LARGURAS = [62, 48, 70, 55, 44, 66, 52, 60, 46, 58, 50, 64];
 </script>
 
-<form class="cria" style:--cor={CORES[d.cor]} onsubmit={enviar}>
+<form class="cria" style:--cor={CORES[d.cor]} onsubmit={enviar} onkeydown={enter}>
   <div class="passos">
     <div class="card"><h3>{t("camp.nome_cor")}</h3>
       <input type="text" class="nome" bind:value={d.nome} maxlength="60" placeholder={t("camp.nome_novo")} aria-label={t("camp.nome_novo")} data-teste="camp-nome" />

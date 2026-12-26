@@ -143,8 +143,8 @@ class PitAssistMonitor(Monitor):
                 or st.damage_stop_said or ctx.frame.session.kind is not SessionKind.RACE or self.weather.vale_slick(ctx)):
             return ""
         custa, voltas = N.extenso(round(st.stop_loss(ctx)[0])), N.voltas(max(math.ceil(left), 1))
-        return L(f" Só que a parada custa uns {custa} segundos, e em {voltas} o slick não deve pagar isso. Você decide.",
-                 f" But the stop costs about {custa} seconds, and in {voltas} slicks shouldn't win that back. Your call.")
+        return L(f" Só que a parada custa uns {custa} segundos, e em {voltas} o slick não deve pagar isso. A escolha é sua.",
+                 f" But the stop costs about {custa} seconds, and in {voltas} slicks shouldn't win that back. It's up to you.")
 
     def _tyre_part(self, ctx: RaceContext) -> str:
         rules = ctx.session_rules

@@ -135,6 +135,7 @@ textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
 .btn.grande { padding: 12px 22px; font-size: 15px; border-radius: 11px; }
 .btn.mini { padding: 3px 9px; font-size: 12px; border-radius: 7px; }
 
+.btn.perigo { color: var(--critical-text); border-color: color-mix(in srgb, var(--critical-text) 45%, transparent); }
 @property --giro { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .btn.chama { position: relative; animation: acende 1.6s ease-in-out infinite; }
 .btn.chama::before { content: ""; position: absolute; inset: -5px; padding: 2px; border-radius: 12px; pointer-events: none;

@@ -7,7 +7,7 @@
   import { t } from "../lib/i18n.svelte.js";
 
   let { ir, filtroInicial = null, guardar = () => {} } = $props();
-  const VAZIO = { tipo: "", pista_id: "", categoria: "", carro: "", texto: "" };
+  const VAZIO = { modo: "", tipo: "", pista_id: "", categoria: "", carro: "", texto: "" };
   let filtro = $state({ ...VAZIO, ...(filtroInicial || {}) });
   let opcoes = $state({ pistas: [], carros: [], categorias: [], tipos: [] });
 
@@ -38,10 +38,14 @@
 {#if lista}<div class="muted total">{t(lista.length === 1 ? "hist.total1" : "hist.total", { n: lista.length })}</div>{/if}
 
 <div class="filtros fixos">
+  <select bind:value={filtro.modo} aria-label={t("est.modo")} title={t("hist.modo_dica")} data-teste="hist-modo">
+    <option value="">{t("hist.modo_todos")}</option><option value="online">{t("hist.online")}</option><option value="offline">{t("hist.offline")}</option>
+  </select>
   <select bind:value={filtro.tipo} aria-label={t("hist.tipo")}>
     <option value="">{t("hist.todos_tipos")}</option>
     {#each opcoes.tipos as tp}<option value={tp}>{F.tipo(tp)}</option>{/each}
     <option value="multiclasse">{t("hist.multiclasse")}</option>
+    <option value="so_treino">{t("hist.so_treino")}</option><option value="so_classificacao">{t("hist.so_quali")}</option><option value="so_corrida">{t("hist.so_corrida")}</option>
   </select>
   <select bind:value={filtro.pista_id} aria-label={t("tab.pista")}>
     <option value="">{t("hist.todas_pistas")}</option>
@@ -56,7 +60,7 @@
     {#each carrosDoTipo as c}<option value={c.carro}>{c.carro}</option>{/each}
   </select>
   <CampoBusca bind:value={filtro.texto} opcoes={opcoesBusca} campo="historico" placeholder={t("hist.procurar")} largura="260px" />
-  {#if filtro.tipo || filtro.pista_id || filtro.categoria || filtro.carro || filtro.texto}
+  {#if filtro.modo || filtro.tipo || filtro.pista_id || filtro.categoria || filtro.carro || filtro.texto}
     <button class="btn" onclick={() => (filtro = { ...VAZIO })}>{t("hist.limpar")}</button>
   {/if}
 </div>

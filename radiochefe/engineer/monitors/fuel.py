@@ -5,6 +5,7 @@ from statistics import median
 
 from radiochefe.config.rules import FuelRule
 from radiochefe.engineer.monitor_base import Monitor
+from radiochefe.engineer.monitors.damage import LIGHT_AERO, LIGHT_SUSP
 from radiochefe.engineer.monitors.economia import EconomiaMonitor
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
@@ -184,13 +185,18 @@ class FuelMonitor(Monitor):
         efeito = (L(f"o consumo deve {'cair' if step < 1 else 'subir'} uns {N.extenso(pct)} por cento",
                     f"consumption should go {'down' if step < 1 else 'up'} about {N.extenso(pct)} percent") if pct >= 1
                   else L("o consumo quase não muda", "consumption barely changes"))
-        self._map_msg = self.msg(ctx, "mapa", "mapa_combustivel", Priority.ALTA, level=2, ttl=20, mapa=nome,
-                                 efeito=efeito)
+        eco = self.economia.mapa_mudou(ctx, nome, level < MAP_LOW_LEVEL) if self.economia is not None else None
+        self._map_msg = eco or self.msg(ctx, "mapa", "mapa_combustivel", Priority.ALTA, level=2, ttl=20, mapa=nome,
+                                        efeito=efeito)
+
+    def _dano_leve(self, ctx: RaceContext) -> bool:
+        d = ctx.frame.car.damage
+        return (d.aero or 0.0) < LIGHT_AERO and max((x or 0.0 for x in d.suspension), default=0.0) < LIGHT_SUSP
 
     def aprende_mapa(self, ctx: RaceContext) -> None:
         lap = ctx.laps[-1] if ctx.laps else None
         if (lap is None or self._cap_level is None or not lap.time or not lap.fuel_used or lap.pit or lap.first or lap.stopped
-                or lap.wet or lap.damaged or not lap.green or not lap.valid
+                or lap.wet or lap.damaged and not self._dano_leve(ctx) or not lap.green or not lap.valid
                 or (self.map_change_lap is not None and lap.number <= self.map_change_lap)):
             return
         mapa = "baixo" if self.mapa_baixo() else "alto" if self._cap_level >= 0.98 else "medio"

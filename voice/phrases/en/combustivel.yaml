@@ -121,11 +121,25 @@ na_obrigatoria:
   - "{nome_}the missing fuel goes in at the mandatory stop: {quando}, about {abastecer}, with margin."
 
 economia_tira_parada:
-  - "{nome_}we can do {paradas} if we save {litros}, {por_volta} a lap. That gains about {ganho}. Fuel map on low and lift at the end of the straights."
-  - "Saving {por_volta} a lap, we can do {paradas} and gain about {ganho}. Map on low, I'll keep you posted."
+  - "{nome_}new strategy option: {paradas} instead of {antes}. We need to save {litros}, {por_volta} a lap. Start now and keep going until I tell you, about {voltas}. Map on low and lift at the end of the straights. That way we finish about {ganho} earlier."
 
 economia_tira_parada_ja_baixo:
-  - "{nome_}we can do {paradas} if we save {litros}, {por_volta} a lap. That gains about {ganho}. Keep the map on low and lift at the end of the straights."
+  - "{nome_}new strategy option: {paradas} instead of {antes}. We need to save {litros}, {por_volta} a lap, from now until I tell you, about {voltas}. Keep the map on low and lift at the end of the straights. That way we finish about {ganho} earlier."
+
+economia_tira_parada_depois:
+  - "{nome_}new strategy option: {paradas} instead of {antes}. We need to save {litros}, but not now, everyone is bunched up: run your pace. After the stop we save {por_volta} a lap for about {voltas}, and I'll tell you when. That way we finish about {ganho} earlier."
+
+economia_mapa_baixo:
+  - "Good, map on low. I'll keep you posted {cada}."
+
+economia_mapa_alto:
+  - "Not yet, back to the low map. We still have {litros} to save."
+
+economia_dano:
+  - "{nome_}forget about saving: we have to stop for repairs, and the fuel we need goes in at that stop. High map and push to the end."
+
+economia_chuva:
+  - "The rain changes the numbers: no need to save fuel any more."
 
 economia_mais_tarde:
   - "{nome_}we're {litros} short of the finish, but no need to save now. Run your pace, and {quando} we save for about {voltas}."
@@ -139,19 +153,19 @@ economia_agora_ja_baixo:
   - "Time to save: we're {litros} short. Keep the map on low and lift at the end of the straights for about {voltas}."
 
 economia_no_caminho:
-  - "We saved {poupou} {nestas}. {falta} to go to {objetivo}, we're on track."
-  - "Nice, {poupou} less {nestas}. Keep it like that, {falta} to go to {objetivo}."
+  - "We've saved {dos}, right on target."
+  - "Nice, we've saved {dos}. Keep it like that."
 
 economia_pouca:
-  - "We saved {poupou} {nestas}, but it's not enough yet. {falta} to go to {objetivo}: we need {por_volta} a lap."
-  - "{poupou} less {nestas}. We need a bit more, {por_volta} a lap, to {objetivo}."
+  - "We've saved {dos}, but it's not enough. We need {por_volta} a lap."
+  - "We've saved {dos}. Lift a little more: {por_volta} a lap."
 
 economia_nao_comecou:
   - "{nome_}we're not saving yet, and we're {litros} short of the finish. Map on low, {por_volta} a lap."
 
 economia_pronta:
-  - "Done, we've saved enough. Map back to normal and run your pace."
-  - "{nome_}fuel is sorted. Map back to normal and push."
+  - "Done, you can go to the high map. We finish with {sobra} to spare."
+  - "{nome_}fuel is sorted. High map and push, we finish with {sobra} to spare."
 
 economia_nao_tira:
   - "{nome_}saving won't drop the stop. It's {paradas} after all: back to normal pace."
@@ -166,13 +180,13 @@ economia_deixa_passar_para:
   - "{quem} is {delta} a lap quicker and still has to stop. Don't defend, let him by and keep saving: we get it back at his stop."
 
 economia_depois_da_parada:
-  - "With what went in, we still have {litros} to save to make the end: keep saving, {por_volta} a lap."
+  - "We make the end if you stay on the low map. {litros} still to save, {por_volta} a lap."
 
 economia_pronta_uma_parada:
-  - "Done, we've saved enough for {paradas}. Map back to normal and run your pace. At the stop, fill the tank."
+  - "Done, we've saved {total}, enough for {paradas}. You can go to the high map and run your pace. At the stop, fill the tank."
 
 economia_pronta_disputa:
-  - "Done, fuel is sorted. Map back to normal: now you can fight."
+  - "Done, fuel is sorted, with {sobra} to spare. High map: now you can fight."
 
 economia_defende:
   - "{quem} is right behind, at our pace. Defensive line, but keep saving: fuel comes first."

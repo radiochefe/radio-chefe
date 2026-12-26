@@ -86,7 +86,10 @@
 </script>
 
 <div class="tela" data-teste="tela-campeonato">
-  <button class="btn" onclick={() => ir("campeonatos")} data-teste="camp-lista">← {t("camp.titulo")}</button>
+  <div class="topo"><button class="btn" onclick={() => ir("campeonatos")} data-teste="camp-lista">← {t("camp.titulo")}</button>
+    {#if c}<span class="acoes">
+      {#if apagando}<span class="muted">{t("camp.apagar_certeza")}</span><button class="btn perigo" onclick={apagar} data-teste="camp-apagar-sim">{t("camp.apagar_sim")}</button><button class="btn" onclick={() => (apagando = false)}>{t("cmd.cancelar")}</button>
+      {:else}<button class="btn" onclick={() => (aba = "regras")} data-teste="camp-editar">{t("camp.editar")}</button><button class="btn" onclick={() => (apagando = true)} data-teste="camp-apagar">{t("camp.excluir")}</button>{/if}</span>{/if}</div>
   {#if sumiu}<div class="card vazio" style="margin-top:14px">{t("camp.sumiu")}</div>
   {:else if !c}<Esqueleto tipo="tabela" />
   {:else}
@@ -190,9 +193,6 @@
         <div class="campos"><select bind:value={de} aria-label={t("camp.iguais_de")}><option value="">{t("camp.iguais_de")}</option>{#each todos.filter((n) => n !== c.chave_eu) as n}<option value={n}>{nome(n)}</option>{/each}</select>
           <span>=</span><select bind:value={para} aria-label={t("camp.iguais_para")}><option value="">{t("camp.iguais_para")}</option>{#each todos.filter((n) => n !== de) as n}<option value={n}>{nome(n)}</option>{/each}</select>
           <button class="btn" disabled={!de || !para || de === para} onclick={() => { mudar({ iguais: { ...c.iguais, [de]: para } }); de = para = ""; }}>{t("camp.juntar")}</button></div></div>{/if}
-      <div class="card regras" style="margin-top:14px"><div class="campos">
-        {#if apagando}<span>{t("camp.apagar_certeza")}</span><button class="btn" onclick={apagar} data-teste="camp-apagar-sim">{t("camp.apagar_sim")}</button><button class="btn" onclick={() => (apagando = false)}>{t("cmd.cancelar")}</button>
-        {:else}<button class="btn" onclick={() => (apagando = true)} data-teste="camp-apagar">{t("camp.apagar")}</button>{/if}</div></div>
     {/if}
   {/if}
 </div>
@@ -200,6 +200,7 @@
 {#snippet mais()}{#if tab.linhas.length > LISTA + 1}<button class="btn mini" style="margin-top:8px" onclick={() => (todosNaTabela = !todosNaTabela)}>{todosNaTabela ? `${t("comum.menos")} ▲` : `${t("comum.mais", { n: tab.linhas.length - LISTA })} ▼`}</button>{/if}{/snippet}
 
 <style>
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; } .acoes { display: flex; align-items: center; gap: 10px; }
   .capa { position: relative; overflow: hidden; border-radius: 18px; background: var(--cor); color: #fff; padding: 26px 30px; min-height: 150px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin: 14px 0 16px; }
   .capa svg { position: absolute; right: 220px; top: -40px; width: 260px; height: 240px; opacity: 0.2; }
   .capa polyline { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }

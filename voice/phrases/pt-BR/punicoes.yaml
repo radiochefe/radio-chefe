@@ -18,6 +18,12 @@ track_limits_penultimo:
   - "Limite de pista, {ordinal} de {limite}. Ainda tem mais um aviso antes da punição."
   - "{nome_}{ordinal} limite de pista, de {limite}. Mais um ainda é só aviso, mas cuidado."
 
+track_limits_cedo:
+  - "Limite de pista, {ordinal} de {limite}. Cuidado, ainda falta muita corrida e só temos mais um."
+
+track_limits_cedo_ultimo:
+  - "Limite de pista, {ordinal} de {limite}, e ainda falta muita corrida. O próximo é punição, segura o carro na pista."
+
 track_limits_passou:
   - "Passou do limite: {ordinal} aviso de pista, isso dá punição."
 
@@ -30,8 +36,14 @@ drive_through:
   - "{nome_}tomamos drive-through, são {voltas} para pagar."
 
 drive_through_no_fim:
-  - "Drive-through. A corrida acaba antes do prazo: só temos {voltas} para pagar."
-  - "{nome_}tomamos drive-through e só faltam {voltas}: paga antes da bandeirada."
+  - "Drive-through. A corrida acaba antes do prazo: só temos {voltas} para pagar, e compensa pagar."
+  - "{nome_}tomamos drive-through e só temos {voltas} para pagar. Compensa: sem pagar, são uns vinte segundos no fim."
+
+drive_through_fim_agora:
+  - "Drive-through. Paga agora, box nesta volta: custa menos que os vinte segundos que o jogo soma no fim."
+
+drive_through_sem_tempo:
+  - "Drive-through na última volta: não dá mais para pagar. O jogo soma uns vinte segundos no fim, abre o que der."
 
 drive_through_sem_prazo:
   - "Drive-through para cumprir."

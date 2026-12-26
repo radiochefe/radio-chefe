@@ -18,6 +18,12 @@ track_limits_penultimo:
   - "Track limits, {ordinal} of {limite}. One more warning before a penalty."
   - "{nome_}{ordinal} track limits, of {limite}. One more is still just a warning, but careful."
 
+track_limits_cedo:
+  - "Track limits, {ordinal} of {limite}. Careful, there's a long way to go and we only have one more."
+
+track_limits_cedo_ultimo:
+  - "Track limits, {ordinal} of {limite}, and there's a long way to go. The next one is a penalty, keep it on the track."
+
 track_limits_passou:
   - "Over the limit: {ordinal} track limits warning, that's a penalty."
 
@@ -30,8 +36,14 @@ drive_through:
   - "{nome_}we've got a drive-through, {voltas} to serve it."
 
 drive_through_no_fim:
-  - "Drive-through. The race ends before the deadline: we only have {voltas} to serve it."
-  - "{nome_}we've got a drive-through with only {voltas} left: serve it before the flag."
+  - "Drive-through. The race ends before the deadline: we only have {voltas} to serve it, and it's worth serving."
+  - "{nome_}we've got a drive-through with only {voltas} to serve it. It's worth it: unserved, it's about twenty seconds at the end."
+
+drive_through_fim_agora:
+  - "Drive-through. Serve it now, box this lap: it costs less than the twenty seconds the game adds at the end."
+
+drive_through_sem_tempo:
+  - "Drive-through on the last lap: there's no time to serve it. The game adds about twenty seconds at the end, pull away."
 
 drive_through_sem_prazo:
   - "Drive-through to serve."

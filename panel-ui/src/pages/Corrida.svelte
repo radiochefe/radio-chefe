@@ -496,7 +496,7 @@
       {:else if aba === "pneus"}
         <PneusVolta sc={noSC} voltas={voltasPneus} trechos={d.trechos} eventos={d.eventos} corrida={s.tipo === "corrida"} pista={s.comprimento} classe={s.classe} carro={s.carro} />
       {:else if aba === "freadas" && freadas}
-        <Freadas dados={freadas} classe={s.classe} carro={s.carro} inicial={curvaFreada}
+        <Freadas dados={freadas} sid={s.id} classe={s.classe} carro={s.carro} inicial={curvaFreada}
           guardar={(i) => { curvaFreada = i; guardar({ curvaFreada, aba, voltaMapa, falasFiltro, voltasAbertas, piloto, modoPos, escolhidos, rivalMapa }); }} />
       {:else if aba === "transito" && transito}
         <Transito dados={transito} multiclasse={!!s.multiclasse} />

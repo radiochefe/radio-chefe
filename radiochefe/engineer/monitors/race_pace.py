@@ -150,7 +150,7 @@ class RacePaceMonitor(Monitor):
         if antes is not None and volta - antes[0] < RIVAL_DE_NOVO_VOLTAS and abs(g - antes[1]) < RIVAL_MUDOU_S:
             return None
         faltam = ctx.laps_remaining() or 0.0
-        nome = field.spoken_name(c.name)
+        nome = ctx.nome_de(c)
         seg, passo = N.segundos(g), N.segundos(muda)
         chega = g / -muda if muda < -IGUAL_S else None
         em = N.voltas(max(round(chega), 1)) if chega is not None else ""
@@ -205,14 +205,24 @@ class RacePaceMonitor(Monitor):
         depois = (g if lado < 0 else -g) - a_mais * perda
         if abs(depois) > DEPOIS_PERTO_S:
             return None
-        nome, seg = field.spoken_name(c.name), N.segundos(depois)
+        ja_fez, ja_fiz = c.index in ctx.cars_stopped, ctx.player is not None and ctx.player.index in ctx.cars_stopped
+        if a_mais < 0 and not ja_fez and not ja_fiz:
+            return None
+        nome, seg = ctx.nome_de(c), N.segundos(depois)
+        if ctx.da_ia(c):
+            nome = L(f"O pê {N.extenso(ctx.class_position(c))}", f"P {N.extenso(ctx.class_position(c))}")
+        meu = self._paradas(ctx, ctx.player) if ctx.player is not None else 0
         quem = nome or (L("O da frente", "The car ahead") if lado < 0 else L("O de trás", "The car behind"))
         if a_mais > 0:
-            texto = (L(f"{quem} ainda vai parar. Pela conta, ele volta uns {seg} na nossa frente.",
-                       f"{quem} still has to stop. By my maths, he comes back about {seg} ahead of us.") if depois > 0 else
-                     L(f"{quem} ainda vai parar. Pela conta, ficamos uns {seg} na frente dele.",
-                       f"{quem} still has to stop. By my maths, we end up about {seg} ahead of him."))
-        elif ctx.player is not None and ctx.player.index in ctx.cars_stopped:
+            if meu:
+                quem_para = L(f"{quem} vai parar mais vezes que a gente", f"{quem} will stop more often than us")
+            else:
+                quem_para = L(f"{quem} ainda vai parar", f"{quem} still has to stop")
+            texto = (L(f"{quem_para}. Pela conta, ele volta uns {seg} na nossa frente.",
+                       f"{quem_para}. By my maths, he comes back about {seg} ahead of us.") if depois > 0 else
+                     L(f"{quem_para}. Pela conta, ficamos uns {seg} na frente dele.",
+                       f"{quem_para}. By my maths, we end up about {seg} ahead of him."))
+        elif ja_fiz:
             texto = (L(f"{quem} não deve parar mais, e nós ainda sim. Pela conta, voltamos uns {seg} atrás dele.",
                        f"{quem} shouldn't stop again, and we still will. By my maths, we come back about {seg} behind him.")
                      if depois > 0 else
@@ -259,9 +269,11 @@ class RacePaceMonitor(Monitor):
     def _alerta(self, ctx: RaceContext, volta: int) -> Message | None:
         if volta - self.alerta_volta < ALERTA_DE_NOVO_VOLTAS or ctx.damaged_since_lap is not None or self._molhado(ctx):
             return None
+        if any(r.eco for r in ctx.laps[-2:]):
+            return None
         if any(r.wet for r in ctx.laps[-3:]) or (ctx.player is not None and pneu_de_chuva(ctx.player.tyre_compound)):
             return None
-        voltas = [r for r in ctx.laps if r.time and not r.first and not r.pit and r.green and not r.wet]
+        voltas = [r for r in ctx.laps if r.time and not r.first and not r.pit and r.green and not r.wet and not r.eco]
         if len(voltas) < 4:
             return None
         base = pace_of([r.time for r in voltas[:-2]])

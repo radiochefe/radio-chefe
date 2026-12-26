@@ -88,6 +88,19 @@ export function passagensDoBox(eventos, pista) {
   return out;
 }
 
+export function tempoPerdido(p, voltas) {
+  const por = new Map((voltas || []).map((v) => [v.n, v]));
+  const dela = p.voltaEntrou === p.voltaSaiu ? [p.voltaEntrou] : [p.voltaEntrou, p.voltaSaiu];
+  const vs = dela.map((n) => por.get(n));
+  if (vs.some((v) => !v || !(v.tempo > 0) || v.verde === 0 || v.n === 1)) return null;
+  const perto = (voltas || []).filter((v) => v.n > 1 && v.tempo > 0 && !v.pit && v.verde !== 0 && !dela.includes(v.n)
+    && Math.abs(v.n - p.voltaEntrou) <= 5).map((v) => v.tempo).sort((a, b) => a - b);
+  if (perto.length < 2) return null;
+  const m = perto.length >> 1, ritmo = perto.length % 2 ? perto[m] : (perto[m - 1] + perto[m]) / 2;
+  const x = vs.reduce((s, v) => s + v.tempo, 0) - ritmo * vs.length;
+  return x > 0 ? x : null;
+}
+
 export function tipoDoComposto(nome) {
   const x = (nome || "").toLowerCase();
   const TIPOS = [["inter", /interm/], ["chuva", /chuva|wet|rain|molhad/], ["macio", /maci|soft/], ["medio", /m[eé]di/], ["duro", /dur[oa]|hard/]];

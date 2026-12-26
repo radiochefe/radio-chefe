@@ -117,6 +117,7 @@ class LapTimesMonitor(Monitor):
             return None
         faltam = ctx.laps_remaining()
         if (faltam is not None and faltam <= DONOS_FIM) or ctx.damaged_since_lap is not None \
+                or any(r.eco for r in ctx.laps[-3:]) \
                 or max(f.weather.rain or 0.0, f.weather.track_wetness or 0.0) > CHUVA_MIN:
             return None
         carros = [p, *(c for c in self._rivais(ctx) if field.running(c))]
