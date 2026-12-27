@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.37 (2026-12-27)
+
+- Curvas de Curitiba, Velocittà, Tarumã e Santa Cruz do Sul com os nomes e a numeração oficiais.
+- *Curitiba, Velocittà, Tarumã and Santa Cruz do Sul now use the official corner names and numbers.*
+
 ## 0.3.36 (2026-12-26)
 
 - Mapa de combustível: quando você troca, o rádio avisa que viu e, a cada duas voltas, conta quanto já poupou de verdade. Na corrida, diz quando já dá para voltar ao mapa alto.

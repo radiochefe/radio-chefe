@@ -1,10 +1,10 @@
 track_id: VeloCitta:VeloCitta1
 circuito: Velocittà
-fonte: auto + nomes pesquisados (Caipirinha = a "Eau Rouge brasileira", compressão das curvas 3-4; Saca-rolha = S em descida depois da freada de ~200 km/h no fim da reta em descida; FlatOut/Stock Car); confira na volta guiada
+fonte: auto + mapas com os nomes (racingcircuits.info e foto aérea do autódromo); a 13 e a da Vitória são um arco só na volta gravada, e o rádio chama as duas de Curva da Vitória; o leve à direita depois do Museu não é curva no mapa
 comprimento_m: 3328
 curvas:
 - n: 1
-  nome: Curva 1
+  nome: Curva dos Macacos
   inicio_m: 300
   fim_m: 515
   sentido: esquerda
@@ -14,12 +14,12 @@ curvas:
   fim_m: 745
   sentido: esquerda
 - n: 3
-  nome: Caipirinha
+  nome: Curva do R
   inicio_m: 735
   fim_m: 905
   sentido: direita
 - n: 4
-  nome: Caipirinha
+  nome: Curva 4
   inicio_m: 895
   fim_m: 1035
   sentido: esquerda
@@ -29,49 +29,47 @@ curvas:
   fim_m: 1315
   sentido: direita
 - n: 6
-  nome: Curva 6
+  nome: Curva da Mata
   inicio_m: 1355
   fim_m: 1565
   sentido: esquerda
 - n: 7
-  nome: Curva 7
+  nome: Curva do Museu
   inicio_m: 1630
   fim_m: 1805
   sentido: esquerda
 - n: 8
-  nome: Curva 8
-  inicio_m: 1795
-  fim_m: 1955
-  sentido: direita
-- n: 9
-  nome: Saca-rolha
-  nome_en: Corkscrew
+  nome: Curva do Guiga
   inicio_m: 2235
   fim_m: 2350
   sentido: esquerda
-- n: 10
-  nome: Saca-rolha
-  nome_en: Corkscrew
+- n: 9
+  nome: Curva 9
   inicio_m: 2330
   fim_m: 2415
   sentido: direita
-- n: 11
-  nome: Curva 11
+- n: 10
+  nome: Curva 10
   inicio_m: 2390
   fim_m: 2535
   sentido: esquerda
-- n: 12
-  nome: Curva 12
+- n: 11
+  nome: Curva 11
   inicio_m: 2520
   fim_m: 2610
   sentido: direita
-- n: 13
-  nome: Curva 13
+- n: 12
+  nome: Curva da Paciência
   inicio_m: 2605
   fim_m: 2850
   sentido: esquerda
-- n: 14
-  nome: Curva 14
+- n: 13
+  nome: Curva da Vitória
   inicio_m: 2830
+  fim_m: 2930
+  sentido: direita
+- n: 14
+  nome: Curva da Vitória
+  inicio_m: 2930
   fim_m: 3150
   sentido: direita

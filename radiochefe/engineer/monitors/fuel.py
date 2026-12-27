@@ -8,6 +8,7 @@ from radiochefe.config.rules import FuelRule
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.engineer.monitors.damage import LIGHT_AERO, LIGHT_SUSP
 from radiochefe.engineer.monitors.economia import EconomiaMonitor
+from radiochefe.engineer.retas import Volta, VoltaGravada, custo_nas_retas
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -37,6 +38,8 @@ MAP_HOLD_S = 8.0
 MAP_EFFECT = 0.7
 REFUEL_EXTRA_LAPS = 2.0
 MAP_LOW_LEVEL = 0.925
+RETAS_POR_MAPA = 6
+RETAS_VOLTAS = 24
 TROCA_PERTO_VOLTAS = 3
 TROCOU_NO_COMECO = 0.15
 WOT_SHARE = 0.8
@@ -119,6 +122,9 @@ class FuelMonitor(Monitor):
         self._map_change_t: float | None = None
         self._map_msg: Message | None = None
         self._voltas_no_mapa: list[tuple[int, str, float, float]] = []
+        self._mapa_invalidas: set[int] = set()
+        self._retas = VoltaGravada()
+        self._voltas_retas: dict[int, Volta] = {}
         self._mapa_desde = 0
         self._mapa_medido = False
         self._consumos: list[tuple[int, float, float, bool]] = []
@@ -276,34 +282,50 @@ class FuelMonitor(Monitor):
         d = ctx.frame.car.damage
         return (d.aero or 0.0) < LIGHT_AERO and max((x or 0.0 for x in d.suspension), default=0.0) < LIGHT_SUSP
 
-    def aprende_mapa(self, ctx: RaceContext) -> None:
+    def aprende_mapa(self, ctx: RaceContext, volta: Volta | None = None) -> None:
         lap = ctx.laps[-1] if ctx.laps else None
         if (lap is None or self._cap_level is None or not lap.time or not lap.fuel_used or lap.pit or lap.first or lap.stopped
-                or lap.wet or lap.damaged and not self._dano_leve(ctx) or not lap.green or not lap.valid
+                or lap.wet or lap.damaged and not self._dano_leve(ctx) or not lap.green
                 or lap.number <= self._mapa_desde):
+            return
+        if not lap.valid and (not self._voltas_no_mapa or lap.time > 1.02 * median(x[3] for x in self._voltas_no_mapa)):
             return
         mapa = "baixo" if self.mapa_baixo() else "alto" if self._cap_level >= 0.98 else "medio"
         self._voltas_no_mapa.append((lap.number, mapa, lap.fuel_used, lap.time))
+        self._voltas_retas[lap.number] = volta or []
+        if not lap.valid:
+            self._mapa_invalidas.add(lap.number)
+        for velha in sorted(self._voltas_retas)[:-RETAS_VOLTAS]:
+            del self._voltas_retas[velha]
         baixo, alto, medio = ([(x, t) for _, m, x, t in self._voltas_no_mapa if m == qual] for qual in ("baixo", "alto", "medio"))
         normal, usado = (alto, "alto") if len(alto) >= len(medio) else (medio, "medio")
         precisa = 2 if (ctx.frame.session.track_length or 0.0) >= PISTA_GRANDE_M else 3
-        if len(baixo) < precisa or len(normal) < precisa:
+        no_alto, no_baixo = ([self._voltas_retas[n] for n, m, _, _ in self._voltas_no_mapa
+                              if m == qual and self._voltas_retas.get(n)][-RETAS_POR_MAPA:] for qual in (usado, "baixo"))
+        nas_retas = custo_nas_retas(no_alto, no_baixo, ctx.frame.session.track_length or 0.0)
+        if min(len(baixo), len(normal)) < (precisa if nas_retas is None else 2):
             return
         poupa = 1.0 - median(x for x, _ in baixo) / median(x for x, _ in normal)
         if not 0.03 <= poupa <= 0.35:
             return
-        trocas = [(a, b) if a[1] == "baixo" else (b, a) for a, b in pairwise(self._voltas_no_mapa)
+        validas = [x for x in self._voltas_no_mapa if x[0] not in self._mapa_invalidas]
+        trocas = [(a, b) if a[1] == "baixo" else (b, a) for a, b in pairwise(validas)
                   if {a[1], b[1]} == {"baixo", usado} and b[0] - a[0] <= TROCA_PERTO_VOLTAS]
         perde = (median(b[3] / n[3] for b, n in trocas) if trocas
                  else median(t for _, t in baixo) / median(t for _, t in normal)) - 1.0
-        custo = perde / poupa
-        if not -0.05 <= custo <= 0.6:
+        perto = trocas or nas_retas is None
+        custos = [perde / poupa] if perto else []
+        if nas_retas is not None:
+            custos.append(nas_retas / median(t for _, t in normal) / poupa)
+        custos = [max(c, 0.0) for c in custos if -0.05 <= c <= 0.6]
+        if not custos:
             return
+        custo = sum(custos) / len(custos)
         medidas = ctx.mapa_baixo_por_carro.setdefault(ctx._fuel_key(), [])
         if self._mapa_medido and medidas:
             medidas.pop()
         self._mapa_medido = True
-        medidas.append([poupa, max(custo, 0.0)])
+        medidas.append([poupa, custo])
         del medidas[:-8]
         ctx.save_learned()
 
@@ -490,9 +512,10 @@ class FuelMonitor(Monitor):
         fuel = f.car.fuel_l
         self.watch_map(ctx)
         if any(isinstance(e, ev.LapCompleted) for e in events):
-            self.aprende_mapa(ctx)
+            self.aprende_mapa(ctx, self._retas.fecha())
             medido = self.conta_mapa(ctx)
             self._map_msg = self._map_msg or medido
+        self._retas.ponto(ctx.player.lap_distance, f.car.speed, f.car.throttle)
         aviso_mapa, self._map_msg = self._map_msg, None
         if self.last_fuel is not None and fuel > self.last_fuel + 0.5:
             refueled = True

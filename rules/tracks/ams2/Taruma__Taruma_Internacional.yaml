@@ -1,6 +1,6 @@
 track_id: Taruma:Taruma_Internacional
 circuito: Tarumã
-fonte: auto + nome pesquisado (Tala Larga, a curva longa de dois ápices em descida; Motorsport Magazine e autoentusiastas); as outras ficam numeradas; confira na volta guiada
+fonte: auto + mapa numerado (9 curvas; só a do Laço e a Tala Larga têm nome)
 comprimento_m: 3048
 curvas:
 - n: 1
@@ -19,7 +19,7 @@ curvas:
   fim_m: 1060
   sentido: direita
 - n: 4
-  nome: Curva 4
+  nome: Curva do Laço
   inicio_m: 1125
   fim_m: 1410
   sentido: esquerda
@@ -31,10 +31,20 @@ curvas:
 - n: 6
   nome: Curva 6
   inicio_m: 1615
-  fim_m: 2010
+  fim_m: 1755
   sentido: direita
 - n: 7
   nome: Tala Larga
+  inicio_m: 1755
+  fim_m: 2010
+  sentido: direita
+- n: 8
+  nome: Curva 8
   inicio_m: 2000
+  fim_m: 2330
+  sentido: esquerda
+- n: 9
+  nome: Curva 9
+  inicio_m: 2330
   fim_m: 2640
   sentido: esquerda
