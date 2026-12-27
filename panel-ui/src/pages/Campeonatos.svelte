@@ -82,7 +82,7 @@
               ondragstart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.nome); setTimeout(() => (arrasta = c)); }} ondragend={() => (arrasta = sobre = null)}>
             <button class="cc" data-teste="campeonato" onclick={() => ir("campeonato", { id: c.id })}>
               <span class="faixa"><FundoFoto foto={c.foto} />{#if c.contorno && !c.foto}<svg viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={c.contorno} /></svg>{/if}
-                <b title={c.nome}>{c.nome}</b><span>{c.previstas ? t("camp.x_de_y", { n: c.etapas, total: c.previstas }) : n("camp.etapa", c.etapas)}{c.ultima ? ` · ${t("camp.ultima", { nome: c.ultima })}` : ""}</span></span>
+                <b title={c.nome}>{c.nome}</b><span>{c.previstas ? t(c.previstas === 1 ? "camp.x_de_1" : "camp.x_de_y", { n: c.etapas, total: c.previstas }) : n("camp.etapa", c.etapas)}{c.ultima ? ` · ${t("camp.ultima", { nome: c.ultima })}` : ""}</span></span>
               {#if c.topo.length}<span class="corpo"><span><span class="posg">{F.pos(c.pos)}</span><span class="muted">{t("camp.sua_pos")}</span></span>
                 <span class="mini">{#each c.topo as x (x.pos)}<span class:eu={x.voce}><i>{x.pos}</i><span class="nm">{x.nome || t("camp.voce")}</span><span>{F.numero(x.pontos, { maximumFractionDigits: 2 })}</span></span>{/each}</span></span>
               {:else}<span class="corpo so"><span class="muted">{t("camp.sem_corridas")}</span></span>{/if}

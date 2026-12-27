@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.36 (2026-12-26)
+
+- Mapa de combustível: quando você troca, o rádio avisa que viu e, a cada duas voltas, conta quanto já poupou de verdade. Na corrida, diz quando já dá para voltar ao mapa alto.
+- Pistas: o mapa com o nome das curvas agora vem antes da sua evolução.
+- *Fuel map: when you change it, the radio tells you it noticed and, every two laps, how much you've really saved. In a race, it says when you can go back to the high map.*
+- *Tracks: the map with the corner names now comes before your progress.*
+
 ## 0.3.35 (2026-12-26)
 
 - Ligas e Campeonatos: botão Finalizar para guardar os que já acabaram. Eles saem da primeira tela e ficam em Finalizados, com as tabelas inteiras, e dá para reabrir.

@@ -15,8 +15,23 @@ nao_chega_nem_tanque_cheio:
   - "Fuel doesn't add up even with a full tank. We'll need two stops."
 
 mapa_combustivel:
-  - "Fuel map {mapa}: {efeito}. I'll redo the average over the next laps."
-  - "{nome_}map {mapa}, {efeito}. Recalculating consumption over the next laps."
+  - "I see you've put the fuel map on {mapa}. The fuel numbers will change.{numeros}"
+  - "{nome_}map on {mapa}, I can see it here. I'll redo the fuel numbers.{numeros}"
+
+mapa_combustivel_subiu:
+  - "I see you've put the fuel map on {mapa}. It burns more now, I'll redo the fuel numbers.{total}"
+  - "{nome_}map on {mapa}, I can see it here. Consumption goes up, I'll redo the numbers.{total}"
+
+mapa_medido:
+  - "With the map on {mapa}, we're saving {pct} percent, {por_volta} a lap.{situacao}"
+  - "I've measured it: the {mapa} map uses {por_volta} less a lap, {pct} percent.{situacao}"
+
+mapa_andamento:
+  - "We've saved {total} in {voltas} on the {mapa} map.{situacao}"
+  - "In {voltas} on the {mapa} map, we've saved {total}.{situacao}"
+
+mapa_nao_poupa:
+  - "The {mapa} map barely changed consumption. You can go back to high, it isn't worth it."
 
 no_limite_mapa:
   - "Fuel is on the limit: we make the flag, but no margin. Put the fuel map on low and we get there comfortably."

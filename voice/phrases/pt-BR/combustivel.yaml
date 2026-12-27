@@ -15,8 +15,23 @@ nao_chega_nem_tanque_cheio:
   - "Combustível não fecha nem com o tanque cheio. Vamos precisar de duas paradas."
 
 mapa_combustivel:
-  - "Mapa de combustível no {mapa}: {efeito}. Vou refazer a média com as próximas voltas."
-  - "{nome_}mapa no {mapa}, {efeito}. Recalculo o consumo nas próximas voltas."
+  - "Vi que você colocou o mapa no {mapa}. A conta do combustível vai mudar.{numeros}"
+  - "{nome_}mapa no {mapa}, estou vendo aqui. Vou refazer a conta do combustível.{numeros}"
+
+mapa_combustivel_subiu:
+  - "Vi que você colocou o mapa no {mapa}. Agora gasta mais, vou refazer a conta do combustível.{total}"
+  - "{nome_}mapa no {mapa}, estou vendo aqui. O consumo sobe, e eu refaço a conta.{total}"
+
+mapa_medido:
+  - "Com o mapa no {mapa}, a gente está poupando {pct} por cento, {por_volta} por volta.{situacao}"
+  - "Já medi: o mapa {mapa} gasta {por_volta} a menos por volta, {pct} por cento.{situacao}"
+
+mapa_andamento:
+  - "Já poupamos {total} em {voltas} no mapa {mapa}.{situacao}"
+  - "Em {voltas} no mapa {mapa}, poupamos {total}.{situacao}"
+
+mapa_nao_poupa:
+  - "O mapa no {mapa} quase não mudou o consumo. Pode voltar para o alto, que não compensa."
 
 no_limite_mapa:
   - "Combustível no limite: chega na bandeirada, mas sem folga. Põe o mapa de combustível no baixo e a gente chega tranquilo."

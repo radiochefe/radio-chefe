@@ -565,7 +565,8 @@ class PitAssistMonitor(Monitor):
             else:
                 m = self.msg(ctx, "pedido", "box_confirmado_completo", Priority.ALTA, level=2, ttl=PEDIDO_VALE_S,
                              texto=self.box_request_text(ctx))
-                m.still_valid = lambda: self._pedido_ainda_vale(ctx, t)
+                if m is not None:
+                    m.still_valid = lambda: self._pedido_ainda_vale(ctx, t)
                 out.append(m)
 
         rules = ctx.session_rules

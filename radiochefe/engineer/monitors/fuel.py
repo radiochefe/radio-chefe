@@ -37,7 +37,6 @@ MAP_HOLD_S = 8.0
 MAP_EFFECT = 0.7
 REFUEL_EXTRA_LAPS = 2.0
 MAP_LOW_LEVEL = 0.925
-MAPA_NA_VOLTA = 1.0
 TROCA_PERTO_VOLTAS = 3
 TROCOU_NO_COMECO = 0.15
 WOT_SHARE = 0.8
@@ -122,6 +121,11 @@ class FuelMonitor(Monitor):
         self._voltas_no_mapa: list[tuple[int, str, float, float]] = []
         self._mapa_desde = 0
         self._mapa_medido = False
+        self._consumos: list[tuple[int, float, float, bool]] = []
+        self._poupou_no_mapa = 0.0
+        self._poupou_dito = 0.0
+        self._eco_contou = False
+        self._mapa_calado = False
 
     def per_lap(self, ctx: RaceContext, media: bool = False) -> float | None:
         piso = self.economia.piso(ctx) if self.economia is not None else 0.0
@@ -184,22 +188,89 @@ class FuelMonitor(Monitor):
         self._map_step = step
         self.map_ratio = (self._map_before or 1.0) * step
         self.map_change_lap = ctx.laps_completed + 1
+        self._mapa_calado = False
         self._mapa_desde = ctx.laps_completed + (0 if (ctx.lap_fraction() or 0.0) <= TROCOU_NO_COMECO else 1)
         nome = (L("alto", "high") if level >= 0.98 else L("médio", "medium") if level >= 0.925
                 else L("baixo", "low"))
-        pct = round(100 * self._efeito_na_volta(ctx, level, old))
-        efeito = (L(f"o consumo deve {'cair' if step < 1 else 'subir'} uns {N.extenso(pct)} por cento",
-                    f"consumption should go {'down' if step < 1 else 'up'} about {N.extenso(pct)} percent") if pct >= 1
-                  else L("o consumo quase não muda", "consumption barely changes"))
         eco = self.economia.mapa_mudou(ctx, nome, level < MAP_LOW_LEVEL) if self.economia is not None else None
-        self._map_msg = eco or self.msg(ctx, "mapa", "mapa_combustivel", Priority.ALTA, level=2, ttl=20, mapa=nome,
-                                        efeito=efeito)
+        self._map_msg = eco or self._mapa_visto(ctx, nome, level > old)
 
-    @staticmethod
-    def _efeito_na_volta(ctx: RaceContext, level: float, old: float) -> float:
-        medido, queda = ctx.mapa_baixo_deste_carro()[0], 1 - min(level, old) / max(level, old)
-        poupa = min(medido * queda / 0.1 if medido is not None else MAPA_NA_VOLTA * queda, 0.35)
-        return poupa if level < old else poupa / (1 - poupa)
+    def _litros_txt(self, x: float) -> str:
+        return N.litros_por_volta(x) if x < 0.95 else N.litros(x)
+
+    def _no_mapa(self, ctx: RaceContext) -> tuple[float | None, list[float]]:
+        molhado = bool(ctx.laps and ctx.laps[-1].wet)
+        agora = [x for n, _, x, m in self._consumos if n > self._mapa_desde and m == molhado]
+        antes = [(nivel, x) for n, nivel, x, m in self._consumos if n <= self._mapa_desde and m == molhado]
+        topo = max((nivel for nivel, _ in antes), default=0.0)
+        if topo < (self._cap_level or 1.0) + 0.04:
+            return None, agora
+        return median([x for nivel, x in antes if topo - nivel < 0.04][-5:]), agora
+
+    def _passo_do_mapa(self, ctx: RaceContext) -> int:
+        return 1 if (ctx.frame.session.track_length or 0.0) >= PISTA_GRANDE_M else 2
+
+    def _mapa_visto(self, ctx: RaceContext, nome: str, subiu: bool) -> Message | None:
+        if subiu:
+            novo = self._poupou_no_mapa != self._poupou_dito and not self._eco_contou
+            poupou, self._poupou_no_mapa, self._eco_contou = self._poupou_no_mapa if novo else 0.0, 0.0, False
+            total = L(f" No mapa mais baixo a gente poupou {self._litros_txt(poupou)}.",
+                      f" On the lower map we saved {self._litros_txt(poupou)}.") if poupou >= 0.1 else ""
+            return self.msg(ctx, "mapa", "mapa_combustivel_subiu", Priority.ALTA, level=2, ttl=20, mapa=nome, total=total)
+        tem = any(nivel >= (self._cap_level or 1.0) + 0.04 for _, nivel, _, _ in self._consumos)
+        quando = (L("na próxima volta", "next lap") if self._passo_do_mapa(ctx) == 1 else L("em duas voltas", "in two laps"))
+        numeros = L(f" {quando[0].upper()}{quando[1:]} eu te digo quanto estamos poupando.",
+                    f" {quando[0].upper()}{quando[1:]} I'll tell you how much we're saving.") if tem else ""
+        return self.msg(ctx, "mapa", "mapa_combustivel", Priority.ALTA, level=2, ttl=20, mapa=nome, numeros=numeros)
+
+    def conta_mapa(self, ctx: RaceContext) -> Message | None:
+        lap = ctx.laps[-1] if ctx.laps else None
+        if lap is None or self._cap_level is None:
+            return None
+        if lap.fuel_used and lap.fuel_used > CONSUMO_MINIMO_L and not (lap.pit or lap.first or lap.stopped) and lap.green \
+                and (lap.number > self._mapa_desde):
+            self._consumos.append((lap.number, self._cap_level, lap.fuel_used, bool(lap.wet)))
+        else:
+            return None
+        normal, agora = self._no_mapa(ctx)
+        if normal is None or not agora:
+            return None
+        self._poupou_no_mapa = max(sum(normal - x for x in agora), 0.0)
+        eco = self.economia
+        self._eco_contou = self._eco_contou or self.economizando or eco is not None and (eco.ativa or eco.resolvida)
+        if self._mapa_calado or self.economizando or eco is not None and (eco.ativa or eco.resolvida):
+            return None
+        if len(agora) % self._passo_do_mapa(ctx):
+            return None
+        nome = L("baixo", "low") if self.mapa_baixo() else L("médio", "medium")
+        por_volta = self._poupou_no_mapa / len(agora)
+        pct = round(100 * por_volta / normal)
+        if pct < 2:
+            self._mapa_calado = True
+            return self.msg(ctx, "mapa", "mapa_nao_poupa", Priority.NORMAL, level=2, ttl=40, mapa=nome)
+        situacao = self._mapa_situacao(ctx, normal, median(agora))
+        total = self._litros_txt(self._poupou_no_mapa)
+        self._poupou_dito = self._poupou_no_mapa
+        if len(agora) == self._passo_do_mapa(ctx):
+            return self.msg(ctx, "mapa", "mapa_medido", Priority.NORMAL, level=2, ttl=40, mapa=nome, pct=N.extenso(pct),
+                            por_volta=self._litros_txt(por_volta), situacao=situacao)
+        return self.msg(ctx, "mapa", "mapa_andamento", Priority.NORMAL, level=2, ttl=40, mapa=nome, total=total,
+                        voltas=N.voltas(len(agora)), situacao=situacao)
+
+    def _mapa_situacao(self, ctx: RaceContext, normal: float, agora: float) -> str:
+        fuel = ctx.frame.car.fuel_l
+        if ctx.frame.session.kind is not SessionKind.RACE or ctx.race_start_t is None or fuel is None:
+            return ""
+        falta = self.real_short(ctx, normal)
+        if falta is None:
+            return ""
+        if falta <= 0:
+            self._mapa_calado = True
+            return L(" Já dá para voltar ao mapa alto e chegar até o fim.",
+                     " We can go back to the high map and still make the end.")
+        if (self.real_short(ctx, agora) or 0.0) <= 0:
+            return L(" Continuando assim, o combustível chega até o fim.", " Keep this up and the fuel makes it to the end.")
+        return L(f" O tanque dá para mais {N.voltas(fuel / agora)}.", f" The tank is good for {N.voltas(fuel / agora)} more.")
 
     def _dano_leve(self, ctx: RaceContext) -> bool:
         d = ctx.frame.car.damage
@@ -420,6 +491,8 @@ class FuelMonitor(Monitor):
         self.watch_map(ctx)
         if any(isinstance(e, ev.LapCompleted) for e in events):
             self.aprende_mapa(ctx)
+            medido = self.conta_mapa(ctx)
+            self._map_msg = self._map_msg or medido
         aviso_mapa, self._map_msg = self._map_msg, None
         if self.last_fuel is not None and fuel > self.last_fuel + 0.5:
             refueled = True

@@ -1,3 +1,12 @@
+- versao: 0.3.36
+  data: 2026-12-26
+  pt-BR:
+    - "Mapa de combustível: quando você troca, o rádio avisa que viu e, a cada duas voltas, conta quanto já poupou de verdade. Na corrida, diz quando já dá para voltar ao mapa alto."
+    - "Pistas: o mapa com o nome das curvas agora vem antes da sua evolução."
+  en:
+    - "Fuel map: when you change it, the radio tells you it noticed and, every two laps, how much you've really saved. In a race, it says when you can go back to the high map."
+    - "Tracks: the map with the corner names now comes before your progress."
+
 - versao: 0.3.35
   data: 2026-12-26
   pt-BR:

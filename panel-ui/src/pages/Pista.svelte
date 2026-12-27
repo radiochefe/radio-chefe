@@ -71,18 +71,18 @@
       </table>
     </div>
 
+    {#if p.mapa}
+      <div class="card" style="margin-top: 14px">
+        <h2><Icon nome="volta" tamanho={14} />{t("mc.titulo")}</h2>
+        <MapaCurvas mapa={p.mapa} {setores} tempos={p.melhor_tracado?.valida ? p.melhor_tracado.setores : null} />
+      </div>
+    {/if}
+
     {#if p.evolucao?.length}
 
       <div class="card" style="margin-top: 14px" data-teste="evolucao-pista">
         <h2><Icon nome="seta_cima" tamanho={14} />{t("est.evo.titulo_pista")}</h2>
         <EvolucaoPista cartoes={p.evolucao} />
-      </div>
-    {/if}
-
-    {#if p.mapa}
-      <div class="card" style="margin-top: 14px">
-        <h2><Icon nome="volta" tamanho={14} />{t("mc.titulo")}</h2>
-        <MapaCurvas mapa={p.mapa} {setores} tempos={p.melhor_tracado?.valida ? p.melhor_tracado.setores : null} />
       </div>
     {/if}
   {/if}

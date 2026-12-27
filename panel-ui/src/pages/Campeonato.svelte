@@ -99,7 +99,7 @@
       <FundoFoto foto={c.foto} />
       {#if ultima && !c.foto}<svg viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={ultima} /></svg>{/if}
       <div class="nome"><h1>{c.nome}</h1>
-        <div>{previstas ? t("camp.x_de_y", { n: c.etapas.length, total: previstas }) : t(c.etapas.length === 1 ? "camp.etapa1" : "camp.etapas", { n: c.etapas.length })}{tab.em_jogo ? ` · ${t("camp.em_jogo", { n: pts(tab.em_jogo) })}` : ""}{ligas.some((l) => l.id === c.liga) ? ` · ${ligas.find((l) => l.id === c.liga).nome}` : ""}</div></div>
+        <div>{previstas ? t(previstas === 1 ? "camp.x_de_1" : "camp.x_de_y", { n: c.etapas.length, total: previstas }) : t(c.etapas.length === 1 ? "camp.etapa1" : "camp.etapas", { n: c.etapas.length })}{tab.em_jogo ? ` · ${t("camp.em_jogo", { n: pts(tab.em_jogo) })}` : ""}{ligas.some((l) => l.id === c.liga) ? ` · ${ligas.find((l) => l.id === c.liga).nome}` : ""}</div></div>
       {#if eu}<div class="q"><b>{F.pos(eu.pos)}</b><span>{frase}</span></div>{/if}
     </div>
     <div class="ets" style:--cor={CORES[c.cor]}>

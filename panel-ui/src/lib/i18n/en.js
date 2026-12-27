@@ -1247,6 +1247,7 @@ export default {
   "camp.soltos": "Championships with no league",
   "camp.criar_nesta": "Create championship in this league",
   "camp.x_de_y": "{n} of {total} rounds",
+  "camp.x_de_1": "{n} of {total} round",
   "camp.ultima": "latest: {nome}",
   "camp.sua_pos": "your position",
   "camp.sem_corridas": "No races yet",

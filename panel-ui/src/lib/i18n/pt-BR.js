@@ -1248,6 +1248,7 @@ export default {
   "camp.soltos": "Campeonatos sem liga",
   "camp.criar_nesta": "Criar campeonato nesta liga",
   "camp.x_de_y": "{n} de {total} etapas",
+  "camp.x_de_1": "{n} de {total} etapa",
   "camp.ultima": "última: {nome}",
   "camp.sua_pos": "sua posição",
   "camp.sem_corridas": "Ainda sem corridas",
