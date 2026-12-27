@@ -77,6 +77,7 @@ class Settings(BaseModel):
     fala_tempos: bool = True
     fala_curvas: bool = True
     fala_treino: bool = True
+    fala_campeonato: bool = True
     voz: str = "pt_BR-cadu-medium"
     voz_en: str = "en_GB-northern_english_male-medium"
     velocidade_voz: float = Field(1.0, ge=0.7, le=1.5)

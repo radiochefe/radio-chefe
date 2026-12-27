@@ -25,6 +25,11 @@
   const fim = $derived(!!c && (!!c.finalizado || ligas.some((l) => l.id === c.liga && l.finalizada)));
   let ligas = $state([]), adicionando = $state(false), aMao = $state(null), guardado = $state(false);
   api("ligas").then((l) => (ligas = l)).catch(() => {});
+
+  let previsao = $state.raw(null);
+  $effect(() => { if (c) { const quem = [c, qual || null]; api("campeonato_previsao", id, qual || null, null).then((r) => { if (quem[0] === c && quem[1] === (qual || null)) previsao = r; }).catch(() => {}); } });
+  const parecidos = $derived(c?.parecidos || []);
+  const juntar = (pares) => mudar({ iguais: { ...c.iguais, ...Object.fromEntries(pares) } });
   async function mudar(m) {
     erro = !(await api("campeonato_salvar", id, $state.snapshot(m))).ok;
     await carregar();
@@ -37,8 +42,10 @@
   const LISTA = 25;
   let todosNaTabela = $state(false);
   const vistos = $derived(tab ? (todosNaTabela ? tab.linhas : tab.linhas.filter((l, i) => i < LISTA || l.voce)) : []);
-  const ABAS = ["tabela", "previsao", "equipes", "etapas", "confronto", "regras"];
-  const equipeDe = (l) => l.etapas.findLast((e) => e?.equipe)?.equipe || "";
+  const comEquipes = $derived(c?.regras.equipes !== false);
+  const ABAS = $derived(["tabela", "previsao", ...(comEquipes ? ["equipes"] : []), "etapas", "confronto", "regras"]);
+  $effect(() => { if (c && !ABAS.includes(aba)) aba = "tabela"; });
+  const equipeDe = (l) => !comEquipes ? "" : l.etapas.findLast((e) => e?.equipe)?.equipe || "";
   let documento = $state(false);
   async function acrescentar(lido) {
 
@@ -114,6 +121,13 @@
   carregar();
 </script>
 
+{#snippet trocaram()}
+      {#if parecidos.length}<div class="card parecidos" data-teste="camp-parecidos"><h2>{t(parecidos.length === 1 ? "camp.parecidos1" : "camp.parecidos", { n: parecidos.length })}</h2>
+        <div class="muted dica" style="margin:0 0 10px">{t("camp.parecidos_dica")}</div>
+        {#each parecidos as [x, y] (x)}<div class="par"><span>{x} = <b>{nome(y)}</b></span><span><button class="btn mini" onclick={() => juntar([[x, y]])} data-teste="camp-juntar-um">{t("camp.juntar")}</button><button class="btn mini fantasma" onclick={() => mudar({ diferentes: [...(c.diferentes || []), [x, y]] })} data-teste="camp-nao-e">{t("camp.parecidos_nao")}</button></span></div>{/each}
+        {#if parecidos.length > 1}<button class="btn mini primario" onclick={() => juntar(parecidos)} data-teste="camp-juntar-todos">{t("camp.juntar_todos")}</button>{/if}</div>{/if}
+{/snippet}
+
 <div class="tela" data-teste="tela-campeonato">
   <div class="topo"><button class="btn" onclick={() => ir("campeonatos", { finalizados: fim })} data-teste="camp-lista">← {t(fim ? "camp.finalizados" : "camp.titulo")}</button>
     {#if c}<span class="acoes">
@@ -158,6 +172,7 @@
 
     {#if !c.etapas.length && aba !== "regras"}<div class="card vazio">{t("camp.sem_etapas")}</div>
     {:else if aba === "tabela"}
+      {@render trocaram()}
       <div class="duas" style:--cor={CORES[c.cor]}>
         <div class="card"><h2>{t("camp.aba.tabela")}</h2><table>
           <thead><tr><th class="num">{t("camp.col.pos")}</th><th>{t("cor.piloto")}</th><th class="larga"></th><th class="num" title={t("camp.col.correu_dica")}>{t("camp.aba.etapas")}</th><th class="num">{t("camp.col.pontos")}</th><th class="num">{t("camp.col.atras")}</th><th class="num">{t("camp.col.vitorias")}</th><th class="num">{t("camp.col.podios")}</th></tr></thead>
@@ -178,7 +193,7 @@
       {#if op}<div class="card" style="margin-top:14px"><h2>{t("camp.evolucao")}</h2><Chart option={op} height={300} />
         <div class="legenda">{#each noGrafico(tab.linhas) as l, i}<span><i style:background={cor(l, i)}></i>{nome(l.nome)}</span>{/each}{#if c.regras.descartes}<span class="muted">{t("camp.sem_descarte")}</span>{/if}</div></div>{/if}
 
-    {:else if aba === "previsao"}<PrevisaoCampeonato camp={c} classe={qual} {tab} {nome} cor={CORES[c.cor]} />
+    {:else if aba === "previsao"}<PrevisaoCampeonato camp={c} pronta={previsao} classe={qual} {tab} {nome} cor={CORES[c.cor]} />
     {:else if aba === "equipes"}<div style:--cor={CORES[c.cor]}><EquipesCampeonato camp={c} {tab} {nome} {mudar} /></div>
     {:else if aba === "etapas"}
       {#if etapa}
@@ -238,6 +253,7 @@
       {#if guardado}<div class="certo" role="status">{t("camp.guardado")}</div>{/if}
       <FormCampeonato dados={c} {ligas} botao={t("camp.salvar")} salvar={salvarRegras} />
       {#if c.classes.length > 1}<div class="card" style="margin-top:14px"><label class="marca"><input type="checkbox" checked={c.por_classe} onchange={(e) => mudar({ por_classe: e.target.checked })} />{t("camp.por_classe")}</label></div>{/if}
+      {#if parecidos.length}<div style="margin-top:14px">{@render trocaram()}</div>{/if}
       {#if todos.length}<div class="card regras" style="margin-top:14px"><h2>{t("camp.iguais")}</h2><div class="muted dica" style="margin:0">{t("camp.iguais_dica")}</div>
         {#each Object.entries(c.iguais) as [x, y] (x)}<div class="campos">{nome(x)} = <b>{nome(y)}</b>
           <button class="btn mini" onclick={() => { const m = { ...c.iguais }; delete m[x]; mudar({ iguais: m }); }}>{t("camp.separar")}</button></div>{/each}
@@ -289,6 +305,7 @@
   .fatos { display: grid; gap: 10px; font-size: 14px; } .fatos div { display: flex; justify-content: space-between; } .fatos span { color: var(--text-secondary); } .fatos span::first-letter { text-transform: uppercase; } .fatos span { display: block; }
   .cab { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .onde-fica { margin: 4px 0 14px; } .et[draggable="true"] { cursor: grab; } .et.puxando { opacity: 0.45; } .et.alvo { border: 2px dashed var(--cor); background: var(--surface-2); }
+  .parecidos { margin-bottom: 14px; } .par { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); } .par span:last-child { display: flex; gap: 6px; flex: none; } .parecidos > .primario { margin-top: 10px; }
   .certo { color: var(--good-text); margin-bottom: 10px; }
   @media (max-width: 1080px) { .duas { grid-template-columns: 1fr; } }
   .seletor { display: flex; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 4px; }

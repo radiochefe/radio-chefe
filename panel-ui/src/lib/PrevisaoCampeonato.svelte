@@ -5,8 +5,9 @@
   import Chart from "./Chart.svelte";
   import { C, eixoX, eixoY, tooltip, grade } from "./theme.js";
   import { t } from "./i18n.svelte.js";
-  let { camp, classe, tab, nome, cor } = $props();
-  let p = $state.raw(null), quem = $state(""), erro = $state(false);
+  let { camp, classe, tab, nome, cor, pronta = null } = $props();
+
+  let p = $state.raw(pronta), quem = $state(""), erro = $state(false);
   $effect(() => {
     const quer = [camp.id, classe || null, quem || null];
     void camp;
@@ -51,7 +52,8 @@
 </script>
 
 {#if erro}<div class="card vazio">{t("camp.erro")}</div>
-{:else if p}
+{:else if !p}<div class="espera" aria-busy="true"></div>
+{:else}
 <div class="prev" style:--cor={cor} data-teste="previsao">
   <div class="cabeca"><label>{t(p.faltam ? "prev.de_quem" : "cor.piloto")}<select value={p.piloto} onchange={(e) => (quem = e.target.value)} data-teste="prev-quem">{#each tab.linhas as l (l.pos)}<option value={l.nome}>{nome(l.nome)}</option>{/each}</select></label></div>
 
@@ -95,6 +97,7 @@
 {#snippet legenda()}<div class="legenda">{#each lista as x, i (x)}<span class:forte={!i}><i style:background={C.series[i % C.series.length]}></i>{nome(x)}</span>{/each}</div>{/snippet}
 
 <style>
+  .espera { min-height: 80vh; }
   .prev { display: grid; gap: 14px; } h2 { margin: 0 0 4px; } .prev > h2 { margin: 8px 0 -4px; }
   .cabeca label { display: inline-flex; align-items: center; gap: 10px; color: var(--text-secondary); font-size: 13.5px; }
   .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }

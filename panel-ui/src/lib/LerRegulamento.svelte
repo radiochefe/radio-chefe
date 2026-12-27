@@ -15,6 +15,8 @@
     lido.pontos_2 && [t("camp.pontos_2"), lido.pontos_2.map(num).join(" - ")],
     lido.corridas_por_etapa && [t("camp.r.corridas_por_etapa"), lido.corridas_por_etapa],
     lido.presenca && [t("camp.r.presenca"), `${lido.presenca}%`],
+    ...["falta_descarta", "descarte_bonus"].map((k) => k in lido && [t(`camp.${k}`), t(lido[k] ? "camp.sim" : "camp.nao")]),
+    lido.pontos && !("equipe_carros" in lido) && [t("camp.aba.equipes"), t("camp.sem_equipes")],
     "equipe_carros" in lido && [t("camp.aba.equipes"), t(lido.equipe_carros ? "camp.eq_n_carros" : "camp.eq_todos_carros", { n: lido.equipe_carros })],
     lido.calendario?.some((e) => e.nome) && [t("camp.calendario"), lido.calendario.map((e) => e.nome).join(", ")],
     ...(lido.calendario || []).map((e, i) => [e.nome || t("camp.etapa_n", { n: i + 1 }), especial(e)]).filter(([, x]) => x)].filter(Boolean));

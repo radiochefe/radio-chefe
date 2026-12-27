@@ -175,6 +175,14 @@ def extras(texto: str, frases: list[str], previstas: int = 0) -> dict[str, Any]:
         if "dsq_descarta" not in out and re.search(r"\bdsq\b|desclassific|disqualif", f) \
                 and re.search(r"elegive|eligible|descart|discard|\bdrop", f):
             out["dsq_descarta"] = not re.search(r"\b(nao|not|never|cannot|sem)\b|indiscar|indescart|inelegive|ineligible", f)
+        if "falta_descarta" not in out and re.search(r"\bausencias?\b|\bfaltas?\b|\babsen", f) \
+                and re.search(r"descart|discard|\bdrop", f):
+            out["falta_descarta"] = not re.search(r"\b(nao|not|never|cannot|sem)\b|indescart|inelegive|ineligible", f)
+        if "descarte_bonus" not in out and re.search(r"\bbonus", f) and re.search(r"descartad|discarded|dropped", f):
+            if re.search(r"\b(removid|perdid|retirad|removed|lost)", f):
+                out["descarte_bonus"] = True
+            elif re.search(r"\b(mantid|preservad|permanece|kept|keep|remain)", f):
+                out["descarte_bonus"] = False
         if "descarte_corrida" not in out and re.search(r"descart|\bdrop|discard", f) and not re.search(r"\b(nao|sem)\b", f):
             if re.search(r"\b(?:pior(?:es)? (?:corridas?|provas?|baterias?)|worst races?)\b", f):
                 out["descarte_corrida"] = True

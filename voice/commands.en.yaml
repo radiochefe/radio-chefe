@@ -183,6 +183,14 @@ comandos:
     frases: [leader, who is the leader, who's the leader, who is leading, who's leading, where is the leader,
              gap to the leader, gap to leader, how far is the leader]
 
+  campeonato:
+    descricao: This race's championship - where you'd be finishing like this and what you need to pass the next one
+    exemplo: "Finishing like this, you move up to fifth, seven points behind fourth, Driver One. He's P five here: P two gets you past."
+    frases: [championship, league, how is the championship, how's the championship, championship standings, championship points,
+             championship position, championship status, championship info, championship table, standings, my points,
+             how am i doing in the championship, where am i in the championship, league standings, league table, league points,
+             how is the league, how's the league]
+
   piloto_info:
     descricao: 'A driver by name (or position): where he is, his pace against yours and whether he has stopped'
     exemplo: "Driver Two, P five, five point two seconds behind you. His average pace is worse than yours, about three tenths a lap slower. Has stopped once, on lap twelve. Even a full tank won't get him to the end: he'll have to stop again."

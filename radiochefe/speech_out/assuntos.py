@@ -12,6 +12,7 @@ ASSUNTOS: dict[str, tuple[str, ...]] = {
     "fala_tempos": ("tempos.",),
     "fala_curvas": ("curvas.",),
     "fala_treino": ("treino.",),
+    "fala_campeonato": ("campeonato.",),
 }
 SEMPRE = ("estrategia.dano", "treino.invalida")
 

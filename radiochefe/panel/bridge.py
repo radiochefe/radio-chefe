@@ -251,6 +251,7 @@ class Bridge:
         self._box_cache: dict[str, list] = {}
         self._curvas_cache: dict[str, list] = {}
         self._con: sqlite3.Connection | None = None
+        self._soltas: tuple[int, list[dict]] | None = None
         self._trava_db = threading.RLock()
         self._proc = None
 
@@ -621,6 +622,7 @@ class Bridge:
             r = self._atualizador().notificacoes(self._cfg().atuais().idioma)
             r["pode_instalar"] = self._atualizador().pode_instalar(control.running_pid(self.run) is not None)
             self._avisar_pistas(r)
+            self._avisar_campeonatos(r)
             self._piscar_se_novidade(r)
             return r
         except Exception:  # noqa: BLE001 - o sininho nunca derruba o painel
@@ -644,6 +646,33 @@ class Bridge:
         lida = all(f"pista:{p['pista_id']}" in lidas for p in pistas)
         r["itens"].insert(0, {"id": AVISO_PISTAS, "tipo": "pistas", "pistas": pistas, "textos": [], "lida": lida})
         r["nao_lidas"] += not lida
+
+    def _avisar_campeonatos(self, r: dict) -> None:
+        lidas = self._atualizador().lidas()
+        agora = datetime.now()
+        for a in self._corridas_soltas():
+            if a["espera"] and agora - datetime.fromisoformat(a["inicio"]) < timedelta(hours=1) and self._em_sessao():
+                continue
+            lida = a["id"] in lidas
+            r["itens"].insert(0, {**{k: v for k, v in a.items() if k != "espera"}, "lida": lida})
+            r["nao_lidas"] += not lida
+
+    def _corridas_soltas(self) -> list[dict]:
+        from radiochefe.reconhecer import ler_banco
+
+        with self._trava_db:
+            db = self._db()
+            if db is None:
+                return []
+            versao = db.execute("PRAGMA data_version").fetchone()[0]
+            if self._soltas is None or self._soltas[0] != versao:
+                desde = (datetime.now() - timedelta(days=60)).isoformat()
+                achadas = [(s, cs) for s, cs in ler_banco(db).fora() if s["inicio"] > desde][-5:]
+                self._soltas = (versao, [
+                    {"id": f"camp:{s['id']}", "tipo": "campeonato", "sessao": s["id"], "pista": s["pista"], "inicio": s["inicio"],
+                     "textos": [], "campeonatos": [{"id": c["id"], "nome": c["nome"]} for c in cs],
+                     "espera": any(x.get("previsto") for x in s["tabela"])} for s, cs in achadas])
+            return self._soltas[1]
 
     def notificacoes_lidas(self, ids: list) -> dict:
         ids = [str(i) for i in ids or []]

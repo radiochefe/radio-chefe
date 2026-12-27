@@ -2,6 +2,24 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.40 (2026-12-27)
+
+- Campeonato montado pelo PDF da liga: a volta mais rápida não vira mais uma segunda corrida, e punição, falta e descarte entram na conta. O que já estava errado se conserta sozinho.
+- Alguém trocou de nick no meio do campeonato? O programa percebe e pergunta se é o mesmo piloto.
+- Campeonato só de pilotos: nas Regras dá para desligar as equipes.
+- *Championships built from a league PDF: the fastest lap no longer becomes a second race, and penalties, absences and drops now count. What was already wrong fixes itself.*
+- *Did someone change nickname mid-season? The app notices and asks if it's the same driver.*
+- *Drivers-only championship: teams can be turned off in the Rules.*
+
+## 0.3.39 (2026-12-27)
+
+- O rádio reconhece sozinho a corrida de campeonato, a partir da segunda etapa: diz antes da largada o que você precisa para subir e, no fim, os seus pontos e quem ficou à frente e atrás de você.
+- Novo comando: diga “Rádio Chefe, campeonato” e saiba em que posição você fica terminando assim.
+- Terminou uma corrida que parece ser do seu campeonato? O sininho oferece adicionar, com um clique.
+- *The radio spots a championship race on its own, from the second round on: before the start it tells you what you need to move up and, at the end, your points and who is ahead and behind.*
+- *New command: say “Radio Chef, championship” to hear where you'd be finishing like this.*
+- *Finished a race that looks like part of your championship? The bell offers to add it, in one click.*
+
 ## 0.3.38 (2026-12-27)
 
 - Resumo do engenheiro: agora conta o que decidiu a corrida. Suas paradas contra as dos rivais, o safety car, o pneu na chuva, quanto a punição custou e em quais curvas você mais corta a pista.

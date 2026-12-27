@@ -82,7 +82,7 @@ class Responder:
                        post_race_ok=True)
 
     SEMPRE = frozenset({"repete", "volume_mais", "volume_menos", "nivel_silencio", "nivel_necessario", "nivel_normal",
-                        "nivel_fala_mais", "parar_fala", "regras", "clima"})
+                        "nivel_fala_mais", "parar_fala", "regras", "clima", "campeonato"})
     DE_POSICAO = frozenset({"visao_geral", "posicao_virtual", "lider", "rival_frente", "rival_tras", "classe_frente",
                             "classe_tras"})
 
@@ -1178,6 +1178,10 @@ class Responder:
                 ritmo = L(f" Você anda {N.segundos(-d)} por volta mais rápido que ele.",
                           f" You're {N.segundos(-d)} a lap faster than him.")
         return self._say("lider", "lider_resposta", quem=nome, classe=classe, gap=gap, ritmo=ritmo)
+
+    def _campeonato(self, _i: Intent):
+        return self._say("campeonato", "campeonato_texto",
+                         texto=self.e.campeonato.resposta(self.e.ctx, self._sem_sessao()))
 
     def _piloto_info(self, i: Intent):
         ctx = self.e.ctx

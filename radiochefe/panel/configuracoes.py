@@ -58,6 +58,9 @@ CAMPOS: list[tuple[str, str, str, str, str, dict]] = [
     ("Assuntos", "fala_treino", "Treino e classificação",
      "Tempo de cada volta, posição no grid e onde melhorar. Volta anulada é avisada sempre.",
      "booleano", {}),
+    ("Assuntos", "fala_campeonato", "Campeonato",
+     "Em corrida de campeonato, o que você precisa antes da largada e os seus pontos no fim.",
+     "booleano", {}),
     ("Microfone e chamadas", "escuta", "Comandos de voz", "Permite que o rádio ouça o seu microfone.", "booleano", {}),
     ("Microfone e chamadas", "microfone", "Microfone", "O microfone do seu headset.", "microfone", {}),
     ("Microfone e chamadas", "botao_volante", "Botão para chamar o rádio", "Substitui dizer “Rádio Chefe”. Clique em "
@@ -176,6 +179,8 @@ CAMPOS_EN: dict[str, tuple[str, str]] = {
         "Where the wheel locks or spins and where you lose time in a fight."),
     "fala_treino": ("Practice and qualifying",
         "Time of each lap, grid position and where to improve. Invalidated laps are always announced."),
+    "fala_campeonato": ("Championship",
+        "In a championship race, what you need before the start and your points at the end."),
     "escuta": ("Voice commands", "Lets the radio listen to your microphone."),
     "alto_falante": ("Speaker", "Where the radio's voice comes out: headset, speakers or monitor."),
     "microfone": ("Microphone", "Your headset microphone."),

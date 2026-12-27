@@ -11,6 +11,7 @@ from pathlib import Path
 
 from radiochefe import campeonato as K
 from radiochefe.panel import fotos
+from radiochefe.reconhecer import apelidos, noite
 from radiochefe.storage.reports import open_db
 
 log = logging.getLogger(__name__)
@@ -41,6 +42,23 @@ def _texto(x) -> str:
     return " ".join(str(x or "").split())[:MAX_NOME]
 
 
+def _consertar(c: dict) -> dict:
+    etapas = c.get("etapas") or []
+    for e in [e for e in etapas if e.get("manual") and len(e["resultado"]) == 1]:
+        dono = e["resultado"][0]["nome"]
+        antes = next((x for x in etapas if x is not e and x.get("manual") and len(x["resultado"]) >= 3
+                      and x.get("rodada") and x.get("rodada") == e.get("rodada")
+                      and any(r["nome"] == dono for r in x["resultado"])), None)
+        if antes:
+            for r in antes["resultado"]:
+                r["volta"] = r["nome"] == dono
+            etapas.remove(e)
+            for x in (c.get("regras") or {}).get("calendario") or []:
+                if x.get("corridas") == 2 and c["regras"].get("corridas_por_etapa", 1) == 1:
+                    x["corridas"] = 0
+    return c
+
+
 class Campeonatos:
     def __init__(self, db: Path) -> None:
         self.db = db
@@ -51,7 +69,7 @@ class Campeonatos:
             out = []
             for (dados,) in con.execute(f"SELECT dados FROM {tabela}"):  # nosec B608 - tabela fixa
                 try:
-                    out.append(json.loads(dados))
+                    out.append(_consertar(json.loads(dados)))
                 except ValueError:
                     log.exception("campeonato ilegível")
             return sorted(out, key=lambda c: c.get("criado", ""), reverse=True)
@@ -139,7 +157,7 @@ class Campeonatos:
         cs = K.classes(c)
         tabelas = {k or "": self._com_evolucao(K.tabela(c, k)) for k in (cs if c.get("por_classe") else [None])}
         return {**c, "cor": self._cor(c.get("cor")), "foto": _fundo(c, *cs), "classes": cs, "eu": meu_nome, "chave_eu": K.VOCE,
-                "rodadas": K.rodadas(c),
+                "rodadas": K.rodadas(c), "parecidos": K.nomes_parecidos(c),
                 "tabelas": tabelas or {"": self._com_evolucao(K.tabela(c, None))}}
 
     @staticmethod
@@ -183,17 +201,39 @@ class Campeonatos:
                     r["largada"] = largou.get(r["nome"])
                 nova = {**{k: v for k, v in nova.items() if k != "manual"}, "sessao": g["id"], "pista": g["pista"],
                         "pista_id": g["pista_id"], "data": g["inicio"], "oficial": True}
-            igual = next((e for e in antes if g and e["sessao"] == g["id"]), None) or next(
+            igual = next((e for e in antes if g and e["sessao"] == g["id"]), None)
+            igual = igual or self._do_mesmo_dia(antes, nova, corridas) or next(
                 (e for e in antes if e.get("manual") and nova["data"] and e.get("data", "")[:10] == nova["data"][:10]), None)
             if igual:
+                lugar = K.rodadas(c)[c["etapas"].index(igual)][0]
                 antes.remove(igual)
                 c["etapas"].remove(igual)
-                nova = {**nova, "peso": igual["peso"], "ajustes": {n: v for n, v in igual["ajustes"].items()
-                                                                  if any(r["nome"] == n for r in nova["resultado"])}}
+                if not igual.get("manual") and nova.get("manual"):
+                    largou = apelidos([r["nome"] for r in nova["resultado"]], [r["nome"] for r in igual["resultado"]])
+                    grid = {r["nome"]: r.get("largada") for r in igual["resultado"]}
+                    for r in nova["resultado"]:
+                        r["largada"] = grid.get(largou.get(r["nome"], ""))
+                    nova = {**{k: v for k, v in nova.items() if k != "manual"}, "oficial": True,
+                            **{k: igual.get(k) for k in ("sessao", "pista", "pista_id", "data")}}
+                elif not nova.get("pista_id"):
+                    nova["pista_id"] = igual.get("pista_id")
+                if "rodada" in nova or "rodada" in igual:
+                    nova["rodada"] = lugar
+                nova = {**nova, "peso": igual["peso"], "ajustes": {**{n: v for n, v in igual["ajustes"].items()
+                                                                     if any(r["nome"] == n for r in nova["resultado"])},
+                                                                  **nova["ajustes"]}}
             c["etapas"].append(nova)
             ultima = nova
         self._arrumar(c)
         return True
+
+    @staticmethod
+    def _do_mesmo_dia(etapas: list[dict], nova: dict, corridas: list) -> dict | None:
+        dia = nova["data"][:10]
+        if not dia or sum(1 for d in corridas if isinstance(d, dict) and str(d.get("data") or "")[:10] == dia) != 1:
+            return None
+        do_dia = [e for e in etapas if noite(e.get("data") or "") == dia and not e.get("manual")]
+        return do_dia[0] if len(do_dia) == 1 else None
 
     def apagar(self, cid: str, tabela: str = "campeonatos") -> dict:
         try:
@@ -270,6 +310,18 @@ class Campeonatos:
                 r["equipe"] = times[r["nome"]]
         nomes = {r["nome"] for r in resultado}
         nova["ajustes"] = {n: v for n, v in nova["ajustes"].items() if n in nomes}
+        eu = {n.casefold() for n in meus if n}
+
+        def dele(n: object) -> str:
+            t = _texto(n)
+            return K.VOCE if t.casefold() in eu else conhecidos.get(t.casefold(), t)
+
+        doc = {dele(r.get("nome")): r for r in d["resultado"] if isinstance(r, dict)}
+        punidos = {n: v for n, r in doc.items() if n in nomes and (v := K._num(r.get("ajuste")))}
+        oficiais = {n: K._num(r["pontos"]) for n, r in doc.items() if r.get("pontos") is not None and n not in punidos}
+        nova["ajustes"].update({**K.pelos_pontos(resultado, oficiais, K.limpar_regras(c["regras"])), **punidos})
+        if isinstance(d.get("nao_largou"), list):
+            nova["nao_largou"] = [x for n in d["nao_largou"][:K.MAX_POSICOES] if (x := dele(n)) and x not in nomes]
         return nova
 
     @staticmethod
@@ -339,9 +391,14 @@ class Campeonatos:
             self._mudar_equipe(c, m["equipe"])
         if "por_classe" in m:
             c["por_classe"] = bool(m["por_classe"])
+        if isinstance(m.get("diferentes"), list):
+            c["diferentes"] = [[_texto(n) for n in p] for p in m["diferentes"][:200] if isinstance(p, list) and len(p) == 2]
         if isinstance(m.get("iguais"), dict):
             nomes = {r["nome"] for e in c["etapas"] for r in e["resultado"]}
             limpo = {k: v for k, v in m["iguais"].items() if k in nomes and v in nomes and k != v and k != K.VOCE}
+            for k in limpo:
+                for _ in limpo:
+                    limpo[k] = limpo.get(limpo[k], limpo[k])
             c["iguais"] = {k: v for k, v in limpo.items() if v not in limpo}
         if isinstance(m.get("etapa"), dict):
             e = next((x for x in c["etapas"] if x["sessao"] == m["etapa"].get("sessao")), None)
@@ -350,6 +407,8 @@ class Campeonatos:
             self._mudar_etapa(e, m["etapa"])
             if m["etapa"].get("rodada") or m["etapa"].get("vez"):
                 self._mudar_de_etapa(c, e, m["etapa"])
+        if m.get("nao_e"):
+            c["nao_sao"] = [*(c.get("nao_sao") or []), str(m["nao_e"])][-200:]
         if isinstance(m.get("trocar"), list) and len(m["trocar"]) == 2:
             self._trocar_etapas(c, *m["trocar"])
         return self._guardar(c)

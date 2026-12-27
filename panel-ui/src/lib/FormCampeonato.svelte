@@ -13,7 +13,7 @@
 
   let d = $state({ nome: dados.nome || "", cor: dados.cor || "vermelho", liga: dados.liga || "" }), foto = $state.raw(dados.foto || null);
 
-  let r = $state({ pole: 0, melhor_volta: 0, descartes: 0, etapas_previstas: 8, corridas_por_etapa: 1, abandono_pontua: false, descarte_corrida: false, dsq_descarta: false, pole_primeira: true, presenca: 0, equipe_carros: 0, calendario: [], ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)], pontos_2: [...(dados.regras?.pontos_2 || [])] });
+  let r = $state({ pole: 0, melhor_volta: 0, descartes: 0, etapas_previstas: 8, corridas_por_etapa: 1, abandono_pontua: false, descarte_corrida: false, dsq_descarta: false, pole_primeira: true, falta_descarta: true, descarte_bonus: true, equipes: false, presenca: 0, equipe_carros: 0, calendario: [], ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)], pontos_2: [...(dados.regras?.pontos_2 || [])] });
 
   let livre = $state(!modeloDe(r.pontos)), ocupado = $state(false);
   const modelo = $derived(livre ? null : modeloDe(r.pontos));
@@ -24,7 +24,7 @@
 
   const temOutra = $derived(r.corridas_por_etapa > 1 || r.pontos_2.length > 0 || r.calendario.some((e) => e.corridas > 1));
   const lista = (x) => (x.match(/\d+(?:[.,]\d+)?/g) || []).map((v) => +v.replace(",", ".")).slice(0, 60);
-  function usar(lido) { Object.assign(r, lido.pontos ? { pontos_2: [] } : {}, lido); livre = !modeloDe(r.pontos); }
+  function usar(lido) { Object.assign(r, lido.pontos ? { pontos_2: [], equipes: "equipe_carros" in lido } : {}, lido); livre = !modeloDe(r.pontos); }
   async function enviar(e) {
     e.preventDefault();
     if (!d.nome.trim() || ocupado) return;
@@ -39,7 +39,7 @@
     (campos[campos.indexOf(e.target) + 1] || e.currentTarget.querySelector("[data-teste=camp-salvar]")).focus();
   }
   const REGRAS = [["etapas_previstas", 100], ["corridas_por_etapa", 5, 1], ["pole", 99], ["melhor_volta", 99], ["descartes", 20]];
-  const MARCAS = $derived([["dsq_descarta", !!r.descartes], ["descarte_corrida", !!r.descartes && r.corridas_por_etapa > 1], ["pole_primeira", r.corridas_por_etapa > 1 && !!r.pole]].filter(([, sim]) => sim));
+  const MARCAS = $derived([["falta_descarta", !!r.descartes], ["dsq_descarta", !!r.descartes], ["descarte_bonus", !!r.descartes && !!(r.pole || r.melhor_volta)], ["descarte_corrida", !!r.descartes && r.corridas_por_etapa > 1], ["pole_primeira", r.corridas_por_etapa > 1 && !!r.pole]].filter(([, sim]) => sim));
   const especiais = $derived(r.calendario.some((e) => e.nome || e.corridas || e.pontos !== 1 || e.bonus !== 1 || !e.descarta));
   const LARGURAS = [62, 48, 70, 55, 44, 66, 52, 60, 46, 58, 50, 64];
 </script>
@@ -69,7 +69,8 @@
       {/each}
       <label class="regua marca"><div>{t("camp.abandono_pontua")}<small>{t("camp.abandono_dica")}</small></div><input type="checkbox" bind:checked={r.abandono_pontua} /></label>
       {#each MARCAS as [k] (k)}<label class="regua marca"><div>{t(`camp.${k}`)}<small>{t(`camp.${k}_dica`)}</small></div><input type="checkbox" bind:checked={r[k]} data-teste="camp-{k}" /></label>{/each}
-      {#each [["presenca", 100, "%"], ["equipe_carros", 20, ""]] as [k, max, sufixo] (k)}<div class="regua"><div>{t(`camp.r.${k}`)}<small>{t(`camp.r.${k}_dica`)}</small></div>
+      <label class="regua marca"><div>{t("camp.tem_equipes")}<small>{t("camp.tem_equipes_dica")}</small></div><input type="checkbox" bind:checked={r.equipes} data-teste="camp-equipes" /></label>
+      {#each [["presenca", 100, "%"], ...(r.equipes ? [["equipe_carros", 20, ""]] : [])] as [k, max, sufixo] (k)}<div class="regua"><div>{t(`camp.r.${k}`)}<small>{t(`camp.r.${k}_dica`)}</small></div>
         <MaisMenos valor={r[k]} {max} {sufixo} nome={t(`camp.r.${k}`)} vazio={t(k === "presenca" ? "camp.nenhuma" : "camp.todos")} teste="camp-r-{k}" mudar={(v) => (r[k] = Math.round(v))} /></div>{/each}
     </div>
     {#if r.etapas_previstas}<details class="card" open={especiais}><summary><h3>{t("camp.calendario")}</h3><small>{t("camp.calendario_dica")}</small></summary>

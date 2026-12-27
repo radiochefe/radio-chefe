@@ -16,6 +16,9 @@ _COLUNAS = {"pos": r"^(pos|posicao|position|p|#|col|colocacao)\.?$", "nome": r"^
 _NAO_LARGOU = re.compile(r"\b(dns|nao largou|did not start|ausente|absent)\b")
 _QUALI = re.compile(r"\b(qual[yi]\w*|classificacao|classificatori\w*|grid|pole)\b")
 _CORRIDA = re.compile(r"\b(corrida|race|prova|bateria|feature|sprint)\b")
+_VOLTA = re.compile(r"\b(volta mais rapida|melhor volta|fastest[ _]?laps?)\b")
+_PUNIDO = re.compile(r"^(.{1,60}?):\s*base\b.{0,20}?\b(?:puni[cç][aã]o|penalty)\s*(-\d+(?:[.,]\d+)?)", re.I)
+_DESCARTADO = re.compile(r"^(.{1,60}?):\s*base\b.{0,60}?\b(?:descarte|discard\w*|dropped)\b", re.I)
 _OUTRA = re.compile(r"\b(shakedown|warm\s?up|practice|treino)\b")
 _MESES = ("janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro",
           "outubro", "novembro", "dezembro")
@@ -69,8 +72,12 @@ def _data(t: str) -> str:
     return ""
 
 
+def _nome(campos: dict[str, str]) -> str:
+    return re.sub(r"^#?\s*\d{1,3}\s+(?=\S)", "", " ".join(campos.get("nome", "").split()))[:60]
+
+
 def _piloto(campos: dict[str, str]) -> dict[str, Any] | None:
-    nome = re.sub(r"^#?\s*\d{1,3}\s+(?=\S)", "", " ".join(campos.get("nome", "").split()))[:60]
+    nome = _nome(campos)
     situacao = _sem_acento(" ".join(campos.get(k, "") for k in ("status", "melhor", "pos")))
     if not re.sub(r"\W", "", nome) or _NAO_LARGOU.search(situacao):
         return None
@@ -97,14 +104,18 @@ def _secoes(paginas: list) -> tuple[list[str], list[dict]]:
             texto = " ".join(p[3] for p in ps)
             if novas := _colunas(ps):
                 colunas, campos = novas, None
-                secoes.append({"titulo": " ".join(titulo), "linhas": []})
+                secoes.append({"titulo": " ".join(titulo), "linhas": [], "punidos": {}, "descartou": set()})
                 titulo = []
                 continue
             if not secoes:
                 topo.append(texto)
             limpo = _sem_acento(texto)
             alto = max(p[2] for p in ps)
-            if len(ps) == 1 and len(texto) < 60 and (_CORRIDA.search(limpo) or _QUALI.search(limpo) or _OUTRA.search(limpo)) \
+            if secoes and (m := _PUNIDO.search(texto)):
+                secoes[-1]["punidos"][_sem_acento(m[1]).strip()] = float(m[2].replace(",", "."))
+            if secoes and (m := _DESCARTADO.search(texto)):
+                secoes[-1]["descartou"].add(_sem_acento(m[1]).strip())
+            if len(ps) == 1 and len(texto) < 60 and any(r.search(limpo) for r in (_CORRIDA, _QUALI, _OUTRA, _VOLTA)) \
                     and ps[0][0] < colunas.get("nome", 1e9) - 2 * alto:
                 titulo, campos = [*titulo, texto], None
                 continue
@@ -133,7 +144,7 @@ def _secoes(paginas: list) -> tuple[list[str], list[dict]]:
 
 def _pista(linha: str) -> str:
     nome = re.split(r"\s[-–—|·•]\s|,|\s\d{1,2}/\d{1,2}/", linha)[0].strip()
-    ruim = rf"\b(?:{'|'.join(_MESES + _MONTHS)})\b|\b(?:etapa|round|gp)\b"
+    ruim = rf"\b(?:{'|'.join(_MESES + _MONTHS)})\b|\b(?:etapa|round)\b|^gp\b|\bgp (?:d[eoa]|of)\b"
     return nome[:60] if _letras(nome) >= 3 and not re.search(ruim, _sem_acento(nome)) else ""
 
 
@@ -141,13 +152,14 @@ def ler(dados: str) -> dict[str, Any]:
     from pypdf import PdfReader
     from pypdf.errors import PyPdfError
 
-    vazio: dict[str, Any] = {"ok": False, "etapa": None, "nome": "", "data": "", "corridas": []}
+    vazio: dict[str, Any] = {"ok": False, "etapa": None, "nome": "", "data": "", "corridas": [], "nao_largou": []}
     try:
         topo, secoes = _secoes(list(PdfReader(io.BytesIO(_bytes(dados))).pages)[:MAX_PAGINAS])
     except (ValueError, OSError, KeyError, TypeError, IndexError, AttributeError, PyPdfError, binascii.Error) as e:
         log.info("PDF que não deu para abrir: %s", e)
         return vazio
     corridas: list[list[dict]] = []
+    ausentes: list[list[str]] = []
     pole = ""
     for s in secoes:
         t = _sem_acento(s["titulo"])
@@ -157,10 +169,22 @@ def ler(dados: str) -> dict[str, Any]:
         if _QUALI.search(t) and not _CORRIDA.search(t):
             pole = pilotos[0]["nome"] if pilotos[0]["pos"] in (1, None) else pole
             continue
+        antes = corridas[-1] if corridas else []
+        if _VOLTA.search(t) or (len(pilotos) == 1 and len(antes) >= 3 and pilotos[0]["nome"] in {p["nome"] for p in antes}):
+            if any(p["nome"] == pilotos[0]["nome"] for p in antes):
+                for p in antes:
+                    p["volta"] = p["nome"] == pilotos[0]["nome"]
+            continue
+        for p in pilotos:
+            chave = _sem_acento(p["nome"]).strip()
+            p["ajuste"] = s["punidos"].get(chave, 0.0)
+            if chave in s["descartou"]:
+                p["pontos"] = None
         com_tempo = [p for p in pilotos if p["melhor"] and not p["dsq"]]
         if len(com_tempo) == 1 or len(com_tempo) >= sum(not p["fora"] and not p["dsq"] for p in pilotos):
             min(com_tempo, key=lambda p: p["melhor"], default={})["volta"] = True
         corridas.append(pilotos[:60])
+        ausentes.append([n for x in s["linhas"] if _piloto(x) is None and (n := _nome(x))][:60])
     for p in corridas[0] if corridas else []:
         p["pole"] = p["nome"] == pole
     titulo = " ".join(topo)
@@ -169,4 +193,4 @@ def ler(dados: str) -> dict[str, Any]:
     pista = _pista(onde) or next((n for x in topo if (p := re.search(r"\b(?:etapa|round)\b\s*\d{0,2}\s*[:–—-]\s*(.+)", x, re.I))
                                   and (n := _pista(p[1]))), "")
     return {"ok": bool(corridas), "etapa": int(m[1] or m[2]) if m else None, "data": _data(onde),
-            "nome": pista, "corridas": corridas}
+            "nome": pista, "corridas": corridas, "nao_largou": ausentes}

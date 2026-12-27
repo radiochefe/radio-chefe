@@ -1,3 +1,25 @@
+- versao: 0.3.40
+  data: 2026-12-27
+  pt-BR:
+    - "Campeonato montado pelo PDF da liga: a volta mais rápida não vira mais uma segunda corrida, e punição, falta e descarte entram na conta. O que já estava errado se conserta sozinho."
+    - "Alguém trocou de nick no meio do campeonato? O programa percebe e pergunta se é o mesmo piloto."
+    - "Campeonato só de pilotos: nas Regras dá para desligar as equipes."
+  en:
+    - "Championships built from a league PDF: the fastest lap no longer becomes a second race, and penalties, absences and drops now count. What was already wrong fixes itself."
+    - "Did someone change nickname mid-season? The app notices and asks if it's the same driver."
+    - "Drivers-only championship: teams can be turned off in the Rules."
+
+- versao: 0.3.39
+  data: 2026-12-27
+  pt-BR:
+    - "O rádio reconhece sozinho a corrida de campeonato, a partir da segunda etapa: diz antes da largada o que você precisa para subir e, no fim, os seus pontos e quem ficou à frente e atrás de você."
+    - "Novo comando: diga “Rádio Chefe, campeonato” e saiba em que posição você fica terminando assim."
+    - "Terminou uma corrida que parece ser do seu campeonato? O sininho oferece adicionar, com um clique."
+  en:
+    - "The radio spots a championship race on its own, from the second round on: before the start it tells you what you need to move up and, at the end, your points and who is ahead and behind."
+    - "New command: say “Radio Chef, championship” to hear where you'd be finishing like this."
+    - "Finished a race that looks like part of your championship? The bell offers to add it, in one click."
+
 - versao: 0.3.38
   data: 2026-12-27
   pt-BR:

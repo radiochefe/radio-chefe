@@ -17,6 +17,7 @@ class _Contas:
         self.todas = [*(r[0] for r in self.quais), *(n for n, _ in self.faltam)]
         self.grupos, self.descarta = K.grupos_de_descarte(self.regras, self.todas)
         self.piloto = {n: [e.get(n) for e in self.etapas] for n in dict.fromkeys(n for e in self.etapas for n in e)}
+        self.descarte = {n: K.do_descarte(camp, self.regras, n, xs) for n, xs in self.piloto.items()}
         self.vitorias = {n: sum(1 for x in xs if x and x["pos"] == 1 and not x["dsq"]) for n, xs in self.piloto.items()}
 
     def da_para(self, eu: str, rival: str) -> bool:
@@ -36,7 +37,9 @@ class _Contas:
                 notas.append(x["pontos"])
                 if x["dsq"]:
                     dsq.add(i)
-        return K.somar(notas + futuras, dsq, self.regras, self.grupos, self.descarta)[0]
+        faltas, bonus = self.descarte[nome]
+        return K.somar(notas + futuras, dsq, self.regras, self.grupos, self.descarta, faltas,
+                       bonus and bonus + [0.0] * len(futuras))[0]
 
     def peso(self, rodada: int) -> float:
         return K._na_agenda(self.regras, rodada)["pontos"]

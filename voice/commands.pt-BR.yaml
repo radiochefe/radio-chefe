@@ -203,6 +203,15 @@ comandos:
     frases: [líder, quem é o líder, quem lidera, quem está liderando, onde está o líder,
              distância para o líder, diferença para o líder, quanto para o líder]
 
+  campeonato:
+    descricao: O campeonato desta corrida - onde você fica terminando assim e o que precisa para passar o próximo
+    exemplo: "Terminando assim, você sobe para quinto, a sete pontos do quarto, Piloto Um. Ele está em pê cinco aqui: com pê dois você passa."
+    frases: [campeonato, liga, como está o campeonato, como tá o campeonato, como estou no campeonato, e o campeonato,
+             situação do campeonato, situação no campeonato, informações do campeonato, informações sobre o campeonato,
+             classificação do campeonato, tabela do campeonato, pontos do campeonato, pontos no campeonato, resumo do campeonato,
+             posição no campeonato, como está a liga, como tá a liga, situação da liga, informações da liga, informações sobre a liga,
+             classificação da liga, tabela da liga, pontos da liga]
+
   piloto_info:
     descricao: 'Um piloto pelo nome (ou pela posição): onde está, ritmo comparado com o seu e se já parou'
     exemplo: "Piloto Dois, pê cinco, a cinco segundos e dois décimos atrás de você. O ritmo médio é pior que o seu, cerca de três décimos mais lento por volta. Parou uma vez, na volta doze. Nem com o tanque cheio chega ao fim: vai ter que parar de novo."

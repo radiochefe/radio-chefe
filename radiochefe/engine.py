@@ -10,6 +10,7 @@ from radiochefe.config.settings import Settings
 from radiochefe.core.log import LiveLog
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.engineer.monitors.blue_flag import BlueFlagMonitor
+from radiochefe.engineer.monitors.campeonato import CampeonatoMonitor
 from radiochefe.engineer.monitors.corners import CornersMonitor
 from radiochefe.engineer.monitors.damage import DamageMonitor
 from radiochefe.engineer.monitors.economia import EconomiaMonitor
@@ -167,6 +168,8 @@ class Engine:
         from radiochefe.storage.reports import ReportWriter
 
         self.report = ReportWriter(report_path)
+        self.campeonato = CampeonatoMonitor(self.phrases, self.report)
+        self.monitors.append(self.campeonato)
         self.someone_talking = False
         self.responder = Responder(self)
         self.weather.plano_do_clima = self.responder.plano_do_clima
@@ -295,7 +298,7 @@ class Engine:
     def talking_enabled(self) -> bool:
         return self.settings.modo == "completo"
 
-    SPECTATING_OK = frozenset({"sessao", "treino", "rivais", "tempos"})
+    SPECTATING_OK = frozenset({"sessao", "treino", "rivais", "tempos", "campeonato"})
 
     PILOTOS_A_CADA_S = 5.0
 

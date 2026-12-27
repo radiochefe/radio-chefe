@@ -206,7 +206,7 @@
       {:else if rota.pagina === "novocampeonato"}
         <NovoCampeonato {ir} {voltar} liga={rota.params.liga} />
       {:else if rota.pagina === "campeonato"}
-        {#key rota.params.id}<Campeonato id={rota.params.id} {ir} inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />{/key}
+        {#key `${rota.params.id}${rota.params.vez ?? ""}`}<Campeonato id={rota.params.id} {ir} inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />{/key}
       {:else if rota.pagina === "comparar"}
         <Comparar {ir} inicial={rota.params.estado || {}} guardar={(e) => (rota.params.estado = e)} />
       {:else if rota.pagina === "comandos"}

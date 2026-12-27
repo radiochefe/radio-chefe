@@ -71,6 +71,23 @@
     try { dados = await api("notificacoes_lidas", ["pistas:nao"]); } catch {  }
   }
 
+  let ocupado = $state(false), falhou = $state("");
+  async function noCampeonato(i, c) {
+    ocupado = true; falhou = "";
+    try {
+      const r = await api("campeonato_corrida", c.id, i.sessao, true);
+      if (!r?.ok) { falhou = i.id; return; }
+      aberto = false;
+      ir("campeonato", { id: c.id, vez: Date.now() });
+      carregar();
+    } catch { falhou = i.id; } finally { ocupado = false; }
+  }
+  async function naoEh(i) {
+    ocupado = true;
+    try { for (const c of i.campeonatos) await api("campeonato_salvar", c.id, { nao_e: i.sessao }); await carregar(); }
+    catch { falhou = i.id; } finally { ocupado = false; }
+  }
+
   function fora(e) {
     if (aberto && caixa && !caixa.contains(e.target) && !listaEl?.contains(e.target)) aberto = false;
   }
@@ -117,6 +134,8 @@
                 {#if i.instalada}<span class="muted instalada">· {t("sino.instalada", { quando: quando(i.instalada) })}</span>{/if}
               {:else if i.tipo === "pistas"}
                 <span class="tag"><Icon nome="pistas" tamanho={12} />{t("sino.pistas_tag")}</span>
+              {:else if i.tipo === "campeonato"}
+                <span class="tag"><Icon nome="trofeu" tamanho={12} />{t("sino.camp_tag")}</span><span class="muted">{dataCurta(i.inicio)}</span>
               {:else}
                 <span class="tag aviso"><Icon nome="info" tamanho={12} />{t("sino.aviso")}</span><span class="muted">{quando(i.quando)}</span>
               {/if}
@@ -133,6 +152,15 @@
                 </div>
               {/each}
               <button class="btn mini fantasma" onclick={(e) => { e.stopPropagation(); semPistas(); }}>{t("sino.pistas_nao")}</button>
+            {:else if i.tipo === "campeonato"}
+              <p>{i.campeonatos.length === 1 ? t("sino.camp_um", { pista: F.pista(i.pista), nome: i.campeonatos[0].nome }) : t("sino.camp_varios", { pista: F.pista(i.pista) })}</p>
+              <div class="do-camp" data-teste="sino-campeonato">
+                {#each i.campeonatos as c (c.id)}
+                  <button class="btn mini primario" disabled={ocupado} onclick={(e) => { e.stopPropagation(); noCampeonato(i, c); }} data-teste="sino-adicionar">{i.campeonatos.length === 1 ? t("sino.camp_adicionar") : c.nome}</button>
+                {/each}
+                <button class="btn mini fantasma" disabled={ocupado} onclick={(e) => { e.stopPropagation(); naoEh(i); }} data-teste="sino-nao-e">{t(i.campeonatos.length === 1 ? "sino.camp_nao" : "sino.camp_nenhum")}</button>
+              </div>
+              {#if falhou === i.id}<p class="muted" role="alert">{t("sino.camp_erro")}</p>{/if}
             {:else if i.textos.length > 1}
               <ul>{#each i.textos as tx}<li>{tx}</li>{/each}</ul>
             {:else}
@@ -160,6 +188,7 @@
 </div>
 
 <style>
+  .do-camp { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
   .nova-pista { display: flex; align-items: center; gap: 10px; margin: 10px 6px 12px 0; font-size: 13px; }
   .nova-pista b { flex: 1; min-width: 0; }
   .nova-pista .btn { flex: none; }

@@ -85,7 +85,7 @@
       meus = r.eu;
       const n = r.etapa || etapas.find((e) => !e.corridas.some((c) => c.linhas.length))?.n;
       const e = etapas.find((x) => x.n === n) || novaEtapa(n);
-      Object.assign(e, { doc: true, nome: r.nome || e.nome, data: r.data || e.data, corridas: r.corridas.map((c) => ({ ...corrida(), linhas: comVagas(c), prints: 1 })) });
+      Object.assign(e, { doc: true, nome: r.nome || e.nome, data: r.data || e.data, corridas: r.corridas.map((c, i) => ({ ...corrida(), linhas: comVagas(c), prints: 1, ausentes: r.nao_largou[i] })) });
       if (r.etapa) etapas = etapas.filter((x) => x === e || (temAgenda && !camp) || x.corridas.some((c) => c.linhas.length || c.lendo));
     } catch { pdfRuim = [...pdfRuim, f.name]; }
     lendoPdf = "";
@@ -105,14 +105,14 @@
     const corridas = usadas.flatMap((e) => e.corridas.map((c) => ({ nome: e.nome.trim() || t("camp.etapa_n", { n: e.n }), data: e.data, rodada: e.n,
       pista_id: pistaPeloNome(pistas, e.nome, limpo)?.pista_id ?? null,
       resultado: marcarVolta(c.linhas.map((l) => ({ ...l })), cs.length > 1 && separar)
-        .map(({ nome, classe, equipe, vagas, pole, volta, fora, dsq }) => ({ nome, classe, equipe, vagas, pole: !!pole, volta: !!volta, fora, dsq })) })));
+        .map(({ nome, classe, equipe, vagas, pole, volta, fora, dsq, pontos, ajuste }) => ({ nome, classe, equipe, vagas, pole: !!pole, volta: !!volta, fora, dsq, ...(c.ausentes ? { pontos, ajuste } : {}) })), ...(c.ausentes ? { nao_largou: c.ausentes } : {}) })));
 
     const diferentes = usadas.filter((e) => e.doc && e.corridas.length !== (daAgenda(e.n)?.corridas || por));
     const ate = Math.max(regras.etapas_previstas || 0, ...usadas.map((e) => e.n));
     const calendario = temAgenda || diferentes.length ? agendaDe({ ...regras, etapas_previstas: ate }) : [];
     for (const e of diferentes) calendario[e.n - 1].corridas = e.corridas.length;
     for (const e of usadas) if (calendario[e.n - 1] && !calendario[e.n - 1].nome) calendario[e.n - 1].nome = e.nome.trim();
-    pronto({ regras: { ...regras, corridas_por_etapa: por, calendario, etapas_previstas: camp && !regras.etapas_previstas ? 0 : ate }, corridas, eu: quemSou, por_classe: cs.length > 1 && separar });
+    pronto({ regras: { equipes: camp ? camp.regras.equipes : "equipe_carros" in regras, ...regras, corridas_por_etapa: por, calendario, etapas_previstas: camp && !regras.etapas_previstas ? 0 : ate }, corridas, eu: quemSou, por_classe: cs.length > 1 && separar });
   }
   const pseudo = $derived({ cor: "vermelho", classes, por_classe: false, eu, chave_eu: null,
     etapas: [{ resultado: nomes.map((nome) => ({ nome, classe: "" })) }] });
