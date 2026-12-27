@@ -1,26 +1,30 @@
 <script>
 
-  import { api } from "./api.svelte.js";
   import { CORES, MODELOS, modeloDe, pontuamAte } from "./camp.js";
   import { t } from "./i18n.svelte.js";
   import EscolheFoto from "./EscolheFoto.svelte";
   import FundoFoto from "./FundoFoto.svelte";
   import EscolheCor from "./EscolheCor.svelte";
   import MaisMenos from "./MaisMenos.svelte";
+  import EtapasEspeciais from "./EtapasEspeciais.svelte";
+  import LerRegulamento from "./LerRegulamento.svelte";
 
-  let { dados, ligas = [], botao, salvar } = $props();
+  let { dados, ligas = [], botao, salvar, regulamento = true } = $props();
 
   let d = $state({ nome: dados.nome || "", cor: dados.cor || "vermelho", liga: dados.liga || "" }), foto = $state.raw(dados.foto || null);
 
-  let r = $state({ pole: 0, melhor_volta: 0, descartes: 0, etapas_previstas: 8, abandono_pontua: false, ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)] });
+  let r = $state({ pole: 0, melhor_volta: 0, descartes: 0, etapas_previstas: 8, corridas_por_etapa: 1, abandono_pontua: false, descarte_corrida: false, dsq_descarta: false, pole_primeira: true, presenca: 0, equipe_carros: 0, calendario: [], ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)], pontos_2: [...(dados.regras?.pontos_2 || [])] });
 
-  let livre = $state(!modeloDe(r.pontos)), colado = $state(""), lido = $state(null), ocupado = $state(false);
+  let livre = $state(!modeloDe(r.pontos)), ocupado = $state(false);
   const modelo = $derived(livre ? null : modeloDe(r.pontos));
   const maximo = $derived((r.pontos[0] || 0) + r.pole + r.melhor_volta);
   const num = (x) => String(x).replace(".", ",");
   const resumo = $derived([r.etapas_previstas && t(r.etapas_previstas === 1 ? "camp.etapa1" : "camp.etapas", { n: r.etapas_previstas }),
     r.descartes && t(r.descartes === 1 ? "camp.n_descarte1" : "camp.n_descartes", { n: r.descartes }), t("camp.ate_pontos", { n: num(maximo) })].filter(Boolean).join(" · "));
-  const ler = async () => (lido = (await api("ler_regulamento", colado)).pontos);
+
+  const temOutra = $derived(r.corridas_por_etapa > 1 || r.pontos_2.length > 0 || r.calendario.some((e) => e.corridas > 1));
+  const lista = (x) => (x.match(/\d+(?:[.,]\d+)?/g) || []).map((v) => +v.replace(",", ".")).slice(0, 60);
+  function usar(lido) { Object.assign(r, lido.pontos ? { pontos_2: [] } : {}, lido); livre = !modeloDe(r.pontos); }
   async function enviar(e) {
     e.preventDefault();
     if (!d.nome.trim() || ocupado) return;
@@ -34,7 +38,9 @@
     const campos = [...e.currentTarget.querySelectorAll("input, select")].filter((x) => !x.disabled && x.offsetParent);
     (campos[campos.indexOf(e.target) + 1] || e.currentTarget.querySelector("[data-teste=camp-salvar]")).focus();
   }
-  const REGRAS = [["etapas_previstas", 100], ["pole", 99], ["melhor_volta", 99], ["descartes", 20]];
+  const REGRAS = [["etapas_previstas", 100], ["corridas_por_etapa", 5, 1], ["pole", 99], ["melhor_volta", 99], ["descartes", 20]];
+  const MARCAS = $derived([["dsq_descarta", !!r.descartes], ["descarte_corrida", !!r.descartes && r.corridas_por_etapa > 1], ["pole_primeira", r.corridas_por_etapa > 1 && !!r.pole]].filter(([, sim]) => sim));
+  const especiais = $derived(r.calendario.some((e) => e.nome || e.corridas || e.pontos !== 1 || e.bonus !== 1 || !e.descarta));
   const LARGURAS = [62, 48, 70, 55, 44, 66, 52, 60, 46, 58, 50, 64];
 </script>
 
@@ -46,6 +52,7 @@
       <EscolheFoto bind:foto sortear={!dados.id} />
       {#if ligas.length}<label class="liga">{t("camp.liga")}<select bind:value={d.liga} data-teste="camp-liga"><option value="">{t("camp.sem_liga")}</option>{#each ligas as l (l.id)}<option value={l.id}>{l.nome}</option>{/each}</select></label>{/if}
     </div>
+    {#if regulamento}<div class="card"><h3>{t("camp.reg_titulo")}</h3><LerRegulamento {usar} /></div>{/if}
     <div class="card"><h3>{t("camp.pontuacao")}</h3>
       <div class="estilos">
         {#each Object.entries(MODELOS) as [k, lista] (k)}
@@ -53,21 +60,20 @@
         {/each}
         <button type="button" class:s={!modelo} aria-pressed={!modelo} onclick={() => (livre = true)} data-teste="camp-livre"><b>{t("camp.modelo.livre")}</b><span>{t("camp.modelo.livre_dica")}</span></button>
       </div>
-      {#if !modelo}
-        <details><summary>{t("camp.colar")}</summary>
-          <textarea bind:value={colado} placeholder={t("camp.colar_exemplo")} aria-label={t("camp.colar")} data-teste="camp-colar"></textarea>
-          <div class="campos"><button type="button" class="btn" disabled={!colado.trim()} onclick={ler} data-teste="camp-ler">{t("camp.ler")}</button>
-            {#if lido?.length}<span>{t("camp.achei", { lista: lido.join(" - ") })}</span><button type="button" class="btn primario" onclick={() => { r.pontos = [...lido]; lido = null; }}>{t("camp.usar")}</button>
-            {:else if lido}<span class="erro">{t("camp.nao_achei")}</span>{/if}</div></details>
-      {/if}
+      {#if temOutra}<label class="outra">{t("camp.pontos_2")}<input type="text" value={r.pontos_2.map((x) => String(x)).join(" - ")} placeholder={t("camp.pontos_2_dica")} onchange={(e) => { r.pontos_2 = lista(e.target.value); e.target.value = r.pontos_2.join(" - "); }} data-teste="camp-pontos-2" /></label>{/if}
     </div>
     <div class="card"><h3>{t("camp.regras")}</h3>
-      {#each REGRAS as [k, max] (k)}
+      {#each REGRAS as [k, max, min = 0] (k)}
         <div class="regua"><div>{t(`camp.r.${k}`)}<small>{t(`camp.r.${k}_dica`)}</small></div>
-          <MaisMenos valor={r[k]} {max} nome={t(`camp.r.${k}`)} vazio={k === "etapas_previstas" ? "—" : ""} teste="camp-r-{k}" mudar={(v) => (r[k] = v)} /></div>
+          <MaisMenos valor={r[k]} {min} {max} nome={t(`camp.r.${k}`)} vazio={k === "etapas_previstas" ? "—" : ""} teste="camp-r-{k}" mudar={(v) => (r[k] = v)} /></div>
       {/each}
       <label class="regua marca"><div>{t("camp.abandono_pontua")}<small>{t("camp.abandono_dica")}</small></div><input type="checkbox" bind:checked={r.abandono_pontua} /></label>
+      {#each MARCAS as [k] (k)}<label class="regua marca"><div>{t(`camp.${k}`)}<small>{t(`camp.${k}_dica`)}</small></div><input type="checkbox" bind:checked={r[k]} data-teste="camp-{k}" /></label>{/each}
+      {#each [["presenca", 100, "%"], ["equipe_carros", 20, ""]] as [k, max, sufixo] (k)}<div class="regua"><div>{t(`camp.r.${k}`)}<small>{t(`camp.r.${k}_dica`)}</small></div>
+        <MaisMenos valor={r[k]} {max} {sufixo} nome={t(`camp.r.${k}`)} vazio={t(k === "presenca" ? "camp.nenhuma" : "camp.todos")} teste="camp-r-{k}" mudar={(v) => (r[k] = Math.round(v))} /></div>{/each}
     </div>
+    {#if r.etapas_previstas}<details class="card" open={especiais}><summary><h3>{t("camp.calendario")}</h3><small>{t("camp.calendario_dica")}</small></summary>
+      <EtapasEspeciais regras={r} mudar={(c) => (r.calendario = c)} /></details>{/if}
   </div>
   <div class="previa">
     <div class="faixa"><FundoFoto {foto} /><b>{d.nome.trim() || t("camp.nome_novo")}</b>
@@ -94,16 +100,13 @@
   .estilos .s { border-color: var(--cor); background: color-mix(in srgb, var(--cor) 13%, transparent); }
   .estilos b { display: block; font-size: 14.5px; }
   .estilos span { color: var(--text-muted); font-size: 12.5px; }
-  details { margin-top: 14px; }
-  summary { cursor: pointer; color: var(--text-secondary); font-size: 13.5px; }
-  textarea { width: 100%; min-height: 70px; margin: 10px 0; box-sizing: border-box; }
-  .campos { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13.5px; }
-  .erro { color: var(--critical-text); }
+  .outra { display: grid; gap: 6px; margin-top: 14px; color: var(--text-secondary); font-size: 13.5px; }
   .regua { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--border); }
   h3 + .regua { border-top: 0; padding-top: 0; }
   .regua small { display: block; color: var(--text-muted); font-size: 12.5px; }
   input[type="checkbox"] { accent-color: var(--cor); }
-  .marca { cursor: pointer; padding-bottom: 0; }
+  summary { cursor: pointer; } summary h3 { display: inline; margin: 0; } summary small { display: block; color: var(--text-muted); font-size: 12.5px; margin: 4px 0 8px; }
+  .marca { cursor: pointer; }
   .previa { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--surface-1); }
   .faixa { position: relative; background: var(--cor); color: #fff; padding: 18px 22px; }
   .faixa b { position: relative; font-size: 20px; display: block; overflow-wrap: anywhere; }

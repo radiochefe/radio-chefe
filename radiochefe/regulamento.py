@@ -1,0 +1,194 @@
+from __future__ import annotations
+
+import re
+import unicodedata
+from typing import Any
+
+_POR_EXTENSO = (r"zero|uma?|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|"
+                "dezesseis|"
+                r"dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|"
+                r"one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|fifty|hundred")
+_MESES = {m: i for i, ms in enumerate(("jan janeiro january", "fev feb fevereiro february", "mar marco march", "abr apr abril "
+                                       "april",
+                                       "mai may maio", "jun junho june", "jul julho july", "ago aug agosto august",
+                                       "set sep sept setembro september", "out oct outubro october", "nov novembro november",
+                                       "dez dec dezembro december"), 1) for m in ms.split()}
+_MES = "|".join(sorted(_MESES, key=len, reverse=True))
+_SEMANA = (r"(?:segunda|terca|quarta|quinta|sexta|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+           r"seg|ter|qua|qui|sex|sab|dom|mon|tue|wed|thu|fri|sat|sun)\b(?:-feira)?\.?")
+_QUANDO = re.compile(r"\b(?P<iso>20\d\d)-(?P<im>\d\d)-(?P<id>\d\d)\b"
+                     r"|(?<![\d.,/])(?P<x>\d{1,2})/(?P<y>\d{1,2})(?:/(?P<ya>20\d\d|\d\d))?(?![\d/])"
+                     r"|(?<![\d.,/])(?P<p>\d{1,2})(?P<sep>[.-])(?P<q>\d{1,2})(?P=sep)(?P<qa>20\d\d)\b"
+                     rf"|\b(?P<d>\d{{1,2}})(?:º|o|st|nd|rd|th)?\s+(?:de\s+|of\s+)?(?P<m>{_MES})\b\.?"
+                     r"(?:,?\s+(?:de\s+)?(?P<da>20\d\d)\b)?"
+                     rf"|\b(?P<m2>{_MES})\b\.?\s+(?P<d2>\d{{1,2}})(?:st|nd|rd|th)?\b(?:,?\s+(?P<ma>20\d\d)\b)?")
+_NUMERO = re.compile(r"\W*(?:(?P<palavra>etapa|round|rodada|week|semana|corrida|race|r)\s*)?"
+                     r"#?(?P<n>\d{1,2})(?:\s?(?:ª|º|°|a|o|st|nd|rd|th)\b)?"
+                     r"\s*(?P<depois>etapa|round|rodada)?(?=\s|[|:.)–—-](?!\d)|$)")
+_DUPLA = re.compile(r"rodada dupla|double.?header|2 corridas|2 races")
+_DOBRA = re.compile(r"\b(dobr\w*|double\w*|2x|x2)\b")
+_FINAL = r"grande final|grand final|season finale|ultima etapa|etapa final|last round|final round"
+
+
+_ATE_20 = {w: str(n) for n, ws in enumerate(("dois duas two", "tres three", "quatro four", "cinco five", "seis six",
+                                             "sete seven",
+                                             "oito eight", "nove nine", "dez ten",
+                                             "onze eleven", "doze twelve"), 2) for w in ws.split()}
+
+
+def _limpo(t: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", t) if not unicodedata.combining(c)).lower()
+
+
+def sem_repetir(t: str) -> str:
+    t = re.sub(rf"\b({'|'.join(_ATE_20)})(?=\s+(?:\w+\s)?(?:etapas|corridas|provas|baterias|rounds|races)\b)",
+               lambda m: _ATE_20[m[1]], t)
+    return re.sub(rf"\b(?:{_POR_EXTENSO})(?:\s+e\s+(?:{_POR_EXTENSO}))*\s*\((\d{{1,3}})\)", r"\1", t)
+
+
+def _em_ordem(datas: list[tuple[int, int]]) -> bool:
+    return all(1 <= m <= 12 and 1 <= d <= 31 for m, d in datas) \
+        and sum(a > b for a, b in zip(datas, datas[1:], strict=False)) <= 1
+
+
+def _datas(ms: list[re.Match], ano: str) -> list[str]:
+    pares = [(int(m["y"]), int(m["x"])) for m in ms if m["x"]]
+    troca = bool(pares) and not _em_ordem(pares) and _em_ordem([(d, m) for m, d in pares])
+    out: list[str] = []
+    for m in ms:
+        if m["iso"]:
+            a, mes, dia = m["iso"], int(m["im"]), int(m["id"])
+        elif m["x"]:
+            a, mes, dia = m["ya"] or "", int(m["y"]), int(m["x"])
+            mes, dia = (dia, mes) if troca else (mes, dia)
+        elif m["p"]:
+            a, mes, dia = m["qa"], int(m["q"]), int(m["p"])
+        else:
+            a, mes, dia = m["da"] or m["ma"] or "", _MESES[m["m"] or m["m2"]], int(m["d"] or m["d2"])
+        if len(a) == 2:
+            a = f"20{a}"
+        if not a and ano:
+            antes = out[-1] if out and out[-1] else ""
+            a = str(int(antes[:4]) + (mes < int(antes[5:7]))) if antes else ano
+        out.append(f"{a}-{mes:02d}-{dia:02d}" if a and 1 <= mes <= 12 and 1 <= dia <= 31 else "")
+    return out
+
+
+def _nome_da_etapa(t: str) -> str:
+    t = re.sub(r"(?:\b(?:as|às|at)\s+)?\b\d{1,2}\s?(?:h\d{0,2}|:\d\d|[ap]m)\b(?:\s?[ap]m\b)?", "|", t)
+    t = re.sub(r"^[\s|:.,)•·–—-]+|[\s|:.,(•·–—-]+$", "", re.sub(r"\s*\|[\s|]*", " | ", t))
+    return " ".join(t.split())[:60]
+
+
+def calendario(texto: str) -> list[dict]:
+    ano = re.search(r"\b(20\d\d)\b", texto)
+    listas: dict[str, list[tuple[str, re.Match | None]]] = {"numerada": [], "datada": [], "nomeada": []}
+    for linha in texto.splitlines():
+        limpa = "".join((_limpo(c) or " ")[0] if c not in "ªº°" else c for c in linha)
+        num = _NUMERO.match(limpa)
+        i = num.end() if num else 0
+        q = _QUANDO.search(limpa, i)
+        com_palavra = bool(num and (num["palavra"] or num["depois"]))
+        if q and not num and not re.fullmatch(rf"[\s|*•·–—-]*(?:{_SEMANA}[\s,|–—-]*)?", limpa[:q.start()]):
+            continue
+        if q:
+            entre = re.sub(rf"\b{_SEMANA}[\s,|–—-]*$", "", limpa[i:q.start()])
+            if re.search(r"[^\W\d]", entre) and not com_palavra and not re.search(r"[|,:(–—-]\s*$", entre):
+                continue
+            nome = _nome_da_etapa(linha[i:i + len(entre)] + " | " + linha[q.end():])
+        else:
+            nome = _nome_da_etapa(linha[i:])
+        if not re.search(r"[^\W\d]{2}", nome) or len(linha) > 140:
+            continue
+        if not q:
+            if com_palavra and num and int(num["n"]) == len(listas["nomeada"]) + 1 and len(nome.split()) <= 6 \
+                    and not re.search(r"pont|point|\bpts?\b|corrida|race|\bvale\b|bonus", _limpo(nome)):
+                listas["nomeada"].append((nome, None))
+        elif num:
+            if int(num["n"]) == len(listas["numerada"]) + 1:
+                listas["numerada"].append((nome, q))
+        else:
+            listas["datada"].append((nome, q))
+    vistas = next((x for x in listas.values() if len(x) >= 3), [])
+    ms = [q for _, q in vistas if q]
+    datas = _datas(ms, ano[1] if ano else "") if ms else [""] * len(vistas)
+    return [{"nome": nome, "data": d} for (nome, _), d in zip(vistas, datas, strict=True)]
+
+
+def _corridas(frases: list[str], agenda: list[dict]) -> int | None:
+    geral = None
+    for f in frases:
+        for m in re.finditer(r"\betapa (\d{1,2})\b[^,;]{0,25}?(?:corrida unica|1 corrida\b|(\d) corridas)"
+                             r"|\bround (\d{1,2})\b[^,;]{0,25}?(?:single race|1 race\b|(\d) races)", f):
+            if 0 < int(m[1] or m[3]) <= len(agenda):
+                agenda[int(m[1] or m[3]) - 1]["corridas"] = int(m[2] or m[4] or 1)
+        if geral is None and (m := re.search(r"(?:demais|others|other rounds|cada etapa|todas as etapas|"
+                                                r"each round|every round|etapas (?:de|com|terao)|rounds (?:of|with))"
+                                             r"[^.;\d]{0,25}(\d) (?:corridas|provas|baterias|races)\b", f)
+                              or re.search(r"\b(\d) (?:corridas|provas|baterias|races) "
+                                            r"(?:por|em cada|per|each) (?:etapa|round)", f)):
+            geral = int(m[1])
+    return geral if geral and 1 <= geral <= 5 else None
+
+
+def _especiais(frases: list[str], agenda: list[dict]) -> None:
+    rotulos: list[tuple[str, dict]] = []
+    for i, e in enumerate(agenda):
+        if _DUPLA.search(_limpo(e["nome"])):
+            e["corridas"] = 2
+        partes = [p.strip(" )") for p in re.split(r"[•·(|]|\s[-–—]\s", e["nome"]) if p.strip(" )")]
+        rotulos += [(re.escape(_limpo(p)), e) for p in partes[1:] if len(p) >= 4]
+        rotulos.append((rf"(?:etapa|round) {i + 1}(?!\d)", e))
+        if len(partes) > 1:
+            e["nome"] = partes[0]
+    if agenda:
+        rotulos.append((_FINAL, agenda[-1]))
+    for f in frases:
+        dobra = _DOBRA.search(f) if re.search(r"\b(pont\w*|bonus(?:es)?|chegada|points?|vale\w*|worth)\b", f) else None
+        fixa = re.search(r"indis[ck]ar|indescart|nao (?:\w+ )?(?:ser )?descart|sem descarte"
+                          r"|(?:can ?not|not) be (?:dropped|discarded)|non-?droppable", f)
+        if not dobra and not fixa:
+            continue
+        for r, e in rotulos:
+            if not re.search(rf"\b(?:{r})", f):
+                continue
+            if fixa:
+                e["descarta"] = False
+            if dobra:
+                if not re.search(r"\b(somente|apenas|so|only) (?:os |the )?bonus", f):
+                    e["pontos"] = 2
+                if not re.search(r"\b(somente|apenas|so|only) (?:os |as |a |the )?(?:pontos|pontuacao|chegada|points|race)", f):
+                    e["bonus"] = 2
+
+
+def extras(texto: str, frases: list[str], previstas: int = 0) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    comum = {"corridas": 0, "pontos": 1, "bonus": 1, "descarta": True}
+    agenda = [{**e, **comum} for e in calendario(texto)] or [{"nome": "", "data": "", **comum} for _ in range(previstas)]
+    if n := _corridas(frases, agenda):
+        out["corridas_por_etapa"] = n
+    _especiais(frases, agenda)
+    if any(e["nome"] for e in agenda) or any(any(e[k] != v for k, v in comum.items()) for e in agenda):
+        out["calendario"] = agenda
+        out["etapas_previstas"] = len(agenda)
+    for f in frases:
+        if "dsq_descarta" not in out and re.search(r"\bdsq\b|desclassific|disqualif", f) \
+                and re.search(r"elegive|eligible|descart|discard|\bdrop", f):
+            out["dsq_descarta"] = not re.search(r"\b(nao|not|never|cannot|sem)\b|indiscar|indescart|inelegive|ineligible", f)
+        if "descarte_corrida" not in out and re.search(r"descart|\bdrop|discard", f) and not re.search(r"\b(nao|sem)\b", f):
+            if re.search(r"\b(?:pior(?:es)? (?:corridas?|provas?|baterias?)|worst races?)\b", f):
+                out["descarte_corrida"] = True
+        if "presenca" not in out and (m := re.search(r"(\d{2,3})\s?%", f)) \
+                and re.search(r"presenca|participa|frequencia|attend|take part|disputar|compete in", f) \
+                and re.search(r"minim|ao menos|pelo menos|menos de|exig|at least|(?:fewer|less) than|required", f):
+            out["presenca"] = min(100, int(m[1]))
+        elif "presenca" not in out and re.search(r"\b(metade|half)\b.{0,20}\b(etapas|rounds|races)\b", f) \
+                and re.search(r"minim|ao menos|pelo menos|menos d[ea]|at least|(?:fewer|less) than", f):
+            out["presenca"] = 50
+        if "equipe_carros" not in out and re.search(r"\b(equipes?|teams?|construtor\w*|constructors?)\b", f) \
+                and re.search(r"\bsoma\w*|\bcont[ae]\w*|\bpontu\w*|\bcount|\bscore|\badds?\b|\bsum|\btotal", f):
+            if m := re.search(r"\b(\d) (?:melhores|best|primeiros|top|better)|\b(?:melhores|best|top) (\d)\b", f):
+                out["equipe_carros"] = int(m[1] or m[2])
+            elif re.search(r"\btodos os (?:pontos|pilotos|carros)|\ball (?:\w+ ){0,3}?(?:points|drivers|cars)", f):
+                out["equipe_carros"] = 0
+    return out

@@ -1,6 +1,7 @@
 
 
 import { acertoDoCarro } from "./acerto.js";
+import { oQueDecidiu } from "./estrategia.js";
 import * as F from "./fmt.js";
 import { t } from "./i18n.svelte.js";
 
@@ -8,7 +9,7 @@ const s1 = (v) => F.numero(v, { minimumFractionDigits: 1, maximumFractionDigits:
 
 export const limpas = (voltas) => voltas.filter((v) => v.tempo > 0 && v.valida && !v.pit && !v.primeira && v.verde !== 0);
 
-export function resumoDoEngenheiro(sessao, voltas, { multiclasse = false } = {}) {
+export function resumoDoEngenheiro(sessao, voltas, { multiclasse = false, classificacao = [], eventos = [], curvas = [] } = {}) {
   const pontos = [];
   const pos = (v) => (multiclasse && v.posicao_classe ? v.posicao_classe : v.posicao);
   const largou = multiclasse ? sessao.largada_classe || sessao.largada : sessao.largada;
@@ -31,6 +32,8 @@ export function resumoDoEngenheiro(sessao, voltas, { multiclasse = false } = {})
     if (pior) texto += " " + t(pior.pit ? "res.pior_box" : "res.pior", { v: pior.v, n: pior.n });
     pontos.push({ chave: "resultado", texto });
   }
+
+  pontos.push(...oQueDecidiu(sessao, voltas, { multiclasse, classificacao, eventos, curvas }));
 
   const boas = limpas(voltas);
   if (boas.length >= 3) {

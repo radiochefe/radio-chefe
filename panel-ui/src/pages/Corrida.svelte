@@ -66,7 +66,8 @@
   const s = $derived(d?.sessao);
   let resumoAberto = $state(localStorage.getItem("rc_resumo_aberto") === "1");
   const guardarResumo = (aberto) => { resumoAberto = aberto; localStorage.setItem("rc_resumo_aberto", aberto ? "1" : "0"); };
-  const resumo = $derived(s && s.tipo === "corrida" && !s.compactada ? resumoDoEngenheiro(s, d.voltas || [], { multiclasse: !!s.multiclasse }) : []);
+  const resumo = $derived(s && s.tipo === "corrida" && !s.compactada ? resumoDoEngenheiro(s, d.voltas || [],
+    { multiclasse: !!s.multiclasse, classificacao: d.classificacao || [], eventos: d.eventos || [], curvas: d.curvas || [] }) : []);
   const corrida = $derived(s?.tipo === "corrida");
   const chegada = $derived(s && !F.soTempo(s.tipo) ? s.chegada_classe || s.chegada : null);
   const largada = $derived(s ? s.largada_classe || s.largada : null);
@@ -310,7 +311,7 @@
         return [x.hard ? t("cor.ev.forte") : t("cor.ev.leve"), lado.startsWith("cor.ev.lado.") ? x.direction : lado]
           .filter(Boolean).join(" · ");
       }
-      if (e.tipo === "limite_de_pista") return t("cor.ev.aviso_n", { n: e.detalhe });
+      if (e.tipo === "limite_de_pista") return t("cor.ev.aviso_n", { n: parseInt(e.detalhe, 10) });
       if (e.tipo === "safety_car") return e.detalhe.split(" ")[0];
       if (e.tipo === "recorde") return F.tempo(Number(e.detalhe));
     } catch {  }

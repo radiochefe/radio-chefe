@@ -1,0 +1,27 @@
+<script>
+
+  import * as F from "./fmt.js";
+  import { agendaDe } from "./camp.js";
+  import { t } from "./i18n.svelte.js";
+  let { regras, mudar } = $props();
+  const agenda = $derived(agendaDe(regras));
+  const por = (i, m) => mudar(agenda.map((e, j) => (j === i ? { ...e, ...m } : e)));
+  const vezes = (x) => { const v = Number(String(x).replace(/[^\d.,]/g, "").replace(",", ".")); return v > 0 ? Math.min(10, v) : 1; };
+</script>
+
+<div class="rola"><table data-teste="camp-calendario">
+  <thead><tr><th class="num">{t("camp.col.etapa")}</th><th>{t("tab.pista")}</th><th class="num">{t("camp.cal_corridas")}</th><th class="num">{t("camp.cal_pontos")}</th><th class="num">{t("camp.cal_bonus")}</th><th class="num">{t("camp.cal_descarta")}</th></tr></thead>
+  <tbody>{#each agenda as e, i (i)}
+    <tr class:especial={e.pontos !== 1 || e.bonus !== 1 || !e.descarta}><td class="num">{i + 1}</td>
+      <td><input type="text" value={e.nome} maxlength="60" title={e.data ? F.dia(e.data) : undefined} aria-label={t("camp.mon_pista")} onchange={(ev) => por(i, { nome: ev.target.value })} /></td>
+      <td class="num"><select value={e.corridas} aria-label={t("camp.cal_corridas")} onchange={(ev) => por(i, { corridas: Number(ev.target.value) })}><option value={0}>{regras.corridas_por_etapa}</option>{#each [1, 2, 3, 4, 5].filter((n) => n !== regras.corridas_por_etapa) as n}<option value={n}>{n}</option>{/each}</select></td>
+      {#each ["pontos", "bonus"] as k}<td class="num"><input type="text" class="curto" inputmode="decimal" value="{F.numero(e[k])}×" aria-label={t(`camp.cal_${k}`)} onchange={(ev) => { por(i, { [k]: vezes(ev.target.value) }); ev.target.value = `${F.numero(vezes(ev.target.value))}×`; }} data-teste="cal-{k}" /></td>{/each}
+      <td class="num"><input type="checkbox" checked={e.descarta} aria-label={t("camp.cal_descarta")} onchange={(ev) => por(i, { descarta: ev.target.checked })} /></td></tr>
+  {/each}</tbody></table></div>
+
+<style>
+  .rola { overflow-x: auto; } td, th { padding: 5px 6px; }
+  input[type="text"] { width: 100%; min-width: 110px; box-sizing: border-box; padding: 7px 9px; } input.curto { width: 52px; min-width: 0; text-align: center; }
+  select { padding: 6px 8px; width: 64px; min-width: 0; } input[type="checkbox"] { accent-color: var(--cor); }
+  .especial td:first-child { box-shadow: inset 3px 0 0 var(--cor); font-weight: 700; }
+</style>

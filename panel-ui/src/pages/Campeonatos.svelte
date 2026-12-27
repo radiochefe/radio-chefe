@@ -3,6 +3,7 @@
   import { api } from "../lib/api.svelte.js";
   import * as F from "../lib/fmt.js";
   import { CORES, iniciais } from "../lib/camp.js";
+  import Icon from "../lib/Icon.svelte";
   import FundoFoto from "../lib/FundoFoto.svelte";
   import { colunasDa } from "../lib/foto.js";
   import Esqueleto from "../lib/Esqueleto.svelte";
@@ -73,7 +74,10 @@
         ondragover={(e) => { if (cai(g)) { e.preventDefault(); sobre = g.id; } }} ondragleave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) sobre = null; }}
         ondrop={(e) => { e.preventDefault(); solta(g.id); }}>
         {#if g.id}<div class="liga-t" class:com-foto={g.foto} data-teste="liga"><FundoFoto foto={g.foto} /><span class="escudo" style:background={CORES[g.cor]}>{iniciais(g.nome)}</span>
-            <div class="meio"><h2 title={g.nome}>{g.nome}</h2><div class="muted">{n("camp.n_camp", g.camps.length)} · {n("camp.n_corrida", g.camps.reduce((s, c) => s + c.etapas, 0))}</div></div></div>
+            <div class="meio"><h2 title={g.nome}>{g.nome}</h2><div class="muted">{n("camp.n_camp", g.camps.length)} · {n("camp.n_corrida", g.camps.reduce((s, c) => s + c.etapas, 0))}</div></div>
+            {#if !vendo || g.finalizada}<div class="icones">{@render icone("lapis", t("camp.editar"), "", () => mudarLiga(g, false), "liga-mudar")}
+              {@render fim(() => finalizar("liga", g.id, !vendo), "camp.finalizar_liga_dica", "liga-finalizar")}
+              {@render icone("lixeira", t("camp.excluir"), "", () => mudarLiga(g, true), "liga-excluir")}</div>{/if}</div>
         {:else if ligas.length}<div class="liga-t"><h2>{t("camp.soltos")}</h2></div>{/if}
         {#if cai(g)}<div class="aqui"><b>{t(g.id ? "camp.soltar" : "camp.soltar_fora", { liga: g.nome })}</b></div>{/if}
         <div class="cs" class:vazio={!g.id && !g.camps.length}>
@@ -88,13 +92,14 @@
               {:else}<span class="corpo so"><span class="muted">{t("camp.sem_corridas")}</span></span>{/if}
               {#if c.previstas}<span class="segs">{#each { length: c.previstas } as _, i}<i class:ok={i < c.etapas}></i>{/each}</span>{/if}
             </button>
-            <div class="pe">{#if some === c.id}<span class="muted">{t("camp.excluir_este")}</span><button class="btn mini perigo" onclick={() => apagar(c.id)} data-teste="cartao-excluir-sim">{t("camp.excluir")}</button><button class="btn mini" onclick={() => (some = null)}>{t("cmd.cancelar")}</button>
-              {:else}<button class="btn mini" onclick={() => ir("campeonato", { id: c.id, estado: { aba: "regras" } })} data-teste="cartao-editar">{t("camp.editar")}</button>{#if !ligaFim.has(c.liga)}<button class="btn mini" title={vendo ? "" : t("camp.finalizar_dica")} onclick={() => finalizar("campeonato", c.id, !vendo)} data-teste="cartao-finalizar">{t(vendo ? "camp.reabrir" : "camp.finalizar")}</button>{/if}<button class="btn mini" onclick={() => (some = c.id)} data-teste="cartao-excluir">{t("camp.excluir")}</button>{/if}</div></div>
+            {#if some === c.id}<div class="pe"><span class="muted">{t("camp.excluir_este")}</span><button class="btn mini perigo" onclick={() => apagar(c.id)} data-teste="cartao-excluir-sim">{t("camp.excluir")}</button><button class="btn mini" onclick={() => (some = null)}>{t("cmd.cancelar")}</button></div>
+            {:else}<div class="icones">{@render icone("lapis", t("camp.editar"), "", () => ir("campeonato", { id: c.id, estado: { aba: "regras" } }), "cartao-editar")}
+              {#if !ligaFim.has(c.liga)}{@render fim(() => finalizar("campeonato", c.id, !vendo), "camp.finalizar_dica", "cartao-finalizar")}{/if}
+              {@render icone("lixeira", t("camp.excluir"), "", () => (some = c.id), "cartao-excluir")}</div>{/if}</div>
           {/each}
           {#if g.id && !g.camps.length && !vendo}<button class="mais" onclick={() => novo(g.id)} data-teste="liga-novo"><b>+</b>{t("camp.criar_camp")}</button>{/if}
         </div>
-        {#if g.id && (!vendo || g.finalizada)}<div class="pe-liga">{#if g.camps.length && !vendo}<button class="btn mini" onclick={() => novo(g.id)} title={t("camp.criar_nesta")} data-teste="liga-novo">+ {t("camp.campeonato")}</button>{/if}
-          <button class="btn mini fim" onclick={() => mudarLiga(g, false)} data-teste="liga-mudar">{t("camp.editar")}</button><button class="btn mini" title={vendo ? "" : t("camp.finalizar_liga_dica")} onclick={() => finalizar("liga", g.id, !vendo)} data-teste="liga-finalizar">{t(vendo ? "camp.reabrir" : "camp.finalizar")}</button><button class="btn mini" onclick={() => mudarLiga(g, true)} data-teste="liga-excluir">{t("camp.excluir")}</button></div>{/if}
+        {#if g.id && g.camps.length && !vendo}<div class="pe-liga"><button class="btn mini" onclick={() => novo(g.id)} title={t("camp.criar_nesta")} data-teste="liga-novo">+ {t("camp.campeonato")}</button></div>{/if}
       </section>
     {/each}
     </div>
@@ -102,7 +107,17 @@
 </div>
 {#if editando !== undefined}<FormLiga liga={editando} apagando={apagandoLiga} fechar={(mudou) => { editando = undefined; apagandoLiga = false; if (mudou) carregar(); }} />{/if}
 
+{#snippet icone(desenho, nome, dica, clique, teste)}<button class={desenho} title={dica ? `${nome}: ${dica}` : nome} aria-label={nome} onclick={clique} data-teste={teste}><Icon nome={desenho} tamanho={16} /></button>{/snippet}
+{#snippet fim(clique, dica, teste)}{@render icone(vendo ? "volta" : "bandeira", t(vendo ? "camp.reabrir" : "camp.finalizar"), vendo ? "" : t(dica), clique, teste)}{/snippet}
+
 <style>
+
+  .icones { display: flex; gap: 6px; opacity: 0; transition: opacity 0.15s; }
+  .cx > .icones, .liga-t > .icones:not(.fundo-foto) { position: absolute; top: 9px; right: 9px; }
+  .cx:hover > .icones, .liga:hover > .liga-t > .icones, .icones:focus-within { opacity: 1; }
+  @media (hover: none) { .icones { opacity: 1; } }
+  .icones button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid rgb(255 255 255 / 0.22); border-radius: 9px; background: rgb(16 18 22 / 0.82); color: #fff; cursor: pointer; }
+  .icones button:hover { background: rgb(16 18 22); border-color: #fff; } .icones .lixeira:hover { background: #b3261e; border-color: #b3261e; }
   .escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   .escolha .card { padding: 26px; display: grid; gap: 12px; justify-items: start; align-content: start; }
   .escolha svg { width: 260px; height: 150px; justify-self: center; }
@@ -114,12 +129,12 @@
   .liga-t { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; position: relative; min-height: var(--topo); box-sizing: border-box; border-radius: 12px; }
   .liga-t > :global(:not(.fundo-foto)) { position: relative; }
   .com-foto { padding: 10px 14px; } .com-foto h2, .com-foto .muted { color: #fff; }
-  .pe-liga { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; } .pe-liga .fim { margin-left: auto; }
+  .pe-liga { display: flex; margin-top: auto; padding-top: 12px; }
   .liga-t h2 { overflow-wrap: anywhere; margin: 0; font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
   .liga-t .meio { flex: 1; min-width: 0; } .liga-t .muted { font-size: 13px; }
   .escudo { width: 36px; height: 40px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%); padding-bottom: 5px; box-sizing: border-box; }
   .cs { display: grid; grid-template-columns: repeat(var(--dentro), minmax(0, 1fr)); gap: 14px; }
-  .cx { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-1); transition: border-color 0.15s, transform 0.15s; }
+  .cx { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-1); transition: border-color 0.15s, transform 0.15s; }
   .cx:hover { border-color: var(--cor); transform: translateY(-2px); } .indo { opacity: 0.45; }
   .cc { display: flex; flex-direction: column; flex: 1; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .pe { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); font-size: 13px; } .pe .muted { margin-right: auto; }
@@ -135,10 +150,10 @@
   .so { grid-template-columns: 1fr; min-height: 66px; }
   .posg { display: block; font-family: var(--num); font-size: 38px; font-weight: 700; line-height: 1; }
   .corpo .muted { font-size: 12px; }
-  .mini { display: grid; gap: 5px; font-size: 13px; color: var(--text-secondary); min-width: 0; }
-  .mini > span { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; min-width: 0; }
+  .corpo .mini { display: grid; gap: 5px; font-size: 13px; color: var(--text-secondary); min-width: 0; }
+  .corpo .mini > span { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; min-width: 0; }
   .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mini i { font-style: normal; color: var(--text-muted); } .mini .eu { font-weight: 700; color: var(--text-primary); }
+  .corpo .mini i { font-style: normal; color: var(--text-muted); } .corpo .mini .eu { font-weight: 700; color: var(--text-primary); }
   .segs { display: flex; gap: 4px; padding: 0 16px 14px; } .segs i { flex: 1; height: 5px; border-radius: 3px; background: var(--surface-3); } .segs .ok { background: var(--cor); }
   .mais { min-height: 130px; border: 1.5px dashed var(--border-strong); border-radius: 16px; background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
   .mais b { display: block; font-size: 28px; color: var(--brand); } .mais:hover { border-color: var(--brand); color: var(--text-primary); }

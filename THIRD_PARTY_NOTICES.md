@@ -93,6 +93,7 @@ dele (uso livre, https://unsplash.com/license). Marcas que aparecem nos carros s
 | pythonnet, clr_loader, comtypes | Ponte com o Windows | MIT |
 | pystray | Ícone na bandeja | LGPL-3.0 |
 | Pillow | Ícone e imagens | MIT-CMU |
+| pypdf | Texto do regulamento em PDF | BSD-3-Clause |
 | sounddevice + PortAudio | Áudio (fala, microfone, ponte da call) | MIT |
 | NumPy | Contas de áudio e telemetria | BSD-3-Clause |
 | mss | Captura da tela para o OCR (nunca salva imagem) | MIT |

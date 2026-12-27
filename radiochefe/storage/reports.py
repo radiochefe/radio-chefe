@@ -472,6 +472,8 @@ class ReportWriter:
                 row = (row[0], f"{row[1]} {ctx.lap_fraction():.2f}")
                 if fila is not None and fila[0] == "saiu":
                     row = (row[0], f"{row[1]} {fila[1]:.2f} {fila[2]:.2f}")
+            if row is not None and row[0] == "limite_de_pista" and p.lap_distance is not None:
+                row = (row[0], f"{row[1]} {p.lap_distance:.0f}")
             if row is not None:
                 s.eventos.append((round(f.t - s.t0, 2), lap_now, *row))
         if modo in MODOS_DE_TEMPO or not ctx.laps or p.laps_completed >= ctx.laps[-1].number:

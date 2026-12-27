@@ -5,3 +5,4 @@
 *.jpg binary
 *.wav binary
 *.onnx binary
+*.pdf binary

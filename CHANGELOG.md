@@ -2,6 +2,19 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.38 (2026-12-27)
+
+- Resumo do engenheiro: agora conta o que decidiu a corrida. Suas paradas contra as dos rivais, o safety car, o pneu na chuva, quanto a punição custou e em quais curvas você mais corta a pista.
+- Campeonatos: preencha sozinho pelos prints dos resultados e pelo regulamento (PDF, Word, imagem ou texto). Em Criar campeonato, escolha Preencher automaticamente e confira o que foi lido.
+- Campeonatos: dá para pôr uma etapa que você não correu, por print ou à mão, e uma etapa pode ter mais de uma corrida.
+- Campeonatos: aba Previsão, com o que falta para subir de posição, rival por rival. No fim, ela conta como foi. E dá para trocar etapas de lugar arrastando.
+- Campeonatos: o PDF de resultado da liga também é lido, uma etapa inteira por arquivo, e agora há o campeonato de equipes, com calendário, descarte e presença mínima do regulamento.
+- *Engineer's summary: it now tells what decided the race. Your stops against your rivals', the safety car, tyres in the rain, what the penalty cost and the corners where you cut the track most.*
+- *Championships: fill one in from result screenshots and the rulebook (PDF, Word, image or text). In Create championship, choose Fill in automatically and check what was read.*
+- *Championships: add a round you did not race, from a screenshot or by hand, and a round can now have more than one race.*
+- *Championships: new Outlook tab with what it takes to move up, rival by rival. At the end it tells how it went. You can also swap rounds by dragging them.*
+- *Championships: your league's result PDFs are read too, a whole round per file, and there is now a teams' championship, with the calendar, drops and minimum attendance from the rulebook.*
+
 ## 0.3.37 (2026-12-27)
 
 - Curvas de Curitiba, Velocittà, Tarumã e Santa Cruz do Sul com os nomes e a numeração oficiais.

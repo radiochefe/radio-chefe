@@ -6,7 +6,7 @@ import math
 import re
 import sqlite3
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from radiochefe import campeonato as K
@@ -113,7 +113,7 @@ class Campeonatos:
                 mostra = [*mostra[:2], eu]
             ultima = c["etapas"][-1] if c["etapas"] else {}
             out.append({"id": c["id"], "nome": c["nome"], "cor": self._cor(c.get("cor")), "foto": _fundo(c, *K.classes(c)),
-                        "liga": c.get("liga"), "finalizado": bool(c.get("finalizado")), "etapas": len(c["etapas"]),
+                        "liga": c.get("liga"), "finalizado": bool(c.get("finalizado")), "etapas": (K.rodadas(c) or [[0]])[-1][0],
                         "ultima": ultima.get("nome"), "pista_id": ultima.get("pista_id"),
                         "topo": [{"pos": x["pos"], "nome": meu_nome if x["voce"] else x["nome"], "pontos": x["pontos"],
                                   "voce": x["voce"]} for x in mostra],
@@ -139,6 +139,7 @@ class Campeonatos:
         cs = K.classes(c)
         tabelas = {k or "": self._com_evolucao(K.tabela(c, k)) for k in (cs if c.get("por_classe") else [None])}
         return {**c, "cor": self._cor(c.get("cor")), "foto": _fundo(c, *cs), "classes": cs, "eu": meu_nome, "chave_eu": K.VOCE,
+                "rodadas": K.rodadas(c),
                 "tabelas": tabelas or {"": self._com_evolucao(K.tabela(c, None))}}
 
     @staticmethod
@@ -146,14 +147,53 @@ class Campeonatos:
         return {**t, "evolucao": K.evolucao(t["linhas"])}
 
     def novo(self, nome: str, cor: str = "", regras: dict | None = None,
-             liga: str | None = None, foto=None) -> dict:
+             liga: str | None = None, foto=None, corridas=None, por_classe: bool = False,
+             meus: list[str] | None = None, gravadas: list | None = None) -> dict:
         nome = _texto(nome)
         if not nome:
             return {"ok": False, "erro": "nome"}
         regras = {**K.REGRAS, **(regras or {})}
-        return self._guardar({"id": uuid.uuid4().hex, "nome": nome, "criado": datetime.now().isoformat(timespec="seconds"),
-                              "cor": self._cor(cor), "foto": _foto(foto), "regras": K.limpar_regras(regras), "por_classe": False,
-                              "liga": self._liga(liga), "etapas": [], "iguais": {}})
+        c = {"id": uuid.uuid4().hex, "nome": nome, "criado": datetime.now().isoformat(timespec="seconds"),
+             "cor": self._cor(cor), "foto": _foto(foto), "regras": K.limpar_regras(regras), "por_classe": bool(por_classe),
+             "liga": self._liga(liga), "etapas": [], "iguais": {}, "equipes": {}, "apelido": _texto((meus or [""])[0])}
+        if not self._por_lidas(c, corridas if isinstance(corridas, list) else [], meus or [], gravadas):
+            return {"ok": False, "erro": "corrida"}
+        return self._guardar(c)
+
+    def acrescentar(self, cid: str, corridas, meus: list[str], gravadas: list | None = None) -> dict:
+        c = self._um(cid)
+        if c is None or not isinstance(corridas, list) or not corridas:
+            return {"ok": False}
+        if c.get("apelido"):
+            meus = [c["apelido"], *meus]
+        return self._guardar(c) if self._por_lidas(c, corridas, meus, gravadas) else {"ok": False}
+
+    def _por_lidas(self, c: dict, corridas: list, meus: list[str], gravadas: list | None) -> bool:
+        antes = list(c["etapas"])
+        ultima = None
+        for d, g in zip(corridas, gravadas or [None] * len(corridas), strict=True):
+            nova = self._etapa_a_mao(c, d if isinstance(d, dict) else {}, meus)
+            if nova is None:
+                return False
+            if ultima and not g and ultima["data"][:10] == nova["data"][:10] != "":
+                nova["data"] = (datetime.fromisoformat(ultima["data"]) + timedelta(seconds=1)).isoformat(timespec="seconds")
+            if g:
+                largou = {(K.VOCE if r.get("voce") else r.get("nome")): r.get("largada") for r in g["classificacao"]}
+                for r in nova["resultado"]:
+                    r["largada"] = largou.get(r["nome"])
+                nova = {**{k: v for k, v in nova.items() if k != "manual"}, "sessao": g["id"], "pista": g["pista"],
+                        "pista_id": g["pista_id"], "data": g["inicio"], "oficial": True}
+            igual = next((e for e in antes if g and e["sessao"] == g["id"]), None) or next(
+                (e for e in antes if e.get("manual") and nova["data"] and e.get("data", "")[:10] == nova["data"][:10]), None)
+            if igual:
+                antes.remove(igual)
+                c["etapas"].remove(igual)
+                nova = {**nova, "peso": igual["peso"], "ajustes": {n: v for n, v in igual["ajustes"].items()
+                                                                  if any(r["nome"] == n for r in nova["resultado"])}}
+            c["etapas"].append(nova)
+            ultima = nova
+        self._arrumar(c)
+        return True
 
     def apagar(self, cid: str, tabela: str = "campeonatos") -> dict:
         try:
@@ -174,14 +214,99 @@ class Campeonatos:
             return {"ok": False}
         if any(e.get("sessao") == sessao["id"] for e in c["etapas"]):
             return {"ok": True, "id": cid}
-        if sessao.get("multiclasse") and not c["etapas"]:
+        if sessao.get("multiclasse") and all(e.get("manual") for e in c["etapas"]):
             c["por_classe"] = True
         c["etapas"].append({"sessao": sessao["id"], "nome": str(sessao.get("pista") or "").replace("_", " "),
                             "pista": sessao.get("pista"), "pista_id": sessao.get("pista_id"),
                             "data": sessao.get("inicio"), "peso": 1, "ajustes": {},
-                            "resultado": K.resultado_da_corrida(classificacao)})
-        c["etapas"].sort(key=lambda e: e.get("data") or "")
+                            "resultado": [{**r, "equipe": c.get("equipes", {}).get(r["nome"], "")}
+                                          for r in K.resultado_da_corrida(classificacao)]})
+        self._arrumar(c)
         return self._guardar(c)
+
+    def a_mao(self, cid: str, d: dict, meus: list[str]) -> dict:
+        c = self._um(cid)
+        if c is None:
+            return {"ok": False}
+        velha = next((e for e in c["etapas"] if e.get("manual") and e["sessao"] == d.get("sessao")), None)
+        if d.get("sessao") and velha is None:
+            return {"ok": False}
+        nova = self._etapa_a_mao(c, d, [c.get("apelido") or "", *meus], velha)
+        if nova is None:
+            return {"ok": False}
+        if velha:
+            c["etapas"][c["etapas"].index(velha)] = nova
+        else:
+            c["etapas"].append(nova)
+        self._arrumar(c)
+        return self._guardar(c)
+
+    @staticmethod
+    def _etapa_a_mao(c: dict, d: dict, meus: list[str], velha: dict | None = None) -> dict | None:
+        conhecidos = {r["nome"].casefold(): r["nome"] for e in c["etapas"] for r in e["resultado"] if r["nome"] != K.VOCE}
+        resultado = K.resultado_a_mao(d.get("resultado"), conhecidos, meus)
+        nome = _texto(d.get("nome"))
+        rodada = int(max(0, K._num(d.get("rodada"), 100)))
+        agenda = c["regras"].get("calendario") or []
+        quando = d.get("data") or (agenda[rodada - 1]["data"] if 0 < rodada <= len(agenda) else "")
+        try:
+            data = datetime.strptime(str(quando or "")[:10], "%Y-%m-%d").isoformat(timespec="seconds")
+        except ValueError:
+            data = ""
+        if not nome or not resultado:
+            return None
+        nova = {**(velha or {"sessao": f"manual-{uuid.uuid4().hex}", "manual": True, "peso": 1, "ajustes": {}}),
+                "nome": nome, "pista": nome, "pista_id": _texto(d.get("pista_id")) or None,
+                "data": data, "resultado": resultado}
+        if isinstance(d.get("junto"), bool):
+            nova["junto"] = d["junto"]
+        if rodada:
+            nova["rodada"] = rodada
+        times = c.setdefault("equipes", {})
+        for r in resultado:
+            if r.get("equipe"):
+                times[r["nome"]] = r["equipe"]
+            elif times.get(r["nome"]) and not velha:
+                r["equipe"] = times[r["nome"]]
+        nomes = {r["nome"] for r in resultado}
+        nova["ajustes"] = {n: v for n, v in nova["ajustes"].items() if n in nomes}
+        return nova
+
+    @staticmethod
+    def _arrumar(c: dict) -> None:
+        c["etapas"].sort(key=lambda e: e.get("data") or "")
+        n = {id(e): r[0] for e, r in zip(c["etapas"], K.rodadas(c), strict=True)}
+        c["etapas"].sort(key=lambda e: n[id(e)])
+
+    @staticmethod
+    def _escrever_rodadas(c: dict) -> None:
+        for e, r in zip(c["etapas"], K.rodadas(c), strict=True):
+            e["rodada"] = r[0]
+            e.pop("junto", None)
+
+    def _trocar_etapas(self, c: dict, de, para) -> None:
+        a, b = (int(max(0, K._num(x, 100))) for x in (de, para))
+        if a and b and a != b:
+            self._escrever_rodadas(c)
+            for e in c["etapas"]:
+                e["rodada"] = {a: b, b: a}.get(e["rodada"], e["rodada"])
+            c["etapas"].sort(key=lambda e: e["rodada"])
+
+    def _mudar_de_etapa(self, c: dict, e: dict, m: dict) -> None:
+        self._escrever_rodadas(c)
+        n = int(max(0, K._num(m.get("rodada"), 100))) or e["rodada"]
+        c["etapas"].remove(e)
+        dela = [x for x in c["etapas"] if x["rodada"] == n]
+        vez = int(max(1, K._num(m.get("vez"), 100))) if m.get("vez") else len(dela) + 1
+        e["rodada"] = n
+        dela.insert(vez - 1, e)
+        c["etapas"] = sorted([x for x in c["etapas"] if x["rodada"] != n] + dela, key=lambda x: x["rodada"])
+
+    def previsao(self, cid: str, classe: str | None, piloto: str | None) -> dict | None:
+        from radiochefe.previsao import prever
+
+        c = self._um(cid)
+        return prever(c, classe if c.get("por_classe") and classe in K.classes(c) else None, piloto) if c else None
 
     def tirar(self, cid: str, sid: str) -> dict:
         c = self._um(cid)
@@ -210,6 +335,8 @@ class Campeonatos:
             c["liga"] = self._liga(m["liga"])
         if "regras" in m:
             c["regras"] = K.limpar_regras(m["regras"])
+        if isinstance(m.get("equipe"), dict):
+            self._mudar_equipe(c, m["equipe"])
         if "por_classe" in m:
             c["por_classe"] = bool(m["por_classe"])
         if isinstance(m.get("iguais"), dict):
@@ -221,12 +348,31 @@ class Campeonatos:
             if e is None:
                 return {"ok": False}
             self._mudar_etapa(e, m["etapa"])
+            if m["etapa"].get("rodada") or m["etapa"].get("vez"):
+                self._mudar_de_etapa(c, e, m["etapa"])
+        if isinstance(m.get("trocar"), list) and len(m["trocar"]) == 2:
+            self._trocar_etapas(c, *m["trocar"])
         return self._guardar(c)
+
+    @staticmethod
+    def _mudar_equipe(c: dict, m: dict) -> None:
+        nome, equipe = str(m.get("nome") or ""), _texto(m.get("equipe"))[:40]
+        nomes = {nome, *(k for k, v in (c.get("iguais") or {}).items() if v == nome)}
+        for e, r in zip(c["etapas"], K.rodadas(c), strict=True):
+            for x in e["resultado"]:
+                if x["nome"] in nomes and r[0] >= K._num(m.get("desde"), 100):
+                    x["equipe"] = equipe
+        c["equipes"] = {**(c.get("equipes") or {}), **dict.fromkeys(nomes, equipe)}
 
     @staticmethod
     def _mudar_etapa(e: dict, m: dict) -> None:
         if _texto(m.get("nome")):
             e["nome"] = _texto(m["nome"])
+        if isinstance(m.get("junto"), bool):
+            e["junto"] = m["junto"]
+            e.pop("rodada", None)
+        if "pista_id" in m and e.get("manual"):
+            e["pista_id"] = _texto(m["pista_id"]) or None
         if "peso" in m:
             e["peso"] = K._num(m["peso"], 10) or 1
         por_nome = {r["nome"]: r for r in e["resultado"]}
@@ -237,6 +383,12 @@ class Campeonatos:
             ordem += [n for n in por_nome if n not in ordem]
             e["resultado"] = [{**por_nome[n], "pos": i} for i, n in enumerate(ordem, 1)]
             por_nome = {r["nome"]: r for r in e["resultado"]}
+        for campo in ("pole", "volta"):
+            dono = por_nome.get(m[campo].get("nome")) if isinstance(m.get(campo), dict) else None
+            if dono:
+                for r in e["resultado"]:
+                    if r["classe"] == dono["classe"]:
+                        r[campo] = r is dono and bool(m[campo].get("sim"))
         for campo in ("fora", "dsq"):
             if isinstance(m.get(campo), list):
                 for n, r in por_nome.items():

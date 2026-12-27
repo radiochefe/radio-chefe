@@ -5,13 +5,13 @@
   import { CORES } from "./camp.js";
   import { t } from "./i18n.svelte.js";
   import Tracado from "./Tracado.svelte";
-  let { camp, fechar } = $props();
+  let { camp, fechar, manual, documento } = $props();
   let lista = $state(null), marcadas = $state([]), busca = $state(""), quantas = $state(20), erro = $state(false), ocupado = $state(false);
 
   api("campeonato_candidatas", camp.id).then((l) => (lista = l)).catch(() => (lista = []));
   const limpo = (x) => (x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("_", " ");
   const vistas = $derived((lista || []).filter((c) => limpo(`${c.pista} ${c.carro} ${c.classe}`).includes(limpo(busca.trim()))));
-  const faltam = $derived(camp.regras.etapas_previstas - camp.etapas.length);
+  const faltam = $derived(camp.regras.etapas_previstas - (camp.rodadas?.at(-1)?.[0] || 0));
   const trocar = (id) => (marcadas = marcadas.includes(id) ? marcadas.filter((x) => x !== id) : [...marcadas, id]);
   async function adicionar() {
     ocupado = true; erro = false;
@@ -43,7 +43,7 @@
       {/if}
     </div>
     {#if erro}<div class="erro">{t("camp.erro")}</div>{/if}
-    <div class="fim"><button class="btn" disabled={ocupado} onclick={fechar}>{t("cmd.cancelar")}</button>
+    <div class="fim"><button class="btn a-mao" disabled={ocupado} onclick={manual} data-teste="etapa-a-mao">{t("camp.man_abrir")}</button><button class="btn a-doc" disabled={ocupado} onclick={documento} data-teste="etapa-documento">{t("camp.doc_abrir")}</button><button class="btn" disabled={ocupado} onclick={fechar}>{t("cmd.cancelar")}</button>
       <button class="btn primario" disabled={!marcadas.length || ocupado} onclick={adicionar} data-teste="adicionar-sim">{marcadas.length > 1 ? t("camp.add_n", { n: marcadas.length }) : t("camp.add_1")}</button></div>
   </div>
 </div>
@@ -62,5 +62,6 @@
   small { color: var(--text-muted); font-size: 13px; }
   .pp { font-family: var(--num); font-size: 18px; font-weight: 700; }
   .fim { display: flex; justify-content: flex-end; gap: 10px; }
+  .a-doc { margin-right: auto; }
   .erro { color: var(--critical-text); }
 </style>

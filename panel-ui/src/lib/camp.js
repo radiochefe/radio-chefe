@@ -38,4 +38,80 @@ export function etapasVazias(feitas, previstas) {
   return Array.from({ length: Math.max(0, ate - feitas - 1) }, (_, i) => feitas + 2 + i);
 }
 
+export function lerLista(texto) {
+  const out = [];
+  for (const l of (texto || "").split(/\r?\n/)) {
+    const cels = l.split("\t").map((x) => x.replace(/^\s*P?\d{1,2}\s*(?:[º°ª]|st\b|nd\b|rd\b|th\b)?\s*[.):|\-–]?\s+/i, "").trim());
+    const nome = cels.find((x) => /\p{L}/u.test(x))?.replace(/\s+/g, " ").slice(0, 60);
+    if (nome && !out.some((x) => x.toLowerCase() === nome.toLowerCase())) out.push(nome);
+  }
+  return out.slice(0, 60);
+}
+
+export function juntarPrints(linhas, novos) {
+  const igual = (a, b) => a.nome.trim().toLowerCase() === b.nome.trim().toLowerCase();
+  const antes = linhas.filter((l) => l.nome.trim()).map((l, i) => ({ ...l, pos: i + 1 }));
+  const faltam = novos.filter((n) => !antes.some((l) => igual(l, n)));
+  const batem = faltam.filter((n) => antes.some((l) => l.pos === n.pos)).length;
+
+  const repetiu = novos.length > faltam.length;
+  const entra = !batem ? faltam : repetiu ? faltam.filter((n) => !antes.some((l) => l.pos === n.pos)) : faltam.map((n, i) => ({ ...n, pos: antes.length + i + 1 }));
+  return [...antes, ...entra].sort((a, b) => a.pos - b.pos).slice(0, 60);
+}
+
+export function marcarVolta(linhas, porClasse = false) {
+  const dizer = (l) => (porClasse ? l.classe || "" : "");
+  for (const k of new Set(linhas.map(dizer))) {
+    const grupo = linhas.filter((l) => dizer(l) === k);
+    if (grupo.some((l) => l.volta) || !grupo.length || grupo.some((l) => !l.melhor && !l.fora && !l.dsq)) continue;
+    const melhor = Math.min(...grupo.filter((l) => l.melhor && !l.dsq).map((l) => l.melhor));
+    const donos = grupo.filter((l) => l.melhor === melhor && !l.dsq);
+    if (donos.length === 1) donos[0].volta = true;
+  }
+  return linhas;
+}
+
+export function acertarClasses(corridas) {
+  const chave = (x) => (x || "").toLowerCase().replace(/[^a-z0-9]/g, ""), vezes = {};
+  for (const l of corridas.flat()) if (chave(l.classe)) { const v = (vezes[chave(l.classe)] ||= {}); v[l.classe] = (v[l.classe] || 0) + 1; }
+  const certa = Object.fromEntries(Object.entries(vezes).filter(([, v]) => Object.values(v).reduce((a, b) => a + b) > 1)
+    .map(([k, v]) => [k, Object.entries(v).sort((a, b) => b[1] - a[1])[0][0]]));
+  for (const l of corridas.flat()) l.classe = certa[chave(l.classe)] || "";
+  return Object.values(certa);
+}
+
+export const agendaDe = (regras) => Array.from({ length: regras.etapas_previstas || regras.calendario?.length || 0 },
+  (_, i) => ({ nome: "", data: "", corridas: 0, pontos: 1, bonus: 1, descarta: true, ...regras.calendario?.[i] }));
+
+export const corridasDa = (regras, n) => regras.calendario?.[n - 1]?.corridas || regras.corridas_por_etapa || 1;
+
+export function comVagas(pilotos) {
+  let antes = 0;
+  return pilotos.map((p) => { const pos = p.pos > antes ? p.pos : antes + 1, vagas = pos - antes - 1; antes = pos; return { ...p, pos, vagas }; });
+}
+
+export function porRodada(rodadas) {
+  const out = new Map();
+  rodadas.forEach(([n], i) => out.set(n, [...(out.get(n) || []), i]));
+  return [...out].map(([n, quais]) => ({ n, quais }));
+}
+
+export const numeroDa = (rodada) => (rodada ? (rodada[2] > 1 ? `${rodada[0]}.${rodada[1]}` : `${rodada[0]}`) : "");
+
+export function vespera(etapas, hoje = new Date()) {
+  const suas = etapas.filter((e) => !e.manual && e.data).map((e) => e.data).sort();
+  const d = suas.length ? new Date(`${suas[0].slice(0, 10)}T12:00:00`) : new Date(hoje);
+  if (suas.length) d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export const iniciais = (nome) => nome.trim().split(/\s+/).filter((p) => p.length > 2 || /^[A-Z0-9]/.test(p)).slice(0, 2).map((p) => [...p][0]).join("").toUpperCase() || [...nome.trim()][0]?.toUpperCase() || "";
+
+const VARIANTE = /extern|outer|intern[ao]\b|inner|hist[oó]r|classic|cl[aá]ssic|alternat|curt[ao]|short|club|national|nacional|kart|bend|junior|indy|oval|nordschleife|horas|hours|chicane|revers|stadium|rally|19\d\d|200\d|201[0-5]/i;
+
+export function pistaPeloNome(pistas, nome, limpo) {
+  const n = limpo(nome);
+  if (!n) return null;
+  return pistas.find((p) => limpo(p.pista) === n)
+    || pistas.find((p) => limpo(p.pista).startsWith(`${n} `) && !VARIANTE.test(limpo(p.pista).slice(n.length))) || null;
+}

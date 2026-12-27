@@ -1,24 +1,42 @@
 <script>
+
   import { api } from "../lib/api.svelte.js";
   import { t } from "../lib/i18n.svelte.js";
+  import Icon from "../lib/Icon.svelte";
   import FormCampeonato from "../lib/FormCampeonato.svelte";
+  import MontarCampeonato from "../lib/MontarCampeonato.svelte";
   import Esqueleto from "../lib/Esqueleto.svelte";
   let { ir, voltar, liga = null } = $props();
-  let ligas = $state(null), erro = $state(false);
+  let ligas = $state(null), erro = $state(false), modo = $state(null), lido = $state.raw(null), eu = $state("");
   api("ligas").then((l) => (ligas = l.filter((x) => !x.finalizada))).catch(() => (ligas = []));
+  api("perfil").then((p) => (eu = p?.nome || "")).catch(() => {});
   async function criar(d) {
-    const r = await api("campeonato_novo", d);
+    erro = false;
+    const r = await api("campeonato_novo", { ...d, corridas: lido?.corridas || [], por_classe: lido?.por_classe || false, eu: lido?.eu || "" });
     if (r.ok) ir("campeonato", { id: r.id });
     else erro = true;
   }
+  const volta = () => { erro = false; if (lido) lido = null; else if (modo) modo = null; else voltar(); };
+  const sub = $derived(!modo ? "camp.novo_como" : modo === "auto" && !lido ? "camp.mon_sub" : lido?.corridas.length ? "camp.mon_quase" : "camp.novo_sub");
 </script>
 
 <div class="tela" data-teste="novo-campeonato">
-  <button class="btn" onclick={voltar}>← {t("bv.voltar")}</button>
-  <div class="cabeca" style="margin-top:14px"><div><h1>{t("camp.novo")}</h1><div class="sub">{t("camp.novo_sub")}</div></div></div>
-  {#if erro}<div class="erro">{t("camp.erro")}</div>{/if}
+  <button class="btn" onclick={volta} data-teste="novo-voltar">← {t("bv.voltar")}</button>
+  <div class="cabeca" style="margin-top:14px"><div><h1>{t("camp.novo")}</h1><div class="sub">{t(sub, { n: lido?.corridas.length })}</div></div></div>
+  {#if erro}<div class="erro" role="alert">{t("camp.erro")}</div>{/if}
   {#if ligas === null}<Esqueleto tipo="tabela" />
-  {:else}<FormCampeonato dados={{ liga }} {ligas} botao={t("camp.criar_camp")} salvar={criar} />{/if}
+  {:else if !modo}<div class="modos">
+      {#each [["auto", "imagem"], ["mao", "lapis"]] as [m, icone] (m)}<button onclick={() => (modo = m)} data-teste="modo-{m}"><Icon nome={icone} tamanho={30} /><b>{t(`camp.modo_${m}`)}</b><span>{t(`camp.modo_${m}_sub`)}</span></button>{/each}</div>
+  {:else}
+    {#if modo === "auto"}<MontarCampeonato {eu} escondido={!!lido} pronto={(r) => (lido = r)} />{/if}
+    {#if modo === "mao" || lido}<FormCampeonato dados={{ liga, regras: lido?.regras }} regulamento={!lido} {ligas} botao={t("camp.criar_camp")} salvar={criar} />{/if}
+  {/if}
 </div>
 
-<style>.erro { color: var(--critical-text); margin-bottom: 10px; }</style>
+<style>
+  .erro { color: var(--critical-text); margin-bottom: 10px; }
+  .modos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 860px; }
+  .modos button { display: grid; justify-items: start; gap: 8px; text-align: left; padding: 26px; border: 1.5px solid var(--border-strong); border-radius: 16px; background: var(--surface-1); color: var(--text-primary); font: inherit; cursor: pointer; }
+  .modos button:hover { border-color: var(--brand); }
+  .modos b { font-size: 18px; margin-top: 6px; } .modos span { color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
+</style>

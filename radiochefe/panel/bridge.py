@@ -931,10 +931,56 @@ class Bridge:
             c["contornos"] = {p: self.contorno(p) for p in pistas}
         return c
 
+    def campeonato_previsao(self, cid: str, classe: str | None = None, piloto: str | None = None) -> dict | None:
+        return self._camps().previsao(str(cid), classe or None, piloto or None)
+
     def campeonato_novo(self, dados: dict) -> dict:
         d = dados or {}
+        meus, corridas = [str(d["eu"])[:60]] if d.get("eu") else self._meus_nomes(), d.get("corridas")
         return self._camps().novo(d.get("nome"), cor=d.get("cor"), regras=d.get("regras"), liga=d.get("liga"),
-                                 foto=d.get("foto"))
+                                 foto=d.get("foto"), corridas=corridas, por_classe=bool(d.get("por_classe")),
+                                 meus=meus, gravadas=self._gravadas(corridas))
+
+    def campeonato_acrescentar(self, cid: str, corridas: list) -> dict:
+        return self._camps().acrescentar(str(cid), corridas, self._meus_nomes(), self._gravadas(corridas))
+
+    def _meus_nomes(self) -> list[str]:
+        nomes = []
+        for s in self._q("SELECT c.dados FROM sessoes s JOIN classificacao c ON c.sessao = s.id WHERE s.tipo = 'corrida' "
+                         "ORDER BY s.inicio DESC LIMIT 30"):
+            try:
+                nomes += [str(x["nome"]) for x in json.loads(s["dados"]) or [] if x.get("voce") and x.get("nome")]
+            except (TypeError, ValueError):
+                continue
+        return [n for n in dict.fromkeys([*nomes, self._meu_nome()]) if n]
+
+    def _gravadas(self, corridas: object) -> list[dict | None]:
+        lidas = [d if isinstance(d, dict) else {} for d in corridas] if isinstance(corridas, list) else []
+        out: list[dict | None] = [None] * len(lidas)
+        notas = []
+        for i, d in enumerate(lidas):
+            linhas = [r for r in d.get("resultado") or [] if isinstance(r, dict)] if isinstance(d.get("resultado"), list) else []
+            ordem = [str(r.get("nome") or "").casefold() for r in linhas]
+            if not d.get("data") or len(ordem) < 3:
+                continue
+            for s in self._q("SELECT s.id, s.pista, s.pista_id, s.inicio, c.dados FROM sessoes s "
+                             "JOIN classificacao c ON c.sessao = s.id "
+                             "WHERE s.tipo = 'corrida' AND substr(s.inicio, 1, 10) = ?", (str(d["data"])[:10],)):
+                try:
+                    cl = [x for x in json.loads(s.pop("dados")) or [] if x.get("nome")]
+                except (TypeError, ValueError):
+                    continue
+                na_pista = [str(x["nome"]).casefold() for x in cl]
+                comuns = [n for n in ordem if n in na_pista]
+                if len(comuns) >= 0.6 * len(ordem):
+                    perto = sum(abs(ordem.index(n) - na_pista.index(n)) <= 1 for n in comuns)
+                    notas.append((perto / len(ordem), -i, s["id"], {**s, "classificacao": cl}))
+        usadas = set()
+        for _, i, sid, s in sorted(notas, key=lambda x: x[:3], reverse=True):
+            if out[-i] is None and sid not in usadas:
+                out[-i] = s
+                usadas.add(sid)
+        return out
 
     def fotos_de_corrida(self) -> list[dict]:
         return fotos.galeria()
@@ -987,13 +1033,31 @@ class Bridge:
             return {"ok": False}
         return self._camps().por(str(cid), c["sessao"], c["classificacao"])
 
+    def campeonato_etapa_manual(self, cid: str, dados: dict) -> dict:
+        return self._camps().a_mao(str(cid), dados if isinstance(dados, dict) else {}, self._meus_nomes())
+
     def campeonatos_da_corrida(self, sid: str) -> list[dict]:
         return self._camps().da_corrida(str(sid))
 
-    def ler_regulamento(self, texto: str) -> dict:
-        from radiochefe.campeonato import ler_pontos
+    def ler_regulamento(self, texto: str, nome: str = "", dados: str = "") -> dict:
+        from radiochefe.leitura import regras, texto_do_arquivo
 
-        return {"pontos": ler_pontos(str(texto)[:20000])}
+        texto = texto_do_arquivo(str(nome), str(dados)) if dados else str(texto)
+        return {"leu": bool(texto.strip()), "regras": regras(texto)}
+
+    def ler_resultado(self, dados: str, conhecidos: list | None = None) -> dict:
+        from radiochefe.leitura import casar, ler_resultado
+
+        r = ler_resultado(str(dados))
+        nomes = [str(n)[:60] for n in (conhecidos if isinstance(conhecidos, list) else [])[:500]]
+        for p, nome in zip(r["pilotos"], casar([p["nome"] for p in r["pilotos"]], [self._meu_nome(), *nomes]), strict=True):
+            p["nome"] = nome
+        return r
+
+    def ler_documento(self, dados: str) -> dict:
+        from radiochefe.leitura_pdf import ler
+
+        return {**ler(str(dados)), "eu": self._meus_nomes()}
 
     def _meu_nome(self) -> str:
         return str(self.perfil().get("nome") or "")
@@ -1026,6 +1090,7 @@ class Bridge:
         return {"molhadas": json.loads(fr[0]["dados"]).get("molhadas") if fr else None, "sessao": s[0], "voltas": voltas,
                 "tracados": com_tracado, "eventos": eventos, "falas": falas,
                 "classificacao": classificacao, "volta_aberta": aberta, "trechos": trechos,
+                "curvas": self._curvas(s[0]["pista_id"]),
                 "recorde": self._recorde(s[0]["pista_id"], s[0]["carro"]), "grupo": grupo}
 
     def tracado(self, sid: str, n: int) -> dict | None:

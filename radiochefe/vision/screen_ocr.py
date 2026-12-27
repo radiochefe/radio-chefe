@@ -5,7 +5,7 @@ import ctypes
 import ctypes.wintypes as W
 import logging
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 log = logging.getLogger(__name__)
 
@@ -21,6 +21,7 @@ class OcrLine:
     y: float
     w: float
     h: float
+    words: list[tuple[str, float, float]] = field(default_factory=list)
 
 
 def _process_name(pid: int) -> str:
@@ -122,7 +123,8 @@ async def _ocr_async(img, lang: str) -> list[OcrLine]:
         ys = [w.bounding_rect.y for w in words]
         x2 = [w.bounding_rect.x + w.bounding_rect.width for w in words]
         y2 = [w.bounding_rect.y + w.bounding_rect.height for w in words]
-        lines.append(OcrLine(line.text, min(xs), min(ys), max(x2) - min(xs), max(y2) - min(ys)))
+        lines.append(OcrLine(line.text, min(xs), min(ys), max(x2) - min(xs), max(y2) - min(ys),
+                             [(w.text, w.bounding_rect.x, w.bounding_rect.width) for w in words]))
     return lines
 
 
@@ -134,4 +136,5 @@ def ocr(img, lang: str = "pt-BR", upscale: float = 1.5) -> list[OcrLine]:
         lines = asyncio.run(_ocr_async(big, lang))
     for ln in lines:
         ln.x, ln.y, ln.w, ln.h = ln.x / upscale, ln.y / upscale, ln.w / upscale, ln.h / upscale
+        ln.words = [(t, x / upscale, w / upscale) for t, x, w in ln.words]
     return lines

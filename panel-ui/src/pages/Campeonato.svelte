@@ -3,12 +3,17 @@
   import { api } from "../lib/api.svelte.js";
   import * as F from "../lib/fmt.js";
   import Chart from "../lib/Chart.svelte";
+  import Icon from "../lib/Icon.svelte";
   import FundoFoto from "../lib/FundoFoto.svelte";
   import Esqueleto from "../lib/Esqueleto.svelte";
   import FormCampeonato from "../lib/FormCampeonato.svelte";
+  import EtapaManual from "../lib/EtapaManual.svelte";
+  import EquipesCampeonato from "../lib/EquipesCampeonato.svelte";
+  import MontarCampeonato from "../lib/MontarCampeonato.svelte";
+  import PrevisaoCampeonato from "../lib/PrevisaoCampeonato.svelte";
   import AdicionarCorridas from "../lib/AdicionarCorridas.svelte";
   import Tracado from "../lib/Tracado.svelte";
-  import { CORES, confronto, etapasVazias, noGrafico } from "../lib/camp.js";
+  import { CORES, confronto, corridasDa, etapasVazias, noGrafico, numeroDa, porRodada } from "../lib/camp.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
 
@@ -18,7 +23,7 @@
   $effect(() => guardar({ aba, classe }));
   const carregar = () => api("campeonato", id).then((r) => { c = r; sumiu = !r; });
   const fim = $derived(!!c && (!!c.finalizado || ligas.some((l) => l.id === c.liga && l.finalizada)));
-  let ligas = $state([]), adicionando = $state(false), guardado = $state(false);
+  let ligas = $state([]), adicionando = $state(false), aMao = $state(null), guardado = $state(false);
   api("ligas").then((l) => (ligas = l)).catch(() => {});
   async function mudar(m) {
     erro = !(await api("campeonato_salvar", id, $state.snapshot(m))).ok;
@@ -32,11 +37,23 @@
   const LISTA = 25;
   let todosNaTabela = $state(false);
   const vistos = $derived(tab ? (todosNaTabela ? tab.linhas : tab.linhas.filter((l, i) => i < LISTA || l.voce)) : []);
-  const ABAS = ["tabela", "etapas", "confronto", "regras"];
+  const ABAS = ["tabela", "previsao", "equipes", "etapas", "confronto", "regras"];
+  const equipeDe = (l) => l.etapas.findLast((e) => e?.equipe)?.equipe || "";
+  let documento = $state(false);
+  async function acrescentar(lido) {
+
+    if (lido.regras.calendario.length) await mudar({ regras: { ...c.regras, calendario: lido.regras.calendario } });
+    erro = !(await api("campeonato_acrescentar", id, lido.corridas)).ok;
+    if (!erro) documento = false;
+    await carregar();
+  }
 
   const eu = $derived(tab?.linhas.find((l) => l.voce));
+  const rodadas = $derived(c ? porRodada(c.rodadas) : []), varias = $derived(rodadas.some((r) => r.quais.length > 1));
   const previstas = $derived(c?.regras.etapas_previstas || 0);
-  const acabou = $derived(previstas > 0 && c.etapas.length >= previstas);
+  const feitas = $derived(c?.rodadas.at(-1)?.[0] || 0);
+  const meia = $derived(feitas > 0 && c.rodadas.at(-1)[1] < corridasDa(c.regras, feitas));
+  const acabou = $derived(previstas > 0 && feitas >= previstas && !meia);
   const frase = $derived.by(() => {
     if (!eu) return "";
     if (eu.pos > 1) return t(eu.atras === 1 ? "camp.atras1" : eu.atras ? "camp.atras" : "camp.empatado", { n: pts(eu.atras) });
@@ -52,7 +69,7 @@
     if (!tab || c.etapas.length < 2) return null;
     const quem = noGrafico(tab.linhas);
     return { grid: grade({ right: 20 }), tooltip: tooltip({ trigger: "axis", order: "valueDesc" }),
-      xAxis: eixoX({ type: "category", data: c.etapas.map((_, i) => `${i + 1}`), name: t("camp.eixo"), nameLocation: "middle", nameGap: 26 }),
+      xAxis: eixoX({ type: "category", data: c.rodadas.map(numeroDa), name: t("camp.eixo"), nameLocation: "middle", nameGap: 26 }),
       yAxis: eixoY({ type: "value" }),
       series: quem.map((l, i) => ({ type: "line", name: nome(l.nome), data: tab.evolucao[l.nome], symbolSize: 6,
         lineStyle: { width: l.voce ? 3.2 : 1.8, color: cor(l, i) }, itemStyle: { color: cor(l, i) } })) };
@@ -62,6 +79,16 @@
   const etapa = $derived(c?.etapas.find((e) => e.sessao === aberta));
   const nomesDe = (campo) => etapa.resultado.filter((r) => r[campo]).map((r) => r.nome);
   const naEtapa = (m) => mudar({ etapa: { sessao: aberta, ...m } });
+
+  const tem = (campo, n) => { const i = c.etapas.indexOf(etapa), quem = c.iguais[n] || n; return Object.values(c.tabelas).some((x) => x.linhas.find((l) => l.nome === quem)?.etapas[i]?.[campo]); };
+
+  let puxando = $state(0), alvo = $state(0);
+  const numeros = $derived(c ? Array.from({ length: Math.max(feitas + 1, previstas) }, (_, i) => i + 1) : []);
+  const trocar = (de, para) => { if (de && para && de !== para) mudar({ trocar: [de, para] }); };
+  const solta = (n) => ({ ondragover: (e) => { if (puxando) { e.preventDefault(); alvo = n; } }, ondragleave: () => { if (alvo === n) alvo = 0; },
+    ondrop: (e) => { if (!puxando) return; e.preventDefault(); trocar(puxando, n); puxando = alvo = 0; } });
+  let pistas = $state([]);
+  api("pistas").then((l) => (pistas = l)).catch(() => {});
   function mover(i, passo) {
     const ordem = etapa.resultado.map((r) => r.nome);
     [ordem[i], ordem[i + passo]] = [ordem[i + passo], ordem[i]];
@@ -90,8 +117,8 @@
 <div class="tela" data-teste="tela-campeonato">
   <div class="topo"><button class="btn" onclick={() => ir("campeonatos", { finalizados: fim })} data-teste="camp-lista">← {t(fim ? "camp.finalizados" : "camp.titulo")}</button>
     {#if c}<span class="acoes">
-      {#if apagando}<span class="muted">{t("camp.apagar_certeza")}</span><button class="btn perigo" onclick={apagar} data-teste="camp-apagar-sim">{t("camp.apagar_sim")}</button><button class="btn" onclick={() => (apagando = false)}>{t("cmd.cancelar")}</button>
-      {:else}<button class="btn" onclick={() => (aba = "regras")} data-teste="camp-editar">{t("camp.editar")}</button><button class="btn" onclick={() => (apagando = true)} data-teste="camp-apagar">{t("camp.excluir")}</button>{/if}</span>{/if}</div>
+      {#if apagando}<span class="muted">{t("camp.apagar_certeza")}</span><button class="btn perigo" onclick={apagar} data-teste="camp-apagar-sim"><Icon nome="lixeira" tamanho={16} />{t("camp.apagar_sim")}</button><button class="btn" onclick={() => (apagando = false)}>{t("cmd.cancelar")}</button>
+      {:else}<button class="btn" onclick={() => (aba = "regras")} data-teste="camp-editar"><Icon nome="lapis" tamanho={16} />{t("camp.editar")}</button><button class="btn" onclick={() => (apagando = true)} data-teste="camp-apagar"><Icon nome="lixeira" tamanho={16} />{t("camp.excluir")}</button>{/if}</span>{/if}</div>
   {#if sumiu}<div class="card vazio" style="margin-top:14px">{t("camp.sumiu")}</div>
   {:else if !c}<Esqueleto tipo="tabela" />
   {:else}
@@ -99,21 +126,32 @@
       <FundoFoto foto={c.foto} />
       {#if ultima && !c.foto}<svg viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={ultima} /></svg>{/if}
       <div class="nome"><h1>{c.nome}</h1>
-        <div>{previstas ? t(previstas === 1 ? "camp.x_de_1" : "camp.x_de_y", { n: c.etapas.length, total: previstas }) : t(c.etapas.length === 1 ? "camp.etapa1" : "camp.etapas", { n: c.etapas.length })}{tab.em_jogo ? ` · ${t("camp.em_jogo", { n: pts(tab.em_jogo) })}` : ""}{ligas.some((l) => l.id === c.liga) ? ` · ${ligas.find((l) => l.id === c.liga).nome}` : ""}</div></div>
+        <div>{previstas ? t(previstas === 1 ? "camp.x_de_1" : "camp.x_de_y", { n: rodadas.length, total: previstas }) : t(rodadas.length === 1 ? "camp.etapa1" : "camp.etapas", { n: rodadas.length })}{tab.em_jogo ? ` · ${t("camp.em_jogo", { n: pts(tab.em_jogo) })}` : ""}{ligas.some((l) => l.id === c.liga) ? ` · ${ligas.find((l) => l.id === c.liga).nome}` : ""}</div></div>
       {#if eu}<div class="q"><b>{F.pos(eu.pos)}</b><span>{frase}</span></div>{/if}
     </div>
-    <div class="ets" style:--cor={CORES[c.cor]}>
-      {#each c.etapas as e, i (e.sessao)}
-        {@const m = eu?.etapas[i]}
-        <button class="et" class:v={m?.pos === 1 && !m.dsq} class:s={aba === "etapas" && aberta === e.sessao} onclick={() => abrirEtapa(e.sessao)} title="{e.nome} · {F.data(e.data)}" data-teste="etapa">
-          <span class="d">{#if c.contornos[e.pista_id]}<Tracado pontos={c.contornos[e.pista_id]} tamanho={58} grosso={5} carro={false} />{:else}<span class="num-et">{i + 1}</span>{/if}</span>
-          <span class="onde">{F.pista(e.nome)}</span><b>{m ? cel(m) : "—"}</b><span class="muted">{m ? `+${pts(m.pontos)}` : t("camp.faltou")}</span></button>
+    {#if documento}<div class="doc"><button class="btn" onclick={() => { documento = false; erro = false; }}>← {t("bv.voltar")}</button>{#if erro}<div class="erro" role="alert">{t("camp.erro")}</div>{/if}
+      <MontarCampeonato camp={c} eu={c.apelido || c.eu} pronto={acrescentar} botao={t("camp.doc_por")} /></div>
+    {:else}
+    <div class="ets" class:varias style:--cor={CORES[c.cor]}>
+      {#each rodadas as r, k (r.n)}
+        {#each Array.from({ length: r.n - 1 - (rodadas[k - 1]?.n || 0) }, (_, i) => r.n - 1 - i).reverse() as n (n)}{@render vazia(n)}{/each}
+        {@const e = c.etapas[r.quais[0]]}
+        <div class="et cheia" role="group" aria-label={t("camp.etapa_n", { n: r.n })} title={rodadas.length > 1 ? t("camp.arraste") : null} draggable={rodadas.length > 1} class:alvo={alvo === r.n && puxando !== r.n} class:puxando={puxando === r.n} {...solta(r.n)}
+          ondragstart={(ev) => { puxando = r.n; ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", String(r.n)); }} ondragend={() => (puxando = alvo = 0)} class:v={r.quais.some((i) => eu?.etapas[i]?.pos === 1 && !eu.etapas[i].dsq)} data-teste="rodada">
+          <span class="qual">{t("camp.etapa_n", { n: r.n })}</span>
+          <span class="d">{#if c.contornos[e.pista_id]}<Tracado pontos={c.contornos[e.pista_id]} tamanho={varias ? 72 : 58} grosso={5} carro={false} />{:else}<Icon nome="bandeira" tamanho={26} />{/if}</span>
+          <span class="onde" title={e.nome}>{F.pista(e.nome)}</span>
+          <div class="cors">{#each r.quais as i (i)}
+            {@const x = c.etapas[i]}{@const m = eu?.etapas[i]}
+            <button class:s={aba === "etapas" && aberta === x.sessao} onclick={() => abrirEtapa(x.sessao)} title="{x.nome} · {x.manual ? (x.data ? F.dia(x.data) : t("camp.man_titulo")) : F.data(x.data)}" data-teste="etapa">
+              {#if r.quais.length > 1}<span class="muted">{t("camp.corrida_n", { n: c.rodadas[i][1] })}</span>{:else if varias}<span class="muted">{t("camp.corrida_unica")}</span>{/if}<b class:um={m?.pos === 1 && !m.dsq}>{m ? cel(m) : "—"}</b><span class="muted">{m ? `+${pts(m.pontos)}` : t("camp.faltou")}</span></button>
+          {/each}</div></div>
       {/each}
-      <button class="et falta add" onclick={() => (adicionando = true)} data-teste="camp-adicionar"><b>+</b>{t("camp.add_corrida")}</button>
-      {#each etapasVazias(c.etapas.length, previstas) as n (n)}<div class="et falta">{t("camp.etapa_n", { n })}</div>{/each}
+      <button class="et falta add" class:fino={acabou} onclick={() => (adicionando = true)} data-teste="camp-adicionar"><b>+</b>{t("camp.add_corrida")}</button>
+      {#each etapasVazias(meia ? feitas - 1 : feitas, previstas) as n (n)}{@render vazia(n)}{/each}
     </div>
     <div class="barra-abas">
-      <div class="seletor">{#each ABAS as x}<button class:ativo={aba === x} onclick={() => { aba = x; if (x === "etapas") aberta = null; }} data-teste="camp-aba-{x}">{t(`camp.aba.${x}`)}</button>{/each}</div>
+      <div class="seletor">{#each ABAS as x}<button class:ativo={aba === x} onclick={() => { aba = x; if (x === "etapas") aberta = null; }} data-teste="camp-aba-{x}">{t(x === "previsao" && acabou ? "camp.aba.como_foi" : `camp.aba.${x}`)}</button>{/each}</div>
       {#if chaves.length > 1}<select value={qual} onchange={(e) => (classe = e.target.value)} aria-label={t("tra.classe")}>{#each chaves as k}<option value={k}>{k}</option>{/each}</select>{/if}
     </div>
     {#if erro}<div class="erro">{t("camp.erro")}</div>{/if}
@@ -122,10 +160,11 @@
     {:else if aba === "tabela"}
       <div class="duas" style:--cor={CORES[c.cor]}>
         <div class="card"><h2>{t("camp.aba.tabela")}</h2><table>
-          <thead><tr><th class="num">{t("camp.col.pos")}</th><th>{t("cor.piloto")}</th><th class="larga"></th><th class="num">{t("camp.col.pontos")}</th><th class="num">{t("camp.col.atras")}</th><th class="num">{t("camp.col.vitorias")}</th><th class="num">{t("camp.col.podios")}</th></tr></thead>
+          <thead><tr><th class="num">{t("camp.col.pos")}</th><th>{t("cor.piloto")}</th><th class="larga"></th><th class="num" title={t("camp.col.correu_dica")}>{t("camp.aba.etapas")}</th><th class="num">{t("camp.col.pontos")}</th><th class="num">{t("camp.col.atras")}</th><th class="num">{t("camp.col.vitorias")}</th><th class="num">{t("camp.col.podios")}</th></tr></thead>
           <tbody>{#each vistos as l (l.pos)}
-            <tr class:voce={l.voce}><td class="num pp">{l.pos}</td><td class="quem">{nome(l.nome)}</td>
+            <tr class:voce={l.voce}><td class="num pp">{l.pos}</td><td class="quem">{nome(l.nome)}{#if equipeDe(l)}<small>{equipeDe(l)}</small>{/if}{#if l.faltou}<small class="presenca">{t(l.fora_final ? "camp.fora_final" : "camp.presenca_baixa", { n: l.presenca })}</small>{/if}</td>
               <td><div class="barra" class:fraca={!l.voce} style:width="{Math.max(1, (100 * l.pontos) / (tab.linhas[0].pontos || 1))}%"></div></td>
+              <td class="num" class:muted={l.correu < rodadas.length} data-teste="tab-correu">{l.correu}/{rodadas.length}</td>
               <td class="num pp total">{pts(l.pontos)}</td><td class="num secondary">{l.atras ? `−${pts(l.atras)}` : "—"}</td><td class="num">{l.vitorias || "—"}</td><td class="num">{l.podios || "—"}</td></tr>
           {/each}</tbody></table>{@render mais()}</div>
         <div class="lado">
@@ -139,33 +178,42 @@
       {#if op}<div class="card" style="margin-top:14px"><h2>{t("camp.evolucao")}</h2><Chart option={op} height={300} />
         <div class="legenda">{#each noGrafico(tab.linhas) as l, i}<span><i style:background={cor(l, i)}></i>{nome(l.nome)}</span>{/each}{#if c.regras.descartes}<span class="muted">{t("camp.sem_descarte")}</span>{/if}</div></div>{/if}
 
+    {:else if aba === "previsao"}<PrevisaoCampeonato camp={c} classe={qual} {tab} {nome} cor={CORES[c.cor]} />
+    {:else if aba === "equipes"}<div style:--cor={CORES[c.cor]}><EquipesCampeonato camp={c} {tab} {nome} {mudar} /></div>
     {:else if aba === "etapas"}
       {#if etapa}
+        {@const [n, vez, quantas] = c.rodadas[c.etapas.indexOf(etapa)]}
         <div class="card" data-teste="corrigir-etapa"><h2>{t("camp.corrigir_titulo", { nome: etapa.nome })}</h2>
           <div class="muted dica" style="margin:0 0 10px">{t("camp.corrigir_dica")}</div>
           <div class="campos"><label>{t("camp.nome_etapa")}<input type="text" value={etapa.nome} maxlength="60" onchange={(e) => naEtapa({ nome: e.target.value })} /></label>
             <label>{t("camp.peso_etapa")}<input type="text" class="curto" inputmode="decimal" value={etapa.peso} onchange={(e) => naEtapa({ peso: e.target.value })} /></label>
-            <button class="btn" onclick={() => ir("corrida", { id: etapa.sessao })}>{t("camp.relatorio")}</button>
-            <button class="btn" onclick={async () => { await api("campeonato_corrida", id, etapa.sessao, false); aberta = null; carregar(); }}>{t("camp.tirar")}</button>
+            {#if etapa.manual}<button class="btn" onclick={() => (aMao = etapa)} data-teste="man-editar"><Icon nome="lapis" tamanho={16} />{t("camp.man_editar")}</button>{:else}<button class="btn" onclick={() => ir("corrida", { id: etapa.sessao })}>{t("camp.relatorio")}</button>{/if}
+            <button class="btn" onclick={async () => { await api("campeonato_corrida", id, etapa.sessao, false); aberta = null; carregar(); }}><Icon nome="lixeira" tamanho={16} />{t("camp.tirar")}</button>
             <button class="btn" onclick={() => (aberta = null)}>{t("camp.fechar")}</button></div>
-          <div class="rola"><table><thead><tr><th class="num">{t("camp.col.pos")}</th><th></th><th>{t("cor.piloto")}</th><th class="num">{t("camp.abandonou")}</th><th class="num">{t("camp.desclassificado")}</th><th class="num">{t("camp.ajuste")}</th></tr></thead>
+          <div class="campos onde-fica"><label>{t("camp.fica_na")}<select value={n} onchange={(e) => naEtapa({ rodada: +e.target.value })} data-teste="etapa-numero">{#each numeros as x (x)}<option value={x}>{t("camp.etapa_n", { n: x })}</option>{/each}</select></label>
+            {#if quantas > 1}<label>{t("camp.corrida")}<select value={vez} onchange={(e) => naEtapa({ vez: +e.target.value })} data-teste="etapa-vez">{#each Array.from({ length: quantas }, (_, i) => i + 1) as x (x)}<option value={x}>{x}</option>{/each}</select></label>{/if}
+            {#if etapa.manual}<label>{t("camp.desenho")}<select value={etapa.pista_id || ""} onchange={(e) => naEtapa({ pista_id: e.target.value })} data-teste="etapa-desenho"><option value="">{t("camp.sem_desenho")}</option>{#each pistas as p (p.pista_id)}<option value={p.pista_id}>{F.pista(p.pista)}</option>{/each}</select></label>{/if}
+            {#if quantas > 1}<label>{t("camp.trocar_inteira")}<select value="" onchange={(e) => { trocar(n, +e.target.value); e.target.value = ""; }} data-teste="etapa-trocar"><option value="">—</option>{#each numeros.filter((x) => x !== n) as x (x)}<option value={x}>{t("camp.etapa_n", { n: x })}</option>{/each}</select></label>{/if}</div>
+          <div class="rola"><table><thead><tr><th class="num">{t("camp.col.pos")}</th><th></th><th>{t("cor.piloto")}</th><th class="num">{t("camp.man_pole")}</th><th class="num">{t("camp.man_volta")}</th><th class="num">{t("camp.abandonou")}</th><th class="num">{t("camp.desclassificado")}</th><th class="num">{t("camp.ajuste")}</th></tr></thead>
             <tbody>{#each etapa.resultado as x, i (`${etapa.sessao}|${x.nome}`)}
-              <tr class:voce={x.nome === c.chave_eu}><td class="num">{i + 1}</td>
+              <tr class:voce={x.nome === c.chave_eu}><td class="num">{i + 1 + (chaves.length > 1 ? 0 : etapa.resultado.slice(0, i + 1).reduce((n, r) => n + (r.vagas || 0), 0))}</td>
                 <td class="setas"><button class="btn mini" disabled={!i} aria-label={t("camp.sobe", { nome: nome(x.nome) })} onclick={() => mover(i, -1)}>▲</button><button class="btn mini" disabled={i === etapa.resultado.length - 1} aria-label={t("camp.desce", { nome: nome(x.nome) })} onclick={() => mover(i, 1)}>▼</button></td>
                 <td>{nome(x.nome)}{#if chaves.length > 1}<span class="muted"> · {x.classe}</span>{/if}</td>
+                {#each ["pole", "volta"] as k (k)}<td class="num"><input type="checkbox" checked={tem(k, x.nome)} aria-label={t(`camp.man_${k}`)} onchange={async (e) => { const el = e.target; await naEtapa({ [k]: { nome: x.nome, sim: el.checked } }); el.checked = tem(k, x.nome); }} data-teste="etapa-{k}" /></td>{/each}
                 <td class="num"><input type="checkbox" checked={x.fora} aria-label={t("camp.abandonou")} onchange={(e) => marcar("fora", x.nome, e.target.checked)} /></td>
                 <td class="num"><input type="checkbox" checked={x.dsq} aria-label={t("camp.desclassificado")} onchange={(e) => marcar("dsq", x.nome, e.target.checked)} /></td>
                 <td class="num"><input type="text" class="curto" inputmode="decimal" value={etapa.ajustes[x.nome] ?? ""} placeholder="0" aria-label={t("camp.ajuste")} onchange={(e) => naEtapa({ ajustes: { ...etapa.ajustes, [x.nome]: e.target.value } })} /></td></tr>
             {/each}</tbody></table></div>
         </div>
       {:else}
-        <div class="card"><h2>{t("camp.por_etapa")}</h2><div class="muted dica" style="margin:0 0 10px">{t("camp.por_etapa_dica")}</div><div class="rola"><table>
-          <thead><tr><th class="num">{t("camp.col.pos")}</th><th>{t("cor.piloto")}</th>{#each c.etapas as e, i (e.sessao)}<th class="num"><button class="cab" title="{e.nome} · {F.dia(e.data)}" onclick={() => abrirEtapa(e.sessao)}>{i + 1}{e.peso !== 1 ? ` (${F.numero(e.peso)}×)` : ""}</button></th>{/each}<th class="num">{t("camp.col.pontos")}</th></tr></thead>
+        <div class="card"><h2>{t("camp.por_etapa")}</h2><div class="muted dica" style="margin:0 0 10px">{t("camp.por_etapa_dica")}</div><div class="rola"><table class:densa={c.etapas.length > 12}>
+          <thead>{#if varias}<tr class="de-cima"><th></th><th class="num">{t("camp.col.etapa")}</th>{#each rodadas as r (r.n)}<th class="abre" colspan={r.quais.length} title={c.etapas[r.quais[0]].nome}>{r.n}</th>{/each}<th></th></tr>{/if}
+            <tr><th class="num">{t("camp.col.pos")}</th><th>{t("cor.piloto")}</th>{#each c.etapas as e, i (e.sessao)}<th class="num" class:abre={varias && c.rodadas[i][1] === 1}><button class="cab" title={e.data ? `${e.nome} · ${F.dia(e.data)}` : e.nome} onclick={() => abrirEtapa(e.sessao)}>{varias ? t("camp.c_n", { n: c.rodadas[i][1] }) : numeroDa(c.rodadas[i])}{e.peso !== 1 ? ` (${F.numero(e.peso)}×)` : ""}</button></th>{/each}<th class="num">{t("camp.col.pontos")}</th></tr></thead>
           <tbody>{#each vistos as l (l.pos)}
             <tr class:voce={l.voce}><td class="num">{l.pos}</td><td class="quem">{nome(l.nome)}</td>
-              {#each l.etapas as e, i}<td class="num etapa" class:descartada={e && l.descartadas.includes(i)} title={e ? `${cel(e)}${e.pole ? ` · ${t("camp.pole")}` : ""}${e.volta ? ` · ${t("camp.volta")}` : ""}` : t("camp.faltou")}>{e ? pts(e.pontos) : "—"}</td>{/each}<td class="num total">{pts(l.pontos)}</td></tr>
+              {#each l.etapas as e, i}<td class="num etapa" class:abre={varias && c.rodadas[i][1] === 1} class:descartada={e && l.descartadas.includes(i)} title={e ? `${cel(e)}${e.pole ? ` · ${t("camp.pole")}` : ""}${e.volta ? ` · ${t("camp.volta")}` : ""}` : t("camp.faltou")}>{e ? pts(e.pontos) : "—"}</td>{/each}<td class="num total">{pts(l.pontos)}</td></tr>
           {/each}</tbody></table></div>{@render mais()}
-          {#if c.regras.descartes}<div class="muted dica">{t(c.regras.descartes === 1 ? "camp.descarte1" : "camp.descarte", { n: c.regras.descartes })}</div>{/if}</div>
+          {#if c.regras.descartes}<div class="muted dica">{t(c.regras.descartes === 1 ? "camp.descarte1" : "camp.descarte", { n: c.regras.descartes })} {t(c.regras.dsq_descarta ? "camp.descarte_dsq_sim" : "camp.descarte_dsq_nao")}</div>{/if}</div>
       {/if}
 
     {:else if aba === "confronto"}
@@ -181,7 +229,7 @@
             {/each}
           </div>
           <table><thead><tr><th class="num">{t("camp.col.etapa")}</th><th>{t("tab.pista")}</th><th class="num">{nome(a)}</th><th class="num">{nome(b)}</th></tr></thead>
-            <tbody>{#each duelo.etapas as [x, y], i}<tr><td class="num">{i + 1}</td><td>{c.etapas[i].nome}</td>
+            <tbody>{#each duelo.etapas as [x, y], i}<tr><td class="num">{numeroDa(c.rodadas[i])}</td><td>{c.etapas[i].nome}</td>
               <td class="num" class:melhor={x && y && x.pos < y.pos}>{cel(x)}</td><td class="num" class:melhor={x && y && y.pos < x.pos}>{cel(y)}</td></tr>{/each}</tbody></table>
         {:else}<div class="vazio">{t("camp.sem_rival")}</div>{/if}
       </div>
@@ -197,9 +245,12 @@
           <span>=</span><select bind:value={para} aria-label={t("camp.iguais_para")}><option value="">{t("camp.iguais_para")}</option>{#each todos.filter((n) => n !== de) as n}<option value={n}>{nome(n)}</option>{/each}</select>
           <button class="btn" disabled={!de || !para || de === para} onclick={() => { mudar({ iguais: { ...c.iguais, [de]: para } }); de = para = ""; }}>{t("camp.juntar")}</button></div></div>{/if}
     {/if}
+    {/if}
   {/if}
 </div>
-{#if adicionando}<AdicionarCorridas camp={c} fechar={() => { adicionando = false; carregar(); }} />{/if}
+{#if adicionando}<AdicionarCorridas camp={c} fechar={() => { adicionando = false; carregar(); }} manual={() => { adicionando = false; aMao = {}; }} documento={() => { adicionando = false; documento = true; }} />{/if}
+{#if aMao}<EtapaManual camp={c} etapa={aMao.sessao ? $state.snapshot(aMao) : null} fechar={(mudou) => { aMao = null; if (mudou) carregar(); }} />{/if}
+{#snippet vazia(n)}<div class="et falta" role="group" class:alvo={alvo === n} {...solta(n)} data-teste="etapa-vazia">{t("camp.etapa_n", { n })}{#if c.regras.calendario?.[n - 1]?.nome}<small>{c.regras.calendario[n - 1].nome}</small>{/if}</div>{/snippet}
 {#snippet mais()}{#if tab.linhas.length > LISTA + 1}<button class="btn mini" style="margin-top:8px" onclick={() => (todosNaTabela = !todosNaTabela)}>{todosNaTabela ? `${t("comum.menos")} ▲` : `${t("comum.mais", { n: tab.linhas.length - LISTA })} ▼`}</button>{/if}{/snippet}
 
 <style>
@@ -211,12 +262,21 @@
   .q { position: relative; text-align: right; flex: none; } .q b { font-family: var(--num); font-size: 62px; line-height: 1; display: block; }
   .ets { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 10px; margin-bottom: 16px; }
   .et { border: 1px solid var(--border); border-top-width: 3px; border-radius: 13px; background: var(--surface-1); padding: 10px 8px 11px; text-align: center; font: inherit; font-size: 12.5px; color: inherit; min-width: 0; box-sizing: border-box; min-height: 142px; }
-  button.et { cursor: pointer; } button.et:hover, .et.s { border-color: var(--cor); }
-  .d { display: grid; place-items: center; height: 60px; } .num-et { font-family: var(--num); font-size: 26px; color: var(--text-muted); }
+  button.et { cursor: pointer; } button.et:hover { border-color: var(--cor); }
+  .ets.varias { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); } .varias .d { height: 74px; }
+  .et.fino { grid-column: 1 / -1; min-height: 0; padding: 7px; display: flex; justify-content: center; align-items: center; gap: 8px; } .fino b { font-size: 19px; }
+  .cheia { display: flex; flex-direction: column; padding: 8px 0 0; overflow: hidden; }
+  .qual { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); } .cheia .onde { padding: 0 8px 8px; }
+  .cors { display: flex; margin-top: auto; border-top: 1px solid var(--border); }
+  .cors button { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: inherit; padding: 7px 4px 9px; cursor: pointer; } .cors button + button { border-left: 1px solid var(--border); }
+  .cors button:hover, .cors .s { background: var(--surface-2); } .cors span { display: block; } .cors .um { color: #d9a514; }
+  .abre { border-left: 1px solid var(--border); } .de-cima th { text-align: center; padding-bottom: 2px; }
+  .d { display: grid; place-items: center; height: 60px; } .d :global(svg) { color: var(--text-muted); }
   .onde { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .et b { display: block; font-family: var(--num); font-size: 21px; line-height: 1.2; }
   .et.v { border-top-color: #d9a514; }
   .falta { border: 1px dashed var(--border-strong); background: transparent; color: var(--text-muted); display: grid; place-content: center; }
+  .et small { display: block; } .quem small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); } .quem .presenca { color: var(--serious-text, var(--text-secondary)); } .doc { display: grid; gap: 12px; justify-items: start; } .doc > :global(.monta) { width: 100%; }
   .add { border-color: var(--cor); color: var(--text-primary); } .add b { color: var(--cor); font-size: 30px; }
   .barra-abas { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
   .duas { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
@@ -228,13 +288,14 @@
   .podio u { display: grid; place-items: center; margin-top: 7px; border-radius: 9px 9px 0 0; text-decoration: none; color: #14161a; font-family: var(--num); font-size: 26px; font-weight: 700; }
   .fatos { display: grid; gap: 10px; font-size: 14px; } .fatos div { display: flex; justify-content: space-between; } .fatos span { color: var(--text-secondary); } .fatos span::first-letter { text-transform: uppercase; } .fatos span { display: block; }
   .cab { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .onde-fica { margin: 4px 0 14px; } .et[draggable="true"] { cursor: grab; } .et.puxando { opacity: 0.45; } .et.alvo { border: 2px dashed var(--cor); background: var(--surface-2); }
   .certo { color: var(--good-text); margin-bottom: 10px; }
   @media (max-width: 1080px) { .duas { grid-template-columns: 1fr; } }
   .seletor { display: flex; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 4px; }
   .seletor button { border: 0; background: none; border-radius: 7px; padding: 6px 13px; cursor: pointer; color: var(--text-secondary); font-weight: 600; }
   .seletor .ativo { background: var(--surface-1); color: var(--text-primary); box-shadow: var(--shadow); }
   .rola { overflow-x: auto; }
-  td, th { padding: 8px 9px; }
+  td, th { padding: 8px 9px; } .densa td, .densa th { padding: 8px 3px; }
   tr.voce td { background: color-mix(in srgb, var(--brand) 10%, transparent); font-weight: 600; }
   .quem { white-space: nowrap; }
   .total { font-weight: 700; font-size: 15px; }
