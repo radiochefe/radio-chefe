@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.41 (2026-12-27)
+
+- Montar campeonato: a lista que não coube numa tela pode ir em dois prints. O programa entende que é a mesma corrida.
+- O resultado também pode ser texto copiado do WhatsApp ou do Discord, Word, Excel, ou a temporada inteira num arquivo só.
+- Se faltar um pedaço da lista, um nome ou a volta mais rápida, a tela avisa qual.
+- *Building a championship: a list that doesn't fit one screen can go in two screenshots. The app knows it's the same race.*
+- *Results can also be text copied from WhatsApp or Discord, Word, Excel, or the whole season in a single file.*
+- *If part of the list, a name or the fastest lap is missing, the screen tells you which.*
+
 ## 0.3.40 (2026-12-27)
 
 - Campeonato montado pelo PDF da liga: a volta mais rápida não vira mais uma segunda corrida, e punição, falta e descarte entram na conta. O que já estava errado se conserta sozinho.

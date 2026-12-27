@@ -50,6 +50,12 @@ export const soTempo = (x) => x === "dia_teste" || x === "time_attack";
 
 export const pos = (p) => (p ? `P${p}` : "—");
 
+export function ordinal(n) {
+  if (lingua.atual === "pt-BR") return `${n}º`;
+  const d = n % 100 > 10 && n % 100 < 14 ? 0 : n % 10;
+  return n + (["th", "st", "nd", "rd"][d] || "th");
+}
+
 export function litros(l) {
   return l == null ? "—" : `${l.toFixed(1)} L`;
 }

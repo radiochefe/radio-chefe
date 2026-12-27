@@ -48,17 +48,6 @@ export function lerLista(texto) {
   return out.slice(0, 60);
 }
 
-export function juntarPrints(linhas, novos) {
-  const igual = (a, b) => a.nome.trim().toLowerCase() === b.nome.trim().toLowerCase();
-  const antes = linhas.filter((l) => l.nome.trim()).map((l, i) => ({ ...l, pos: i + 1 }));
-  const faltam = novos.filter((n) => !antes.some((l) => igual(l, n)));
-  const batem = faltam.filter((n) => antes.some((l) => l.pos === n.pos)).length;
-
-  const repetiu = novos.length > faltam.length;
-  const entra = !batem ? faltam : repetiu ? faltam.filter((n) => !antes.some((l) => l.pos === n.pos)) : faltam.map((n, i) => ({ ...n, pos: antes.length + i + 1 }));
-  return [...antes, ...entra].sort((a, b) => a.pos - b.pos).slice(0, 60);
-}
-
 export function marcarVolta(linhas, porClasse = false) {
   const dizer = (l) => (porClasse ? l.classe || "" : "");
   for (const k of new Set(linhas.map(dizer))) {
@@ -66,7 +55,7 @@ export function marcarVolta(linhas, porClasse = false) {
     if (grupo.some((l) => l.volta) || !grupo.length || grupo.some((l) => !l.melhor && !l.fora && !l.dsq)) continue;
     const melhor = Math.min(...grupo.filter((l) => l.melhor && !l.dsq).map((l) => l.melhor));
     const donos = grupo.filter((l) => l.melhor === melhor && !l.dsq);
-    if (donos.length === 1) donos[0].volta = true;
+    if (donos.length === 1) donos[0].volta = donos[0].auto = true;
   }
   return linhas;
 }

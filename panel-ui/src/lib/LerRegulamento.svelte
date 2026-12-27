@@ -33,7 +33,7 @@
   async function receber([f]) { arquivo = f.name; await ler("", f.name, await emTexto(f)); }
 </script>
 
-<SoltarArquivo aceita={`${IMAGENS},.pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp`} texto={t("camp.reg_arquivo")} dica={t("camp.reg_dica")} {receber} {ocupado} teste="reg-arquivo" />
+<SoltarArquivo aceita={`${IMAGENS},.pdf,.docx,.xlsx,.csv,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp`} texto={t("camp.reg_arquivo")} dica={t("camp.reg_dica")} {receber} {ocupado} teste="reg-arquivo" />
 <textarea bind:value={texto} rows="3" placeholder={t("camp.colar_exemplo")} aria-label={t("camp.colar")} data-teste="camp-colar"></textarea>
 {#if texto.trim()}<button type="button" class="btn" disabled={ocupado} onclick={() => { arquivo = ""; ler(texto); }} data-teste="camp-ler">{t("camp.ler")}</button>{/if}
 {#if ocupado}<div class="muted" role="status">{t("camp.lendo")}</div>

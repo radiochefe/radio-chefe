@@ -25,16 +25,27 @@ def _sem_acento(t: str) -> str:
 
 
 _TEMPO = re.compile(r"(?<!\d)(\d{1,2})\s?[:.•·;,]{1,3}\s?(\d{2})\s?[.,:•·]{1,2}\s?(\d{3})(?!\d)")
-_CAB = {"nome": r"^(piloto|driver|nome|name|jogador|player|competidor)s?\b", "classe": r"\b(classe|class|categoria|category)\b",
-        "melhor": r"\b(melhor|best|fastest|mais rapida)\b"}
-_FORA = re.compile(r"\b(abandon\w*|dnf|retired|retirou\w*|nao (?:terminou|completou)|did not finish)\b")
-_DSQ = re.compile(r"\b(desclass\w*|dsq|dq|disqualif\w*)\b")
-_SOBRA = re.compile(r"^(\+?\d+ (voltas?|laps?)|lider|leader|abandon\w*|dnf|dsq|desclass\w*|retired|disqualif\w*)$")
+_CAB = {"nome": r"^(piloto|driver|nome|name|jogador|player|competidor|racer|corredor|gamertag|nick\w*)s?\b(?! (?:da |de |do )?"
+                r"(?:equipe|time|team|carro|car)\b)", "classe": r"\b(classe|class|categoria|category)\b",
+        "melhor": r"\b(melhor|mejor|best|fastest|mais rapida)\b"}
+_TITULO = re.compile(r"(pos|pos\.|posicao|p|#|no|n[º°o.]?|col\w*|lugar|piloto|driver|nome|name|jogador|player|competidor|"
+                     r"equip\w*|team|time|carro|car|veiculo|vehicle|voltas|laps|vueltas|melhor|mejor|best|fastest|tempo|time|gap|dif\w*|status|situacao|"
+                     r"estado|pts|pontos|points|puntos|class\w*|categ\w*|pais|country)\b")
+_FORA = re.compile(r"\b(aband\w*|dnf|ab|ret|nc|retired|retirou\w*|nao (?:terminou|completou)|did not finish)\b")
+_DSQ = re.compile(r"\b(desclass\w*|descalif\w*|dsq|dq|disqualif\w*)\b")
+_NAO_LARGOU = re.compile(r"\b(dns|nao (?:largou|participou|correu)|did not (?:start|race)|no largo|ausente|absent|w/?o)\b")
+_SOBRA = re.compile(r"^(\+?\d+ (voltas?|laps?|vueltas?)|lider|leader|winner|vencedor|abandon\w*|dnf|dns|dsq|desclass\w*|"
+                    r"descalif\w*|retired|disqualif\w*)$")
 
 
 def _tempo(t: str) -> float | None:
     m = _TEMPO.search(t)
     return int(m.group(1)) * 60 + int(m.group(2)) + int(m.group(3)) / 1000 if m and int(m.group(2)) < 60 else None
+
+
+def _tempo_solto(t: str) -> float | None:
+    m = re.fullmatch(r"\W*(\d{1,2})\s?[:.;]?\s?([0-5]\d)\s?[.,:]\s?(\d{3})\W*", t.strip())
+    return _tempo(t) or (int(m[1]) * 60 + int(m[2]) + int(m[3]) / 1000 if m else None)
 
 
 def filas(linhas: list) -> list[list]:
@@ -70,15 +81,43 @@ def _sem_numero(ln) -> tuple[str, float]:
     return " ".join(p[0] for p in partes), partes[0][1]
 
 
+_POS = re.compile(r"\W*p?\s?(\d{1,3})\s?(?:[º°ª.oa]|st|nd|rd|th)?\W*", re.I)
+_SEM_POS = re.compile(r"\W*(?:dnf|dsq|dq|dns|nc|ab|ret|dnq)\W*", re.I)
+
+
+def _antes(f: list, c) -> list[set[int]]:
+    out: list[set[int]] = []
+    for ln in f:
+        if ln.x >= c.x or ln is c:
+            continue
+        if m := _POS.fullmatch(ln.text.strip()):
+            n = int(m[1])
+            out.append({n} | ({n // 10} if n >= 10 and n % 10 == 0 else set()))
+        elif _SEM_POS.fullmatch(ln.text.strip()):
+            out.append(set())
+    return out
+
+
+def _colunas_de(fs: list[list]) -> list[list[float]]:
+    grupos: list[list[float]] = []
+    for x, h in sorted((ln.x, ln.h) for f in fs for ln in f):
+        if grupos and x - grupos[-1][-1] <= 0.6 * h:
+            grupos[-1].append(x)
+        else:
+            grupos.append([x])
+    return [g for g in grupos if len(g) >= 0.5 * len(fs)]
+
+
 def tabela(linhas: list) -> list[dict]:
     todas = filas(linhas)
     cab: dict[str, Any] = {}
     topo = -1.0
+    melhor_nota = 0
     for f in todas:
         achou = {k: ln for ln in f for k, r in _CAB.items() if re.search(r, _sem_acento(ln.text).strip())}
-        if "nome" in achou:
-            cab, topo = achou, max(ln.y + ln.h for ln in f)
-            break
+        nota = sum(bool(_TITULO.match(_sem_acento(ln.text).strip())) for ln in f)
+        if "nome" in achou and nota > melhor_nota and not any(_tempo(ln.text) for ln in f):
+            cab, topo, melhor_nota = achou, max(ln.y + ln.h for ln in f), nota
     if cab:
         alto = cab["nome"].h
         for ln in linhas:
@@ -86,7 +125,8 @@ def tabela(linhas: list) -> list[dict]:
                 for k, r in _CAB.items():
                     if k not in cab and re.search(r, _sem_acento(ln.text)):
                         cab[k] = ln
-    corpo = [f for f in todas if f[0].y + f[0].h / 2 > topo]
+    corpo = [f for f in todas if f[0].y + f[0].h / 2 > topo
+             and sum(bool(_TITULO.fullmatch(_sem_acento(ln.text).strip(" .:"))) for ln in f if _letras(ln.text) > 1) < 2]
 
     def candidatos(f: list) -> list:
         return [ln for ln in f if _letras(ln.text) >= 2 and _tempo(ln.text) is None
@@ -100,6 +140,8 @@ def tabela(linhas: list) -> list[dict]:
             c = min(candidatos(f), key=lambda ln: _longe(ln, x), default=None)
             if c is not None and _longe(c, x) <= larg:
                 achados.append((f, c))
+        cheia = statistics.median(len(f) for f, _ in achados) if achados else 0
+        achados = [(f, c) for f, c in achados if len(f) >= 0.5 * cheia]
     else:
         for n in range(4):
             col = [(f, candidatos(f)[n]) for f in corpo if len(candidatos(f)) > n]
@@ -108,13 +150,29 @@ def tabela(linhas: list) -> list[dict]:
                 break
         if achados:
             meio = statistics.median(_sem_numero(c)[1] for _, c in achados)
-            achados = [(f, c) for f, c in achados if abs(_sem_numero(c)[1] - meio) <= 6 * c.h and any(
-                re.fullmatch(r"\W*\d{1,2}\W*", ln.text) for ln in f if ln.x < c.x) or re.match(r"\W*\d{1,2}\W", c.text)]
+            alinhados = [(f, c) for f, c in achados if abs(_sem_numero(c)[1] - meio) <= 6 * c.h]
+            com_pos = [bool(_antes(f, c)) or bool(re.match(r"\W*\d{1,2}\W", c.text)) for f, c in alinhados]
+            cols = [statistics.median(v) for v in _colunas_de([f for (f, _), p in zip(alinhados, com_pos, strict=True) if p])]
+            achados = [(f, c) for (f, c), p in zip(alinhados, com_pos, strict=True)
+                       if p or sum(any(abs(ln.x - x) <= c.h for ln in f if ln is not c) for x in cols) >= 2]
     if len(achados) < 2:
         return []
 
     inicios = [_sem_numero(c)[1] for _, c in achados]
     out: list[dict] = []
+    cols = [statistics.median(v) for v in _colunas_de([f for f, _ in achados])]
+    nome_x = statistics.median(inicios)
+    depois = min((x for x in cols if x > nome_x + 3 * achados[0][1].h), default=None)
+    com_nome = {id(f) for f, _ in achados}
+    for f in corpo:
+        certas = [ln for ln in f if any(abs(ln.x - x) <= 0.8 * ln.h for x in cols)]
+        if id(f) not in com_nome and len(certas) >= max(2, 0.5 * len(cols)) and depois \
+                and not any(nome_x - 2 * ln.h <= ln.x < depois - ln.h and _letras(ln.text) >= 2 for ln in f):
+            ln = certas[-1]
+            texto = _sem_acento(" ".join(x.text for x in f))
+            out.append({"pos": None, "nome": "", "classe": None, "melhor": None, "y": ln.y + ln.h / 2, "h": ln.h,
+                        "caixa": (nome_x, depois), "fora": bool(_FORA.search(texto)), "dsq": bool(_DSQ.search(texto)),
+                        "dns": bool(_NAO_LARGOU.search(texto)), "_n": _antes([x for x in f if x.x < nome_x], ln)})
     for i, (f, c) in enumerate(achados):
         vizinhos = inicios[max(0, i - 3):i] + inicios[i + 1:i + 4]
         esquerda = statistics.median(vizinhos) - 0.8 * c.h
@@ -122,32 +180,63 @@ def tabela(linhas: list) -> list[dict]:
         while len(partes) > 1 and (not _letras(partes[0][0]) or (partes[0][1] < esquerda and len(partes[0][0]) <= 3)):
             partes = partes[1:]
         nome = re.sub(r"^[^\w\[(]+|[^\w\])]+$", "", " ".join(p[0] for p in partes)).strip()
+        nome = nome.replace(")(", "X")
         nome = re.sub(r"^\d{1,2}[.):º°-]\s*(?=\S*[^\W\d])", "", nome)[:60]
         if _letras(nome) < 2:
             continue
         texto = _sem_acento(" ".join(ln.text for ln in f if ln is not c))
         melhor = classe = None
         if "melhor" in cab:
-            t = min((ln for ln in f if _tempo(ln.text) is not None), key=lambda ln: abs(ln.x - cab["melhor"].x), default=None)
+            t = min((ln for ln in f if _tempo_solto(ln.text) is not None), key=lambda ln: abs(ln.x - cab["melhor"].x),
+                    default=None)
             if t is not None and abs(t.x - cab["melhor"].x) <= 4 * t.h:
-                melhor = _tempo(t.text)
+                melhor = _tempo_solto(t.text)
         if "classe" in cab:
             k = min((ln for ln in f if ln is not c and _letras(ln.text) >= 1),
                     key=lambda ln: _longe(ln, cab["classe"].x), default=None)
             if k is not None and _longe(k, cab["classe"].x) <= 4 * k.h:
                 classe = k.text.strip()
-        antes = [int(m.group(0)) for ln in f if ln.x < c.x and (m := re.fullmatch(r"\d{1,2}", ln.text.strip()))]
-        out.append({"pos": antes[0] if antes else None, "nome": nome, "classe": classe, "melhor": melhor,
-                    "fora": bool(_FORA.search(texto)), "dsq": bool(_DSQ.search(texto))})
-    saltos = [r["pos"] - i for i, r in enumerate(out) if r["pos"]]
-    ini = statistics.multimode(saltos)[0] if saltos and len(saltos) >= len(out) / 2 else 1
+        out.append({"pos": None, "nome": nome, "classe": classe, "melhor": melhor, "y": c.y + c.h / 2,
+                    "h": c.h, "tempo_x": cab["melhor"].x if "melhor" in cab else None,
+                    "fora": bool(_FORA.search(texto)), "dsq": bool(_DSQ.search(texto)), "dns": bool(_NAO_LARGOU.search(texto)),
+                    "_n": _antes(f, c) or [{int(m[1])} for m in [re.match(r"\W*(\d{1,2})\W", c.text)] if m]})
+    return _numerar(sorted(out, key=lambda r: r["y"]))
+
+
+def _acertar_letras(nome: str) -> str:
+    nome = re.sub(r"(?<=\S) I (?=\S)", " | ", nome)
+    return re.sub(r"(?<=[a-zà-ÿ])I(?=[a-zà-ÿ])|(?<=[a-zà-ÿ]{2})I$", "l", nome) if not re.search(r"\bMcI", nome) else nome
+
+
+def _numerar(out: list[dict]) -> list[dict]:
+    votos: dict[int, int] = {}
     for i, r in enumerate(out):
-        r["pos"] = max(1, ini) + i
+        for x in {x - i for ns in r["_n"] for x in ns}:
+            votos[x] = votos.get(x, 0) + 1
+    ini = max(votos, key=lambda k: (votos[k], -abs(k - 1)), default=1)
+    lida = votos.get(ini, 0) >= max(2, 0.4 * sum(any(r["_n"]) for r in out))
+    for i, r in enumerate(out):
+        r["pos"], r["lida"] = (max(1, ini) if lida else 1) + i, lida
     return out[:60]
 
 
 def _forma(nome: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", _sem_acento(nome)).translate(str.maketrans("olis", "0115"))
+    f = re.sub(r"[^a-z0-9]", "", _sem_acento(nome))
+    return f.replace("ij", "u").replace("w", "iu").replace("rn", "m").translate(str.maketrans("olis", "0115"))
+
+
+_SIGLA_TIME = re.compile(r"^\s*[\[(](?:[^\])\s]{1,8}[\])]\s*|\S{1,8}\s+)")
+
+
+def _miolo(nome: str) -> str:
+    f = _forma(_SIGLA_TIME.sub("", nome))
+    return m[1] if (m := re.fullmatch(r"xx?(.{2,}?)x?x", f)) else f
+
+
+def _outro_numero(a: str, b: str) -> bool:
+    x, y = _sem_acento(a), _sem_acento(b)
+    trocas = [(p, q) for p, q in zip(x, y, strict=False) if p != q]
+    return len(x) == len(y) and bool(trocas) and all(p.isdigit() and q.isdigit() for p, q in trocas)
 
 
 def casar(nomes: list[str], conhecidos: list[str]) -> list[str]:
@@ -155,9 +244,17 @@ def casar(nomes: list[str], conhecidos: list[str]) -> list[str]:
     pares = []
     for i, nome in enumerate(nomes):
         f = _forma(nome)
-        notas = sorted(((difflib.SequenceMatcher(None, f, g).ratio(), n) for n, g in formas.items()
+        notas = sorted(((min(difflib.SequenceMatcher(None, f, g).ratio(),
+                             difflib.SequenceMatcher(None, _miolo(nome), _miolo(n)).ratio()), n) for n, g in formas.items()
                         if f == g or (abs(len(f) - len(g)) <= 1 and not f.startswith(g) and not g.startswith(f))),
                        reverse=True)
+        notas = [x for x in notas if not _outro_numero(nome, x[1])]
+        m = re.fullmatch(r"[a-z]{1,3}\s+([A-ZÀ-Þ\d .]{3,})", nome)
+        sem = [n for n in formas if m and "[" in n and _miolo(n) == _forma(m[1])] or [
+            n for n in formas if _forma(_SIGLA_TIME.sub("", n)) == _forma(_SIGLA_TIME.sub("", nome))
+               and (("[" in n) != ("[" in nome) or ("[" in nome and not re.match(r"\s*\[\w+\]", nome)))]
+        if len(sem) == 1 and not (notas and notas[0][0] == 1):
+            notas = [(0.99, sem[0])]
         if notas and f and notas[0][0] >= 0.8 and (len(notas) < 2 or notas[0][0] == 1 or notas[0][0] - notas[1][0] >= 0.08):
             pares.append((notas[0][0], -i, notas[0][1]))
     out, usados = list(nomes), {n for n in nomes if n in formas}
@@ -187,24 +284,126 @@ def _ampliar(img, vezes: float) -> float:
     return max(0.3, min(vezes, 7000 / max(img.size)))
 
 
-def ler_resultado(dados: str) -> dict:
+def _passo(a: list[dict]) -> float:
+    return statistics.median(y["y"] - x["y"] for x, y in zip(a, a[1:], strict=False)) if len(a) > 1 else 0.0
+
+
+def _completar(a: list[dict], b: list[dict]) -> None:
+    formas = {_forma(r["nome"]): r for r in a if r["nome"]}
+    par = {i: formas[_forma(o["nome"])] for i, o in enumerate(b) if o["nome"] and _forma(o["nome"]) in formas}
+    desvio = statistics.median(r["y"] - b[i]["y"] for i, r in par.items()) if par else 0.0
+    usados = {id(r) for r in par.values()}
+    passo = _passo(a)
+    for i, o in enumerate(b):
+        y = o["y"] + desvio
+        r = par.get(i) or min((r for r in a if id(r) not in usados and abs(r["y"] - y) <= 0.5 * passo),
+                              key=lambda r: abs(r["y"] - y), default=None)
+        if r is None:
+            if not any(abs(r["y"] - y) <= 0.3 * passo for r in a):
+                a.append({**o, "y": y})
+            continue
+        usados.add(id(r))
+        r.setdefault("_t", [r["melhor"]]).append(o["melhor"])
+        r["melhor"] = r["melhor"] or o["melhor"]
+        r["classe"] = r["classe"] or o["classe"]
+        r["fora"], r["dsq"], r["dns"] = r["fora"] or o["fora"], r["dsq"] or o["dsq"], r["dns"] or o["dns"]
+        r["_n"] = r["_n"] + [n for n in o["_n"] if n not in r["_n"]]
+        r["nome"] = min(filter(None, (r["nome"], o["nome"])), key=_estranho, default="")
+    a.sort(key=lambda r: r["y"])
+
+
+def _so_o_nome(img, r: dict) -> str:
     from radiochefe.vision.screen_ocr import ocr
 
+    x0, x1 = r["caixa"]
+    h = r["h"]
+    celula = img.crop((max(0, int(x0 - 0.5 * h)), max(0, int(r["y"] - 0.9 * h)), min(img.width, int(x1 - 0.2 * h)),
+                       min(img.height, int(r["y"] + 0.9 * h))))
+    lidos: list[str] = []
+    for v in (4.0, 3.0, 2.0, 5.0):
+        t = " ".join(ln.text for ln in ocr(celula, upscale=_ampliar(celula, v))).strip()
+        if _letras(t) >= 2:
+            lidos.append(re.sub(r"^[^\w\[(]+|[^\w\])]+$", "", t)[:60])
+    return min(lidos, key=_estranho, default="")
+
+
+def _conferir_tempos(img, a: list[dict]) -> None:
+    from radiochefe.vision.screen_ocr import ocr
+
+    xs = [r["tempo_x"] for r in a if r.get("tempo_x") is not None]
+    if not xs or sum(r["melhor"] is not None for r in a) <= 0.6 * len(a):
+        return
+    x, h = statistics.median(xs), statistics.median(r["h"] for r in a)
+    votos = [[t for t in r.get("_t", [r["melhor"]]) if t] for r in a]
+
+    def ler(y0: float, y1: float, v: float, quais: list[int]) -> None:
+        dx, dy = max(0, int(x - 0.8 * h)), max(0, int(y0 - 0.9 * h))
+        pedaco = img.crop((dx, dy, min(img.width, int(x + 7 * h)), min(img.height, int(y1 + 0.9 * h))))
+        for ln in ocr(pedaco, upscale=_ampliar(pedaco, v)):
+            t = _tempo_solto(ln.text)
+            i = min(quais, key=lambda k: abs(a[k]["y"] - ln.y - ln.h / 2 - dy))
+            if t is not None and abs(a[i]["y"] - ln.y - ln.h / 2 - dy) < 0.8 * h:
+                votos[i].append(t)
+
+    todos = list(range(len(a)))
+    for v in (2.0, 3.0, 4.0):
+        ler(a[0]["y"], a[-1]["y"], v, todos)
+
+    def certo(v: list[float]) -> float | None:
+        quem = statistics.multimode(v)
+        return quem[0] if len(quem) == 1 and (v.count(quem[0]) > 1 or len(v) == 1) else None
+
+    for i in todos:
+        if certo(votos[i]) is None and not a[i]["dns"]:
+            for v in (3.0, 4.0, 5.0):
+                ler(a[i]["y"], a[i]["y"], v, [i])
+    lidos = [certo(v) for v in votos]
+    meio = statistics.median([t for t in lidos if t] or [0.0])
+    for r, t in zip(a, lidos, strict=True):
+        r["melhor"] = t if t and t >= 0.9 * meio else None
+
+
+def _estranho(nome: str) -> tuple[int, int]:
+    pares = sum(nome.count(x) - nome.count(y) != 0 for x, y in ("()", "[]"))
+    return pares + sum(c in "•·~|" for c in nome), -len(nome)
+
+
+def ler_resultado(dados: str) -> dict:
     try:
-        img = _abrir(dados)
-        lidas = [tabela(ocr(img, upscale=_ampliar(img, v))) for v in (1.5, 2.5)]
+        a = ler_imagem(_abrir(dados))
     except (ValueError, OSError, binascii.Error) as e:
         log.info("print que não deu para abrir: %s", e)
         return {"ok": False, "pilotos": []}
-    a, b = sorted(lidas, key=lambda t: (len(t), sum(r["melhor"] is not None for r in t)), reverse=True)
-    outra = {r["pos"]: r for r in b}
-    for r in a:
-        o = outra.get(r["pos"])
-        if o and r["melhor"] is None:
-            r["melhor"] = o["melhor"]
-        if o:
-            r["fora"], r["dsq"] = r["fora"] or o["fora"], r["dsq"] or o["dsq"]
     return {"ok": bool(a), "pilotos": a}
+
+
+def ler_imagem(img) -> list[dict]:
+    from radiochefe.vision.screen_ocr import ocr
+
+    lidas = [tabela(ocr(img, upscale=_ampliar(img, v))) for v in (1.5, 2.5)]
+    a, b = sorted(lidas, key=lambda t: (len(t), sum(r["melhor"] is not None for r in t)), reverse=True)
+    _completar(a, b)
+    if len(a) >= 4:
+        passo = _passo(a)
+        buracos = [(x["y"], y["y"]) for x, y in zip(a, a[1:], strict=False) if 1.6 * passo < y["y"] - x["y"] < 6 * passo]
+        for de, ate in buracos[:4]:
+            y0 = max(0, int(de - 1.6 * passo))
+            pedaco = img.crop((0, y0, img.width, min(img.height, int(ate + 1.6 * passo))))
+            for v in (2.0, 3.0):
+                novas = [{**r, "y": r["y"] + y0} for r in tabela(ocr(pedaco, upscale=_ampliar(pedaco, v)))]
+                _completar(a, [r for r in novas if de + 0.5 * passo < r["y"] < ate - 0.5 * passo])
+    for r in a:
+        if not r["nome"] and not r["dns"] and r.get("caixa"):
+            r["nome"] = _so_o_nome(img, r)
+    _conferir_tempos(img, a)
+    a = _numerar([r for r in sorted(a, key=lambda r: r["y"]) if not r["dns"]])
+    for r in a:
+        if not r["nome"]:
+            r["nome"], r["duvida"] = f"? {r['pos']}", True
+        r["nome"] = _acertar_letras(r["nome"])
+        for k in ("_n", "y", "h", "caixa", "dns", "tempo_x", "_t"):
+            r.pop(k, None)
+    return a
 
 
 _NUM = {"um": 1, "uma": 1, "one": 1, "a": 1, "dois": 2, "duas": 2, "two": 2, "tres": 3, "three": 3, "quatro": 4, "four": 4,
@@ -396,6 +595,21 @@ def _do_pdf(b: bytes) -> str:
     return texto
 
 
+def _pontos_na_linha(img, f: list) -> str:
+    from radiochefe.campeonato import ler_pontos
+    from radiochefe.vision.screen_ocr import ocr
+
+    if sum(len(re.findall(r"\d+", ln.text)) for ln in f) < 5 or any(re.search(r"\d[/:]\d", ln.text) for ln in f):
+        return ""
+    y0, y1, h = min(ln.y for ln in f), max(ln.y + ln.h for ln in f), max(ln.h for ln in f)
+    tira = img.crop((0, max(0, int(y0 - 0.8 * h)), img.width, min(img.height, int(y1 + 0.8 * h))))
+    lidas = [" ".join(ln.text for ln in sorted(ocr(tira, upscale=_ampliar(tira, v)), key=lambda z: z.x))
+             for v in (1.5, 2.0, 2.5, 4.0)]
+    pontos = [tuple(ler_pontos(x)) for x in lidas]
+    melhor = max(pontos, key=lambda p: (pontos.count(p), len(p)))
+    return lidas[pontos.index(melhor)] if len(melhor) >= 5 else ""
+
+
 def _da_imagem(img) -> str:
     from radiochefe.vision.screen_ocr import ocr
 
@@ -403,7 +617,7 @@ def _da_imagem(img) -> str:
     if not linhas:
         return ""
     fs = filas(linhas)
-    texto = "\n".join(" ".join(ln.text for ln in f) for f in fs)
+    texto = "\n".join(_pontos_na_linha(img, f) or " ".join(ln.text for ln in f) for f in fs)
     if len(linhas) < 3:
         return texto
     folha, quantas, passo = _remontar(img, linhas)
@@ -506,12 +720,53 @@ def _remontar(img, linhas: list) -> tuple[Any, int, int]:
     return folha.crop((0, 0, larg, min(folha.height, 7000))), len(filas_novas), 2 * corpo
 
 
-def _do_word(b: bytes) -> str:
+def _do_word(b: bytes, tab: str = " ") -> str:
     with zipfile.ZipFile(io.BytesIO(b)) as z, z.open("word/document.xml") as f:
         x = f.read(20_000_000).decode("utf-8", "replace")
     linhas = re.sub(r"</w:p>(?=\s*</w:tc>)", "", x)
-    linhas = re.sub(r"</w:tc>|<w:tab/>", " ", re.sub(r"</w:tr>|</w:p>|<w:br/>", "\n", linhas))
+    linhas = re.sub(r"</w:tc>|<w:tab/>", tab, re.sub(r"</w:tr>|</w:p>|<w:br/>", "\n", linhas))
     return html.unescape(re.sub(r"<[^>]+>", "", linhas))
+
+
+def _do_excel(b: bytes) -> str:
+    def texto(x: str) -> str:
+        return html.unescape("".join(re.findall(r"<t(?: [^>]*)?>([^<]*)</t>", x)))
+
+    with zipfile.ZipFile(io.BytesIO(b)) as z:
+        def abre(n: str) -> str:
+            with z.open(n) as f:
+                return f.read(20_000_000).decode("utf-8", "replace")
+
+        nomes = z.namelist()
+        soltos = [texto(x) for x in re.findall(r"<si>(.*?)</si>", abre("xl/sharedStrings.xml"), re.S)] \
+            if "xl/sharedStrings.xml" in nomes else []
+        folhas = []
+        for n in sorted(x for x in nomes if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", x))[:20]:
+            linhas = []
+            for linha in re.findall(r"<row\b[^>]*>(.*?)</row>", abre(n), re.S)[:2000]:
+                cels: dict[int, str] = {}
+                for at, miolo in re.findall(r"<c\b([^>]*?)(?:/>|>(.*?)</c>)", linha, re.S):
+                    col = re.search(r'r="([A-Z]{1,3})\d+"', at)
+                    i = sum((ord(ch) - 64) * 26 ** k for k, ch in enumerate(reversed(col[1]))) - 1 if col else len(cels)
+                    v = re.search(r"<v>([^<]*)</v>", miolo or "")
+                    if 't="s"' in at and v and int(v[1]) < len(soltos):
+                        cels[i] = soltos[int(v[1])]
+                    else:
+                        cels[i] = html.unescape(v[1]) if v else texto(miolo or "")
+                if cels and max(cels) < 200:
+                    linhas.append("\t".join(cels.get(i, "").strip() for i in range(max(cels) + 1)))
+            folhas.append("\n".join(linhas))
+    return "\n\n".join(f for f in folhas if f.strip())
+
+
+def resultado_em_texto(nome: str, dados: str) -> str:
+    if nome.lower().endswith(".docx"):
+        try:
+            return _do_word(_bytes(dados), "\t")
+        except (ValueError, KeyError, OSError, zipfile.BadZipFile, binascii.Error) as e:
+            log.info("Word que não deu para abrir: %s", e)
+            return ""
+    return texto_do_arquivo(nome, dados)
 
 
 def texto_do_arquivo(nome: str, dados: str) -> str:
@@ -521,6 +776,8 @@ def texto_do_arquivo(nome: str, dados: str) -> str:
             return _do_pdf(b)
         if nome.lower().endswith(".docx"):
             return _do_word(b)
+        if nome.lower().endswith((".xlsx", ".xlsm")):
+            return _do_excel(b)
         if b[:4] in (b"\x89PNG", b"RIFF") or b[:2] in (b"\xff\xd8", b"BM"):
             return _da_imagem(_abrir(dados))
         if b"\x00" in b[:2000] and b[:2] not in (b"\xff\xfe", b"\xfe\xff"):

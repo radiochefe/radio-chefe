@@ -2,14 +2,15 @@
 
   import { api } from "./api.svelte.js";
   import * as F from "./fmt.js";
-  import { CORES, juntarPrints, lerLista, marcarVolta, vespera } from "./camp.js";
+  import { comVagas, CORES, lerLista, marcarVolta, vespera } from "./camp.js";
+  import { juntarPrints } from "./montar.js";
   import SoltarArquivo, { emTexto } from "./SoltarArquivo.svelte";
   import { t } from "./i18n.svelte.js";
 
   let { camp, etapa = null, fechar, local = null, titulo = "" } = $props();
   const nomeDe = (n) => (n === camp.chave_eu ? camp.eu || t("camp.voce") : n);
   let k = 0;
-  const linha = (x = {}) => ({ k: ++k, nome: "", classe: camp.classes[0] || "", pole: false, volta: false, fora: false, dsq: false, melhor: null, antes: x.nome || "", ...x });
+  const linha = (x = {}) => ({ k: ++k, nome: "", classe: camp.classes[0] || "", pole: false, volta: false, fora: false, dsq: false, melhor: null, antes: x.nome || "", ...x, pos: undefined });
 
   let linhas = $state(etapa?.resultado.length ? etapa.resultado.map((r) => linha({ ...r, nome: nomeDe(r.nome), antes: nomeDe(r.nome) })) : [linha(), linha(), linha()]);
 
@@ -30,7 +31,7 @@
   const vagasAte = (l) => (varias ? 0 : cheias.slice(0, cheias.indexOf(l) + 1).reduce((n, x) => n + (x.vagas || 0), 0));
 
   function unico(campo, l, sim) {
-    for (const x of linhas) if (x === l) x[campo] = sim; else if (sim && (!varias || x.classe === l.classe)) x[campo] = false;
+    for (const x of linhas) if (x === l) { x[campo] = sim; x.auto = false; } else if (sim && (!varias || x.classe === l.classe)) x[campo] = false;
   }
   function mover(i, passo) { [linhas[i], linhas[i + passo]] = [linhas[i + passo], linhas[i]]; }
   const classeDe = (n) => camp.etapas.flatMap((e) => e.resultado).find((r) => nomeDe(r.nome).toLowerCase() === n.toLowerCase())?.classe;
@@ -39,7 +40,14 @@
     linhas = [...cheias, ...novos.map((n) => linha({ nome: n, classe: classeDe(n) || camp.classes[0] || "" }))];
     if (!linhas.length) linhas = [linha()];
   }
-  function colar() { por(lerLista(texto)); texto = ""; colando = false; }
+  async function colar() {
+
+    const r = await api("ler_texto_resultado", texto).catch(() => null);
+    const ls = r?.ok && !cheias.length ? comVagas(r.corridas[0]) : [];
+    if (ls.length) linhas = ls.map((l) => linha({ nome: l.nome, vagas: l.vagas, equipe: l.equipe, pole: l.pole, volta: l.volta, fora: l.fora, dsq: l.dsq, classe: classeDe(l.nome) || camp.classes[0] || "" }));
+    else por(r?.ok ? r.corridas[0].map((l) => l.nome) : lerLista(texto));
+    texto = ""; colando = false;
+  }
 
   let lendo = $state(false), aviso = $state("");
   async function doPrint(fs, daPole) {
@@ -54,7 +62,7 @@
           continue;
         }
         const chave = (x) => (x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        linhas = marcarVolta(juntarPrints($state.snapshot(cheias), r.pilotos.map((p) => ({ ...p, classe: camp.classes.find((x) => chave(x) === chave(p.classe)) || classeDe(p.nome) || camp.classes[0] || "" }))), varias)
+        linhas = marcarVolta(comVagas(juntarPrints($state.snapshot(cheias), r.pilotos.map((p) => ({ ...p, classe: camp.classes.find((x) => chave(x) === chave(p.classe)) || classeDe(p.nome) || camp.classes[0] || "" })))), varias)
           .map(({ k: _, ...l }) => linha(l));
         aviso = t(linhas.some((l) => l.volta) ? "camp.man_leu" : "camp.man_leu_sem_volta", { n: r.pilotos.length });
       }

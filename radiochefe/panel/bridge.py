@@ -1080,13 +1080,30 @@ class Bridge:
         r = ler_resultado(str(dados))
         nomes = [str(n)[:60] for n in (conhecidos if isinstance(conhecidos, list) else [])[:500]]
         for p, nome in zip(r["pilotos"], casar([p["nome"] for p in r["pilotos"]], [self._meu_nome(), *nomes]), strict=True):
-            p["nome"] = nome
-        return r
+            p["lido"], p["nome"] = p["nome"], nome
+        return {**r, "eu": self._meus_nomes()}
 
-    def ler_documento(self, dados: str) -> dict:
+    def ler_documento(self, dados: str, nome: str = "") -> dict:
+        from radiochefe.leitura import resultado_em_texto
         from radiochefe.leitura_pdf import ler
+        from radiochefe.leitura_texto import ler_texto
 
-        return {**ler(str(dados)), "eu": self._meus_nomes()}
+        pdf = not nome or str(nome).lower().endswith(".pdf")
+        r = ler(str(dados)) if pdf else ler_texto(resultado_em_texto(str(nome), str(dados)))
+        return {**r, "eu": self._meus_nomes()}
+
+    def ler_texto_resultado(self, texto: str) -> dict:
+        from radiochefe.leitura_texto import ler_texto
+
+        return {**ler_texto(str(texto)), "eu": self._meus_nomes()}
+
+    def casar_nomes(self, corridas: list, certos: list) -> list[list[str]]:
+        from radiochefe.leitura import casar
+
+        def lista(x: object) -> list[str]:
+            return [str(n)[:60] for n in x[:500]] if isinstance(x, list) else []
+
+        return [casar(lista(c), lista(certos)) for c in (corridas if isinstance(corridas, list) else [])[:100]]
 
     def _meu_nome(self) -> str:
         return str(self.perfil().get("nome") or "")
