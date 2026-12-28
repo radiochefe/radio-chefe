@@ -420,14 +420,18 @@ def _frases(t: str) -> list[str]:
 
 
 _BONUS = {"pole": r"pole(?:[ -]position)?", "melhor_volta": r"(?:volta mais rapida|melhor volta|vmr|"
-                                                                r"fastest (?:race )?lap|best (?:race )?lap)"}
+                                                                r"fastest (?:race )?lap|best (?:race )?lap)",
+          "treino": r"(?:(?:mais rapido|melhor tempo|melhor volta|volta mais rapida|vencedor|lider|primeiro|1º|"
+                    r"fastest(?: driver| lap)?|best (?:time|lap)) (?:d[oe]|n[oa]|in|of)(?: the)? )?"
+                    r"(?:treinos? livres?|free practice|practice session)"}
 _NAO = re.compile(r"\b(nao|sem|nenhum\w*|no|not|zero|without|never)\b")
 
 
 def _bonus(frases: list[str]) -> dict[str, float]:
     out: dict[str, float] = {}
-    tok = re.compile(rf"(?P<pole>\b{_BONUS['pole']}\b)|(?P<melhor_volta>\b{_BONUS['melhor_volta']}\b)|"
-                     r"(?<![\d.,])\+?\s?(?<!\btop )(?<!\btop-)(?P<n>\d{1,2}(?:[.,]\d)?|um|one)"
+    tok = re.compile(rf"(?P<treino>\b{_BONUS['treino']}\b)|(?P<pole>\b{_BONUS['pole']}\b)|"
+                     rf"(?P<melhor_volta>\b{_BONUS['melhor_volta']}\b)|"
+                     r"(?<![\d.,])(?<!\d:)\+?\s?(?<!\btop )(?<!\btop-)(?P<n>\d{1,2}(?:[.,]\d)?|um|one)"
                      r"(?![\d]|\s*(?:%|:|º|°|h\b|o\b|min|seg|sec|voltas|laps|etapas|races|rounds|corridas|tentativas|carros|dias|primeir|melhores|descart|pior|drop|worst))")
     for f in frases:
         ms = list(tok.finditer(f))

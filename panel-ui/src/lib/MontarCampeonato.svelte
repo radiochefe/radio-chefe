@@ -146,7 +146,7 @@
     const corridas = usadas.flatMap((e) => e.corridas.map((c) => ({ nome: e.nome.trim() || t("camp.etapa_n", { n: e.n }), data: e.data, rodada: e.n,
       pista_id: pistaPeloNome(pistas, e.nome, limpo)?.pista_id ?? null,
       resultado: marcarVolta(c.linhas.map((l) => ({ ...l })), cs.length > 1 && separar)
-        .map(({ nome, classe, equipe, vagas: v, pole, volta, fora, dsq, pontos, ajuste }) => ({ nome, classe, equipe, vagas: e.doc || cs.length < 2 ? v : 0, pole: !!pole, volta: !!volta, fora, dsq, ...(c.ausentes ? { pontos, ajuste } : {}) })), ...(c.ausentes ? { nao_largou: c.ausentes } : {}) })));
+        .map(({ nome, classe, equipe, vagas: v, pole, volta, fora, dsq, pontos, ajuste, treino, quali, carro }) => ({ nome, classe, equipe, vagas: e.doc || cs.length < 2 ? v : 0, pole: !!pole, volta: !!volta, fora, dsq, ...(c.ausentes ? { pontos, ajuste, treino, quali, carro } : {}) })), ...(c.ausentes ? { nao_largou: c.ausentes } : {}) })));
 
     const diferentes = usadas.filter((e) => e.doc && e.corridas.length !== (daAgenda(e.n)?.corridas || por));
     const ate = Math.max(regras.etapas_previstas || 0, ...usadas.map((e) => e.n));
@@ -155,7 +155,7 @@
     for (const e of usadas) if (calendario[e.n - 1] && !calendario[e.n - 1].nome) calendario[e.n - 1].nome = e.nome.trim();
     pronto({ regras: { equipes: camp ? camp.regras.equipes : "equipe_carros" in regras, ...regras, corridas_por_etapa: por, calendario, etapas_previstas: camp && !regras.etapas_previstas ? 0 : ate }, corridas, eu: quemSou, por_classe: cs.length > 1 && separar });
   }
-  const pseudo = $derived({ cor: "vermelho", classes, por_classe: false, eu, chave_eu: null,
+  const pseudo = $derived({ cor: "vermelho", classes, por_classe: false, eu, chave_eu: null, regras,
     etapas: [{ resultado: nomes.map((nome) => ({ nome, classe: "" })) }] });
 </script>
 
@@ -169,7 +169,7 @@
   <div class="card"><h3>{#if !camp}<i>3</i>{/if}{t("camp.mon_prints")}</h3><p>{t("camp.mon_prints_sub")}</p>
     <SoltarArquivo varios aceita={`${IMAGENS},${DOCUMENTOS}`} colar={!escondido && !conferindo} texto_colado={doTexto} ocupado={!!lendoArq} texto={t("camp.mon_soltar")} dica={t("camp.mon_soltar_dica")} receber={(fs) => receber(fs)} teste="mon-prints" />
     <div class="texto"><button type="button" class="btn mini" onclick={() => (colando = !colando)} aria-expanded={colando} data-teste="mon-colar">{t("camp.mon_colar")}</button>
-      {#if colando}<textarea bind:value={texto} rows="7" placeholder={t("camp.mon_colar_dica")} aria-label={t("camp.mon_colar")} data-teste="mon-texto"></textarea>
+      {#if colando}<textarea bind:value={texto} onpaste={() => setTimeout(() => doTexto(texto))} rows="7" placeholder={t("camp.mon_colar_dica")} aria-label={t("camp.mon_colar")} data-teste="mon-texto"></textarea>
         <button type="button" class="btn primario" disabled={!texto.trim() || !!lendoArq} onclick={() => doTexto(texto)} data-teste="mon-texto-ok">{t("camp.mon_ler_texto")}</button>{/if}</div>
     <datalist id="mon-pistas">{#each pistas as p (p.pista_id)}<option value={F.pista(p.pista)}></option>{/each}</datalist>
     {#if lendoArq}<div class="aviso muted" role="status">{t("camp.lendo")} {lendoArq}</div>{/if}

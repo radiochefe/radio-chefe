@@ -1439,14 +1439,27 @@ class Bridge:
 
     def _primeira_corrida(self) -> str:
         r = self._q("SELECT MIN(inicio) AS i FROM sessoes WHERE tipo IN ('corrida', 'classificacao')")
-        return ((r[0]["i"] if r else "") or "")[:10]
+        dias = [(r[0]["i"] if r else "") or "", *(c["inicio"] for c in self._sem_radio({}))]
+        return min((d for d in dias if d), default="")[:10]
+
+    def _sem_radio(self, f: dict) -> list[dict]:
+        if f.get("carro"):
+            return []
+        gravadas = self._q("SELECT pista_id, pista, inicio FROM sessoes WHERE tipo = 'corrida'")
+        ja = {(g["pista_id"], (g["inicio"] or "")[:10]) for g in gravadas}
+        nomes = {g["pista_id"]: g["pista"] for g in gravadas}
+        return [{**c, "pista": nomes.get(c["pista_id"]) or c["pista"]} for c in self._camps().sem_radio()
+                if (c["pista_id"], c["inicio"][:10]) not in ja
+                and f.get("pista_id") in (None, "", c["pista_id"]) and f.get("modo") in (None, "", c["modo"])]
 
     def estatisticas(self, filtro: dict | None = None) -> dict:
         f = dict(filtro or {})
         periodo = f.pop("periodo", "") or ""
         f["tipo"] = "corrida"
-        corridas = self.corridas(f)
+        a_mao = self._sem_radio(f)
+        corridas = sorted(self.corridas(f) + a_mao, key=lambda c: c["inicio"] or "", reverse=True)
         qualis = self.corridas({**f, "tipo": "classificacao"})
+        qualis += [{**c, "chegada": 1, "chegada_classe": 1} for c in a_mao if c["pole"]]
         hoje = agora().date()
         try:
             ref = date.fromisoformat(f.pop("ref", "") or "")
@@ -1491,13 +1504,14 @@ class Bridge:
 
         ganhos = [(c["largada_classe"] or c["largada"]) - pos(c) for c in terminadas if (c["largada_classe"] or c["largada"])]
         q_pos = [pos(q) for q in qualis if pos(q)]
-        rapidas = sum(1 for c in corridas if c["melhor_volta"] and c["melhor_sessao"]
+        rapidas = sum(1 for c in corridas if c.get("rapida") or c["melhor_volta"] and c["melhor_sessao"]
                       and c["melhor_volta"] <= c["melhor_sessao"] + 1e-3)
 
         def contar(chave):
             n: dict[str, int] = defaultdict(int)
             for c in corridas:
-                n[chave(c) or "?"] += 1
+                if chave(c) or "modo" not in c:
+                    n[chave(c) or "?"] += 1
             return sorted(({"nome": k, "n": v} for k, v in n.items()), key=lambda x: -x["n"])
 
         chegadas: dict[str, int] = defaultdict(int)
@@ -1505,7 +1519,7 @@ class Bridge:
             chegadas[f"P{pos(c)}" if pos(c) <= 10 else "P11+"] += 1
         ordem = [f"P{i}" for i in range(1, 11)] + ["P11+"]
         return {
-            "corridas": len(corridas), "terminadas": len(terminadas),
+            "corridas": len(corridas), "sem_radio": sum(1 for c in corridas if "modo" in c), "terminadas": len(terminadas),
             "vitorias": sum(1 for c in terminadas if pos(c) == 1),
             "podios": sum(1 for c in terminadas if pos(c) <= 3),
             "top5": sum(1 for c in terminadas if pos(c) <= 5),

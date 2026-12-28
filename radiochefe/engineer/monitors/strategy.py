@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from radiochefe import idioma
 from radiochefe.engineer.car_parts import pneu_depois_da_gasolina
 from radiochefe.engineer.monitor_base import Monitor
-from radiochefe.engineer.monitors.fuel import folga, half_distance
+from radiochefe.engineer.monitors.fuel import folga, frase_do_tanque, half_distance, voltas_por_tanque
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
@@ -1088,6 +1088,9 @@ class StrategyMonitor(Monitor):
         mais = (L(f" São {N.extenso(stops, True)} paradas até o fim, e só na última não precisa encher o tanque.",
                   f" It's {N.extenso(stops)} stops to the end, and only the last one doesn't need a full tank.")
                 if stops > 1 else "")
+        if latest is not None and latest <= (now or 0):
+            return L(f"a parada já é nesta volta, o combustível não dá mais uma.{mais}",
+                     f"the stop is this lap anyway, the fuel won't do another one.{mais}")
         if latest is not None and earliest >= latest:
             return L(f"não dá para adiantar: para chegar ao fim com o que cabe no tanque, tem que secar o tanque e"
                      f" parar {N.na_volta(latest, ctx.laps_completed + 1)}.{mais}",
@@ -1683,14 +1686,17 @@ class StrategyMonitor(Monitor):
                     texto += L(" Os pneus trocam junto, enquanto abastece.", " The tyres get changed while refuelling.")
             if add > 0 and need_seco <= cap:
                 larga = N.extenso(math.ceil(need_seco))
-                folga = (L(", já com folga se não chover", ", with margin in case it stays dry")
+                com_folga = (L(", já com folga se não chover", ", with margin in case it stays dry")
                          if math.ceil(need_seco) > math.ceil(need) else "")
-                sem = L(f" Se não for abastecer na parada, larga com {larga}{folga}.",
-                        f" If you won't refuel at the stop, start with {larga}{folga}.")
+                sem = L(f" Se não for abastecer na parada, larga com {larga}{com_folga}.",
+                        f" If you won't refuel at the stop, start with {larga}{com_folga}.")
                 texto += sem
                 self._short += sem
             return head + texto
-        first_stop = math.floor((cap - use * (formation + reserve)) / use)
+        por_tanque = voltas_por_tanque(cap, use)
+        first_stop = max(math.floor(cap / use - formation - folga(use)), 1)
+        stops = max(stops, math.ceil((laps - first_stop) / por_tanque))
+        justa = not mins and math.ceil((laps - first_stop + 1) / por_tanque) > stops
         self._short = L(f"Estratégia: {N.extenso(stops, True)} paradas. Larga com o tanque cheio e para"
                         f" lá pela volta {N.extenso(first_stop)}.", f"Strategy: {N.extenso(stops)} stops. Start"
                         f" with a full tank and stop around lap {N.extenso(first_stop)}.")
@@ -1707,6 +1713,7 @@ class StrategyMonitor(Monitor):
                         " you then if it's worth stopping under it.") if volta_sc else
                       L(" Tem safety car programado: quando ele sair, eu digo se vale parar nele.",
                         " There's a scheduled safety car: when it comes out, I'll tell you if it's worth stopping."))
+        enche = frase_do_tanque(por_tanque, justa) + enche
         self._short += enche
         return head + L(f" São {N.extenso(stops, True)} paradas: larga com o tanque cheio e a primeira parada fica lá pela"
                         f" volta {N.extenso(first_stop)}.", f" It's {N.extenso(stops)} stops: start with a full tank"

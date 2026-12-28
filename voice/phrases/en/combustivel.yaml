@@ -15,7 +15,7 @@ nao_chega_enche:
   - "{nome_}fuel won't make the end. One more stop, {quando}: put in {abastecer}."
 
 nao_chega_nem_tanque_cheio:
-  - "One full tank won't get us to the end. It's still {paradas} stops."
+  - "One full tank won't get us to the end. It's still {paradas} stops.{tanque}"
 
 mapa_combustivel:
   - "I see you've put the fuel map on {mapa}. The fuel numbers will change.{numeros}"

@@ -368,6 +368,7 @@ class Responder:
         varias = prefix == "estrategia" and n > 1
         if varias:
             frase, base["paradas"] = "estrategia_parar_mais_vezes", N.extenso(n, True)
+            base["tanque"] = mon.conta_do_tanque(ctx, use)
         return self._say(key, frase, no_fim=N.no_fim_da_volta(box_lap, ctx.laps_completed + 1),
                          abastecer=mon.abastecer_txt(ctx, use, refill, margem=prefix == "estrategia", so_esta=varias), **base)
 

@@ -15,7 +15,7 @@ nao_chega_enche:
   - "{nome_}o combustível não chega ao fim. Mais uma parada, {quando}: coloca {abastecer}."
 
 nao_chega_nem_tanque_cheio:
-  - "Um tanque cheio não basta para chegar ao fim. Ainda são {paradas} paradas."
+  - "Um tanque cheio não basta para chegar ao fim. Ainda são {paradas} paradas.{tanque}"
 
 mapa_combustivel:
   - "Vi que você colocou o mapa no {mapa}. A conta do combustível vai mudar.{numeros}"

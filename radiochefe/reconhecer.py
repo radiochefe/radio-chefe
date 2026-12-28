@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -12,6 +13,13 @@ DIA_COMUM = 1 / 3
 NOITE = timedelta(hours=6)
 CONHECIDOS = 2
 METADE, QUASE_TODOS = 0.5, 0.6
+PARADO = timedelta(days=45)
+SEMPRE_O_MESMO = 3
+NO_NOME = tuple((re.compile(rf"\b(?:{n})\b"), re.compile(c)) for n, c in (
+    (r"f ?3|formula 3", r"F-3"), (r"f ?1|formula 1", r"F-(?!3|4)"), (r"lmp ?1", r"LMP1|P1"), (r"lmp ?2", r"LMP2"),
+    (r"lmp ?3", r"LMP3"), (r"lmdh|lmh|hypercars?|gtp", r"LMDh|Hyper"), (r"gt ?1", r"GT1"), (r"gt ?3", r"GT3"),
+    (r"gt ?4", r"GT4"), (r"gte|gt ?2", r"GTE|GT2"), (r"stock ?cars?", r"StockCar"),
+    (r"porsche cup|carrera cup", r"Carrera Cup"), (r"sprint race", r"SprintRace"), (r"(?:copa )?trucks?", r".*Truck")))
 
 
 @dataclass(frozen=True)
@@ -32,6 +40,10 @@ class _Habito:
     pilotos: set[str] = field(default_factory=set)
     rivais: int = 0
     pais: list[bool] = field(default_factory=list)
+
+
+def _carro(nome: str) -> str:
+    return re.sub(r"\s+-\s+(?:low|high) downforce$", "", _nome(nome))
 
 
 def _quando(iso: str) -> datetime | None:
@@ -91,6 +103,7 @@ def _habito(camp: dict, modos: dict[str, str]) -> _Habito:
                 h.classes.add(class_family(r.get("classe")))
             else:
                 h.pilotos.add(_nome(r["nome"]))
+    h.classes |= set(camp.get("classes_dos_carros") or [])
     h.classes.discard("")
     for a, b in (camp.get("iguais") or {}).items():
         h.pilotos |= {_nome(a), _nome(b)} - {_nome(K.VOCE)}
@@ -107,6 +120,24 @@ def _no_ritmo(h: _Habito, d: datetime) -> bool | None:
     return None if total >= 3 and max(h.dias.values()) / total < DIA_COMUM else False
 
 
+def pelo_nome(camp: dict, classe: str) -> bool | None:
+    nome = K._limpo_nome(camp.get("nome") or "")
+    ditos = [c for n, c in NO_NOME if n.search(nome)]
+    return any(c.match(classe) for c in ditos) if ditos and classe else None
+
+
+def acabou(camp: dict, regras: dict, dia: str) -> bool:
+    quais = K.rodadas(camp)
+    if regras["etapas_previstas"] and {r[0] for r in quais} >= set(range(1, regras["etapas_previstas"] + 1)) \
+            and not K.que_faltam(regras, quais):
+        return True
+    ultimo = max([_ultima(camp)[:10], *(e["data"] or "" for e in regras["calendario"])], default="")
+    try:
+        return datetime.fromisoformat(dia) - datetime.fromisoformat(ultimo) > PARADO
+    except ValueError:
+        return False
+
+
 def nota(camp: dict, sala: Sala, modos: dict[str, str] | None = None) -> float:
     d = _quando(sala.inicio)
     if d is None or camp.get("finalizado"):
@@ -119,6 +150,8 @@ def nota(camp: dict, sala: Sala, modos: dict[str, str] | None = None) -> float:
     h = _habito(camp, modos or {})
     if not h.datas and not h.pilotos:
         return 1.0 if na_pista else 0.0
+    if acabou(camp, regras, dia):
+        return 0.0
     if h.pais and sala.online is not None and sala.online != (sum(h.pais) * 2 >= len(h.pais)):
         return 0.0
     if etapas_cheias(camp, regras, h, dia, sala.online):
@@ -126,7 +159,11 @@ def nota(camp: dict, sala: Sala, modos: dict[str, str] | None = None) -> float:
     ritmo = True if hoje else _no_ritmo(h, d)
     mesmos = len({_nome(p) for p in sala.pilotos} & h.pilotos)
     parte = mesmos / len(sala.pilotos) if sala.pilotos else 0.0
-    carro = not h.classes or class_family(sala.classe) in h.classes
+    classe, dito = class_family(sala.classe), pelo_nome(camp, sala.classe)
+    carro = classe in h.classes if h.classes else bool(dito)
+    if not carro and not na_pista:
+        if dito is False or (not h.classes and not hoje) or (len(h.classes) == 1 and len(h.datas) >= SEMPRE_O_MESMO):
+            return 0.0
     if ritmo:
         vale = na_pista or (carro and mesmos >= CONHECIDOS) or parte >= METADE
         return 2 + parte + carro if vale else 0.0
@@ -191,6 +228,10 @@ def ler_banco(con) -> Banco:
              and c.get("liga") not in fechadas]
     if not camps:
         return Banco([], [], {})
+    classe_do = {_carro(carro): class_family(classe) for carro, classe in con.execute(
+        "SELECT DISTINCT carro, classe FROM sessoes WHERE carro IS NOT NULL AND classe IS NOT NULL")}
+    for c in camps:
+        c["classes_dos_carros"] = sorted({classe_do[x] for n in c.get("carros") or [] if (x := _carro(n)) in classe_do})
     cols = ("id", "pista", "pista_id", "inicio", "classe", "voltas", "multiclasse", "sala_provas")
     corridas = [dict(zip((*cols, "tabela"), r, strict=True)) for r in con.execute(
         "SELECT s.id, s.pista, s.pista_id, s.inicio, s.classe, s.voltas, s.multiclasse, s.sala_provas, c.dados FROM sessoes s "

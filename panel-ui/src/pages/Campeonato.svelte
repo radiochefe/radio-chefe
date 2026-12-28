@@ -43,7 +43,7 @@
   let todosNaTabela = $state(false);
   const vistos = $derived(tab ? (todosNaTabela ? tab.linhas : tab.linhas.filter((l, i) => i < LISTA || l.voce)) : []);
   const comEquipes = $derived(c?.regras.equipes !== false);
-  const ABAS = $derived(["tabela", "previsao", ...(comEquipes ? ["equipes"] : []), "etapas", "confronto", "regras"]);
+  const ABAS = $derived(["tabela", "etapas", "previsao", ...(comEquipes ? ["equipes"] : []), "confronto", "regras"]);
   $effect(() => { if (c && !ABAS.includes(aba)) aba = "tabela"; });
   const equipeDe = (l) => !comEquipes ? "" : l.etapas.findLast((e) => e?.equipe)?.equipe || "";
   let documento = $state(false);
@@ -51,8 +51,8 @@
 
     if (lido.regras.calendario.length) await mudar({ regras: { ...c.regras, calendario: lido.regras.calendario } });
     erro = !(await api("campeonato_acrescentar", id, lido.corridas)).ok;
-    if (!erro) documento = false;
     await carregar();
+    if (!erro) documento = false;
   }
 
   const eu = $derived(tab?.linhas.find((l) => l.voce));
@@ -209,12 +209,12 @@
             {#if quantas > 1}<label>{t("camp.corrida")}<select value={vez} onchange={(e) => naEtapa({ vez: +e.target.value })} data-teste="etapa-vez">{#each Array.from({ length: quantas }, (_, i) => i + 1) as x (x)}<option value={x}>{x}</option>{/each}</select></label>{/if}
             {#if etapa.manual}<label>{t("camp.desenho")}<select value={etapa.pista_id || ""} onchange={(e) => naEtapa({ pista_id: e.target.value })} data-teste="etapa-desenho"><option value="">{t("camp.sem_desenho")}</option>{#each pistas as p (p.pista_id)}<option value={p.pista_id}>{F.pista(p.pista)}</option>{/each}</select></label>{/if}
             {#if quantas > 1}<label>{t("camp.trocar_inteira")}<select value="" onchange={(e) => { trocar(n, +e.target.value); e.target.value = ""; }} data-teste="etapa-trocar"><option value="">—</option>{#each numeros.filter((x) => x !== n) as x (x)}<option value={x}>{t("camp.etapa_n", { n: x })}</option>{/each}</select></label>{/if}</div>
-          <div class="rola"><table><thead><tr><th class="num">{t("camp.col.pos")}</th><th></th><th>{t("cor.piloto")}</th><th class="num">{t("camp.man_pole")}</th><th class="num">{t("camp.man_volta")}</th><th class="num">{t("camp.abandonou")}</th><th class="num">{t("camp.desclassificado")}</th><th class="num">{t("camp.ajuste")}</th></tr></thead>
+          <div class="rola"><table><thead><tr><th class="num">{t("camp.col.pos")}</th><th></th><th>{t("cor.piloto")}</th><th class="num">{t("camp.man_pole")}</th><th class="num">{t("camp.man_volta")}</th>{#if c.regras.treino}<th class="num">{t("camp.man_treino")}</th>{/if}<th class="num">{t("camp.abandonou")}</th><th class="num">{t("camp.desclassificado")}</th><th class="num">{t("camp.ajuste")}</th></tr></thead>
             <tbody>{#each etapa.resultado as x, i (`${etapa.sessao}|${x.nome}`)}
               <tr class:voce={x.nome === c.chave_eu}><td class="num">{i + 1 + (chaves.length > 1 ? 0 : etapa.resultado.slice(0, i + 1).reduce((n, r) => n + (r.vagas || 0), 0))}</td>
                 <td class="setas"><button class="btn mini" disabled={!i} aria-label={t("camp.sobe", { nome: nome(x.nome) })} onclick={() => mover(i, -1)}>▲</button><button class="btn mini" disabled={i === etapa.resultado.length - 1} aria-label={t("camp.desce", { nome: nome(x.nome) })} onclick={() => mover(i, 1)}>▼</button></td>
                 <td>{nome(x.nome)}{#if chaves.length > 1}<span class="muted"> · {x.classe}</span>{/if}</td>
-                {#each ["pole", "volta"] as k (k)}<td class="num"><input type="checkbox" checked={tem(k, x.nome)} aria-label={t(`camp.man_${k}`)} onchange={async (e) => { const el = e.target; await naEtapa({ [k]: { nome: x.nome, sim: el.checked } }); el.checked = tem(k, x.nome); }} data-teste="etapa-{k}" /></td>{/each}
+                {#each ["pole", "volta", ...(c.regras.treino ? ["treino"] : [])] as k (k)}<td class="num"><input type="checkbox" checked={tem(k, x.nome)} aria-label={t(`camp.man_${k}`)} onchange={async (e) => { const el = e.target; await naEtapa({ [k]: { nome: x.nome, sim: el.checked } }); el.checked = tem(k, x.nome); }} data-teste="etapa-{k}" /></td>{/each}
                 <td class="num"><input type="checkbox" checked={x.fora} aria-label={t("camp.abandonou")} onchange={(e) => marcar("fora", x.nome, e.target.checked)} /></td>
                 <td class="num"><input type="checkbox" checked={x.dsq} aria-label={t("camp.desclassificado")} onchange={(e) => marcar("dsq", x.nome, e.target.checked)} /></td>
                 <td class="num"><input type="text" class="curto" inputmode="decimal" value={etapa.ajustes[x.nome] ?? ""} placeholder="0" aria-label={t("camp.ajuste")} onchange={(e) => naEtapa({ ajustes: { ...etapa.ajustes, [x.nome]: e.target.value } })} /></td></tr>
@@ -226,7 +226,7 @@
             <tr><th class="num">{t("camp.col.pos")}</th><th>{t("cor.piloto")}</th>{#each c.etapas as e, i (e.sessao)}<th class="num" class:abre={varias && c.rodadas[i][1] === 1}><button class="cab" title={e.data ? `${e.nome} · ${F.dia(e.data)}` : e.nome} onclick={() => abrirEtapa(e.sessao)}>{varias ? t("camp.c_n", { n: c.rodadas[i][1] }) : numeroDa(c.rodadas[i])}{e.peso !== 1 ? ` (${F.numero(e.peso)}×)` : ""}</button></th>{/each}<th class="num">{t("camp.col.pontos")}</th></tr></thead>
           <tbody>{#each vistos as l (l.pos)}
             <tr class:voce={l.voce}><td class="num">{l.pos}</td><td class="quem">{nome(l.nome)}</td>
-              {#each l.etapas as e, i}<td class="num etapa" class:abre={varias && c.rodadas[i][1] === 1} class:descartada={e && l.descartadas.includes(i)} title={e ? `${cel(e)}${e.pole ? ` · ${t("camp.pole")}` : ""}${e.volta ? ` · ${t("camp.volta")}` : ""}` : t("camp.faltou")}>{e ? pts(e.pontos) : "—"}</td>{/each}<td class="num total">{pts(l.pontos)}</td></tr>
+              {#each l.etapas as e, i}<td class="num etapa" class:abre={varias && c.rodadas[i][1] === 1} class:descartada={e && l.descartadas.includes(i)} title={e ? `${cel(e)}${e.pole ? ` · ${t("camp.pole")}` : ""}${e.volta ? ` · ${t("camp.volta")}` : ""}${e.treino ? ` · ${t("camp.man_treino")}` : ""}` : t("camp.faltou")}>{e ? pts(e.pontos) : "—"}</td>{/each}<td class="num total">{pts(l.pontos)}</td></tr>
           {/each}</tbody></table></div>{@render mais()}
           {#if c.regras.descartes}<div class="muted dica">{t(c.regras.descartes === 1 ? "camp.descarte1" : "camp.descarte", { n: c.regras.descartes })} {t(c.regras.dsq_descarta ? "camp.descarte_dsq_sim" : "camp.descarte_dsq_nao")}</div>{/if}</div>
       {/if}

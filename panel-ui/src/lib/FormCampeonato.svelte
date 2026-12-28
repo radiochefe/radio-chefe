@@ -13,11 +13,11 @@
 
   let d = $state({ nome: dados.nome || "", cor: dados.cor || "vermelho", liga: dados.liga || "" }), foto = $state.raw(dados.foto || null);
 
-  let r = $state({ pole: 0, melhor_volta: 0, descartes: 0, etapas_previstas: 8, corridas_por_etapa: 1, abandono_pontua: false, descarte_corrida: false, dsq_descarta: false, pole_primeira: true, falta_descarta: true, descarte_bonus: true, equipes: false, presenca: 0, equipe_carros: 0, calendario: [], ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)], pontos_2: [...(dados.regras?.pontos_2 || [])] });
+  let r = $state({ pole: 0, melhor_volta: 0, treino: 0, descartes: 0, etapas_previstas: 8, corridas_por_etapa: 1, abandono_pontua: false, descarte_corrida: false, dsq_descarta: false, pole_primeira: true, falta_descarta: true, descarte_bonus: true, equipes: false, presenca: 0, equipe_carros: 0, calendario: [], ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)], pontos_2: [...(dados.regras?.pontos_2 || [])] });
 
   let livre = $state(!modeloDe(r.pontos)), ocupado = $state(false);
   const modelo = $derived(livre ? null : modeloDe(r.pontos));
-  const maximo = $derived((r.pontos[0] || 0) + r.pole + r.melhor_volta);
+  const maximo = $derived((r.pontos[0] || 0) + r.pole + r.melhor_volta + r.treino);
   const num = (x) => String(x).replace(".", ",");
   const resumo = $derived([r.etapas_previstas && t(r.etapas_previstas === 1 ? "camp.etapa1" : "camp.etapas", { n: r.etapas_previstas }),
     r.descartes && t(r.descartes === 1 ? "camp.n_descarte1" : "camp.n_descartes", { n: r.descartes }), t("camp.ate_pontos", { n: num(maximo) })].filter(Boolean).join(" · "));
@@ -38,8 +38,8 @@
     const campos = [...e.currentTarget.querySelectorAll("input, select")].filter((x) => !x.disabled && x.offsetParent);
     (campos[campos.indexOf(e.target) + 1] || e.currentTarget.querySelector("[data-teste=camp-salvar]")).focus();
   }
-  const REGRAS = [["etapas_previstas", 100], ["corridas_por_etapa", 5, 1], ["pole", 99], ["melhor_volta", 99], ["descartes", 20]];
-  const MARCAS = $derived([["falta_descarta", !!r.descartes], ["dsq_descarta", !!r.descartes], ["descarte_bonus", !!r.descartes && !!(r.pole || r.melhor_volta)], ["descarte_corrida", !!r.descartes && r.corridas_por_etapa > 1], ["pole_primeira", r.corridas_por_etapa > 1 && !!r.pole]].filter(([, sim]) => sim));
+  const REGRAS = [["etapas_previstas", 100], ["corridas_por_etapa", 5, 1], ["pole", 99], ["melhor_volta", 99], ["treino", 99], ["descartes", 20]];
+  const MARCAS = $derived([["falta_descarta", !!r.descartes], ["dsq_descarta", !!r.descartes], ["descarte_bonus", !!r.descartes && !!(r.pole || r.melhor_volta || r.treino)], ["descarte_corrida", !!r.descartes && r.corridas_por_etapa > 1], ["pole_primeira", r.corridas_por_etapa > 1 && !!r.pole]].filter(([, sim]) => sim));
   const especiais = $derived(r.calendario.some((e) => e.nome || e.corridas || e.pontos !== 1 || e.bonus !== 1 || !e.descarta));
   const LARGURAS = [62, 48, 70, 55, 44, 66, 52, 60, 46, 58, 50, 64];
 </script>

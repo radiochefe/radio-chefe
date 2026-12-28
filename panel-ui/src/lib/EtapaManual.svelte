@@ -24,6 +24,7 @@
   const times = $derived([...new Set([...Object.values(camp.equipes || {}), ...linhas.map((l) => l.equipe)])].filter(Boolean).sort());
 
   const comEquipe = times.length > 0;
+  const comTreino = $derived(camp.regras?.treino > 0);
   const usados = $derived(new Set(linhas.map((l) => l.nome.trim().toLowerCase())));
   const cheias = $derived(linhas.filter((l) => l.nome.trim()));
   const repetido = $derived(cheias.find((l, i) => cheias.findIndex((x) => x.nome.trim().toLowerCase() === l.nome.trim().toLowerCase()) !== i));
@@ -115,11 +116,11 @@
       {#if conhecidos.some((n) => !usados.has(n.toLowerCase()))}<button class="btn mini" onclick={() => por(conhecidos)} data-teste="man-todos">{t("camp.man_todos")}</button>{/if}
     </div>
     {#if lendo || aviso}<div class="muted" role="status" data-teste="man-aviso">{lendo ? t("camp.lendo") : aviso}</div>{/if}
-    {#if colando}<div class="colar"><textarea bind:value={texto} rows="6" placeholder={t("camp.man_colar_dica")} aria-label={t("camp.man_colar")} data-teste="man-texto"></textarea>
+    {#if colando}<div class="colar"><textarea bind:value={texto} onpaste={() => setTimeout(colar)} rows="6" placeholder={t("camp.man_colar_dica")} aria-label={t("camp.man_colar")} data-teste="man-texto"></textarea>
       <button class="btn primario" disabled={!lerLista(texto).length} onclick={colar} data-teste="man-usar">{t("camp.man_usar", { n: lerLista(texto).length })}</button></div>{/if}
     {#if cheias.some((l) => l.vagas)}<div class="muted">{t("camp.man_vaga")}</div>{/if}
     <div class="rolar" bind:this={corpo}><table>
-      <thead><tr><th class="num">{t("camp.col.pos")}</th><th></th><th>{t("cor.piloto")}</th>{#if varias}<th>{t("tra.classe")}</th>{/if}{#if comEquipe}<th>{t("camp.eq_equipe")}</th>{/if}<th class="num">{t("camp.man_pole")}</th><th class="num">{t("camp.man_volta")}</th><th class="num">{t("camp.abandonou")}</th><th class="num">{t("camp.desclassificado")}</th><th></th></tr></thead>
+      <thead><tr><th class="num">{t("camp.col.pos")}</th><th></th><th>{t("cor.piloto")}</th>{#if varias}<th>{t("tra.classe")}</th>{/if}{#if comEquipe}<th>{t("camp.eq_equipe")}</th>{/if}<th class="num">{t("camp.man_pole")}</th><th class="num">{t("camp.man_volta")}</th>{#if comTreino}<th class="num">{t("camp.man_treino")}</th>{/if}<th class="num">{t("camp.abandonou")}</th><th class="num">{t("camp.desclassificado")}</th><th></th></tr></thead>
       <tbody>{#each linhas as l, i (l.k)}
         <tr><td class="num pp">{posicao(l) ? posicao(l) + vagasAte(l) : ""}</td>
           <td class="setas"><button class="btn mini" disabled={!i} aria-label={t("camp.sobe", { nome: l.nome })} onclick={() => mover(i, -1)}>▲</button><button class="btn mini" disabled={i === linhas.length - 1} aria-label={t("camp.desce", { nome: l.nome })} onclick={() => mover(i, 1)}>▼</button></td>
@@ -128,6 +129,7 @@
           {#if comEquipe}<td><input type="text" class="equipe" bind:value={l.equipe} maxlength="40" list="man-equipes" aria-label={t("camp.eq_equipe")} /></td>{/if}
           <td class="num"><input type="checkbox" checked={l.pole} aria-label={t("camp.man_pole")} onchange={(e) => unico("pole", l, e.target.checked)} data-teste="man-pole" /></td>
           <td class="num"><input type="checkbox" checked={l.volta} aria-label={t("camp.man_volta")} onchange={(e) => unico("volta", l, e.target.checked)} data-teste="man-volta" /></td>
+          {#if comTreino}<td class="num"><input type="checkbox" checked={!!l.treino} aria-label={t("camp.man_treino")} onchange={(e) => unico("treino", l, e.target.checked)} data-teste="man-treino" /></td>{/if}
           <td class="num"><input type="checkbox" bind:checked={l.fora} aria-label={t("camp.abandonou")} /></td>
           <td class="num"><input type="checkbox" bind:checked={l.dsq} aria-label={t("camp.desclassificado")} /></td>
           <td><button class="btn mini" aria-label={t("camp.man_tirar", { nome: l.nome })} onclick={() => (linhas = linhas.filter((x) => x !== l))}>✕</button></td></tr>

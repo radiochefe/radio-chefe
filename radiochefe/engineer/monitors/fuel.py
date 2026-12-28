@@ -58,6 +58,18 @@ def folga(use: float) -> float:
     return min(SAFETY_MARGIN_LAPS, FOLGA_MAXIMA_L / use) if use > 0 else SAFETY_MARGIN_LAPS
 
 
+def voltas_por_tanque(cap: float, use: float) -> int:
+    return max(math.floor(cap / use - folga(use)), 1)
+
+
+def frase_do_tanque(por_tanque: int, sem_folga: bool) -> str:
+    if por_tanque < 2:
+        return ""
+    texto = L(f" Cada tanque cheio dá {N.voltas(por_tanque)}", f" Each full tank does {N.voltas(por_tanque)}")
+    return texto + (L(", e a conta é justa: parar antes custa uma parada a mais.",
+                      ", and it's an exact fit: stopping early costs an extra stop.") if sem_folga else ".")
+
+
 def window_size(track_length_m: float | None) -> int:
     km = (track_length_m or 4000) / 1000
     if km < 2:
@@ -391,11 +403,26 @@ class FuelMonitor(Monitor):
         return use * (remaining - ctx.economia_do_sc() + folga(use)) - fuel
 
     def paradas_ate_o_fim(self, ctx: RaceContext, use: float) -> int:
+        return self._paradas(ctx, use)[0]
+
+    def _paradas(self, ctx: RaceContext, use: float) -> tuple[int, bool]:
         cap, remaining, prox = ctx.frame.car.fuel_capacity_l, ctx.laps_remaining(), self.planned_box_lap(ctx, use)
         if not cap or remaining is None or prox is None or use <= 0:
-            return 1
+            return 1, False
         depois = math.ceil(ctx.laps_completed + ctx.lap_fraction() + remaining - ctx.economia_do_sc() - 0.05) - prox
-        return max(math.ceil(depois / max(math.floor(cap / use - folga(use)), 1)), 1)
+        k = voltas_por_tanque(cap, use)
+        n = max(math.ceil(depois / k), 1)
+        return n, math.ceil((depois + 1) / k) > n
+
+    def conta_do_tanque(self, ctx: RaceContext, use: float) -> str:
+        cap = ctx.frame.car.fuel_capacity_l
+        if not cap or use <= 0:
+            return ""
+        n, justa = self._paradas(ctx, use)
+        proxima, limite = self.next_entry_lap(ctx), self.planned_box_lap(ctx, use)
+        da_para_adiantar = proxima is not None and limite is not None and proxima < limite
+        return frase_do_tanque(voltas_por_tanque(cap, use),
+                               justa and da_para_adiantar and n > 1 and bool(ctx.frame.session.laps_total))
 
     def abastecer_txt(self, ctx: RaceContext, use: float, litros: float, agora: bool = False, margem: bool = False,
                       so_esta: bool = False) -> str:
@@ -764,7 +791,8 @@ class FuelMonitor(Monitor):
                         if not self.said_full_tank_short:
                             self.said_full_tank_short = True
                             out.append(self.msg(ctx, "fim", "nao_chega_nem_tanque_cheio", Priority.ALTA, level=2,
-                                                ttl=60, paradas=N.extenso(paradas, True)))
+                                                ttl=60, paradas=N.extenso(paradas, True),
+                                                tanque=self.conta_do_tanque(ctx, use)))
                     else:
                         chave = "economia_nao_deu" if nao_deu else "na_obrigatoria" if pendente else "nao_chega_precisa_parar"
                         abastecer = self.abastecer_txt(ctx, use, refill)
@@ -837,6 +865,8 @@ class FuelMonitor(Monitor):
         if not self.said_half_tank and cap and start and start > 0.6 * cap and fuel <= 0.5 * cap:
             self.said_half_tank = True
             if fuel < MEIO_TANQUE_ATE * cap:
+                return
+            if short <= 0 and not vai_parar and (ctx.laps_remaining() or 0) <= 2:
                 return
             frase = ("meio_tanque_parar" if vai_parar else "meio_tanque_nao_chega" if short > 0.3
                      else "meio_tanque_chega")

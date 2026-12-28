@@ -2,6 +2,19 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.43 (2026-12-28)
+
+- Campeonatos: os pontos agora batem com o documento da liga, e há uma regra nova para o mais rápido do treino livre.
+- Colou o regulamento ou o resultado? O programa lê na hora e mostra o que encontrou.
+- Corrida da liga que você fez sem o rádio e preencheu no campeonato também conta nas Estatísticas.
+- O sininho não oferece mais corrida de outro carro nem para campeonato que já acabou.
+- Corrida com paradas: o rádio diz quantas voltas dá cada tanque e avisa quando a conta é justa.
+- *Championships: points now match the league's document, and there's a new rule for the fastest driver in free practice.*
+- *Pasted the rulebook or the results? The app reads it right away and shows what it found.*
+- *League races you did without the radio and filled in the championship now count in Statistics.*
+- *The bell no longer offers races with a different car, or for a championship that's already over.*
+- *Races with stops: the radio tells you how many laps each tank gives and warns when it's a tight fit.*
+
 ## 0.3.42 (2026-12-28)
 
 - Conversando perto do microfone, a palavra "chefe" sozinha não chama mais o rádio. "Rádio Chefe" e o botão funcionam sempre.

@@ -159,7 +159,7 @@
 {:else}
   <div class="tiles cinco">
     <div class="tile"><div class="label"><Icon nome="bandeira" tamanho={13} />{t("est.corridas")}</div><div class="value">{e.corridas}</div>
-      <div class="sub">{t(e.abandonos === 1 ? "est.abandono" : "est.abandonos", { n: e.abandonos })}</div></div>
+      <div class="sub">{t(e.abandonos === 1 ? "est.abandono" : "est.abandonos", { n: e.abandonos })}{#if e.sem_radio}<span title={t("est.sem_radio_dica")} data-teste="sem-radio">{" · "}{t("est.sem_radio", { n: e.sem_radio })}</span>{/if}</div></div>
     <div class="tile"><div class="label"><Icon nome="trofeu" tamanho={13} />{t("ini.vitorias")}</div><div class="value">{e.vitorias}</div>
       <div class="sub">{t("est.das_corridas", { pct: F.pct(e.vitorias, e.corridas) })}</div></div>
     <div class="tile"><div class="label"><Icon nome="podio" tamanho={13} />{t("ini.podios")}</div><div class="value">{e.podios}</div>

@@ -76,6 +76,23 @@ class Campeonatos:
         finally:
             con.close()
 
+    def sem_radio(self) -> list[dict]:
+        out: dict[tuple, dict] = {}
+        for c in self._todos():
+            etapas = K._com_classe(c.get("etapas") or [])
+            for e in etapas:
+                if not e.get("manual") or (r := K.meu_resultado({**c, "etapas": etapas}, e)) is None:
+                    continue
+                chegou = None if r.get("dsq") else r["pos"]
+                chave = ((e.get("data") or e["sessao"]), e.get("pista_id") or e["nome"], r["pos"], len(e["resultado"]))
+                out.setdefault(chave, {
+                    "inicio": e.get("data") or "", "pista_id": e.get("pista_id"), "pista": e["nome"], "carro": None,
+                    "classe": r["classe"] or None, "voltas": None, "comprimento": None, "melhor_volta": None,
+                    "melhor_sessao": None, "largada": r.get("largada"), "largada_classe": None, "chegada": chegou,
+                    "chegada_classe": None, "abandono": bool(r.get("fora")), "pole": bool(r.get("pole")),
+                    "rapida": bool(r.get("volta")), "modo": "online" if c.get("liga") else None})
+        return list(out.values())
+
     def _um(self, cid: str) -> dict | None:
         return next((c for c in self._todos() if c["id"] == cid), None)
 
@@ -187,7 +204,7 @@ class Campeonatos:
         return self._guardar(c) if self._por_lidas(c, corridas, meus, gravadas) else {"ok": False}
 
     def _por_lidas(self, c: dict, corridas: list, meus: list[str], gravadas: list | None) -> bool:
-        antes = list(c["etapas"])
+        antes, novas = list(c["etapas"]), []
         ultima = None
         for d, g in zip(corridas, gravadas or [None] * len(corridas), strict=True):
             nova = self._etapa_a_mao(c, d if isinstance(d, dict) else {}, meus)
@@ -223,8 +240,13 @@ class Campeonatos:
                                                                      if any(r["nome"] == n for r in nova["resultado"])},
                                                                   **nova["ajustes"]}}
             c["etapas"].append(nova)
+            novas.append(nova)
             ultima = nova
         self._arrumar(c)
+        K.regra_do_treino(c, novas)
+        K.pelo_documento(c, novas)
+        carros = {_texto(r.get("carro")) for d in corridas for r in d["resultado"] if isinstance(r, dict) and r.get("carro")}
+        c["carros"] = sorted({*(c.get("carros") or []), *carros} - {""})[:60]
         return True
 
     @staticmethod
@@ -319,6 +341,10 @@ class Campeonatos:
         doc = {dele(r.get("nome")): r for r in d["resultado"] if isinstance(r, dict)}
         punidos = {n: v for n, r in doc.items() if n in nomes and (v := K._num(r.get("ajuste")))}
         oficiais = {n: K._num(r["pontos"]) for n, r in doc.items() if r.get("pontos") is not None and n not in punidos}
+        if not any(oficiais.values()):
+            oficiais = {}
+        nova["doc"] = {n: {"pontos": oficiais.get(n), "treino": K._num(r.get("treino")), "quali": K._num(r.get("quali"))}
+                       for n, r in doc.items() if n in nomes and (n in oficiais or r.get("treino") or r.get("quali"))}
         nova["ajustes"].update({**K.pelos_pontos(resultado, oficiais, K.limpar_regras(c["regras"])), **punidos})
         if isinstance(d.get("nao_largou"), list):
             nova["nao_largou"] = [x for n in d["nao_largou"][:K.MAX_POSICOES] if (x := dele(n)) and x not in nomes]
@@ -387,6 +413,7 @@ class Campeonatos:
             c["liga"] = self._liga(m["liga"])
         if "regras" in m:
             c["regras"] = K.limpar_regras(m["regras"])
+            K.pelo_documento(c, c["etapas"], mudou_regra=True)
         if isinstance(m.get("equipe"), dict):
             self._mudar_equipe(c, m["equipe"])
         if "por_classe" in m:
@@ -436,13 +463,16 @@ class Campeonatos:
             e["peso"] = K._num(m["peso"], 10) or 1
         por_nome = {r["nome"]: r for r in e["resultado"]}
         if isinstance(m.get("ajustes"), dict):
-            e["ajustes"] = {n: K._num(v) for n, v in m["ajustes"].items() if n in por_nome and K._num(v)}
+            novos = {n: K._num(v) for n, v in m["ajustes"].items() if n in por_nome and K._num(v)}
+            for n in [n for n in e.get("doc") or {} if novos.get(n, 0) != e["ajustes"].get(n, 0)]:
+                del e["doc"][n]
+            e["ajustes"] = novos
         if isinstance(m.get("ordem"), list):
             ordem = [n for n in dict.fromkeys(m["ordem"]) if n in por_nome]
             ordem += [n for n in por_nome if n not in ordem]
             e["resultado"] = [{**por_nome[n], "pos": i} for i, n in enumerate(ordem, 1)]
             por_nome = {r["nome"]: r for r in e["resultado"]}
-        for campo in ("pole", "volta"):
+        for campo in ("pole", "volta", "treino"):
             dono = por_nome.get(m[campo].get("nome")) if isinstance(m.get(campo), dict) else None
             if dono:
                 for r in e["resultado"]:

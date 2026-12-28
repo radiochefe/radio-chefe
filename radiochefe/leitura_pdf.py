@@ -119,6 +119,7 @@ def _piloto(campos: dict[str, str]) -> dict[str, Any] | None:
     partes = re.split(r"\s[-–—|/]\s", equipe)
     pts = re.search(r"-?\d+(?:[.,]\d+)?\s*$", campos.get("pts", ""))
     return {"pos": int(pos[0]) if pos else None, "nome": nome, "classe": campos.get("classe", "").strip() or None,
+            "carro": partes[0].strip()[:60] if len(partes) > 1 else "",
             "equipe": (partes[-1] if len(partes) > 1 else equipe).strip()[:40], "melhor": _tempo(campos.get("melhor", "")),
             "fora": bool(_FORA.search(situacao)), "dsq": bool(_DSQ.search(situacao)), "volta": False, "pole": False,
             "pontos": float(pts[0].replace(",", ".")) if pts and "desc" not in situacao else None}
@@ -256,6 +257,7 @@ def _uma_etapa(topo: list[str], secoes: list[dict]) -> dict[str, Any]:
     corridas: list[list[dict]] = []
     ausentes: list[list[str]] = []
     pole = ""
+    fora_da_corrida: dict[str, dict[str, float]] = {"treino": {}, "quali": {}}
     com_gente = [s for s in secoes if any(_piloto(x) for x in s["linhas"])]
     for s in com_gente:
         t = _sem_acento(s["titulo"])
@@ -266,6 +268,11 @@ def _uma_etapa(topo: list[str], secoes: list[dict]) -> dict[str, Any]:
             pole = _quem(s["pole"], pilotos) or pole
         if _GERAL.search(t) and not _CORRIDA.search(t):
             continue
+        qual = "treino" if _OUTRA.search(t) else "quali" if _QUALI.search(t) else ""
+        if qual and not _CORRIDA.search(t):
+            for p in pilotos:
+                if p["pontos"] and p["pontos"] > 0:
+                    fora_da_corrida[qual][p["nome"]] = fora_da_corrida[qual].get(p["nome"], 0.0) + p["pontos"]
         if (_OUTRA.search(t) and not _CORRIDA.search(t)):
             continue
         if _QUALI.search(t) and not _CORRIDA.search(t):
@@ -296,6 +303,10 @@ def _uma_etapa(topo: list[str], secoes: list[dict]) -> dict[str, Any]:
         ausentes.append([n for x in s["linhas"] if _piloto(x) is None and (n := _nome(x))][:60])
     for p in corridas[0] if corridas else []:
         p["pole"] = p["nome"] == pole
+    for qual, pontos in fora_da_corrida.items():
+        for nome, v in pontos.items():
+            if dele := next((p for c in corridas for p in c if p["nome"] == nome), None):
+                dele[qual] = v
     titulos = topo + [x for s in secoes[:1] for x in s["titulos"] if x not in topo]
     onde = next((x for x in titulos if _data(x)), "")
     depois = r"\b(?:etapa|round|rodada)\b\s*#?\d{0,2}\s*[:–—-]\s*(.+)"
