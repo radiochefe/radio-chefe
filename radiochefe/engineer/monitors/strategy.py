@@ -1535,8 +1535,10 @@ class StrategyMonitor(Monitor):
         last, atual = w[2] if w else self._latest_box_lap(ctx), ctx.laps_completed + 1
         partes = []
         if w is None:
-            partes.append(L("Com uma parada só não chega ao fim, nem enchendo o tanque: vai precisar de duas.",
-                            "One stop won't get us to the end, not even filling the tank: we'll need two."))
+            use = self.fuel.per_lap(ctx) if self.fuel else None
+            n = max(self.fuel.paradas_ate_o_fim(ctx, use), 2) if use else 2
+            partes.append(L(f"Com uma parada só não chega ao fim, nem enchendo o tanque: ainda são {N.extenso(n, True)}.",
+                            f"One stop won't get us to the end, not even filling the tank: it's still {N.extenso(n)}."))
         else:
             under = self._undercut_text(ctx) or ""
             partes.append(L(f"Undercut: {under}", f"Undercut: {under}") + self._chuva_texto(ctx))

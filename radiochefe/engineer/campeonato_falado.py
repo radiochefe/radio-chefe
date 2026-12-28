@@ -50,7 +50,8 @@ class Conta:
         self.camp, self.iguais = camp, camp.get("iguais") or {}
         linhas = _nos_nomes_do_camp(camp, tabela)
         minha = next((r["classe"] for r in linhas if r["nome"] == K.VOCE), "")
-        self.classe = minha if camp.get("por_classe") and minha in {*K.classes(camp), minha} else None
+        estreia = all(e.get("manual") for e in camp.get("etapas") or []) and len({r["classe"] for r in linhas if r["classe"]}) > 1
+        self.classe = minha if minha and (camp.get("por_classe") or estreia) else None
         if self.classe is not None:
             linhas = [r for r in linhas if r["classe"] == self.classe]
         if antes_do_verde:

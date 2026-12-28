@@ -15,6 +15,8 @@ log = logging.getLogger(__name__)
 LISTEN_WINDOW_S = 6.0
 BLOCK = 1600
 CONVERSA_S, CONVERSA_FRASES = 15.0, 3
+PAPO_S = 60.0
+DE_QUEM_S = 14.0
 MUTE_MAX_S = 15.0
 UNMUTE_AFTER_S = 0.8
 
@@ -171,10 +173,15 @@ class VoiceListener:
         self.on_intent(intent)
         return True
 
+    _de_quem_ate = 0.0
     _soltas: tuple[float, ...] = ()
 
     def em_conversa(self, now: float) -> bool:
         return sum(1 for t in self._soltas if now - t <= CONVERSA_S) >= CONVERSA_FRASES
+
+    def _chefe_e_papo(self, text: str, now: float) -> bool:
+        return (self.commands.chamada_parcial(text)
+                and sum(1 for t in self._soltas if now - t <= PAPO_S) >= CONVERSA_FRASES)
 
     def _na_conversa(self, text: str) -> Intent | None:
         achou = self.commands.match(text, estrito=True)
@@ -190,21 +197,31 @@ class VoiceListener:
         if piloto_falou is not None and self.is_speaking() and not piloto_falou():
             log.info("Ignorado (era o eco do próprio rádio no microfone): %s", text)
             return None
-        if cs.has_wake(text):
+        de_quem, self._de_quem_ate = now < self._de_quem_ate, 0.0
+        parcial = False
+        if de_quem and (intent := cs.resposta_de_quem(text)) is not None:
+            pass
+        elif cs.has_wake(text) and not self._chefe_e_papo(text, now):
             conversa = self.em_conversa(now)
             intent = self._na_conversa(text) if conversa else self._procurar_piloto(text, cs.match(text))
             parcial = conversa or cs.chamada_parcial(text)
             if intent is None and (not parcial or not cs.strip_wake(text)):
                 self.wake(now, parcial=parcial)
         elif now < self.awake_until:
+            parcial = self.escuta_parcial
             intent = self._procurar_piloto(text, cs.match(text, estrito=self.escuta_parcial, janela=True))
         elif self.is_speaking() or pedidos_de_calar(text):
             intent = cs.match(text, only_always_on=True)
-        if intent is None and len(text) > 2:
+        if de_quem and intent is None:
+            self._de_quem_ate = now + DE_QUEM_S / 2
+        if intent is None and len(text) > 2 and cs.strip_wake(text):
             self._soltas = (*self._soltas[1 - CONVERSA_FRASES:], now)
         self.on_heard(text, intent)
         if intent is not None:
             self.awake_until = 0.0
+            intent.parcial = parcial
+            if intent.sem_piloto:
+                self._de_quem_ate = now + DE_QUEM_S
             self.on_intent(intent)
             cm = getattr(self, "call_mute", None)
             if cm is not None and cm.muted:

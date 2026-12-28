@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.42 (2026-12-28)
+
+- Conversando perto do microfone, a palavra "chefe" sozinha não chama mais o rádio. "Rádio Chefe" e o botão funcionam sempre.
+- Pediu informações e o rádio não pegou de quem? Responda só "pê um" ou o nome, sem chamar de novo.
+- Corrida com várias paradas: o rádio agora conta certo quantas faltam.
+- *While you're talking near the microphone, the word "chef" alone no longer calls the radio. "Radio Chef" and the button always work.*
+- *Asked for info and the radio missed who? Just answer "P one" or the name, no need to call again.*
+- *Races with several stops: the radio now counts correctly how many are left.*
+
 ## 0.3.41 (2026-12-27)
 
 - Montar campeonato: a lista que não coube numa tela pode ir em dois prints. O programa entende que é a mesma corrida.

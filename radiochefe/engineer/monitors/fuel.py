@@ -390,7 +390,15 @@ class FuelMonitor(Monitor):
             return None
         return use * (remaining - ctx.economia_do_sc() + folga(use)) - fuel
 
-    def abastecer_txt(self, ctx: RaceContext, use: float, litros: float, agora: bool = False, margem: bool = False) -> str:
+    def paradas_ate_o_fim(self, ctx: RaceContext, use: float) -> int:
+        cap, remaining, prox = ctx.frame.car.fuel_capacity_l, ctx.laps_remaining(), self.planned_box_lap(ctx, use)
+        if not cap or remaining is None or prox is None or use <= 0:
+            return 1
+        depois = math.ceil(ctx.laps_completed + ctx.lap_fraction() + remaining - ctx.economia_do_sc() - 0.05) - prox
+        return max(math.ceil(depois / max(math.floor(cap / use - folga(use)), 1)), 1)
+
+    def abastecer_txt(self, ctx: RaceContext, use: float, litros: float, agora: bool = False, margem: bool = False,
+                      so_esta: bool = False) -> str:
         litros = math.ceil(litros)
         self.litros_ditos, self.litros_ditos_t = litros, ctx.frame.t
         fuel, cap = ctx.frame.car.fuel_l, ctx.frame.car.fuel_capacity_l
@@ -412,8 +420,14 @@ class FuelMonitor(Monitor):
         if falta > 0.5 and self.economia is not None and self.economia.ativa and not self.economia.sem_poupar:
             texto += L(", e o resto a gente economiza", ", and we save the rest")
         elif falta > 0.5 and (self.economia is None or self.economia.tirar_parada(ctx) is None):
-            texto += L(f", e depois mais uma parada, de uns {N.litros(falta)}",
-                       f", and then one more stop, for about {N.litros(falta)}")
+            outras = self.paradas_ate_o_fim(ctx, use) - 1
+            if so_esta:
+                pass
+            elif outras > 1:
+                texto += L(f", e depois mais {N.extenso(outras, True)} paradas", f", and then {N.extenso(outras)} more stops")
+            else:
+                texto += L(f", e depois mais uma parada, de uns {N.litros(falta)}",
+                           f", and then one more stop, for about {N.litros(falta)}")
         return texto
 
     @staticmethod
@@ -745,16 +759,20 @@ class FuelMonitor(Monitor):
                 elif parar:
                     add = math.ceil(refill)
                     room = (cap - use * (folga(use) + 0.5)) if cap else None
-                    if room is not None and add > room:
+                    paradas = self.paradas_ate_o_fim(ctx, use)
+                    if room is not None and add > room and paradas > 1:
                         if not self.said_full_tank_short:
                             self.said_full_tank_short = True
                             out.append(self.msg(ctx, "fim", "nao_chega_nem_tanque_cheio", Priority.ALTA, level=2,
-                                                ttl=60))
+                                                ttl=60, paradas=N.extenso(paradas, True)))
                     else:
                         chave = "economia_nao_deu" if nao_deu else "na_obrigatoria" if pendente else "nao_chega_precisa_parar"
+                        abastecer = self.abastecer_txt(ctx, use, refill)
+                        if chave == "nao_chega_precisa_parar" and abastecer.startswith(L("até", "a full")):
+                            chave = "nao_chega_enche"
                         out.append(self.msg(ctx, "fim", chave,
                                             Priority.ALTA, level=2, ttl=60, litros=N.litros(max(short, 0.5)),
-                                            abastecer=self.abastecer_txt(ctx, use, refill),
+                                            abastecer=abastecer,
                                             quando=N.na_volta(self.planned_box_lap(ctx, use) or lap + 1, ctx.laps_completed + 1)))
                 elif mapa:
                     so_mapa = 100 * per_lap_saving / use_m <= 100 * WOT_SHARE * MAP_EFFECT * (1 - 0.9)

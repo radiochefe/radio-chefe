@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from radiochefe import campeonato as K
+from radiochefe.telemetry.model import class_family
 
 ANTES, DEPOIS = 60, 90
 DIA_COMUM = 1 / 3
@@ -87,7 +88,7 @@ def _habito(camp: dict, modos: dict[str, str]) -> _Habito:
             h.pais.append(m == "online")
         for r in e.get("resultado") or []:
             if r["nome"] == K.VOCE:
-                h.classes.add(r.get("classe") or "")
+                h.classes.add(class_family(r.get("classe")))
             else:
                 h.pilotos.add(_nome(r["nome"]))
     h.classes.discard("")
@@ -125,7 +126,7 @@ def nota(camp: dict, sala: Sala, modos: dict[str, str] | None = None) -> float:
     ritmo = True if hoje else _no_ritmo(h, d)
     mesmos = len({_nome(p) for p in sala.pilotos} & h.pilotos)
     parte = mesmos / len(sala.pilotos) if sala.pilotos else 0.0
-    carro = not h.classes or sala.classe in h.classes
+    carro = not h.classes or class_family(sala.classe) in h.classes
     if ritmo:
         vale = na_pista or (carro and mesmos >= CONHECIDOS) or parte >= METADE
         return 2 + parte + carro if vale else 0.0

@@ -48,6 +48,8 @@ estrategia_chega_justo:
 
 estrategia_parar:
   - "{mapa}{Faltam} e o combustível não chega: mais uma parada, box {no_fim}, coloca {abastecer}."
+estrategia_parar_mais_vezes:
+  - "{mapa}{Faltam} e ainda são {paradas} paradas. A próxima é box {no_fim}: coloca {abastecer}."
 
 estrategia_economia:
   - "{mapa}{Faltam}: dá sem parar se economizar {por_volta} por volta. Vale a pena, economiza uma parada."

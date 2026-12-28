@@ -11,7 +11,7 @@ from radiochefe.engineer.monitors.track_mapper import LONGA_M
 from radiochefe.engineer.monitors.tyres import graus_da_pista, pista_fria
 from radiochefe.engineer.monitors.weather import PINGOS, PRIMEIROS_PINGOS, SECO_ABAIXO, nivel, nome_da_chuva
 from radiochefe.idioma import L
-from radiochefe.speech_in.commands import Intent, normalize
+from radiochefe.speech_in.commands import Intent, normalize, posicao_falada
 from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import field, weather_plan
@@ -32,7 +32,6 @@ _PARA_DE_VERDADE = {"para", "parar", "chega", "cala", "stop", "enough", "cancel"
 
 
 def _so_confirmacao(texto: str) -> bool:
-    from radiochefe.speech_in.commands import normalize
 
     t = normalize(texto)
     palavras = set(t.split())
@@ -123,6 +122,8 @@ class Responder:
         name = intent.name
         handler = getattr(self, f"_{name}", None)
         if handler is None:
+            return []
+        if intent.parcial and name not in self.SEMPRE and (not getattr(self.e, "jogo_aberto", True) or self._sem_sessao()):
             return []
         if name not in self.SEMPRE and not getattr(self.e, "jogo_aberto", True):
             out = self._say("fora", "jogo_fechado")
@@ -363,8 +364,12 @@ class Responder:
         box_lap = mon.planned_box_lap(ctx, use) or (ctx.laps_completed + 1)
         refill = mon.litres_short(ctx, use) or short
         frase = f"{prefix}_nao_chega_parar" if prefix == "combustivel" else "estrategia_parar"
+        n = mon.paradas_ate_o_fim(ctx, use)
+        varias = prefix == "estrategia" and n > 1
+        if varias:
+            frase, base["paradas"] = "estrategia_parar_mais_vezes", N.extenso(n, True)
         return self._say(key, frase, no_fim=N.no_fim_da_volta(box_lap, ctx.laps_completed + 1),
-                         abastecer=mon.abastecer_txt(ctx, use, refill, margem=prefix == "estrategia"), **base)
+                         abastecer=mon.abastecer_txt(ctx, use, refill, margem=prefix == "estrategia", so_esta=varias), **base)
 
     def _estrategia(self, _i: Intent):
         if self._time_trial():
@@ -1200,7 +1205,7 @@ class Responder:
                 return self._say("piloto", "piloto_sem_posicao", pos=N.extenso(i.number))
             if achados[0].is_player:
                 return self._say("piloto", "piloto_e_voce", pos=N.extenso(i.number))
-        elif (dito := self._posicao_falada(i.text)) == 1:
+        elif (dito := posicao_falada(i.text)) == 1:
             return self._lider(i)
         elif dito:
             return self._piloto_info(Intent(i.name, i.text, dito))
@@ -1222,12 +1227,6 @@ class Responder:
                 pos += self._na_classe(o)
                 partes.append(L(f"Tem também {nome}, pê {pos}.", f"There's also {nome}, P {pos}."))
         return self._say("piloto", "rival_resposta", texto=" ".join(x for x in partes if x))
-
-    @staticmethod
-    def _posicao_falada(texto: str) -> int | None:
-        ordem = ({"leader": 1, "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5} if idioma.ingles() else
-                 {"lider": 1, "primeiro": 1, "segundo": 2, "terceiro": 3, "quarto": 4, "quinto": 5})
-        return next((ordem[w] for w in normalize(texto).split() if w in ordem), None)
 
     def _na_classe(self, car) -> str:
         ctx = self.e.ctx

@@ -11,8 +11,11 @@ nao_chega_precisa_parar:
 nao_chega_sem_reabastecer:
   - "Fuel doesn't add up and refuelling isn't allowed in this lobby: {litros} short. We need to save {por_volta} a lap."
 
+nao_chega_enche:
+  - "{nome_}fuel won't make the end. One more stop, {quando}: put in {abastecer}."
+
 nao_chega_nem_tanque_cheio:
-  - "Fuel doesn't add up even with a full tank. We'll need two stops."
+  - "One full tank won't get us to the end. It's still {paradas} stops."
 
 mapa_combustivel:
   - "I see you've put the fuel map on {mapa}. The fuel numbers will change.{numeros}"
@@ -133,7 +136,7 @@ treino_box_agora:
 
 na_obrigatoria:
   - "The fuel to the end goes in at the mandatory stop: {quando}, put in {abastecer}, with margin."
-  - "{nome_}the missing fuel goes in at the mandatory stop: {quando}, about {abastecer}, with margin."
+  - "{nome_}the missing fuel goes in at the mandatory stop: {quando}, put in {abastecer}, with margin."
 
 economia_tira_parada:
   - "{nome_}new strategy option: {paradas} instead of {antes}. We need to save {litros}, {por_volta} a lap. Start now and keep going until I tell you, about {voltas}. Map on low and lift at the end of the straights. That way we finish about {ganho} earlier."

@@ -121,6 +121,20 @@ class Intent:
     text: str
     number: int | None = None
     pilotos: list[str] | None = None
+    parcial: bool = False
+
+    @property
+    def sem_piloto(self) -> bool:
+        return self.name == "piloto_info" and not self.number and not self.pilotos and posicao_falada(self.text) is None
+
+
+_EM_VOLTA_DA_POSICAO = {"pe", "p", "posicao", "position", "colocado", "lugar", "informacoes", "sobre", "info", "on"}
+
+
+def posicao_falada(texto: str) -> int | None:
+    ordem = ({"leader": 1, "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5} if idioma.ingles() else
+             {"lider": 1, "primeiro": 1, "segundo": 2, "terceiro": 3, "quarto": 4, "quinto": 5})
+    return next((ordem[w] for w in normalize(texto).split() if w in ordem), None)
 
 
 def _sem_lugares(frase: str) -> str:
@@ -244,6 +258,16 @@ class CommandSet:
                 if ok:
                     return Intent(name, text, pilotos=list(self.pilotos[falado]))
         return None
+
+    def resposta_de_quem(self, text: str) -> Intent | None:
+        t = self._sem_enchimento(self.strip_wake(text))
+        words = [w for w in t.split() if w not in _EM_VOLTA_DA_POSICAO]
+        if (got := read_number(words, 0)) and got[0] and got[1] == len(words):
+            return Intent("piloto_info", text, got[0])
+        if len(words) == 1 and (pos := posicao_falada(words[0])):
+            return Intent("piloto_info", text, pos)
+        achou = self.match(text, estrito=True)
+        return achou if achou is not None and achou.pilotos else None
 
     def check_vocabulary(self, knows_word) -> list[str]:
         removed = []

@@ -11,8 +11,11 @@ nao_chega_precisa_parar:
 nao_chega_sem_reabastecer:
   - "Combustível não fecha e a sala não permite reabastecer: faltam {litros}. Precisamos economizar {por_volta} por volta."
 
+nao_chega_enche:
+  - "{nome_}o combustível não chega ao fim. Mais uma parada, {quando}: coloca {abastecer}."
+
 nao_chega_nem_tanque_cheio:
-  - "Combustível não fecha nem com o tanque cheio. Vamos precisar de duas paradas."
+  - "Um tanque cheio não basta para chegar ao fim. Ainda são {paradas} paradas."
 
 mapa_combustivel:
   - "Vi que você colocou o mapa no {mapa}. A conta do combustível vai mudar.{numeros}"
@@ -133,7 +136,7 @@ treino_box_agora:
 
 na_obrigatoria:
   - "O combustível do fim entra na parada obrigatória: {quando}, coloca {abastecer}, já com margem."
-  - "{nome_}o que falta de combustível entra na obrigatória: {quando}, uns {abastecer}, com margem."
+  - "{nome_}o que falta de combustível entra na obrigatória: {quando}, coloca {abastecer}, com margem."
 
 economia_tira_parada:
   - "{nome_}nova possibilidade de estratégia: {paradas}, em vez de {antes}. Precisamos poupar {litros}, {por_volta} por volta. Começa agora e vai até eu avisar, umas {voltas}. Mapa no baixo e alivia no fim das retas. Assim terminamos uns {ganho} antes."

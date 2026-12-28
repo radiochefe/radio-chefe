@@ -71,7 +71,8 @@ export const numero = (x, opcoes) => (x == null ? "—" : Number(x).toLocaleStri
 
 const PISTA_EN = [[/Histórica/g, "Historic"], [/Anel Externo/g, "Outer Ring"], [/\(sem chicane\)/g, "(no chicane)"]];
 export function pista(nome) {
-  let s = (nome || "").replace(/_/g, " ");
+
+  let s = (nome || "").replace(/_/g, " ").replace(/^(.+) \1(?= |$)/, "$1");
   if (!ingles()) return s;
   for (const [de, para] of PISTA_EN) s = s.replace(de, para);
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");

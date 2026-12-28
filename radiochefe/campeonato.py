@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from radiochefe.telemetry.model import class_family
+
 VOCE = "::voce::"
 MAX_POSICOES = 60
 PONTOS_F1 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
@@ -130,8 +132,8 @@ def resultado_da_corrida(classificacao: list[dict]) -> list[dict]:
         if not nome:
             continue
         vistos = sum(1 for x in out if x["nome"] == nome or x["nome"].startswith(nome + " ("))
-        out.append({"nome": f"{nome} ({vistos + 1})" if vistos else nome, "classe": r.get("classe") or "", "pos": len(out) + 1,
-                    "largada": r.get("largada"), "melhor": r.get("melhor"), "fora": bool(r.get("fora")),
+        out.append({"nome": f"{nome} ({vistos + 1})" if vistos else nome, "classe": class_family(r.get("classe")),
+                    "pos": len(out) + 1, "largada": r.get("largada"), "melhor": r.get("melhor"), "fora": bool(r.get("fora")),
                     "dsq": bool(r.get("desclassificado"))})
     return out
 
@@ -187,8 +189,9 @@ def pelos_pontos(resultado: list[dict], oficiais: dict[str, float], regras: dict
 
 
 def _com_classe(etapas: list[dict]) -> list[dict]:
-    de = {r["nome"]: r["classe"] for e in etapas for r in e.get("resultado") or [] if r["classe"]}
-    return [{**e, "resultado": [r if r["classe"] else {**r, "classe": de.get(r["nome"], "")} for r in e.get("resultado") or []]}
+    de = {r["nome"]: class_family(r["classe"]) for e in etapas for r in e.get("resultado") or [] if r["classe"]}
+    return [{**e, "resultado": [{**r, "classe": class_family(r["classe"]) or de.get(r["nome"], "")}
+                                for r in e.get("resultado") or []]}
             for e in etapas]
 
 
@@ -215,11 +218,11 @@ def _pelo_calendario(etapa: dict, agenda: list[dict]) -> int:
         dia = (datetime.fromisoformat(quando) - timedelta(hours=6 if madrugada else 0)).date().isoformat()
     except ValueError:
         dia = ""
-    if dia and (n := next((i for i, e in enumerate(agenda, 1) if e.get("data") == dia), 0)):
-        return n
     nome = _limpo_nome(etapa.get("nome") or "")
     mesma = [i for i, e in enumerate(agenda, 1) if nome and (x := _limpo_nome(e.get("nome") or "")) and (
         nome == x or nome.startswith(x + " ") or x.startswith(nome + " "))]
+    if dia and (hoje := [i for i, e in enumerate(agenda, 1) if e.get("data") == dia]):
+        return next((i for i in hoje if i in mesma), hoje[0])
     return mesma[0] if len(mesma) == 1 else 0
 
 
@@ -433,7 +436,7 @@ def equipes(regras: dict, etapas: list[dict[str, dict]]) -> list[dict]:
 def classes(camp: dict) -> list[str]:
     minha = [r["classe"] for e in camp.get("etapas") or [] for r in e.get("resultado") or [] if r["nome"] == VOCE]
     todas = [r["classe"] for e in camp.get("etapas") or [] for r in e.get("resultado") or []]
-    return [c for c in dict.fromkeys([*minha, *todas]) if c]
+    return [c for c in dict.fromkeys(class_family(x) for x in [*minha, *todas]) if c]
 
 
 def evolucao(linhas: list[dict]) -> dict[str, list[float]]:
