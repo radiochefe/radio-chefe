@@ -184,8 +184,8 @@ comandos:
              gap to the leader, gap to leader, how far is the leader]
 
   campeonato:
-    descricao: This race's championship - where you'd be finishing like this and what you need to pass the next one
-    exemplo: "Finishing like this, you move up to fifth, seven points behind fourth, Driver One. He's P five here: P two gets you past."
+    descricao: This race's championship - where you are, who you pass if everyone finishes as they are now and what you need to pass the next one
+    exemplo: "In the championship you're fifth, with Driver One ahead, by three points, and Driver Two behind, by four. If everyone finishes as they are now, you pass Driver One by five points and move up to fourth, on ninety-eight points. P two gets you past Driver Three too."
     frases: [championship, league, how is the championship, how's the championship, championship standings, championship points,
              championship position, championship status, championship info, championship table, standings, my points,
              how am i doing in the championship, where am i in the championship, league standings, league table, league points,

@@ -177,7 +177,9 @@ def tabela(linhas: list) -> list[dict]:
         vizinhos = inicios[max(0, i - 3):i] + inicios[i + 1:i + 4]
         esquerda = statistics.median(vizinhos) - 0.8 * c.h
         partes = list(c.words) or [(c.text, c.x, c.w)]
-        while len(partes) > 1 and (not _letras(partes[0][0]) or (partes[0][1] < esquerda and len(partes[0][0]) <= 3)):
+        do_nome = partes[0][0].isdigit() and len(vizinhos) >= 2 and abs(partes[0][1] - esquerda - 0.8 * c.h) <= 0.5 * c.h
+        while len(partes) > 1 and not do_nome and (not _letras(partes[0][0])
+                                                   or (partes[0][1] < esquerda and len(partes[0][0]) <= 3)):
             partes = partes[1:]
         nome = re.sub(r"^[^\w\[(]+|[^\w\])]+$", "", " ".join(p[0] for p in partes)).strip()
         nome = nome.replace(")(", "X")

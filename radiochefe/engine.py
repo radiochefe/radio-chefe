@@ -148,7 +148,7 @@ class Engine:
             FormationSpeedMonitor(self.phrases, rules.apresentacao_limite_kmh, rules.apresentacao_limite_s),
             self.weather,
             self.flags,
-            SessionFlowMonitor(self.phrases),
+            fluxo := SessionFlowMonitor(self.phrases),
             self.pit_assist,
             LapTimesMonitor(self.phrases),
             self.hazards,
@@ -169,6 +169,7 @@ class Engine:
 
         self.report = ReportWriter(report_path)
         self.campeonato = CampeonatoMonitor(self.phrases, self.report)
+        self.campeonato.strategy, fluxo.campeonato = self.strategy, self.campeonato.no_resultado
         self.monitors.append(self.campeonato)
         self.someone_talking = False
         self.responder = Responder(self)

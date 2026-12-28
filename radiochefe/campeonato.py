@@ -349,7 +349,10 @@ def rodadas(camp: dict) -> list[list[int]]:
     regras = limpar_regras(camp.get("regras"))
     out: list[list[int]] = []
     ditas = {e.get("rodada") for e in camp.get("etapas") or []}
+    pista = None
     for e in camp.get("etapas") or []:
+        outra = bool(pista and e.get("pista_id") and e["pista_id"] != pista)
+        pista = e.get("pista_id") or pista
         junto, dita = e.get("junto"), e.get("rodada")
         if not dita and junto is None:
             dita = _pelo_calendario(e, regras["calendario"])
@@ -360,7 +363,7 @@ def rodadas(camp: dict) -> list[list[int]]:
         else:
             n = max((r[0] for r in out), default=0)
             ja = sum(1 for r in out if r[0] == n)
-            if not n or junto is False or ja >= corridas_da(regras, n):
+            if not n or junto is False or outra or ja >= corridas_da(regras, n):
                 n, ja = n + 1, 0
                 while n in ditas:
                     n += 1

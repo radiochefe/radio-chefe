@@ -7,16 +7,24 @@ log = logging.getLogger(__name__)
 FALSOS = ("mapeador", "mapper", "cable", "vb-audio")
 
 
+def nome_inteiro(curto: str, dispositivos) -> str:
+    if len(curto) < 31:
+        return curto
+    nomes = {d["name"] for d in dispositivos if len(d["name"]) > len(curto) and d["name"].startswith(curto)}
+    return nomes.pop() if len(nomes) == 1 else curto.rstrip()
+
+
 def listar(sd) -> list[dict]:
     padrao = sd.default.device[1] if sd.default.device else None
     vistos, out = set(), []
-    for i, d in enumerate(sd.query_devices()):
+    todos = sd.query_devices()
+    for i, d in enumerate(todos):
         nome = d["name"]
         if (d["max_output_channels"] <= 0 or nome in vistos or any(f in nome.lower() for f in FALSOS)
                 or sd.query_hostapis(d["hostapi"])["name"] != "MME"):
             continue
         vistos.add(nome)
-        out.append({"id": nome, "nome": nome, "padrao": i == padrao})
+        out.append({"id": nome, "nome": nome_inteiro(nome, todos), "padrao": i == padrao})
     return out
 
 

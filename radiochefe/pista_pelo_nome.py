@@ -38,6 +38,15 @@ _PAISES = {p: pista for pista, nomes in {
     "imola": "sanmarino emilia emiliaromagna", "kyalami": "southafrica africasul southafrican",
     "": "alemanha germany german portugal portuguese eua usa australia australian"}.items() for p in nomes.split()}
 
+_LUGARES = frozenset(para.replace(" ", "") for _, para in _APELIDOS) | frozenset(p for p in _PAISES.values() if p) | frozenset(
+    """silverstone istanbul kyalami adelaide brandshatch donington oulton snetterton cadwell curitiba cascavel londrina guapore
+    campogrande santacruzsul santacruz taruma velopark goiania brasilia jacarepagua salvador curvelo buskerud jerez sebring
+    watkinsglen roadamerica roadatlanta longbeach indianapolis cordoba buenosaires termasriohondo interlagos""".split())
+
+
+def e_pista(nome: str) -> bool:
+    return _partes(nome)[0] in _LUGARES
+
 
 def _partes(nome: str) -> tuple[str, frozenset[str]]:
     t = "".join(c for c in unicodedata.normalize("NFKD", nome or "") if not unicodedata.combining(c)).lower()

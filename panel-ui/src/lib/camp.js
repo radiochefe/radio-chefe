@@ -87,8 +87,8 @@ export function porRodada(rodadas) {
 
 export const numeroDa = (rodada) => (rodada ? (rodada[2] > 1 ? `${rodada[0]}.${rodada[1]}` : `${rodada[0]}`) : "");
 
-export function vespera(etapas, hoje = new Date()) {
-  const suas = etapas.filter((e) => !e.manual && e.data).map((e) => e.data).sort();
+export function vespera(etapas, hoje = new Date(), cheio = false) {
+  const suas = cheio ? [] : etapas.filter((e) => !e.manual && e.data).map((e) => e.data).sort();
   const d = suas.length ? new Date(`${suas[0].slice(0, 10)}T12:00:00`) : new Date(hoje);
   if (suas.length) d.setDate(d.getDate() - 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

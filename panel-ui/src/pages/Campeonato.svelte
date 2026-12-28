@@ -57,8 +57,8 @@
 
   const eu = $derived(tab?.linhas.find((l) => l.voce));
   const rodadas = $derived(c ? porRodada(c.rodadas) : []), varias = $derived(rodadas.some((r) => r.quais.length > 1));
-  const previstas = $derived(c?.regras.etapas_previstas || 0);
   const feitas = $derived(c?.rodadas.at(-1)?.[0] || 0);
+  const previstas = $derived(c?.regras.etapas_previstas ? Math.max(c.regras.etapas_previstas, feitas) : 0);
   const meia = $derived(feitas > 0 && c.rodadas.at(-1)[1] < corridasDa(c.regras, feitas));
   const acabou = $derived(previstas > 0 && feitas >= previstas && !meia);
   const frase = $derived.by(() => {

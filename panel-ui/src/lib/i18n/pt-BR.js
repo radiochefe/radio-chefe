@@ -61,6 +61,7 @@ export default {
   "mic.ouvindo_voz": "Estou te ouvindo! Você deve se ouvir também.",
   "mic.ok": "Microfone funcionando: ouvi a sua voz.",
   "mic.baixo": "Ouvi você, mas muito baixo. Aumente o volume do microfone no Windows (Configurações > Sistema > Som > Entrada).",
+  "mic.estourado": "Ouvi você, mas o som deste microfone chega estourado. Abaixe o volume dele no Windows (Configurações > Sistema > Som > Entrada) ou fale mais longe.",
   "mic.sem_voz": "O microfone abriu, mas não ouvi voz. Fale durante o teste; se falou, escolha outro microfone na lista.",
   "mic.silencio": "O microfone abriu, mas não chega som nenhum. Veja se ele não está no mudo e se o Windows deixa: Configurações > Privacidade e segurança > Microfone > permitir aplicativos da área de trabalho.",
   "mic.sem_microfone": "Nenhum microfone abriu. Confira se ele está ligado e aparece no Windows (Configurações > Sistema > Som > Entrada).",

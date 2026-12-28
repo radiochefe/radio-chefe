@@ -16,11 +16,20 @@ _NO_FIM = re.compile(r"\s*[(\[]\s*(\+?\d{1,3}(?:[.,]\d+)?\s?(?:pts?|pontos?|poin
                      r"desclass\w*)\s*[)\]]\s*$"
                      r"|\s+(\+?\d{1,3}(?:[.,]\d+)?\s?(?:pts?|pontos?|points?)|dnf|dsq|dns)\s*$", re.I)
 
+_SOLTO = re.compile(r"(?:\s*[=:]\s*|\s+|\s*[(\[]\s*)(\d{1,3}(?:[.,]\d)?)\s*[)\]]?"
+                    r"(\s+[(\[]?(?:dnf|dsq|dq|abandon\w*|desclass\w*)[)\]]?)?$", re.I)
+
+
+def _sao_pontos(linhas: list[str]) -> bool:
+    fins = [float(m[1].replace(",", ".")) if (m := _SOLTO.search(x)) else -1.0 for x in linhas]
+    sobe = [b - a for a, b in zip(fins, fins[1:], strict=False) if b > a]
+    return len(fins) >= 3 and min(fins) >= 0 and fins[0] > fins[-1] and len(sobe) <= 1 and max(sobe, default=0) <= 3
+
 
 def _limpa(linha: str) -> str:
     for m, n in _MEDALHAS.items():
         if m in linha:
-            linha = f"{n}. " + re.sub(r"^\W*\d{1,2}\s?[ºª°.)]*\s*", "", linha.replace(m, ""))
+            linha = f"{n}. " + re.sub(rf"^\W*{n}\b\s?[ºª°.)]*\s*", "", linha.replace(m, ""))
     linha = re.sub(r"^\[\d[\d:/, .]*(?:[ap]m)?\]\s*[^:]{1,40}:\s|^\d[\d/]+,? \d\d:\d\d - [^:]{1,40}:\s", "", linha, flags=re.I)
     linha = re.sub(r"\*\*|__|`|~~|^\s*>+|^#+\s", "", linha.replace("\u200b", "").replace("\ufe0f", ""))
     return re.sub(r"(?<!\w)\*(\S.*?\S|\S)\*(?!\w)", r"\1", linha).strip()
@@ -118,12 +127,11 @@ def ler_texto(texto: str) -> dict[str, Any]:
                         break
                 sep, colunas = _separador(bloco), {}
                 quantas = statistics.multimode(len(re.split(sep, x)) for x in bloco)[0] if sep else 1
-                fins = [int(mm[1]) if (mm := re.search(r"\s(\d{1,3})$", x)) else -1 for x in bloco]
-                pts_no_fim = not sep and len(bloco) >= 3 and min(fins) >= 0 and fins[0] > fins[-1] \
-                    and fins == sorted(fins, reverse=True)
+                pts_no_fim = not sep and _sao_pontos(bloco)
                 secoes.append(_SECAO(titulo))
                 titulo = []
-            secoes[-1]["linhas"].append({"pos": m["n"], **_partir(m["resto"] + (" pts" if pts_no_fim else ""), sep, quantas)})
+            resto = _SOLTO.sub(r" \1 pts\2", m["resto"]) if pts_no_fim else m["resto"]
+            secoes[-1]["linhas"].append({"pos": m["n"], **_partir(resto, sep, quantas)})
             ultima = numero
         elif sigla and secoes and not titulo:
             secoes[-1]["linhas"].append({"pos": sigla[1], **_partir(sigla["resto"], sep, quantas)})

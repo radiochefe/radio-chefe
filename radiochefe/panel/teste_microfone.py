@@ -21,6 +21,11 @@ BLOCO = 1600
 BLOCO_MIC_S = 0.02
 FILA_MAX = SAMPLE_RATE // 4
 APITO_DB, APITO_S = -9.0, 1.0
+TALO, TALO_PARTE, TALO_BLOCOS = 32000, 0.004, 4
+COLCHAO = SAMPLE_RATE // 25
+COLCHAO_MAX = SAMPLE_RATE // 6
+ECO_MIN_S, ECO_MAX_S = 0.06, 0.6
+ECO_FORCA, ECO_VEZES = 8.0, 4
 PADRAO = "padrão do Windows"
 
 
@@ -32,12 +37,22 @@ def barra(db: float) -> float:
     return round(min(max((db - PISO_DB) / (TETO_DB - PISO_DB), 0.0), 1.0), 3)
 
 
+def atraso_do_eco(x: np.ndarray) -> int | None:
+    y = x.astype(np.float64) * np.hanning(x.size)
+    f = np.abs(np.fft.rfft(y, 1 << (2 * y.size - 1).bit_length())) ** 2
+    c = np.fft.irfft(np.log(f + f.mean() * 1e-4 + 1e-9))
+    de, ate = int(ECO_MIN_S * SAMPLE_RATE), int(ECO_MAX_S * SAMPLE_RATE)
+    k = de + int(np.argmax(c[de:ate]))
+    return k if c[k] > ECO_FORCA * float(np.std(c[de:ate])) else None
+
+
 class Retorno:
 
     def __init__(self, sd, saida: str | None) -> None:
         from radiochefe.speech_out.saida import indice
 
         self._fila = np.zeros(0, np.int16)
+        self._colchao, self._enchendo = COLCHAO, True
         self._trava = threading.Lock()
         self._stream = sd.OutputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16", device=indice(sd, saida),
                                        latency="low", callback=self._tocar)
@@ -53,7 +68,18 @@ class Retorno:
 
     def _tocar(self, out, quadros, _t, _s) -> None:
         with self._trava:
-            x, self._fila = self._fila[:quadros], self._fila[quadros:]
+            if self._enchendo and self._fila.size < max(self._colchao, quadros):
+                out[:] = 0
+                return
+            volta, self._enchendo = self._enchendo, False
+            x, self._fila = self._fila[:quadros].copy(), self._fila[quadros:]
+            if x.size < quadros:
+                self._enchendo, self._colchao = True, min(self._colchao * 2, COLCHAO_MAX)
+        n = min(64, x.size)
+        if volta and n:
+            x[:n] = (x[:n] * np.linspace(0, 1, n)).astype(np.int16)
+        if x.size < quadros and n:
+            x[-n:] = (x[-n:] * np.linspace(1, 0, n)).astype(np.int16)
         out[:] = 0
         out[:x.size, 0] = x
 
@@ -81,6 +107,9 @@ class TesteMicrofone:
         self._chegou_som = False
         self._alto = 0
         self._apitou = False
+        self._talo = 0
+        self._trecho = np.zeros(0, np.int16)
+        self._ecos: list[int] = []
         self._fase = "parado"
         self._db, self._voz_db, self._vozes = -180.0, -180.0, 0
         self._usou: str | None = None
@@ -181,14 +210,24 @@ class TesteMicrofone:
             while self._resto.size >= BLOCO:
                 b, self._resto = self._resto[:BLOCO], self._resto[BLOCO:]
                 self._db = volume_db(b)
+                self._talo += float(np.mean(np.abs(b.astype(np.int32)) >= TALO)) > TALO_PARTE
                 self._alto = self._alto + 1 if self._db > APITO_DB else 0
                 if self._vad.is_speech(b):
                     self._vozes += 1
                     self._voz_db = max(self._voz_db, self._db)
-            if self._alto * BLOCO >= APITO_S * SAMPLE_RATE and self._retorno is not None:
+            if self._retorno is not None and (self._alto * BLOCO >= APITO_S * SAMPLE_RATE or self._tem_eco(x)):
                 cortar, self._retorno, self._apitou = self._retorno, None, True
         if cortar is not None:
             threading.Thread(target=cortar.fechar, name="corta-microfonia", daemon=True).start()
+
+    def _tem_eco(self, x: np.ndarray) -> bool:
+        self._trecho = np.concatenate([self._trecho, x])
+        if self._trecho.size < SAMPLE_RATE * 3 // 2:
+            return False
+        trecho, self._trecho = self._trecho, self._trecho[SAMPLE_RATE // 2:]
+        if volume_db(trecho) > PISO_DB + 10 and (k := atraso_do_eco(trecho)) is not None:
+            self._ecos.append(k)
+        return sum(abs(k - e) <= SAMPLE_RATE // 500 for e in self._ecos for k in self._ecos[-1:]) >= ECO_VEZES
 
     def _vigiar(self, pedido: int) -> None:
         while True:
@@ -209,6 +248,8 @@ class TesteMicrofone:
             return "silencio"
         if self._vozes < VOZ_BLOCOS:
             return "sem_voz"
+        if self._talo >= TALO_BLOCOS:
+            return "estourado"
         return "baixo" if self._voz_db < BAIXO_DB else "ok"
 
     @staticmethod

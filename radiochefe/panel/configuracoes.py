@@ -369,9 +369,12 @@ class Configuracoes:
         try:
             import sounddevice as sd
 
+            from radiochefe.speech_out.saida import nome_inteiro
+
             padrao = sd.default.device[0] if sd.default.device else None
             vistos, out = set(), []
-            for i, d in enumerate(sd.query_devices()):
+            todos = sd.query_devices()
+            for i, d in enumerate(todos):
                 nome = d["name"].lower()
                 falso = "mapeador" in nome or "mapper" in nome or "cable" in nome
                 if d["max_input_channels"] <= 0 or d["name"] in vistos or falso:
@@ -379,7 +382,7 @@ class Configuracoes:
                 if sd.query_hostapis(d["hostapi"])["name"] != "MME":
                     continue
                 vistos.add(d["name"])
-                out.append({"id": d["name"], "nome": d["name"], "padrao": i == padrao})
+                out.append({"id": d["name"], "nome": nome_inteiro(d["name"], todos), "padrao": i == padrao})
             return out
         except Exception:  # noqa: BLE001 - sem áudio: só o padrão
             return []

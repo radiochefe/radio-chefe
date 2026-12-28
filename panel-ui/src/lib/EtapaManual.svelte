@@ -14,7 +14,7 @@
 
   let linhas = $state(etapa?.resultado.length ? etapa.resultado.map((r) => linha({ ...r, nome: nomeDe(r.nome), antes: nomeDe(r.nome) })) : [linha(), linha(), linha()]);
 
-  let nome = $state(etapa?.nome || ""), quando = $state((etapa ? etapa.data || "" : vespera(camp.etapas)).slice(0, 10));
+  let nome = $state(etapa?.nome || ""), quando = $state((etapa ? etapa.data || "" : vespera(camp.etapas, new Date(), camp.regras?.etapas_previstas > 0 && camp.rodadas?.at(-1)?.[0] >= camp.regras.etapas_previstas)).slice(0, 10));
   let colando = $state(false), texto = $state(""), erro = $state(""), ocupado = $state(false), pistas = $state([]), corpo = $state();
   api("pistas").then((l) => (pistas = l)).catch(() => {});
 

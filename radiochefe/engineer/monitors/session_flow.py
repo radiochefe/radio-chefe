@@ -145,6 +145,7 @@ class SessionFlowMonitor(Monitor):
 
     def __init__(self, phrases) -> None:
         super().__init__(phrases)
+        self.campeonato = None
         self.reset()
 
     def _last_lap(self, ctx: RaceContext) -> Message | None:
@@ -200,7 +201,7 @@ class SessionFlowMonitor(Monitor):
             frase = "fim_normal"
         m = self.msg(ctx, "fim", frase, Priority.ALTA, level=2, ttl=30, **values)
         if m is not None:
-            m.text += self._finish_extra(ctx, pos)
+            m.text += self._finish_extra(ctx, pos) + (self.campeonato(ctx) if self.campeonato else "")
         return self._post_race(m)
 
     @staticmethod
@@ -212,7 +213,7 @@ class SessionFlowMonitor(Monitor):
         multi = grid.is_multiclass(f)
         if multi and p.position:
             extra += L(f" No geral, pê {N.extenso(p.position)}.", f" Overall, P {N.extenso(p.position)}.")
-        pen = ctx.time_penalty_s
+        pen = ctx.punicao_no_fim()
         if pen > 0 and pos:
             lap = ctx.my_pace() or ctx.fastest_lap_time()
             mine = ctx.progress(p)
@@ -226,10 +227,14 @@ class SessionFlowMonitor(Monitor):
                     if (mine - prog) * lap < pen:
                         caught += 1
             seg = N.extenso(round(pen))
+            quais, which = f"os {seg} segundos de punição", f"the {seg} second penalty"
+            if ctx.drive_through_pending():
+                quais = f"o drive-through sem pagar, uns {seg} segundos"
+                which = f"the unserved drive-through, about {seg} seconds"
             if caught:
                 classe = L(" na classe", " in class") if multi else ""
-                extra += L(f" Mas com os {seg} segundos de punição, devemos cair para pê {N.extenso(pos + caught)}{classe}.",
-                           f" But with the {seg} second penalty, we should drop to P {N.extenso(pos + caught)}{classe}.")
+                extra += L(f" Mas com {quais}, devemos cair para pê {N.extenso(pos + caught)}{classe}.",
+                           f" But with {which}, we should drop to P {N.extenso(pos + caught)}{classe}.")
             else:
                 extra += L(f" A punição de {seg} segundos não muda a posição: ninguém chegou tão perto.",
                            f" The {seg} second penalty doesn't change the position: nobody finished that close.")

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from radiochefe import campeonato as K
+from radiochefe.pista_pelo_nome import mesma_pista
 from radiochefe.telemetry.model import class_family
 
 ANTES, DEPOIS = 60, 90
@@ -15,11 +16,13 @@ CONHECIDOS = 2
 METADE, QUASE_TODOS = 0.5, 0.6
 PARADO = timedelta(days=45)
 SEMPRE_O_MESMO = 3
-NO_NOME = tuple((re.compile(rf"\b(?:{n})\b"), re.compile(c)) for n, c in (
-    (r"f ?3|formula 3", r"F-3"), (r"f ?1|formula 1", r"F-(?!3|4)"), (r"lmp ?1", r"LMP1|P1"), (r"lmp ?2", r"LMP2"),
-    (r"lmp ?3", r"LMP3"), (r"lmdh|lmh|hypercars?|gtp", r"LMDh|Hyper"), (r"gt ?1", r"GT1"), (r"gt ?3", r"GT3"),
-    (r"gt ?4", r"GT4"), (r"gte|gt ?2", r"GTE|GT2"), (r"stock ?cars?", r"StockCar"),
-    (r"porsche cup|carrera cup", r"Carrera Cup"), (r"sprint race", r"SprintRace"), (r"(?:copa )?trucks?", r".*Truck")))
+NO_NOME = tuple((re.compile(rf"\b(?:{n})\b"), re.compile(c), nome) for n, c, nome in (
+    (r"porsche cup|carrera cup", r"Carrera Cup", "Carrera Cup"),
+    (r"f ?3|formula 3", r"F-3", "F-3"), (r"f ?1|formula 1", r"F-(?!3|4)", "F1"), (r"lmp ?1", r"LMP1|P1", "LMP1"),
+    (r"lmp ?2", r"LMP2", "LMP2"), (r"lmp ?3", r"LMP3", "LMP3"), (r"lmdh|lmh|hypercars?|gtp", r"LMDh|Hyper", "LMDh"),
+    (r"gt ?1", r"GT1", "GT1"), (r"gt ?3", r"GT3", "GT3"), (r"gt ?4", r"GT4", "GT4"), (r"gte|gt ?2", r"GTE|GT2", "GTE"),
+    (r"stock ?cars?", r"StockCar", "StockCarV8"), (r"sprint race", r"SprintRace", "SprintRace"),
+    (r"(?:copa )?trucks?", r".*Truck", "Copa Truck")))
 
 
 @dataclass(frozen=True)
@@ -122,14 +125,24 @@ def _no_ritmo(h: _Habito, d: datetime) -> bool | None:
 
 def pelo_nome(camp: dict, classe: str) -> bool | None:
     nome = K._limpo_nome(camp.get("nome") or "")
-    ditos = [c for n, c in NO_NOME if n.search(nome)]
+    ditos = [c for n, c, _ in NO_NOME if n.search(nome)]
     return any(c.match(classe) for c in ditos) if ditos and classe else None
+
+
+def classe_escrita(camp: dict) -> str | None:
+    if len(carros := set(camp.get("classes_dos_carros") or [])) == 1:
+        return class_family(next(iter(carros)))
+    nome = K._limpo_nome(camp.get("nome") or "")
+    ditos = [n for escrito, _, n in NO_NOME if escrito.search(nome)]
+    if "Carrera Cup" in ditos:
+        return "Carrera Cup"
+    return ditos[0] if len(ditos) == 1 else None
 
 
 def acabou(camp: dict, regras: dict, dia: str) -> bool:
     quais = K.rodadas(camp)
-    if regras["etapas_previstas"] and {r[0] for r in quais} >= set(range(1, regras["etapas_previstas"] + 1)) \
-            and not K.que_faltam(regras, quais):
+    todas = set(range(1, regras["etapas_previstas"] + 1))
+    if todas and not camp.get("reaberto") and {r[0] for r in quais} >= todas and not K.que_faltam(regras, quais):
         return True
     ultimo = max([_ultima(camp)[:10], *(e["data"] or "" for e in regras["calendario"])], default="")
     try:
@@ -146,7 +159,8 @@ def nota(camp: dict, sala: Sala, modos: dict[str, str] | None = None) -> float:
     agenda = regras["calendario"]
     dia, pista = d.date().isoformat(), K._limpo_nome(sala.pista)
     hoje = [e for e in agenda if e["data"] == dia]
-    na_pista = any((x := K._limpo_nome(e["nome"])) and pista and (pista.startswith(x) or x.startswith(pista)) for e in hoje)
+    na_pista = any((x := K._limpo_nome(e["nome"])) and pista and (
+        pista.startswith(x) or x.startswith(pista) or mesma_pista(e["nome"], [("sala", sala.pista)])) for e in hoje)
     h = _habito(camp, modos or {})
     if not h.datas and not h.pilotos:
         return 1.0 if na_pista else 0.0

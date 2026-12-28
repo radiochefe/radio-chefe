@@ -204,8 +204,8 @@ comandos:
              distância para o líder, diferença para o líder, quanto para o líder]
 
   campeonato:
-    descricao: O campeonato desta corrida - onde você fica terminando assim e o que precisa para passar o próximo
-    exemplo: "Terminando assim, você sobe para quinto, a sete pontos do quarto, Piloto Um. Ele está em pê cinco aqui: com pê dois você passa."
+    descricao: O campeonato desta corrida - onde você está, quem você passa se todos terminarem como estão agora e o que falta para passar o próximo
+    exemplo: "No campeonato, você está em quinto, com Piloto Um na frente, a três pontos, e Piloto Dois atrás, a quatro. Se todo mundo terminar como está agora, você passa Piloto Um, por cinco pontos, e sobe para quarto, com noventa e oito pontos. Com pê dois, você passa Piloto Três também."
     frases: [campeonato, liga, como está o campeonato, como tá o campeonato, como estou no campeonato, e o campeonato,
              situação do campeonato, situação no campeonato, informações do campeonato, informações sobre o campeonato,
              classificação do campeonato, tabela do campeonato, pontos do campeonato, pontos no campeonato, resumo do campeonato,

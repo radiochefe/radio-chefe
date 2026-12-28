@@ -2,6 +2,17 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.46 (2026-12-28)
+
+- Campeonato no rádio: diz quem está na sua frente e atrás, quem você passa se a corrida terminar assim, já contando as paradas que faltam, e entra na frase do resultado.
+- Campeonatos: etapa adicionada depois entra no lugar certo pela data, no começo, no meio ou no fim.
+- Estatísticas: as corridas de campeonato sem o rádio entram em Corridas por classe.
+- Teste do microfone: som sem falhas, aviso de voz estourada e nome completo dos aparelhos.
+- *Championship on the radio: who is ahead and behind you, who you pass if the race ends like this, counting the stops still to come, and it's now part of the result call.*
+- *Championships: a round added later goes to the right place by date, at the start, middle or end.*
+- *Statistics: championship races without the radio now count in Races per class.*
+- *Microphone test: no gaps in the sound, a warning when your voice is clipping, and full device names.*
+
 ## 0.3.45 (2026-12-28)
 
 - Campeonatos: sem colar o regulamento, o programa descobre pelos PDFs quanto vale cada posição, a pole e a volta mais rápida.

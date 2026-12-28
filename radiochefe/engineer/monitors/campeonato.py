@@ -10,6 +10,7 @@ from radiochefe.idioma import L
 from radiochefe.reconhecer import Banco, Sala, de_qual, ler_banco, noite, rivais
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
+from radiochefe.state import field
 from radiochefe.state.race_context import RaceContext
 from radiochefe.storage.reports import open_db
 from radiochefe.telemetry.model import SessionKind, SessionPhase
@@ -22,12 +23,22 @@ SEM_PAIS_S = 3.0
 DEPOIS_S = 5.0
 
 
+def distancias(ctx: RaceContext) -> dict[str, float]:
+    f, eu = ctx.frame, ctx.player
+    lap = ctx.my_pace() or ctx.fastest_lap_time()
+    if f is None or eu is None or not lap or (meu := ctx.progress(eu)) is None:
+        return {}
+    return {c.name: (onde - meu) * lap for c in field.class_cars(f, eu.car_class)
+            if c.name and (onde := ctx.progress(c)) is not None and (c.is_player or field.running(c))}
+
+
 class CampeonatoMonitor(Monitor):
     name = "campeonato"
 
     def __init__(self, phrases, report) -> None:
         super().__init__(phrases)
         self.report = report
+        self.strategy = None
         self.reset()
 
     def reset(self) -> None:
@@ -121,17 +132,61 @@ class CampeonatoMonitor(Monitor):
 
     def _depois(self, ctx: RaceContext) -> Message | None:
         camp = self.reconhecer()
-        if camp is None or self.falta or not (texto := F.depois_da_bandeirada(self._conta(camp))):
+        if camp is None or self.falta or not (texto := F.depois_da_bandeirada(self._conta(camp, ctx=ctx))):
             return None
         m = self.msg(ctx, "depois", "campeonato_texto", Priority.ALTA, level=2, ttl=60, texto=texto)
         if m is not None:
             m.post_race_ok = True
         return m
 
-    def _conta(self, camp: dict, antes_do_verde: bool = False) -> F.Conta:
+    def no_resultado(self, ctx: RaceContext) -> str:
+        try:
+            camp = self.reconhecer()
+            texto = "" if camp is None or self.falta else F.depois_da_bandeirada(self._conta(camp, ctx=ctx))
+        except Exception:  # noqa: BLE001 - a conta do campeonato com defeito não pode calar o resultado da corrida
+            log.exception("campeonato na bandeirada")
+            return ""
+        if not texto:
+            return ""
+        self.disse_depois = True
+        return " " + texto
+
+    def _conta(self, camp: dict, antes_do_verde: bool = False, ctx: RaceContext | None = None) -> F.Conta:
         s = self.report.cur
         assert s is not None and s.meta is not None
-        return F.Conta(camp, s.classificacao, s.inicio, s.meta["pista"] or "", antes_do_verde)
+        linhas, paradas = (s.classificacao, False) if ctx is None else self._como_termina(ctx, s.classificacao)
+        c = F.Conta(camp, linhas, s.inicio, s.meta["pista"] or "", antes_do_verde)
+        c.paradas = paradas
+        return c
+
+    def _como_termina(self, ctx: RaceContext, linhas: list[dict]) -> tuple[list[dict], bool]:
+        eu = next((r for r in linhas if r.get("voce")), None)
+        if eu is None or eu.get("fora"):
+            return linhas, False
+        fim = ctx.finished or ctx.over
+        tempos = {} if fim or self.strategy is None else self.strategy.como_termina(ctx)
+        paradas = bool(tempos)
+        if not tempos:
+            tempos = distancias(ctx)
+            if not ctx.punicao_no_fim() and (fim or not any(ctx.penalties.values())):
+                return linhas, False
+        for nome in tempos:
+            pune = ctx.punicao_no_fim() if nome == eu["nome"] else 0.0 if fim else ctx.penalties.get(nome) or 0.0
+            tempos[nome] -= pune
+        if fim:
+            atras = [r for r in linhas[linhas.index(eu) + 1:] if r["classe"] == eu["classe"] and not r.get("fora")]
+            caem = [r for r in atras if tempos.get(r["nome"], -1e9) > tempos.get(eu["nome"], 0.0)]
+            if not caem:
+                return linhas, False
+            fila = [r for r in linhas if r is not eu]
+            fila.insert(fila.index(caem[-1]) + 1, eu)
+            return fila, False
+        vagas = [i for i, r in enumerate(linhas) if r["nome"] in tempos and not r.get("fora")]
+        ordem = sorted((linhas[i] for i in vagas), key=lambda r: -tempos[r["nome"]])
+        fila = list(linhas)
+        for i, r in zip(vagas, ordem, strict=True):
+            fila[i] = r
+        return fila, paradas and fila != linhas
 
     @staticmethod
     def _sem_etapa(camp: dict) -> str:
@@ -145,11 +200,11 @@ class CampeonatoMonitor(Monitor):
             if self.falta:
                 return self._sem_etapa(camp)
             if ctx.over:
-                texto = F.depois_da_bandeirada(self._conta(camp))
+                texto = F.depois_da_bandeirada(self._conta(camp, ctx=ctx))
             elif ctx.race_start_t is None:
                 texto = F.antes_da_largada(self._conta(camp, True))
             else:
-                texto = F.durante(self._conta(camp))
+                texto = F.durante(self._conta(camp, ctx=ctx))
             if texto:
                 return texto
         b = self._ler()

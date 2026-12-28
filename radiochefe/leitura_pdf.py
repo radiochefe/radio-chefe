@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from radiochefe.leitura import _CAB, _DSQ, _FORA, _NAO_LARGOU, MAX_PAGINAS, _bytes, _letras, _sem_acento, _tempo
+from radiochefe.pista_pelo_nome import e_pista
 from radiochefe.regulamento import _MES, _QUANDO, _datas
 
 log = logging.getLogger(__name__)
@@ -106,7 +107,15 @@ def _data(t: str) -> str:
 
 
 def _nome(campos: dict[str, str]) -> str:
-    return re.sub(r"^#?\s*\d{1,3}\s+(?=\S)", "", " ".join(campos.get("nome", "").split()))[:60]
+    numero = r"^#\s*\d{1,3}\s+(?=\S)" if campos.get("_apelido") else r"^#?\s*\d{1,3}\s+(?=\S)"
+    return re.sub(numero, "", " ".join(campos.get("nome", "").split()))[:60]
+
+
+def _numeros(linhas: list[dict]) -> None:
+    com = [x for x in linhas if re.match(r"\d{1,3}\s+\S", " ".join(x.get("nome", "").split()))]
+    if len(linhas) >= 3 and 3 * len(com) <= len(linhas):
+        for x in com:
+            x["_apelido"] = "1"
 
 
 def _piloto(campos: dict[str, str]) -> dict[str, Any] | None:
@@ -187,6 +196,9 @@ def _secoes(paginas: list) -> tuple[list[str], list[dict]]:
 
 def _pista(linha: str) -> str:
     nome = re.split(r"\s[-–—|·•]\s|,|\s\d{1,2}/\d{1,2}/", linha)[0].strip()
+    nome = re.sub(r"^[^\w(]+|[^\w).]+$", "", nome)
+    if e_pista(nome):
+        return nome[:60]
     ruim = rf"\b(?:{'|'.join(_MESES + _MONTHS)})\b|\b(?:etapa|round|rodada)\b|^gp\b|\bgp (?:d[eoa]|of)\b"
     return nome[:60] if _letras(nome) >= 3 and not re.search(ruim, _sem_acento(nome)) \
         and not re.search(rf"^(?:{_MES})\b\.? \d|\d (?:{_MES})\b", _sem_acento(nome)) else ""
@@ -273,6 +285,8 @@ def _uma_etapa(topo: list[str], secoes: list[dict]) -> dict[str, Any]:
     pole = ""
     largou: dict[str, int] = {}
     fora_da_corrida: dict[str, dict[str, float]] = {"treino": {}, "quali": {}}
+    for s in secoes:
+        _numeros(s["linhas"])
     com_gente = [s for s in secoes if any(_piloto(x) for x in s["linhas"])]
     for s in com_gente:
         t = _sem_acento(" ".join(_da_sessao(s["titulos"])))
@@ -330,6 +344,7 @@ def _uma_etapa(topo: list[str], secoes: list[dict]) -> dict[str, Any]:
     titulos = topo + [x for s in secoes[:1] for x in s["titulos"] if x not in topo]
     onde = next((x for x in titulos if _data(x)), "")
     depois = r"\b(?:etapa|round|rodada)\b\s*#?\d{0,2}\s*[:–—-]\s*(.+)"
-    pista = _pista(onde) or next((n for x in titulos if (p := re.search(depois, x, re.I)) and (n := _pista(p[1]))), "")
+    pista = _pista(onde) or next((n for x in titulos if (p := re.search(depois, x, re.I)) and (n := _pista(p[1]))), "") \
+        or next((n for x in titulos if e_pista(n := _pista(x))), "")
     return {"ok": bool(corridas), "etapa": _numero(" ".join(titulos)), "data": _data(onde),
             "nome": pista, "corridas": corridas, "nao_largou": ausentes, "quais": quais}

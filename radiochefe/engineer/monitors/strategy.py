@@ -994,6 +994,16 @@ class StrategyMonitor(Monitor):
         ahead, pend, _pending, _mine, rloss = scan
         return ahead + 1, pend, rloss
 
+    def como_termina(self, ctx: RaceContext) -> dict[str, float]:
+        if self.virtual_position(ctx) is None:
+            return {}
+        f, eu = ctx.frame, ctx.player
+        minha, deles = self.stop_loss(ctx)[0] * self.stops_left(ctx, eu), self.rival_loss(ctx)
+        lap, meu = ctx.my_pace() or ctx.fastest_lap_time(), ctx.progress(eu)
+        return {c.name: 0.0 if c.is_player else (onde - meu) * lap - self.stops_left(ctx, c) * deles + minha
+                for c in field.class_cars(f, eu.car_class)
+                if c.name and (c.is_player or field.running(c)) and (onde := ctx.progress(c)) is not None}
+
     def virtual_text(self, ctx: RaceContext) -> str:
         pos = ctx.class_position()
         classe = L(" na classe", " in class") if ctx.multiclass() else ""

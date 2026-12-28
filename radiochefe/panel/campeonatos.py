@@ -6,14 +6,16 @@ import math
 import re
 import sqlite3
 import uuid
+from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from radiochefe import campeonato as K
 from radiochefe.panel import fotos
 from radiochefe.pista_pelo_nome import mesma_pista
-from radiochefe.reconhecer import apelidos, noite
+from radiochefe.reconhecer import apelidos, classe_escrita, noite
 from radiochefe.storage.reports import open_db
+from radiochefe.telemetry.model import class_family
 
 log = logging.getLogger(__name__)
 MAX_NOME = 60
@@ -118,8 +120,11 @@ class Campeonatos:
 
     def sem_radio(self, camp: str = "") -> list[dict]:
         out: dict[tuple, dict] = {}
+        gravadas = self._classes_gravadas()
         for c in self._filtrados(camp):
             etapas = K._com_classe(c.get("etapas") or [])
+            suas = Counter(x for e in etapas if (x := gravadas.get(e["sessao"])))
+            do_camp = suas.most_common(1)[0][0] if suas else classe_escrita(c)
             for e in etapas:
                 if not e.get("manual") or (r := K.meu_resultado({**c, "etapas": etapas}, e)) is None:
                     continue
@@ -127,12 +132,22 @@ class Campeonatos:
                 chave = ((e.get("data") or e["sessao"]), e.get("pista_id") or e["nome"], r["pos"], len(e["resultado"]))
                 out.setdefault(chave, {
                     "inicio": e.get("data") or "", "pista_id": e.get("pista_id"), "pista": e["nome"], "carro": None,
-                    "classe": r["classe"] or None, "voltas": None, "comprimento": None, "melhor_volta": None,
+                    "classe": r["classe"] or do_camp, "voltas": None, "comprimento": None, "melhor_volta": None,
                     "melhor_sessao": None, "largada": r.get("largada"), "largada_classe": None, "chegada": chegou,
                     "chegada_classe": None, "abandono": bool(r.get("fora")), "quali_pos": r.get("quali_pos"),
                     "pole": bool(r.get("pole")) if any(x.get("pole") for x in e["resultado"]) else None,
                     "rapida": bool(r.get("volta")), "modo": "online" if c.get("liga") else None})
         return list(out.values())
+
+    def _classes_gravadas(self) -> dict[str, str]:
+        try:
+            con = open_db(self.db, readonly=True)
+            try:
+                return {s: class_family(c) for s, c in con.execute("SELECT id, classe FROM sessoes WHERE tipo = 'corrida'") if c}
+            finally:
+                con.close()
+        except sqlite3.Error:
+            return {}
 
     def _um(self, cid: str) -> dict | None:
         return next((c for c in self._todos() if c["id"] == cid), None)
@@ -173,6 +188,8 @@ class Campeonatos:
 
     def finalizar(self, qual: str, sim: bool, tabela: str = "campeonatos") -> dict:
         x = next((x for x in self._todos(tabela) if x["id"] == qual), None)
+        if x and tabela == "campeonatos":
+            x["reaberto"] = not sim
         return self._guardar({**x, "finalizado": sim}, tabela) if x else {"ok": False}
 
     def _liga(self, lid) -> str | None:
@@ -193,7 +210,7 @@ class Campeonatos:
                         "ultima": ultima.get("nome"), "pista_id": ultima.get("pista_id"),
                         "topo": [{"pos": x["pos"], "nome": meu_nome if x["voce"] else x["nome"], "pontos": x["pontos"],
                                   "voce": x["voce"]} for x in mostra],
-                        "previstas": c["regras"]["etapas_previstas"],
+                        "previstas": (n := c["regras"]["etapas_previstas"]) and max(n, (K.rodadas(c) or [[0]])[-1][0]),
                         "lider": None if not linhas else meu_nome if linhas[0]["voce"] else linhas[0]["nome"],
                         "pos": eu["pos"] if eu else None, "pontos": eu["pontos"] if eu else None,
                         "atras": eu["atras"] if eu else None, "pilotos": len(linhas)})
@@ -324,6 +341,7 @@ class Campeonatos:
                             "data": sessao.get("inicio"), "peso": 1, "ajustes": {},
                             "resultado": [{**r, "equipe": c.get("equipes", {}).get(r["nome"], "")}
                                           for r in K.resultado_da_corrida(classificacao)]})
+        self._no_lugar(c, c["etapas"][-1])
         self._arrumar(c)
         return self._guardar(c)
 
@@ -341,8 +359,34 @@ class Campeonatos:
             c["etapas"][c["etapas"].index(velha)] = nova
         else:
             c["etapas"].append(nova)
+            self._no_lugar(c, nova)
         self._arrumar(c)
         return self._guardar(c)
+
+    def _no_lugar(self, c: dict, nova: dict) -> None:
+        dia, regras = noite(nova.get("data") or ""), K.limpar_regras(c["regras"])
+        outras = [e for e in c["etapas"] if e is not nova]
+        if nova.get("rodada") or not dia or regras["calendario"] or not any(e.get("rodada") for e in outras):
+            return
+        c["etapas"] = outras
+        self._escrever_rodadas(c)
+        c["etapas"] = [*outras, nova]
+        irmas = [e["rodada"] for e in outras if noite(e.get("data") or "") == dia and nova.get("pista_id")
+                 and e.get("pista_id") == nova["pista_id"]]
+        if irmas and irmas.count(irmas[-1]) < K.corridas_da(regras, irmas[-1]):
+            nova["rodada"] = irmas[-1]
+            return
+        depois = [e["rodada"] for e in outras if noite(e.get("data") or "") > dia]
+        dias = [noite(e.get("data") or "") for e in sorted(outras, key=lambda e: e["rodada"])]
+        if not depois or dias != sorted(dias):
+            return
+        n = min(depois)
+        if n > 1 and all(e["rodada"] != n - 1 for e in outras):
+            nova["rodada"] = n - 1
+            return
+        for e in outras:
+            e["rodada"] += e["rodada"] >= n
+        nova["rodada"] = n
 
     @staticmethod
     def _etapa_a_mao(c: dict, d: dict, meus: list[str], velha: dict | None = None) -> dict | None:
@@ -397,6 +441,10 @@ class Campeonatos:
     @staticmethod
     def _arrumar(c: dict) -> None:
         c["etapas"].sort(key=lambda e: e.get("data") or "")
+        ordem: dict[tuple[str, str], int] = {}
+        for i, e in enumerate(c["etapas"]):
+            ordem.setdefault((noite(e.get("data") or ""), e.get("pista_id") or ""), i)
+        c["etapas"].sort(key=lambda e: (noite(e.get("data") or ""), ordem[noite(e.get("data") or ""), e.get("pista_id") or ""]))
         n = {id(e): r[0] for e, r in zip(c["etapas"], K.rodadas(c), strict=True)}
         c["etapas"].sort(key=lambda e: n[id(e)])
 

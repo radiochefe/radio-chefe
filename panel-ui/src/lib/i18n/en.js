@@ -60,6 +60,7 @@ export default {
   "mic.ouvindo_voz": "I can hear you! You should hear yourself too.",
   "mic.ok": "Microphone working: I heard your voice.",
   "mic.baixo": "I heard you, but very quietly. Turn the microphone volume up in Windows (Settings > System > Sound > Input).",
+  "mic.estourado": "I heard you, but this microphone is distorting. Turn its volume down in Windows (Settings > System > Sound > Input) or speak from further away.",
   "mic.sem_voz": "The microphone opened, but I heard no voice. Speak during the test; if you did, pick another microphone in the list.",
   "mic.silencio": "The microphone opened, but no sound comes in. Check it isn't muted and that Windows allows it: Settings > Privacy & security > Microphone > let desktop apps access it.",
   "mic.sem_microfone": "No microphone could be opened. Check it is plugged in and shows up in Windows (Settings > System > Sound > Input).",

@@ -16,7 +16,7 @@ from radiochefe.panel import fotos
 from radiochefe.panel.algarismos import algarismos
 from radiochefe.storage.rastros import velocidades, velocidades_do_rival
 from radiochefe.storage.reports import DB_PATH, TRACE_STEP_M, open_db
-from radiochefe.telemetry.model import MODOS_DE_TEMPO
+from radiochefe.telemetry.model import MODOS_DE_TEMPO, class_family
 
 _TIPOS_DE_CARRO: dict | None = None
 
@@ -1553,7 +1553,7 @@ class Bridge:
             "voltas_rapidas": rapidas,
             "serie": [parte(a, b) for a, b in partes_iso],
             "periodo": periodo, "ref": ref.isoformat(), "hoje": hoje.isoformat(), "primeira": self._primeira_corrida(),
-            "por_classe": [{"classe": x["nome"], "n": x["n"]} for x in contar(lambda c: c["classe"])],
+            "por_classe": [{"classe": x["nome"], "n": x["n"]} for x in contar(lambda c: class_family(c["classe"]))],
             "por_pista": contar(lambda c: nome_pista(c["pista"])),
             "por_carro": contar(lambda c: c["carro"])[:10],
             "chegadas": [{"pos": k, "n": chegadas.get(k, 0)} for k in ordem if chegadas.get(k)],

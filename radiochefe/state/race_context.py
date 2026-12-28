@@ -171,6 +171,9 @@ def sem_extremos(vals: list[float]) -> list[float]:
     return v
 
 
+DRIVE_THROUGH_NAO_PAGO_S = 21.0
+
+
 class RaceContext:
     def __init__(self) -> None:
         self.frame: TelemetryFrame | None = None
@@ -396,6 +399,9 @@ class RaceContext:
 
     def drive_through_pending(self) -> bool:
         return self._dt_active or self._dt_suspended
+
+    def punicao_no_fim(self) -> float:
+        return self.time_penalty_s + (DRIVE_THROUGH_NAO_PAGO_S if self.drive_through_pending() else 0.0)
 
     def pagando_drive_through(self) -> bool:
         if self.player is None or self.frame is None or self.player.pit_mode is not PitMode.NONE:
