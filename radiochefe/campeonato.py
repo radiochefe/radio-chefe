@@ -155,6 +155,8 @@ def resultado_a_mao(linhas: object, conhecidos: dict[str, str], meus: str | list
             linha["equipe"] = " ".join(str(r["equipe"]).split())[:40]
         if vagas := int(max(0, _num(r.get("vagas"), MAX_POSICOES))):
             linha["vagas"] = vagas
+        if quali := int(max(0, _num(r.get("quali_pos"), MAX_POSICOES))):
+            linha["quali_pos"] = quali
         for campo in ("pole", "volta", "treino"):
             ganhou = bool(r.get(campo)) and (campo != "treino" or _num(r["treino"]) == livre)
             linha[campo] = ganhou and (campo, linha["classe"]) not in marcados
@@ -216,6 +218,9 @@ def pelo_documento(camp: dict, etapas: list[dict], mudou_regra: bool = False) ->
     def tem_quali(e: dict) -> bool:
         return any(d["quali"] for d in e["doc"].values())
 
+    def tem_volta(e: dict) -> bool:
+        return any(d.get("mais_rapida") for d in e["doc"].values())
+
     def vale(v: dict) -> bool:
         return not v["dsq"] and (regras["abandono_pontua"] or not v["fora"])
 
@@ -240,7 +245,7 @@ def pelo_documento(camp: dict, etapas: list[dict], mudou_regra: bool = False) ->
         return None if da is None else round(e["doc"][nome]["pontos"] - da, 2)
 
     visto = [s > 0 for e, x, k, _, vv, _ in linhas for n in com_pontos(e, x)
-             if vv and x[n]["volta"] and vale(x[n]) and (s := sobra(e, x, k, n)) is not None and s >= 0]
+             if vv and x[n]["volta"] and not tem_volta(e) and vale(x[n]) and (s := sobra(e, x, k, n)) is not None and s >= 0]
     volta_junta = not visto or 2 * sum(visto) > len(visto)
     visto = [s - (vv if x[n]["volta"] and vale(x[n]) and volta_junta else 0) == vp for e, x, k, vp, vv, _ in linhas
              for n in com_pontos(e, x) if vp and x[n]["pole"] and not tem_quali(e) and (s := sobra(e, x, k, n)) is not None]
@@ -258,9 +263,9 @@ def pelo_documento(camp: dict, etapas: list[dict], mudou_regra: bool = False) ->
             if d["pontos"] is None or dela:
                 total = sem_ajuste - (vt if linha["treino"] else 0.0) + treino
             else:
-                total = d["pontos"] + treino + d["quali"]
+                total = d["pontos"] + treino + d["quali"] + d.get("mais_rapida", 0.0)
                 total += vp if linha["pole"] and not quali and not pole_junta else 0.0
-                total += vv if linha["volta"] and vale(linha) and not volta_junta else 0.0
+                total += vv if linha["volta"] and vale(linha) and not volta_junta and not tem_volta(e) else 0.0
             e["ajustes"].pop(n, None)
             if dif := round(total - sem_ajuste, 2):
                 e["ajustes"][n] = dif
@@ -273,6 +278,10 @@ def regra_do_treino(camp: dict, etapas: list[dict]) -> None:
     vistos = [d["treino"] for d in dados.values() if d["treino"]]
     if vistos and not regras.get("treino"):
         regras["treino"] = min(set(vistos), key=lambda v: (-vistos.count(v), v))
+    for campo, regra in (("quali", "pole"), ("mais_rapida", "melhor_volta")):
+        deu = [v for e in etapas if e.get("doc") and (v := max((d.get(campo) or 0.0 for d in e["doc"].values()), default=0.0))]
+        if deu and not regras.get(regra):
+            regras[regra] = min(set(deu), key=lambda v: (-deu.count(v), v))
     agenda = regras.get("calendario") or []
     valores = {"treino": regras.get("treino") or 0, "quali": regras.get("pole") or 0}
     normais = [1 for d in dados.values() if all(d[k] == v > 0 for k, v in valores.items())]

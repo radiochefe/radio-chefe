@@ -29,12 +29,14 @@
       {#each [["auto", "imagem"], ["mao", "lapis"]] as [m, icone] (m)}<button onclick={() => (modo = m)} data-teste="modo-{m}"><Icon nome={icone} tamanho={30} /><b>{t(`camp.modo_${m}`)}</b><span>{t(`camp.modo_${m}_sub`)}</span></button>{/each}</div>
   {:else}
     {#if modo === "auto"}<MontarCampeonato {eu} escondido={!!lido} pronto={(r) => (lido = r)} />{/if}
+    {#if lido?.achou}<div class="achou" data-teste="regras-achadas"><Icon nome="info" tamanho={16} />{t("camp.mon_achou")}</div>{/if}
     {#if modo === "mao" || lido}<FormCampeonato dados={{ liga, regras: lido?.regras }} regulamento={!lido} {ligas} botao={t("camp.criar_camp")} salvar={criar} />{/if}
   {/if}
 </div>
 
 <style>
   .erro { color: var(--critical-text); margin-bottom: 10px; }
+  .achou { display: flex; align-items: center; gap: 10px; max-width: 980px; margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text-secondary); font-size: 14px; }
   .modos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 860px; }
   .modos button { display: grid; justify-items: start; gap: 8px; text-align: left; padding: 26px; border: 1.5px solid var(--border-strong); border-radius: 16px; background: var(--surface-1); color: var(--text-primary); font: inherit; cursor: pointer; }
   .modos button:hover { border-color: var(--brand); }

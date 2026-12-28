@@ -1,3 +1,25 @@
+- versao: 0.3.45
+  data: 2026-12-28
+  pt-BR:
+    - "Campeonatos: sem colar o regulamento, o programa descobre pelos PDFs quanto vale cada posição, a pole e a volta mais rápida."
+    - "Campeonatos: a etapa acha o desenho da pista por apelido: Spa, Suzuka, GP da Áustria."
+  en:
+    - "Championships: without the rulebook, the app works out from the PDFs what each position, pole and fastest lap are worth."
+    - "Championships: rounds find the track drawing by nickname: Spa, Suzuka, Austrian GP."
+
+- versao: 0.3.44
+  data: 2026-12-28
+  pt-BR:
+    - "Estatísticas: filtro para ver só campeonatos e ligas, uma liga ou um campeonato."
+    - "Nas corridas de campeonato, as Estatísticas usam o resultado oficial da liga."
+    - "Soltou os PDFs: o programa já marca quantas corridas tem cada etapa."
+    - "Etapa de campeonato ganha o desenho da pista mesmo quando a liga escreve o nome diferente."
+  en:
+    - "Statistics: filter to see only championships and leagues, one league or one championship."
+    - "In championship races, Statistics use the league's official result."
+    - "Dropped the PDFs? The app now sets how many races each round has."
+    - "Championship rounds get the track drawing even when the league spells the name differently."
+
 - versao: 0.3.43
   data: 2026-12-28
   pt-BR:

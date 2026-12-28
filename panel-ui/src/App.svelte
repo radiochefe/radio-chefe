@@ -91,7 +91,9 @@
   function abrirMenu(id) {
 
     const destino = ativo(id) ? id : ultimaDaSecao[id] || id;
-    ir(destino);
+
+    if (destino === "campeonatos" && memoria.campeonatos?.params.finalizados) ir(destino, { finalizados: false });
+    else ir(destino);
   }
   function voltar() {
     if (historico.length) { const anterior = rota; mudar(historico.pop()); futuro.push(anterior); }

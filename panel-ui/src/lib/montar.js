@@ -139,3 +139,9 @@ export function etapaDoDocumento(etapas, r, por) {
   const mesma = r.data && etapas.find((e) => com(e) && e.data?.slice(0, 10) === r.data && (!r.nome || chave(e.nome) === chave(r.nome)));
   return { n: mesma ? mesma.n : livre, quais: r.quais };
 }
+
+export function quantasPorEtapa(etapas) {
+  const ns = etapas.filter((e) => e.doc).map((e) => e.corridas.filter((c) => c.linhas.length).length).filter(Boolean);
+  const vezes = (n) => ns.filter((x) => x === n).length;
+  return Math.min(3, ns.reduce((a, n) => (vezes(n) > vezes(a) || (vezes(n) === vezes(a) && n > a) ? n : a), 0));
+}

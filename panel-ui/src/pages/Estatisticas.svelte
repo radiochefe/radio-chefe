@@ -10,13 +10,18 @@
   import { t, lingua } from "../lib/i18n.svelte.js";
 
   let { ir, inicial = {}, guardar = () => {} } = $props();
-  let opcoes = $state({ pistas: [], carros: [] });
+  let opcoes = $state({ pistas: [], carros: [], ligas: [] });
 
-  let filtro = $state({ pista_id: "", carro: "", periodo: "", ref: "", modo: "", ...(inicial.filtro || {}) });
+  let filtro = $state({ pista_id: "", carro: "", periodo: "", ref: "", modo: "", camp: "", ...(inicial.filtro || {}) });
   $effect(() => guardar({ filtro: { ...filtro } }));
   let e = $state(null);
 
-  api("filtros").then((o) => (opcoes = o));
+  api("filtros").then((o) => {
+    opcoes = o;
+
+    const vale = (o.ligas || []).flatMap((l) => [`liga:${l.id}`, ...l.camps.map((c) => c.id)]);
+    if (filtro.camp && filtro.camp !== "todos" && !vale.includes(filtro.camp)) filtro.camp = "";
+  });
   let pedido = 0;
   $effect(() => {
     const n = ++pedido;
@@ -122,6 +127,13 @@
     <option value="">{t("hist.todos_carros")}</option>
     {#each opcoes.carros as c}<option value={c.carro}>{c.carro}</option>{/each}
   </select>
+  {#if opcoes.ligas?.length}<select bind:value={filtro.camp} aria-label={t("est.camp")} data-teste="est-camp">
+    <option value="">{t("est.camp_nao")}</option>
+    <option value="todos">{t("est.camp_todos")}</option>
+    {#each opcoes.ligas as l (l.id)}<optgroup label={l.nome || t("est.camp_sem_liga")}>
+      {#if l.id && l.camps.length > 1}<option value={`liga:${l.id}`}>{t("est.camp_liga", { nome: l.nome })}</option>{/if}
+      {#each l.camps as c (c.id)}<option value={c.id}>{c.nome}</option>{/each}</optgroup>{/each}
+  </select>{/if}
   <div class="seletor periodo modo" role="tablist" aria-label={t("est.modo")}>
     {#each MODOS as [v, k]}<button class:ativa={filtro.modo === v} onclick={() => (filtro.modo = v)}>{t(k)}</button>{/each}
   </div>
@@ -159,13 +171,13 @@
 {:else}
   <div class="tiles cinco">
     <div class="tile"><div class="label"><Icon nome="bandeira" tamanho={13} />{t("est.corridas")}</div><div class="value">{e.corridas}</div>
-      <div class="sub">{t(e.abandonos === 1 ? "est.abandono" : "est.abandonos", { n: e.abandonos })}{#if e.sem_radio}<span title={t("est.sem_radio_dica")} data-teste="sem-radio">{" · "}{t("est.sem_radio", { n: e.sem_radio })}</span>{/if}</div></div>
+      <div class="sub">{t(e.abandonos === 1 ? "est.abandono" : "est.abandonos", { n: e.abandonos })}</div></div>
     <div class="tile"><div class="label"><Icon nome="trofeu" tamanho={13} />{t("ini.vitorias")}</div><div class="value">{e.vitorias}</div>
       <div class="sub">{t("est.das_corridas", { pct: F.pct(e.vitorias, e.corridas) })}</div></div>
     <div class="tile"><div class="label"><Icon nome="podio" tamanho={13} />{t("ini.podios")}</div><div class="value">{e.podios}</div>
       <div class="sub">{t("est.das_corridas", { pct: F.pct(e.podios, e.corridas) })}</div></div>
     <div class="tile"><div class="label"><Icon nome="relogio" tamanho={13} />Poles</div><div class="value">{e.poles}</div>
-      <div class="sub">{t("est.das_qualis", { pct: F.pct(e.poles, e.qualis) })}</div></div>
+      <div class="sub">{t("est.das_qualis", { pct: F.pct(e.poles, e.qualis_pole) })}</div></div>
     <div class="tile"><div class="label"><Icon nome="raio" tamanho={13} />{t("ini.vmr")}</div><div class="value">{e.voltas_rapidas}</div>
       <div class="sub">{t("est.das_corridas", { pct: F.pct(e.voltas_rapidas, e.corridas) })}</div></div>
     <div class="tile"><div class="label"><Icon nome="volante" tamanho={13} />{t("ini.quali")}</div><div class="value">{media(e.media_quali)}</div>

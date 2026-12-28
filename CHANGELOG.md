@@ -2,6 +2,24 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.45 (2026-12-28)
+
+- Campeonatos: sem colar o regulamento, o programa descobre pelos PDFs quanto vale cada posição, a pole e a volta mais rápida.
+- Campeonatos: a etapa acha o desenho da pista por apelido: Spa, Suzuka, GP da Áustria.
+- *Championships: without the rulebook, the app works out from the PDFs what each position, pole and fastest lap are worth.*
+- *Championships: rounds find the track drawing by nickname: Spa, Suzuka, Austrian GP.*
+
+## 0.3.44 (2026-12-28)
+
+- Estatísticas: filtro para ver só campeonatos e ligas, uma liga ou um campeonato.
+- Nas corridas de campeonato, as Estatísticas usam o resultado oficial da liga.
+- Soltou os PDFs: o programa já marca quantas corridas tem cada etapa.
+- Etapa de campeonato ganha o desenho da pista mesmo quando a liga escreve o nome diferente.
+- *Statistics: filter to see only championships and leagues, one league or one championship.*
+- *In championship races, Statistics use the league's official result.*
+- *Dropped the PDFs? The app now sets how many races each round has.*
+- *Championship rounds get the track drawing even when the league spells the name differently.*
+
 ## 0.3.43 (2026-12-28)
 
 - Campeonatos: os pontos agora batem com o documento da liga, e há uma regra nova para o mais rápido do treino livre.

@@ -252,15 +252,30 @@ def montar(topo: list[str], secoes: list[dict]) -> dict[str, Any]:
     return {**lidos[0], "mais": lidos[1:]}
 
 
+def _da_sessao(titulos: list[str]) -> list[str]:
+    def tipo(t: str) -> str:
+        t = _sem_acento(t)
+        return "corrida" if _CORRIDA.search(t) else "" if _GERAL.search(t) else "treino" if _OUTRA.search(t) \
+            else "quali" if _QUALI.search(t) else ""
+
+    tipos = [tipo(t) for t in titulos]
+    ultimo = next((k for k in reversed(tipos) if k), "")
+    if ultimo == "quali" and "corrida" in tipos:
+        return titulos
+    corte = max((i for i, k in enumerate(tipos) if k in ("treino", "quali") and k != ultimo), default=-1)
+    return titulos[corte + 1:]
+
+
 def _uma_etapa(topo: list[str], secoes: list[dict]) -> dict[str, Any]:
     quais: list[int | None] = []
     corridas: list[list[dict]] = []
     ausentes: list[list[str]] = []
     pole = ""
+    largou: dict[str, int] = {}
     fora_da_corrida: dict[str, dict[str, float]] = {"treino": {}, "quali": {}}
     com_gente = [s for s in secoes if any(_piloto(x) for x in s["linhas"])]
     for s in com_gente:
-        t = _sem_acento(s["titulo"])
+        t = _sem_acento(" ".join(_da_sessao(s["titulos"])))
         if len(com_gente) == 1 and not _OUTRA.search(t):
             t = "corrida" if not _GERAL.search(t) or {"melhor", "status"} & set().union(*s["linhas"]) else t
         pilotos = [p for x in s["linhas"] if (p := _piloto(x))]
@@ -277,6 +292,7 @@ def _uma_etapa(topo: list[str], secoes: list[dict]) -> dict[str, Any]:
             continue
         if _QUALI.search(t) and not _CORRIDA.search(t):
             pole = pilotos[0]["nome"] if pilotos[0]["pos"] in (1, None) else pole
+            largou = {p["nome"]: p["pos"] or i for i, p in enumerate(pilotos, 1)}
             continue
         antes = corridas[-1] if corridas else []
         sozinho = len(pilotos) == 1 and len(antes) >= 3 and pilotos[0]["nome"] in {p["nome"] for p in antes}
@@ -284,6 +300,8 @@ def _uma_etapa(topo: list[str], secoes: list[dict]) -> dict[str, Any]:
             if any(p["nome"] == pilotos[0]["nome"] for p in antes):
                 for p in antes:
                     p["volta"] = p["nome"] == pilotos[0]["nome"]
+                    if p["volta"] and (pilotos[0]["pontos"] or 0) > 0:
+                        p["mais_rapida"] = pilotos[0]["pontos"]
             continue
         for p in pilotos:
             chave = _sem_acento(p["nome"]).strip()
@@ -303,6 +321,8 @@ def _uma_etapa(topo: list[str], secoes: list[dict]) -> dict[str, Any]:
         ausentes.append([n for x in s["linhas"] if _piloto(x) is None and (n := _nome(x))][:60])
     for p in corridas[0] if corridas else []:
         p["pole"] = p["nome"] == pole
+        if p["nome"] in largou:
+            p["quali_pos"] = largou[p["nome"]]
     for qual, pontos in fora_da_corrida.items():
         for nome, v in pontos.items():
             if dele := next((p for c in corridas for p in c if p["nome"] == nome), None):

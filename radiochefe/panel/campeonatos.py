@@ -11,6 +11,7 @@ from pathlib import Path
 
 from radiochefe import campeonato as K
 from radiochefe.panel import fotos
+from radiochefe.pista_pelo_nome import mesma_pista
 from radiochefe.reconhecer import apelidos, noite
 from radiochefe.storage.reports import open_db
 
@@ -72,13 +73,52 @@ class Campeonatos:
                     out.append(_consertar(json.loads(dados)))
                 except ValueError:
                     log.exception("campeonato ilegível")
+            if tabela == "campeonatos":
+                self._achar_pistas(con, out)
             return sorted(out, key=lambda c: c.get("criado", ""), reverse=True)
         finally:
             con.close()
 
-    def sem_radio(self) -> list[dict]:
-        out: dict[tuple, dict] = {}
+    @staticmethod
+    def _achar_pistas(con: sqlite3.Connection, camps: list[dict]) -> None:
+        faltam = [e for c in camps for e in c.get("etapas") or []
+                  if e.get("manual") and not e.get("pista_id") and not e.get("sem_desenho")]
+        if not faltam:
+            return
+        from radiochefe.panel.bridge import nome_pista
+
+        pistas = [(pid, nome_pista(nome)) for pid, nome in con.execute(
+            "SELECT pista_id, pista FROM sessoes WHERE pista_id != '' GROUP BY pista_id ORDER BY MAX(inicio) DESC")]
+        for e in faltam:
+            e["pista_id"] = mesma_pista(e.get("nome") or "", pistas)
+
+    def _filtrados(self, camp: str) -> list[dict]:
+        return [c for c in self._todos() if camp in ("", "todos", c["id"], f"liga:{c.get('liga')}")]
+
+    def para_filtrar(self) -> list[dict]:
+        ligas = {x["id"]: x["nome"] for x in self._todos("ligas")}
+        grupos: dict[str, list[dict]] = {}
         for c in self._todos():
+            if any(K.meu_resultado(c, e) for e in c.get("etapas") or []):
+                grupos.setdefault(c["liga"] if c.get("liga") in ligas else "", []).append({"id": c["id"], "nome": c["nome"]})
+        return [{"id": k, "nome": ligas.get(k, ""), "camps": v} for k, v in sorted(grupos.items(), key=lambda g: not g[0])]
+
+    def oficiais(self, camp: str = "") -> dict[str, dict]:
+        out: dict[str, dict] = {}
+        for c in self._filtrados(camp):
+            etapas = K._com_classe(c.get("etapas") or [])
+            for e in etapas:
+                if e.get("manual") or (r := K.meu_resultado({**c, "etapas": etapas}, e)) is None:
+                    continue
+                tem = {k: any(x.get(k) for x in e["resultado"]) for k in ("pole", "volta")}
+                out.setdefault(e["sessao"], {"chegada": None if r.get("dsq") else r["pos"], "abandono": bool(r.get("fora")),
+                                             "pole": bool(r.get("pole")) if tem["pole"] else None,
+                                             "rapida": bool(r.get("volta")) if tem["volta"] else None})
+        return out
+
+    def sem_radio(self, camp: str = "") -> list[dict]:
+        out: dict[tuple, dict] = {}
+        for c in self._filtrados(camp):
             etapas = K._com_classe(c.get("etapas") or [])
             for e in etapas:
                 if not e.get("manual") or (r := K.meu_resultado({**c, "etapas": etapas}, e)) is None:
@@ -89,7 +129,8 @@ class Campeonatos:
                     "inicio": e.get("data") or "", "pista_id": e.get("pista_id"), "pista": e["nome"], "carro": None,
                     "classe": r["classe"] or None, "voltas": None, "comprimento": None, "melhor_volta": None,
                     "melhor_sessao": None, "largada": r.get("largada"), "largada_classe": None, "chegada": chegou,
-                    "chegada_classe": None, "abandono": bool(r.get("fora")), "pole": bool(r.get("pole")),
+                    "chegada_classe": None, "abandono": bool(r.get("fora")), "quali_pos": r.get("quali_pos"),
+                    "pole": bool(r.get("pole")) if any(x.get("pole") for x in e["resultado"]) else None,
                     "rapida": bool(r.get("volta")), "modo": "online" if c.get("liga") else None})
         return list(out.values())
 
@@ -320,6 +361,8 @@ class Campeonatos:
         nova = {**(velha or {"sessao": f"manual-{uuid.uuid4().hex}", "manual": True, "peso": 1, "ajustes": {}}),
                 "nome": nome, "pista": nome, "pista_id": _texto(d.get("pista_id")) or None,
                 "data": data, "resultado": resultado}
+        if velha and velha.get("nome") != nome:
+            nova.pop("sem_desenho", None)
         if isinstance(d.get("junto"), bool):
             nova["junto"] = d["junto"]
         if rodada:
@@ -343,8 +386,9 @@ class Campeonatos:
         oficiais = {n: K._num(r["pontos"]) for n, r in doc.items() if r.get("pontos") is not None and n not in punidos}
         if not any(oficiais.values()):
             oficiais = {}
-        nova["doc"] = {n: {"pontos": oficiais.get(n), "treino": K._num(r.get("treino")), "quali": K._num(r.get("quali"))}
-                       for n, r in doc.items() if n in nomes and (n in oficiais or r.get("treino") or r.get("quali"))}
+        partes = ("treino", "quali", "mais_rapida")
+        nova["doc"] = {n: {"pontos": oficiais.get(n), **{k: K._num(r.get(k)) for k in partes}}
+                       for n, r in doc.items() if n in nomes and (n in oficiais or any(r.get(k) for k in partes))}
         nova["ajustes"].update({**K.pelos_pontos(resultado, oficiais, K.limpar_regras(c["regras"])), **punidos})
         if isinstance(d.get("nao_largou"), list):
             nova["nao_largou"] = [x for n in d["nao_largou"][:K.MAX_POSICOES] if (x := dele(n)) and x not in nomes]
@@ -459,6 +503,7 @@ class Campeonatos:
             e.pop("rodada", None)
         if "pista_id" in m and e.get("manual"):
             e["pista_id"] = _texto(m["pista_id"]) or None
+            e["sem_desenho"] = not e["pista_id"]
         if "peso" in m:
             e["peso"] = K._num(m["peso"], 10) or 1
         por_nome = {r["nome"]: r for r in e["resultado"]}

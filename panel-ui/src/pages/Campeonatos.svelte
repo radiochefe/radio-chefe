@@ -12,14 +12,17 @@
 
   let { ir, finalizados = false } = $props();
 
-  let todos = $state(null), todasLigas = $state([]), vendo = $state(finalizados);
+  let todos = $state(null), todasLigas = $state([]);
   const ligaFim = $derived(new Set(todasLigas.filter((l) => l.finalizada).map((l) => l.id)));
   const acabou = (c) => c.finalizado || ligaFim.has(c.liga);
   const camps = $derived(todos && todos.filter((c) => acabou(c) === vendo));
   const ligas = $derived(todasLigas.filter((l) => (vendo ? l.finalizada || camps?.some((c) => c.liga === l.id) : !l.finalizada)));
   const guardados = $derived((todos || []).filter(acabou).length + todasLigas.filter((l) => l.finalizada && !todos?.some((c) => c.liga === l.id)).length);
+
+  const vendo = $derived(finalizados && guardados > 0);
+  const ver = (sim) => ir("campeonatos", { finalizados: sim });
   let editando = $state(undefined), apagandoLiga = $state(false);
-  const carregar = () => Promise.all([api("campeonatos"), api("ligas")]).then(([c, l]) => { todasLigas = l; todos = c; if (vendo && !guardados) vendo = false; }).catch(() => (todos = []));
+  const carregar = () => Promise.all([api("campeonatos"), api("ligas")]).then(([c, l]) => { todasLigas = l; todos = c; if (finalizados && !guardados) ver(false); }).catch(() => (todos = []));
   carregar();
   const grupos = $derived([...ligas.map((l) => ({ ...l, camps: camps.filter((c) => c.liga === l.id) })),
     { id: "", nome: "", camps: (camps || []).filter((c) => !ligas.some((l) => l.id === c.liga)) }].filter((g) => g.id || g.camps.length));
@@ -62,8 +65,8 @@
     </div>
   {:else}
     <div class="cabeca"><div><h1>{t(vendo ? "camp.finalizados" : "camp.titulo")}</h1><div class="sub">{ligas.length ? `${n("camp.n_liga", ligas.length)} · ` : ""}{n("camp.n_camp", camps.length)}</div></div>
-      <div class="acoes">{#if vendo}<button class="btn" onclick={() => (vendo = false)} data-teste="ver-ativos">← {t("camp.titulo")}</button>
-        {:else}{#if guardados}<button class="btn" onclick={() => (vendo = true)} data-teste="ver-finalizados">{t("camp.finalizados")} ({guardados})</button>{/if}<button class="btn" onclick={() => (editando = null)} data-teste="liga-criar">{t("camp.criar_liga")}</button><button class="btn primario" onclick={() => novo()} data-teste="camp-criar">{t("camp.criar_camp")}</button>{/if}</div></div>
+      <div class="acoes">{#if vendo}<button class="btn" onclick={() => ver(false)} data-teste="ver-ativos">← {t("camp.titulo")}</button>
+        {:else}{#if guardados}<button class="btn" onclick={() => ver(true)} data-teste="ver-finalizados">{t("camp.finalizados")} ({guardados})</button>{/if}<button class="btn" onclick={() => (editando = null)} data-teste="liga-criar">{t("camp.criar_liga")}</button><button class="btn primario" onclick={() => novo()} data-teste="camp-criar">{t("camp.criar_camp")}</button>{/if}</div></div>
     {#if erro}<div class="erro">{t("camp.erro")}</div>{/if}
     {#if vendo || (ligas.length && camps.length)}<div class="muted arraste">{t(vendo ? "camp.finalizados_dica" : "camp.arraste")}</div>{/if}
     {#if !camps.length && !ligas.length}<div class="card vazio-t">{t("camp.todos_finalizados")}</div>{/if}

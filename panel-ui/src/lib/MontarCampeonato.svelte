@@ -3,7 +3,7 @@
   import { api } from "./api.svelte.js";
   import * as F from "./fmt.js";
   import { CORES, acertarClasses, agendaDe, comVagas, marcarVolta, pistaPeloNome } from "./camp.js";
-  import { acertarNomes, buracos, corridaDoPrint, encaixarCorridas, etapaDoDocumento, juntarPrints } from "./montar.js";
+  import { acertarNomes, buracos, corridaDoPrint, encaixarCorridas, etapaDoDocumento, juntarPrints, quantasPorEtapa } from "./montar.js";
   import { t } from "./i18n.svelte.js";
   import Icon from "./Icon.svelte";
   import EtapaManual from "./EtapaManual.svelte";
@@ -29,8 +29,9 @@
   const numeros = $derived(Array.from({ length: Math.max(...etapas.map((e) => e.n), regras.etapas_previstas || 0) - base }, (_, i) => base + i + 1));
   const temAgenda = $derived(!!regras.calendario?.length);
   function usarRegras(r) {
-    regras = r;
+    regras = r; regulamento = true;
     if (r.corridas_por_etapa) por = r.corridas_por_etapa;
+    escolheu = r.corridas_por_etapa > 1;
 
     etapas = etapas.filter((e) => e.corridas.some((c) => c.linhas.length || c.lendo));
     for (let n = 1; n <= (r.calendario?.length || 0); n++) if (!etapas.some((e) => e.n === n)) novaEtapa(n);
@@ -56,9 +57,10 @@
   const quemSou = $derived(souEu || nomes.find((n) => [eu, ...meus].some((x) => x && x.toLowerCase() === n.toLowerCase())) || "");
   const falha = $derived(todas.some((c) => c.erro));
 
+  let escolheu = false;
   function quantas(n) {
     por = n;
-    for (const e of etapas) {
+    for (const e of etapas) if (!e.doc) {
       while (e.corridas.length < n) e.corridas.push(corrida());
       while (e.corridas.length > n && !e.corridas.at(-1).linhas.length && !e.corridas.at(-1).lendo) e.corridas.pop();
     }
@@ -85,6 +87,8 @@
       const novos = await api("casar_nomes", dePrints.map((ls) => ls.map((l) => l.nome)), certos).catch(() => []);
       novos.forEach((ns, i) => { if (new Set(ns).size === ns.length) ns.forEach((n, j) => (dePrints[i][j].nome = n)); });
     }
+    const nDocs = quantasPorEtapa(etapas);
+    if (!camp && !escolheu && nDocs) quantas(nDocs);
     acertarNomes([...dePrints, ...deDocs], [eu, ...meus, ...jaTem]);
     if (alvo) alvo.lendo = false;
     lendoArq = "";
@@ -139,21 +143,24 @@
     for (const x of cheias) if (x !== c) for (const l of x.linhas) if (troca[l.nome] && !x.linhas.some((y) => y.nome === troca[l.nome])) l.nome = troca[l.nome];
     conferindo = null;
   }
-  function continuar() {
+  let regulamento = false;
+  async function continuar() {
     const usadas = etapas.map((e) => ({ ...$state.snapshot(e), corridas: $state.snapshot(e.corridas).filter((c) => c.linhas.length) })).filter((e) => e.corridas.length);
     const cs = acertarClasses(usadas.flatMap((e) => e.corridas.map((c) => c.linhas)));
     const limpo = (x) => F.pista(x || "").trim().toLowerCase();
     const corridas = usadas.flatMap((e) => e.corridas.map((c) => ({ nome: e.nome.trim() || t("camp.etapa_n", { n: e.n }), data: e.data, rodada: e.n,
       pista_id: pistaPeloNome(pistas, e.nome, limpo)?.pista_id ?? null,
       resultado: marcarVolta(c.linhas.map((l) => ({ ...l })), cs.length > 1 && separar)
-        .map(({ nome, classe, equipe, vagas: v, pole, volta, fora, dsq, pontos, ajuste, treino, quali, carro }) => ({ nome, classe, equipe, vagas: e.doc || cs.length < 2 ? v : 0, pole: !!pole, volta: !!volta, fora, dsq, ...(c.ausentes ? { pontos, ajuste, treino, quali, carro } : {}) })), ...(c.ausentes ? { nao_largou: c.ausentes } : {}) })));
+        .map(({ nome, classe, equipe, vagas: v, pole, volta, fora, dsq, pontos, ajuste, treino, quali, mais_rapida, quali_pos, carro }) => ({ nome, classe, equipe, vagas: e.doc || cs.length < 2 ? v : 0, pole: !!pole, volta: !!volta, fora, dsq, ...(c.ausentes ? { pontos, ajuste, treino, quali, mais_rapida, quali_pos, carro } : {}) })), ...(c.ausentes ? { nao_largou: c.ausentes } : {}) })));
 
     const diferentes = usadas.filter((e) => e.doc && e.corridas.length !== (daAgenda(e.n)?.corridas || por));
     const ate = Math.max(regras.etapas_previstas || 0, ...usadas.map((e) => e.n));
     const calendario = temAgenda || diferentes.length ? agendaDe({ ...regras, etapas_previstas: ate }) : [];
     for (const e of diferentes) calendario[e.n - 1].corridas = e.corridas.length;
     for (const e of usadas) if (calendario[e.n - 1] && !calendario[e.n - 1].nome) calendario[e.n - 1].nome = e.nome.trim();
-    pronto({ regras: { equipes: camp ? camp.regras.equipes : "equipe_carros" in regras, ...regras, corridas_por_etapa: por, calendario, etapas_previstas: camp && !regras.etapas_previstas ? 0 : ate }, corridas, eu: quemSou, por_classe: cs.length > 1 && separar });
+
+    const achou = camp || regulamento ? {} : await api("regras_dos_pdfs", corridas, cs.length > 1 && separar).catch(() => ({}));
+    pronto({ achou: !!achou.pontos, regras: { ...achou, equipes: camp ? camp.regras.equipes : "equipe_carros" in regras, ...regras, corridas_por_etapa: por, calendario, etapas_previstas: camp && !regras.etapas_previstas ? 0 : ate }, corridas, eu: quemSou, por_classe: cs.length > 1 && separar });
   }
   const pseudo = $derived({ cor: "vermelho", classes, por_classe: false, eu, chave_eu: null, regras,
     etapas: [{ resultado: nomes.map((nome) => ({ nome, classe: "" })) }] });
@@ -164,7 +171,7 @@
     <LerRegulamento usar={usarRegras} /></div>
 
   <div class="card"><h3><i>2</i>{t("camp.mon_quantas")}</h3><p>{t("camp.mon_quantas_sub")}</p>
-    <div class="seletor">{#each [1, 2, 3] as n}<button type="button" class:ativo={por === n} aria-pressed={por === n} onclick={() => quantas(n)} data-teste="mon-por-{n}">{t(n === 1 ? "camp.n_corrida1" : "camp.n_corridas", { n })}</button>{/each}</div></div>{/if}
+    <div class="seletor">{#each [1, 2, 3] as n}<button type="button" class:ativo={por === n} aria-pressed={por === n} onclick={() => { escolheu = true; quantas(n); }} data-teste="mon-por-{n}">{t(n === 1 ? "camp.n_corrida1" : "camp.n_corridas", { n })}</button>{/each}</div></div>{/if}
 
   <div class="card"><h3>{#if !camp}<i>3</i>{/if}{t("camp.mon_prints")}</h3><p>{t("camp.mon_prints_sub")}</p>
     <SoltarArquivo varios aceita={`${IMAGENS},${DOCUMENTOS}`} colar={!escondido && !conferindo} texto_colado={doTexto} ocupado={!!lendoArq} texto={t("camp.mon_soltar")} dica={t("camp.mon_soltar_dica")} receber={(fs) => receber(fs)} teste="mon-prints" />

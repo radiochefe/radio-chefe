@@ -852,6 +852,7 @@ class Bridge:
             "carros": carros,
             "categorias": [c for c in ordem if any(x["categoria"] == c for x in carros)],
             "tipos": [r["tipo"] for r in self._q("SELECT DISTINCT tipo FROM sessoes ORDER BY tipo")],
+            "ligas": self._camps().para_filtrar(),
         }
 
     def corridas(self, filtro: dict | None = None) -> list[dict]:
@@ -1096,6 +1097,11 @@ class Bridge:
         from radiochefe.leitura_texto import ler_texto
 
         return {**ler_texto(str(texto)), "eu": self._meus_nomes()}
+
+    def regras_dos_pdfs(self, corridas: list, por_classe: bool = False) -> dict:
+        from radiochefe.regras_dos_pdfs import regras_dos_pdfs
+
+        return regras_dos_pdfs(corridas, bool(por_classe))
 
     def casar_nomes(self, corridas: list, certos: list) -> list[list[str]]:
         from radiochefe.leitura import casar
@@ -1442,13 +1448,13 @@ class Bridge:
         dias = [(r[0]["i"] if r else "") or "", *(c["inicio"] for c in self._sem_radio({}))]
         return min((d for d in dias if d), default="")[:10]
 
-    def _sem_radio(self, f: dict) -> list[dict]:
+    def _sem_radio(self, f: dict, camp: str = "") -> list[dict]:
         if f.get("carro"):
             return []
-        gravadas = self._q("SELECT pista_id, pista, inicio FROM sessoes WHERE tipo = 'corrida'")
-        ja = {(g["pista_id"], (g["inicio"] or "")[:10]) for g in gravadas}
+        gravadas = self._q("SELECT pista_id, pista, inicio, tipo FROM sessoes")
+        ja = set() if camp else {(g["pista_id"], (g["inicio"] or "")[:10]) for g in gravadas if g["tipo"] == "corrida"}
         nomes = {g["pista_id"]: g["pista"] for g in gravadas}
-        return [{**c, "pista": nomes.get(c["pista_id"]) or c["pista"]} for c in self._camps().sem_radio()
+        return [{**c, "pista": nomes.get(c["pista_id"]) or c["pista"]} for c in self._camps().sem_radio(camp)
                 if (c["pista_id"], c["inicio"][:10]) not in ja
                 and f.get("pista_id") in (None, "", c["pista_id"]) and f.get("modo") in (None, "", c["modo"])]
 
@@ -1456,10 +1462,23 @@ class Bridge:
         f = dict(filtro or {})
         periodo = f.pop("periodo", "") or ""
         f["tipo"] = "corrida"
-        a_mao = self._sem_radio(f)
-        corridas = sorted(self.corridas(f) + a_mao, key=lambda c: c["inicio"] or "", reverse=True)
+        camp = str(f.pop("camp", "") or "")
+        a_mao, oficiais = self._sem_radio(f, camp), self._camps().oficiais(camp)
+        gravadas = [c for c in self.corridas(f) if not camp or c["id"] in oficiais]
+        for c in gravadas:
+            if o := oficiais.get(c["id"]):
+                c.update(chegada=o["chegada"], chegada_classe=o["chegada"], abandono=o["abandono"], rapida=o["rapida"])
+        corridas = sorted(gravadas + a_mao, key=lambda c: c["inicio"] or "", reverse=True)
         qualis = self.corridas({**f, "tipo": "classificacao"})
-        qualis += [{**c, "chegada": 1, "chegada_classe": 1} for c in a_mao if c["pole"]]
+        dela = {g["id"]: {s["id"] for s in g["grupo"] if s["tipo"] == "classificacao"}
+                for g in agrupar(self._q("SELECT * FROM sessoes")) if g["tipo"] == "corrida"}
+        if camp:
+            do_camp = {q for c in gravadas for q in dela.get(c["id"], ())}
+            qualis = [q for q in qualis if q["id"] in do_camp]
+        qualis += [{**c, "chegada": c["quali_pos"], "chegada_classe": None} for c in a_mao if c["quali_pos"]]
+        so_pole = [c for c in a_mao if not c["quali_pos"] and c["pole"] is not None]
+        so_pole += [{**c, "pole": o["pole"]} for c in gravadas
+                    if (o := oficiais.get(c["id"])) and o["pole"] is not None and not dela.get(c["id"])]
         hoje = agora().date()
         try:
             ref = date.fromisoformat(f.pop("ref", "") or "")
@@ -1484,6 +1503,7 @@ class Bridge:
             de, ate = partes_iso[0][0], partes_iso[-1][1]
             corridas = [c for c in corridas if de <= quando(c) <= ate]
             qualis = [q for q in qualis if de <= quando(q) <= ate]
+            so_pole = [c for c in so_pole if de <= quando(c) <= ate]
 
         def pos(c):
             return c["chegada_classe"] or c["chegada"]
@@ -1504,8 +1524,8 @@ class Bridge:
 
         ganhos = [(c["largada_classe"] or c["largada"]) - pos(c) for c in terminadas if (c["largada_classe"] or c["largada"])]
         q_pos = [pos(q) for q in qualis if pos(q)]
-        rapidas = sum(1 for c in corridas if c.get("rapida") or c["melhor_volta"] and c["melhor_sessao"]
-                      and c["melhor_volta"] <= c["melhor_sessao"] + 1e-3)
+        rapidas = sum(1 for c in corridas if (c["rapida"] if c.get("rapida") is not None else c["melhor_volta"]
+                      and c["melhor_sessao"] and c["melhor_volta"] <= c["melhor_sessao"] + 1e-3))
 
         def contar(chave):
             n: dict[str, int] = defaultdict(int)
@@ -1519,7 +1539,7 @@ class Bridge:
             chegadas[f"P{pos(c)}" if pos(c) <= 10 else "P11+"] += 1
         ordem = [f"P{i}" for i in range(1, 11)] + ["P11+"]
         return {
-            "corridas": len(corridas), "sem_radio": sum(1 for c in corridas if "modo" in c), "terminadas": len(terminadas),
+            "corridas": len(corridas), "terminadas": len(terminadas),
             "vitorias": sum(1 for c in terminadas if pos(c) == 1),
             "podios": sum(1 for c in terminadas if pos(c) <= 3),
             "top5": sum(1 for c in terminadas if pos(c) <= 5),
@@ -1528,7 +1548,8 @@ class Bridge:
             "ganho_medio": round(sum(ganhos) / len(ganhos), 1) if ganhos else None,
             "media_chegada": round(sum(pos(c) for c in terminadas) / len(terminadas), 1) if terminadas else None,
             "media_quali": round(sum(q_pos) / len(q_pos), 1) if q_pos else None, "qualis": len(q_pos),
-            "poles": sum(1 for p in q_pos if p == 1),
+            "poles": sum(1 for p in q_pos if p == 1) + sum(1 for c in so_pole if c["pole"]),
+            "qualis_pole": len(q_pos) + len(so_pole),
             "voltas_rapidas": rapidas,
             "serie": [parte(a, b) for a, b in partes_iso],
             "periodo": periodo, "ref": ref.isoformat(), "hoje": hoje.isoformat(), "primeira": self._primeira_corrida(),
@@ -1537,19 +1558,20 @@ class Bridge:
             "por_carro": contar(lambda c: c["carro"])[:10],
             "chegadas": [{"pos": k, "n": chegadas.get(k, 0)} for k in ordem if chegadas.get(k)],
             "pistas": sorted({c["pista"] for c in corridas}),
-            "evolucao": self._evolucao(f, partes_iso[0][0] if periodo else "", partes_iso[-1][1] if periodo else ""),
+            "evolucao": self._evolucao(f, partes_iso[0][0] if periodo else "", partes_iso[-1][1] if periodo else "",
+                                       {c["id"] for c in gravadas} | {q["id"] for q in qualis if "id" in q} if camp else None),
         }
 
     _TIPOS_EVOLUCAO = ("treino", "dia_teste", "classificacao", "corrida", "time_attack")
 
-    def _evolucao(self, f: dict, de: str = "", ate: str = "") -> list[dict]:
+    def _evolucao(self, f: dict, de: str = "", ate: str = "", so: set[str] | None = None) -> list[dict]:
         base = {k: f[k] for k in ("pista_id", "carro", "modo") if f.get(k)}
         grupos: dict[tuple, list] = defaultdict(list)
         for s in sorted(self.corridas(base), key=lambda x: x["inicio"] or ""):
             dia = (s["inicio"] or "")[:10]
             if s["tipo"] not in self._TIPOS_EVOLUCAO or not s["melhor_volta"] or s["melhor_volta"] <= 0:
                 continue
-            if de and not de <= dia <= ate:
+            if (de and not de <= dia <= ate) or (so is not None and s["id"] not in so):
                 continue
             grupos[(s["pista_id"], s["carro"])].append(s)
         cartoes = []
