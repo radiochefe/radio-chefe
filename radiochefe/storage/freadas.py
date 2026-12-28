@@ -18,11 +18,16 @@ ESCORREGOU = 0.75
 COMECOU_A_TRAVAR = 0.80
 MIN_TRAVA_S = 0.1
 MIN_MS = 12.0
+LEVE_MAX = 0.86
+LEVE_FOLGA = 0.05
+NORMAL_PARTE = 0.02
+NORMAL_MIN = 300
 TORTO_GRAUS = 20.0
 SALTO_M = 200.0
 CALIBRAR = 40
 GUARDA_M = 900.0
 PASSO_M = 5.0
+MIN_M = 3.0
 SAIDA_M = 25.0
 
 
@@ -120,7 +125,7 @@ class Freadas:
         solta = a.solta if a.solta is not None else a.de
         trecho = [x for x in self.lidas if a.de - 3 <= x.m <= solta]
         janela = [x for x in self.lidas if a.de - ANTES_M <= x.m <= solta + DEPOIS_M]
-        if (not trecho or a.solta_t - a.t0 < MIN_S or max(x.freio for x in trecho) < MIN_PICO
+        if (not trecho or a.solta_t - a.t0 < MIN_S or solta - a.de < MIN_M or max(x.freio for x in trecho) < MIN_PICO
                 or any(x.fora for x in janela)):
             return
         vira = freio = None
@@ -136,17 +141,20 @@ class Freadas:
                              None if vira is None else round(vira - a.base, 1), None if freio is None else round(freio, 2),
                              round(volante, 2), rodas,
                              [lado if vira is not None else 0, *_perfil(janela, a.de, max(solta, vira or 0) + SAIDA_M)]])
-        if all(len(r) >= CALIBRAR for r in self.raios):
-            self._medir_rodas()
 
-    def _medir_rodas(self) -> None:
-        raio = [statistics.median(r) if len(r) >= CALIBRAR else None for r in self.raios]
-        for z in self.prontas:
-            if z[7] and isinstance(z[7][0][-1], tuple):
-                z[7] = travadas(z[7], raio)
+    def _limites(self, raio: list[float | None]) -> list[float]:
+        out = []
+        for w in range(4):
+            giros = sorted(g for z in self.prontas for x in z[7] if (g := _giro(x, w, raio)) is not None)
+            normal = giros[int(NORMAL_PARTE * len(giros))] if len(giros) >= NORMAL_MIN else 0.0
+            out.append(min(LEVE_MAX, max(ESCORREGOU, normal - LEVE_FOLGA)))
+        return out
 
     def dados(self, molhadas: set[int], valem: set[int] | None = None) -> str | None:
-        saida = [[*z[:7], [] if z[7] and isinstance(z[7][0][-1], tuple) else z[7], z[8]] for z in self.prontas
+        raio = [statistics.median(r) if len(r) >= CALIBRAR else None for r in self.raios]
+        medir = all(raio)
+        limites = self._limites(raio) if medir else []
+        saida = [[*z[:7], travadas(z[7], raio, limites) if medir else [], z[8]] for z in self.prontas
                  if valem is None or z[0] in valem]
         if not saida:
             return None
@@ -169,20 +177,29 @@ def _perfil(janela: list[_Leitura], de: float, ate: float) -> tuple[list[int], l
     return freio, volante, acel
 
 
-def travadas(rodas: list, raio: list[float | None]) -> list[list]:
+def _giro(leitura: list, w: int, raio: list[float | None]) -> float | None:
+    _, _, v, rps = leitura
+    r = raio[w]
+    return None if r is None or len(rps) <= w or rps[w] is None else rps[w] * r / v
+
+
+def travadas(rodas: list, raio: list[float | None], limites: list[float] | None = None) -> list[list]:
     out = []
     for w in range(4):
         if raio[w] is None:
             continue
+        limite = limites[w] if limites else ESCORREGOU
+        comeca = max(COMECOU_A_TRAVAR, limite + 0.03)
         ini, menor = None, 1.0
-        for k, (t, m, v, rps) in enumerate(rodas):
-            giro = None if len(rps) <= w or rps[w] is None else rps[w] * raio[w] / v
-            preso = giro is not None and giro < COMECOU_A_TRAVAR
+        for k, leitura in enumerate(rodas):
+            t, m = leitura[0], leitura[1]
+            giro = _giro(leitura, w, raio)
+            preso = giro is not None and giro < comeca
             if preso:
                 ini = k if ini is None else ini
                 menor = min(menor, giro)
             if ini is not None and (not preso or k == len(rodas) - 1):
-                if menor < ESCORREGOU and t - rodas[ini][0] >= MIN_TRAVA_S:
+                if menor < limite and t - rodas[ini][0] >= MIN_TRAVA_S:
                     out.append([w, round(rodas[ini][1], 1), round(m, 1), round(menor, 2)])
                 ini, menor = None, 1.0
     return out

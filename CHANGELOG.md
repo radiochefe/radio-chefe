@@ -2,6 +2,21 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.47 (2026-12-28)
+
+- Posição virtual: depois da sua parada, a conta das paradas dos outros agora fecha, e a resposta diz só quem volta na sua frente, sem lista de carros.
+- Combustível: se você esquecer o mapa no baixo depois de liberado, o rádio lembra uma vez.
+- Freadas: a travada leve agora aparece, medida pelo normal de cada carro.
+- Relatório: quadrinho com a duração da prova e, nas outras sessões, o tempo que você passou nela.
+- Tempo de cada volta: ritmo na chuva e ritmo economizando na legenda.
+- Teste do microfone: com o som no monitor, a sua voz toca depois que você para de falar, sem distorcer.
+- *Virtual position: after your own stop, the count of everyone else's stops now adds up, and the answer only says who rejoins ahead of you, with no list of cars.*
+- *Fuel: if you forget the low map after being cleared, the radio reminds you once.*
+- *Braking: light lock-ups now show up, measured against what's normal for each car.*
+- *Report: a tile with the race duration and, in other sessions, the time you spent in them.*
+- *Lap times: pace in the rain and fuel-saving pace in the legend.*
+- *Microphone test: with sound on a monitor, your voice plays after you stop talking, with no distortion.*
+
 ## 0.3.46 (2026-12-28)
 
 - Campeonato no rádio: diz quem está na sua frente e atrás, quem você passa se a corrida terminar assim, já contando as paradas que faltam, e entra na frase do resultado.

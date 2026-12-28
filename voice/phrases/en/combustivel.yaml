@@ -153,6 +153,10 @@ economia_mapa_baixo:
 economia_mapa_alto:
   - "Not yet, back to the low map. We still have {litros} to save."
 
+economia_lembra_alto:
+  - "You can go back to the high map now, the fuel makes the end."
+  - "{nome_}the map is still down. You can turn it up, fuel is sorted."
+
 economia_dano:
   - "{nome_}forget about saving: we have to stop for repairs, and the fuel we need goes in at that stop. High map and push to the end."
 

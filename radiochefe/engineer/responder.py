@@ -248,7 +248,7 @@ class Responder:
             return self._say("combustivel", "combustivel_sem_consumo", litros=litros)
         voltas = N.voltas(fuel / use)
         consumo = N.consumo(use)
-        if not is_race or self.e.ctx.laps_remaining() is None:
+        if not is_race or self.e.ctx.over or self.e.ctx.laps_remaining() is None:
             return self._say("combustivel", "combustivel_simples", litros=litros, voltas=voltas, consumo=consumo)
         voltas = N.voltas_aprox(fuel / use)
         return self._com_economia(self._fuel_plan("combustivel", litros=litros, voltas=voltas, consumo=consumo,
@@ -264,15 +264,7 @@ class Responder:
         if eco.ja(self.e.ctx) and eco.poupou > 0:
             volta = N.extenso(eco.desde + 1, feminino=True)
             return L(f"A gente está economizando desde a volta {volta}. ", f"We've been saving since lap {volta}. ")
-        nota = self.e.fuel.map_note(self.e.ctx)
-        if nota is None:
-            return ""
-        volta = N.extenso(nota[1], feminino=True)
-        if nota[0] == "menos":
-            return L(f"Você baixou o mapa na volta {volta} e está gastando menos. ",
-                     f"You turned the map down on lap {volta} and you're using less. ")
-        return L(f"Você subiu o mapa na volta {volta} e está gastando mais. ",
-                 f"You turned the map up on lap {volta} and you're using more. ")
+        return ""
 
     def _fuel_outlook(self):
         ctx, mon = self.e.ctx, self.e.fuel
@@ -826,14 +818,17 @@ class Responder:
             rloss = st.rival_loss(ctx) if diff > 0 else st.stop_loss(ctx)[0]
             depois = (gap if frente else -gap) - diff * rloss
             if diff > 0:
+                parar, stop = ((L("tem a parada obrigatória", "still has the mandatory stop"),
+                                L("quando ele parar", "when he stops")) if ctx.session_rules.mandatory_pit
+                               else (L("tem que parar", "still has to stop"), L("quando isso acontecer", "when he does")))
                 if depois <= 0:
-                    return L(f" {quem}, a {N.segundos(gap)}, ainda tem a parada obrigatória: quando ele parar,"
+                    return L(f" {quem}, a {N.segundos(gap)}, ainda {parar}: {stop},"
                              f" você fica na frente, por uns {N.segundos(-depois)}.",
-                             f" {quem}, {N.segundos(gap)} away, still has the mandatory stop: when he stops,"
+                             f" {quem}, {N.segundos(gap)} away, {parar}: {stop},"
                              f" you'll be ahead, by about {N.segundos(-depois)}.")
-                return L(f" {quem}, a {N.segundos(gap)}, ainda tem a parada obrigatória: depois dela, fica uns"
+                return L(f" {quem}, a {N.segundos(gap)}, ainda {parar}: depois disso, fica uns"
                          f" {N.segundos(depois)} na sua frente.",
-                         f" {quem}, {N.segundos(gap)} away, still has the mandatory stop: after it, he'll be about"
+                         f" {quem}, {N.segundos(gap)} away, {parar}: after that, he'll be about"
                          f" {N.segundos(depois)} ahead of you.")
         voltas_txt = N.quantidade(voltas_de_diferenca, L("volta", "lap"), L("voltas", "laps"), True)
         if not pace:

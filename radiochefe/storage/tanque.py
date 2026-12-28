@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from radiochefe.state.race_context import MAPA_ALTO
 from radiochefe.telemetry.model import PitMode, SessionKind
 
 PULOU_L = 0.2
@@ -50,6 +51,9 @@ class Tanque:
         elif p.pit_mode is PitMode.NONE:
             v["andou"] = True
         v["fim"] = self.antes = litros
+        if (nivel := getattr(ctx, "mapa_nivel", None)) is not None and p.pit_mode is PitMode.NONE:
+            mapas = v.setdefault("mapas", {})
+            mapas[nivel >= MAPA_ALTO] = mapas.get(nivel >= MAPA_ALTO, 0) + 1
 
     def _largou_o_carro(self, v: dict, box: PitMode) -> bool:
         if not v.get("andou"):
@@ -64,5 +68,7 @@ class Tanque:
         v = self.voltas.get(n)
         if v is None:
             return None
+        mapas = v.get("mapas") or {}
         return json.dumps({k: [round(x, 2) for x in y] if isinstance(y, list) else round(y, 2) for k, y in v.items()
-                           if k in ("ini", "fim", "box")})
+                           if k in ("ini", "fim", "box")}
+                          | ({"poupou": 1} if mapas.get(False, 0) > 2 * mapas.get(True, 0) else {}))

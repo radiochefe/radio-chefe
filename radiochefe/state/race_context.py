@@ -85,6 +85,7 @@ class LapRecord:
     eco: bool = False
 
 
+MAPA_ALTO = 0.98
 PISTA_GRANDE_M = 10_000.0
 WOT_MIN_S = 20.0
 WOT_WINDOW_S = 30.0
@@ -177,6 +178,7 @@ DRIVE_THROUGH_NAO_PAGO_S = 21.0
 class RaceContext:
     def __init__(self) -> None:
         self.frame: TelemetryFrame | None = None
+        self.mapa_nivel: float | None = None
         self.economizou = False
         self.track_limit_max: float | None = None
         self.pit_entry_by_track: dict[str, float] = {}

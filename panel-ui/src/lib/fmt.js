@@ -86,3 +86,9 @@ export const nomeVoz = (v) => {
 export const sotaque = (v) => ({ en_US: "voz.americano", en_GB: "voz.britanico" }[(v || "").slice(0, 5)] || "");
 
 export const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "—");
+
+export function duracao(s) {
+  if (!(s > 0)) return "—";
+  const t = Math.round(s), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60);
+  return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min ${String(t % 60).padStart(2, "0")} s`;
+}

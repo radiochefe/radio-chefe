@@ -26,7 +26,23 @@ COLCHAO = SAMPLE_RATE // 25
 COLCHAO_MAX = SAMPLE_RATE // 6
 ECO_MIN_S, ECO_MAX_S = 0.06, 0.6
 ECO_FORCA, ECO_VEZES = 8.0, 4
+PAUSA_BLOCOS = 7
+FRASE_MAX = 8 * SAMPLE_RATE
+ANTES_DA_VOZ = 3
+SOBRA_DO_SOM = SAMPLE_RATE * 6 // 10
+MONITOR = ("nvidia", "amd high def", "hdmi", "displayport", "display audio", "monitor", "intel(r) display", "vídeo da intel")
 PADRAO = "padrão do Windows"
+
+
+def no_monitor(sd, saida: str | None) -> bool:
+    nome = saida
+    if not nome:
+        try:
+            nome = sd.query_devices(kind="output")["name"]
+        except Exception as e:  # noqa: BLE001 - sem saber qual é, começa ao vivo: a microfonia é percebida do mesmo jeito
+            log.info("Teste do microfone: não sei qual é o alto-falante padrão (%s)", e)
+            return False
+    return any(m in str(nome).lower() for m in MONITOR)
 
 
 def volume_db(x: np.ndarray) -> float:
@@ -52,7 +68,7 @@ class Retorno:
         from radiochefe.speech_out.saida import indice
 
         self._fila = np.zeros(0, np.int16)
-        self._colchao, self._enchendo = COLCHAO, True
+        self._colchao, self._enchendo, self._acaba = COLCHAO, True, False
         self._trava = threading.Lock()
         self._stream = sd.OutputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16", device=indice(sd, saida),
                                        latency="low", callback=self._tocar)
@@ -66,9 +82,13 @@ class Retorno:
         with self._trava:
             self._fila = np.concatenate([self._fila, x])[-FILA_MAX:]
 
+    def tocar(self, x: np.ndarray) -> None:
+        with self._trava:
+            self._fila, self._enchendo, self._acaba = x.copy(), True, True
+
     def _tocar(self, out, quadros, _t, _s) -> None:
         with self._trava:
-            if self._enchendo and self._fila.size < max(self._colchao, quadros):
+            if self._enchendo and self._fila.size < max(self._colchao, quadros) and not self._acaba:
                 out[:] = 0
                 return
             volta, self._enchendo = self._enchendo, False
@@ -110,6 +130,10 @@ class TesteMicrofone:
         self._talo = 0
         self._trecho = np.zeros(0, np.int16)
         self._ecos: list[int] = []
+        self._depois = False
+        self._frase: list[np.ndarray] = []
+        self._falou = self._calado = 0
+        self._mudo = 0
         self._fase = "parado"
         self._db, self._voz_db, self._vozes = -180.0, -180.0, 0
         self._usou: str | None = None
@@ -133,7 +157,7 @@ class TesteMicrofone:
                 if pedido == self._pedido:
                     self._fase, self._erro = "pronto", True
             return self.estado()
-        retorno = None
+        retorno, monitor = None, no_monitor(sd, saida)
         try:
             retorno = self._fazer_retorno(sd, saida or None)
         except Exception as e:  # noqa: BLE001 - sem alto-falante: o teste do microfone continua valendo
@@ -144,7 +168,7 @@ class TesteMicrofone:
             else:
                 velho, self._stream, self._vad, self._retorno, retorno = None, stream, vad, retorno, None
                 self._inicio = self._lido = self._relogio()
-                self._fase = "ouvindo"
+                self._fase, self._depois = "ouvindo", monitor
                 self._usou = rotulo if rotulo != (microfone or PADRAO) else None
         if retorno is not None:
             retorno.fechar()
@@ -159,6 +183,7 @@ class TesteMicrofone:
             self._lido = self._relogio()
             r = {"fase": self._fase, "nivel": barra(self._db) if self._fase == "ouvindo" else 0.0,
                  "ouviu": self._vozes >= VOZ_BLOCOS, "usou": self._usou, "apitou": self._apitou,
+                 "depois": self._depois, "tocando": self._mudo > 0,
                  "resta": max(0.0, round(DURACAO_S - (self._lido - self._inicio), 1)) if self._fase == "ouvindo" else 0.0}
             if self._fase == "pronto":
                 r["resultado"] = self._resultado()
@@ -199,11 +224,14 @@ class TesteMicrofone:
 
     def _bloco(self, pedido: int, dados: bytes) -> None:
         x = np.frombuffer(dados, np.int16)
-        cortar = None
         with self._trava:
             if pedido != self._pedido or self._vad is None:
                 return
-            if self._retorno is not None:
+            if self._mudo > 0:
+                self._mudo -= x.size
+                self._db, self._resto = -180.0, np.zeros(0, np.int16)
+                return
+            if self._retorno is not None and not self._depois:
                 self._retorno.por(x)
             self._chegou_som = self._chegou_som or bool(x.any())
             self._resto = np.concatenate([self._resto, x])
@@ -212,13 +240,36 @@ class TesteMicrofone:
                 self._db = volume_db(b)
                 self._talo += float(np.mean(np.abs(b.astype(np.int32)) >= TALO)) > TALO_PARTE
                 self._alto = self._alto + 1 if self._db > APITO_DB else 0
-                if self._vad.is_speech(b):
+                voz = self._vad.is_speech(b)
+                if voz:
                     self._vozes += 1
                     self._voz_db = max(self._voz_db, self._db)
-            if self._retorno is not None and (self._alto * BLOCO >= APITO_S * SAMPLE_RATE or self._tem_eco(x)):
-                cortar, self._retorno, self._apitou = self._retorno, None, True
-        if cortar is not None:
-            threading.Thread(target=cortar.fechar, name="corta-microfonia", daemon=True).start()
+                if self._depois and self._retorno is not None and self._guardar(b, voz):
+                    return
+            if (self._retorno is not None and not self._depois
+                    and (self._alto * BLOCO >= APITO_S * SAMPLE_RATE or self._tem_eco(x))):
+                self._depois = self._apitou = True
+                self._retorno.tocar(np.zeros(0, np.int16))
+                self._mudo = SOBRA_DO_SOM
+
+    def _guardar(self, b: np.ndarray, voz: bool) -> bool:
+        self._frase.append(b)
+        self._falou += voz
+        self._calado = 0 if voz else self._calado + 1
+        if not self._falou:
+            self._frase = self._frase[-ANTES_DA_VOZ:]
+            return False
+        tam = len(self._frase) * BLOCO
+        if self._calado < PAUSA_BLOCOS and tam < FRASE_MAX:
+            return False
+        valeu, frase = self._falou >= VOZ_BLOCOS, np.concatenate(self._frase)
+        self._frase, self._falou, self._calado = [], 0, 0
+        if not valeu or self._retorno is None:
+            return False
+        frase = frase[:frase.size - (PAUSA_BLOCOS - 2) * BLOCO] if tam < FRASE_MAX else frase
+        self._retorno.tocar(frase)
+        self._mudo, self._resto = frase.size + SOBRA_DO_SOM, np.zeros(0, np.int16)
+        return True
 
     def _tem_eco(self, x: np.ndarray) -> bool:
         self._trecho = np.concatenate([self._trecho, x])

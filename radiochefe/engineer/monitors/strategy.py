@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+import statistics
 from dataclasses import dataclass
 
 from radiochefe import idioma
@@ -68,6 +69,19 @@ class _Visit:
     garage: bool = False
 
 
+def _maiuscula(texto: str) -> str:
+    return texto[:1].upper() + texto[1:]
+
+
+def _uns(s: float) -> str:
+    if s < 1.0:
+        return L("menos de um segundo", "less than a second")
+    n = round(s)
+    return (L("cerca de um segundo", "about one second") if n == 1 else
+            L(f"uns {N.extenso(n)} segundos", f"about {N.extenso(n)} seconds"))
+
+
+PARADO_RIVAL_S = (5.0, 75.0)
 SC_SOBRA_VOLTAS = 0.3
 PARADA_DUPLA_S = 3.0
 SC_FIRME_S = 10.0
@@ -113,6 +127,8 @@ class StrategyMonitor(Monitor):
     def reset(self) -> None:
         self._com_clima = False
         self.visits: dict[int, _Visit] = {}
+        self.parados: list[float] = []
+        self.litros_postos = 0.0
         self.tanque_rival: dict[int, tuple[float, float]] = {}
         self.prev_pit: dict[int, PitMode] = {}
         self.sc_said_t = -1e9
@@ -176,6 +192,9 @@ class StrategyMonitor(Monitor):
         if prev is not PitMode.NONE and c.pit_mode is PitMode.NONE:
             del self.visits[i]
             self._abasteceu(ctx, c, v.stopped_s)
+            if (ctx.frame.session.kind is SessionKind.RACE and not c.is_player and not v.garage and ctx.player is not None
+                    and c.race_class == ctx.player.race_class and PARADO_RIVAL_S[0] <= v.stopped_s <= PARADO_RIVAL_S[1]):
+                self.parados.append(v.stopped_s)
             if v.garage or c.lap_distance is None:
                 return
             on_track = self.track_time(ctx, v.enter_d, c.lap_distance)
@@ -371,6 +390,8 @@ class StrategyMonitor(Monitor):
         for e in events:
             if isinstance(e, ev.SessionReset):
                 self.reset()
+            elif isinstance(e, ev.PitExited) and e.fuel_added:
+                self.litros_postos = e.fuel_added
         f, p = ctx.frame, ctx.player
         if f is None or p is None or not f.session.track_length:
             return out
@@ -829,6 +850,8 @@ class StrategyMonitor(Monitor):
         if car.is_player:
             if not self.needs_stop(ctx):
                 return 0
+            if ctx.stops_done and self._fecha_economizando(ctx):
+                return 0
             if self._uma_a_menos():
                 return self.economia.paradas
             w = self.stop_window(ctx)
@@ -961,11 +984,28 @@ class StrategyMonitor(Monitor):
                  f" attack on the restart.")
 
     def rival_loss(self, ctx: RaceContext) -> float:
-        loss = self.stop_loss(ctx)[0]
+        lane = ctx.pit_lane_loss()
+        loss = (lane if lane is not None else DEFAULT_LANE_LOSS_S) + self._parado_do_rival(ctx)
         f = ctx.frame
         if f is not None and f.flags.full_course_yellow:
             return self.sc_loss(ctx, loss)
         return loss
+
+    def _parado_do_rival(self, ctx: RaceContext) -> float:
+        if len(self.parados) >= 2:
+            return statistics.median(self.parados)
+        previsto = self.stop_seconds(ctx)
+        if not self.litros_postos or self.pit_assist is None:
+            return previsto
+        return max(previsto, self._parado(ctx, self.litros_postos, self.pit_assist.tyre_change_s(ctx)))
+
+    def _fecha_economizando(self, ctx: RaceContext) -> bool:
+        if self.fuel is None or self.needs_stop(ctx) != "combustivel":
+            return False
+        use = self.fuel.per_lap(ctx)
+        falta, restam = (self.fuel.real_short(ctx, use) if use else None), ctx.laps_remaining()
+        return (falta is not None and use is not None and restam is not None
+                and 100 * falta / max(restam - 0.5, 1.0) / use <= self.fuel.rule.economia_maxima_pct)
 
     def _virtual_scan(self, ctx: RaceContext):
         f, p = ctx.frame, ctx.player
@@ -982,6 +1022,8 @@ class StrategyMonitor(Monitor):
             pending += n
             raw = (ctx.progress(c) - mine) * lap
             gap = raw - n * rloss + my_stops * my_loss
+            if (box := self.visits.get(c.index)) is not None:
+                gap -= max(rloss - (f.t - box.enter_t), 0.0)
             ahead += gap > 0
             if n and raw > 0:
                 pend.append((c, gap))
@@ -1012,11 +1054,16 @@ class StrategyMonitor(Monitor):
             return L(f"Pê {N.extenso(pos or 0)}{classe}. Ainda sem dado para a posição virtual.",
                      f"P {N.extenso(pos or 0)}{classe}. No data yet for the virtual position.")
         v, pend, rloss = det
-        if self.needs_stop(ctx):
+        if self.stops_left(ctx, ctx.player):
             return L(f"Na pista somos pê {N.extenso(pos)}{classe}; virtualmente, pê {N.extenso(v)}, contando as"
                      f" paradas que ainda faltam, as nossas e as dos outros.",
                      f"On track we're P {N.extenso(pos)}{classe}; virtually, P {N.extenso(v)}, counting the"
                      f" stops still to come, ours and everyone else's.")
+        if not pend and v < pos:
+            return L(f"Na pista, pê {N.extenso(pos)}{classe}. Contando quem está no box agora, pê {N.extenso(v)}.",
+                     f"On track, P {N.extenso(pos)}{classe}. Counting who's in the pits right now, P {N.extenso(v)}.")
+        if not pend and pos == 1:
+            return L(f"Pê um{classe}, e contando as paradas também.", f"P one{classe}, and counting the stops too.")
         if not pend:
             return L(f"Pê {N.extenso(pos)}{classe}, e é isso mesmo: todo mundo da frente já fez a parada.",
                      f"P {N.extenso(pos)}{classe}, and that's the real one: everyone ahead has already stopped.")
@@ -1024,30 +1071,46 @@ class StrategyMonitor(Monitor):
         quem = (L(f"{N.extenso(len(pend))} da frente ainda têm", f"{N.extenso(len(pend))} cars ahead still have")
                 if len(pend) > 1 else L("o da frente ainda tem", "the car ahead still has"))
         quem = quem[0].upper() + quem[1:]
-        custo = (L(f"com o safety car, perdem só uns {N.extenso(round(rloss))} segundos",
-                   f"with the safety car, they only lose about {N.extenso(round(rloss))} seconds") if sc
-                 else L(f"parando, perdem uns {N.extenso(round(rloss))} segundos, como na nossa",
-                        f"stopping, they lose about {N.extenso(round(rloss))} seconds, like ours"))
+        n = N.extenso(round(rloss))
+        custo = L(f"perde{'m' if len(pend) > 1 else ''} {'só ' if sc else ''}uns {n} segundos",
+                  f"it costs {'them' if len(pend) > 1 else 'him'} {'only ' if sc else ''}about {n} seconds")
+        if sc:
+            custo = L("com o safety car, ", "with the safety car, ") + custo
         qual = (L(" a parada obrigatória", " the mandatory stop to make") if ctx.session_rules.mandatory_pit
-                else L(" que parar, o tanque não dura a corrida toda", " to stop, the tank doesn't last the whole race"))
+                else L(" que parar", " to stop"))
         partes = [L(f"Na pista, pê {N.extenso(pos)}{classe}. {quem}{qual}: {custo}.",
                     f"On track, P {N.extenso(pos)}{classe}. {quem}{qual}: {custo}.")]
         if v < pos:
-            partes.append(L(f"Nesse ritmo, quando eles pararem, você fica em pê {N.extenso(v)}{classe}.",
-                            f"At this pace, when they stop, you'll be P {N.extenso(v)}{classe}."))
+            partes.append(L(f"Depois disso, você fica em pê {N.extenso(v)}{classe}.",
+                            f"After that, you'll be P {N.extenso(v)}{classe}."))
         else:
-            partes.append(L(f"Mesmo com as paradas deles, seguimos pê {N.extenso(v)}{classe}.",
-                            f"Even with their stops, we stay P {N.extenso(v)}{classe}."))
-        passamos = [c for c, g in pend if g <= 0]
-        ficam = [(g, c) for c, g in pend if g > 0]
-        if passamos:
-            partes.append(L("Voltam atrás de você: ", "They'll rejoin behind you: ")
-                          + ", ".join(self._nome(ctx, c) for c in passamos) + ".")
-        if ficam:
-            g, perto = min(ficam, key=lambda x: x[0])
-            partes.append(L(f"{self._nome(ctx, perto)} volta na sua frente, por uns {N.segundos(g)}.",
-                            f"{self._nome(ctx, perto)} rejoins ahead of you, by about {N.segundos(g)}."))
+            partes.append(L(f"Mesmo assim, seguimos pê {N.extenso(v)}{classe}.", f"Even so, we stay P {N.extenso(v)}{classe}."))
+        partes.append(self._quem_volta_na_frente(ctx, pend))
         return " ".join(partes)
+
+    def _quem_volta_na_frente(self, ctx: RaceContext, pend: list) -> str:
+        ficam = sorted((g, c.position or 0, c) for c, g in pend if g > 0)
+        atras = sorted((-g, c.position or 0, c) for c, g in pend if g <= 0)
+        todos = L("Os dois", "Both") if len(pend) == 2 else L("Todos", "They all")
+        if not ficam:
+            g, _, c = atras[0]
+            if len(atras) == 1:
+                return L(f"{_maiuscula(self._nome(ctx, c))} volta atrás de você, por {_uns(g)}.",
+                         f"{_maiuscula(self._nome(ctx, c))} rejoins behind you, by {_uns(g)}.")
+            return L(f"{todos} voltam atrás de você, o mais perto a {_uns(g)}.",
+                     f"{todos} rejoin behind you, the closest one by {_uns(g)}.")
+        g, _, c = ficam[0]
+        if len(ficam) == 1:
+            nome = self._nome(ctx, c)
+            return (L(f"Desses, só {nome} volta na sua frente, por {_uns(g)}.",
+                      f"Of those, only {nome} rejoins ahead of you, by {_uns(g)}.") if atras else
+                    L(f"{_maiuscula(nome)} volta na sua frente, por {_uns(g)}.",
+                      f"{_maiuscula(nome)} rejoins ahead of you, by {_uns(g)}."))
+        quantos = N.extenso(len(ficam))
+        return (L(f"Desses, {quantos} voltam na sua frente, o mais perto a {_uns(g)}.",
+                  f"Of those, {quantos} rejoin ahead of you, the closest one by {_uns(g)}.") if atras else
+                L(f"{todos} voltam na sua frente, o mais perto a {_uns(g)}.",
+                  f"{todos} rejoin ahead of you, the closest one by {_uns(g)}."))
 
     @staticmethod
     def _nome(ctx: RaceContext, c) -> str:

@@ -173,7 +173,7 @@ comandos:
 
   posicao_virtual:
     descricao: A posição descontando as paradas que os outros ainda vão fazer
-    exemplo: "Na pista somos pê quatro na classe; virtualmente, pê dois, contando as paradas que ainda faltam, as nossas e as dos outros."
+    exemplo: "Na pista, pê dezesseis. Quinze da frente ainda têm que parar: perdem uns quarenta e seis segundos. Depois disso, você fica em pê dois. Desses, só o pê um volta na sua frente, por uns dois segundos."
     frases: [posição virtual, virtualmente, onde estou virtualmente, qual a posição virtual, posição real]
 
   rivais_pararam:

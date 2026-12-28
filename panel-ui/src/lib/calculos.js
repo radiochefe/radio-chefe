@@ -35,6 +35,15 @@ export function ritmoMedio(voltas) {
   return base[Math.floor(base.length / 2)];
 }
 
+const MOLHOU = 1.03;
+export function ritmosDaCorrida(voltas, molhadas, sc = []) {
+  const boas = voltas.filter((v) => !v.pit && !v.primeira && !sc.some(([a, b]) => v.n >= a && v.n <= b));
+  const de = (vs) => (vs.length < 2 ? null : ritmoMedio(vs));
+  const antes = boas.filter((v) => v.n < Math.min(...molhadas)).map((v) => v.tempo);
+  const seco = antes.length ? Math.min(...antes) * MOLHOU : 0;
+  return { chuva: de(boas.filter((v) => molhadas.has(v.n) && v.tempo >= seco)), economia: de(boas.filter((v) => v.tanque?.poupou && !molhadas.has(v.n))) };
+}
+
 export function melhorVolta(voltas) {
   const ok = voltas.filter((v) => v.tempo > 0 && v.valida && !v.pit);
   return ok.length ? ok.reduce((a, b) => (b.tempo < a.tempo ? b : a)).n : null;
@@ -189,4 +198,18 @@ export function posicoesDeTodos(classificacao, voltasVoce = [], classe = null) {
   const comLargada = out.filter((p) => p.largada).sort((a, b) => a.largada - b.largada);
   comLargada.forEach((p, i) => { p.largadaGrupo = i + 1; p.pts = [[0, i + 1], ...p.pts]; });
   return out;
+}
+
+export function duracaoDaProva(s, voltas, classificacao) {
+  if (s.tipo !== "corrida") {
+    const total = (new Date(s.fim) - new Date(s.inicio)) / 1000;
+    return total > 0 ? { s: total, ate: "sessao" } : null;
+  }
+  const soma = (ts, n) => (n > 0 && ts.length === n && ts.every((x) => x > 0) ? ts.reduce((a, b) => a + b, 0) : null);
+  const minha = soma((voltas || []).map((v) => v.tempo), s.voltas);
+  if (s.abandono) return minha && { s: minha, ate: "abandono" };
+  const p1 = (classificacao || []).find((x) => x.pos === 1);
+  const dele = p1 ? soma((p1.voltas_det || []).map((v) => v[1]), p1.voltas) : null;
+  const total = dele ?? minha;
+  return total && { s: total, ate: "fim" };
 }

@@ -15,7 +15,7 @@
   import { itensDosPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
-  import { melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, distanciaLider, voltasComChuva, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
+  import { duracaoDaProva, melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, ritmosDaCorrida, CHUVA_VOLTA, distanciaLider, voltasComChuva, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
 
   let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
@@ -69,6 +69,7 @@
   const resumo = $derived(s && s.tipo === "corrida" && !s.compactada ? resumoDoEngenheiro(s, d.voltas || [],
     { multiclasse: !!s.multiclasse, classificacao: d.classificacao || [], eventos: d.eventos || [], curvas: d.curvas || [] }) : []);
   const corrida = $derived(s?.tipo === "corrida");
+  const duracao = $derived(s ? duracaoDaProva(s, d.voltas, d.classificacao) : null);
   const chegada = $derived(s && !F.soTempo(s.tipo) ? s.chegada_classe || s.chegada : null);
   const largada = $derived(s ? s.largada_classe || s.largada : null);
   const validas = $derived(voltasVis.filter((v) => v.tempo > 0));
@@ -260,6 +261,8 @@
   });
 
   const ritmoMedio = $derived(calcRitmo(validas));
+  const molhadas = $derived(new Set(d?.molhadas ?? (d?.voltas || []).filter((v) => v.chuva >= CHUVA_VOLTA).map((v) => v.n)));
+  const ritmos = $derived(ritmosDaCorrida(validas, molhadas, noSC));
   const opRitmo = $derived.by(() => {
     if (!d || validas.length < 2) return null;
     const med = ritmoMedio;
@@ -386,6 +389,10 @@
       <div class="sub">{t("cor.recorde_sub")}</div></div>
     <div class="tile"><div class="label">{t("cor.aba.voltas")}</div><div class="value">{s.voltas}</div>
       <div class="sub">{s.comprimento ? `${(s.comprimento * s.voltas / 1000).toFixed(1)} km` : ""}</div></div>
+    {#if duracao}
+      <div class="tile" data-teste="duracao"><div class="label">{t(corrida ? "cor.duracao" : "cor.duracao_tempo")}</div><div class="value">{F.duracao(duracao.s)}</div>
+        <div class="sub">{t(`cor.duracao_${duracao.ate}`)}</div></div>
+    {/if}
     {#if !F.soTempo(s.tipo)}
       <div class="tile"><div class="label">{t("cor.carros")}</div><div class="value">{s.carros}</div>
         <div class="sub">{s.multiclasse ? t("cor.na_sua_classe", { n: s.carros_classe }) : ""}</div></div>
@@ -508,6 +515,8 @@
           <span style="color:{C.warning}">●</span> {t("cor.invalida")} &nbsp;
           <span style="color:{C.critical}">●</span> {t("cor.com_box")} &nbsp;
           {#if ritmoMedio}<span class="tracejado" aria-hidden="true"></span> {t("cor.ritmo", { tempo: F.tempo(ritmoMedio) })}{/if}
+          {#if ritmos.chuva}&nbsp; <span data-teste="ritmo-chuva">{t("cor.ritmo_chuva", { tempo: F.tempo(ritmos.chuva) })}</span>{/if}
+          {#if ritmos.economia}&nbsp; <span data-teste="ritmo-economia" title={t("cor.ritmo_economia_dica")}>{t("cor.ritmo_economia", { tempo: F.tempo(ritmos.economia) })}</span>{/if}
           {#if faixasChuva.length}&nbsp; <span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")}{/if}
           {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}{/if}
         </div>

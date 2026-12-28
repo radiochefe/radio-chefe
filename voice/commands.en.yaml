@@ -156,7 +156,7 @@ comandos:
 
   posicao_virtual:
     descricao: Your position taking into account the stops the others still have to make
-    exemplo: "On track we're P four in class; virtually, P two, counting the stops still to come, ours and everyone else's."
+    exemplo: "On track, P sixteen. Fifteen cars ahead still have to stop: it costs them about forty-six seconds. After that, you'll be P two. Of those, only P one rejoins ahead of you, by about two seconds."
     frases: [virtual position, virtually, where am i virtually, what's the virtual position, real position]
 
   rivais_pararam:

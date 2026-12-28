@@ -12,9 +12,9 @@
 
   const ativo = $derived(e.fase === "abrindo" || e.fase === "ouvindo");
   const acesas = $derived(Math.round((e.nivel || 0) * BARRAS));
-  const recado = $derived(e.fase === "abrindo" ? t("mic.abrindo") : e.fase === "ouvindo" ? t(e.ouviu ? "mic.ouvindo_voz" : "mic.fale")
+  const recado = $derived(e.fase === "abrindo" ? t("mic.abrindo") : e.fase === "ouvindo" ? t(e.tocando ? "mic.tocando" : e.depois ? "mic.fale_depois" : e.ouviu ? "mic.ouvindo_voz" : "mic.fale")
     : e.fase === "pronto" ? t(`mic.${e.resultado}`) : "");
-  const bom = $derived(e.resultado === "ok" || (e.fase === "ouvindo" && e.ouviu));
+  const bom = $derived(e.resultado === "ok" || (e.fase === "ouvindo" && (e.tocando || (e.ouviu && !e.depois))));
 
   async function testar() {
     const minha = ++vez;

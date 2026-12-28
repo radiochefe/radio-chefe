@@ -38,6 +38,8 @@ MEDIA_VELHA_VOLTAS = 5
 RELARGADA_VOLTAS = 2
 SC_CONFERE_S = 10.0
 PERTO_DO_FIM = 3.5
+LEMBRA_ALTO_VOLTAS = 1.0
+LEMBRA_ALTO_RESTAM = 0.8
 SEGUNDO_TRECHO_FOLGA = 0.85
 
 
@@ -85,6 +87,7 @@ class EconomiaMonitor(Monitor):
         self.sc_desde: float | None = None
         self.total = 0.0
         self.poupou = 0.0
+        self.pediu_alto: float | None = None
         self.fim_previsto: float | None = None
 
     @property
@@ -305,6 +308,23 @@ class EconomiaMonitor(Monitor):
     def litros(self, ctx: RaceContext) -> float | None:
         return self._falta(ctx, self.normal, 0) if self.paradas else None
 
+    def pede_alto(self, ctx: RaceContext) -> None:
+        if self.fuel is not None and self.fuel.fora_do_alto():
+            self.pediu_alto = ctx.laps_completed + ctx.lap_fraction()
+
+    def _lembra_do_alto(self, ctx: RaceContext) -> Message | None:
+        if self.pediu_alto is None or ctx.laps_completed + ctx.lap_fraction() - self.pediu_alto < LEMBRA_ALTO_VOLTAS:
+            return None
+        use = self.normal or (self.fuel.per_lap(ctx) if self.fuel else None)
+        if ctx.frame.flags.full_course_yellow:
+            return None
+        self.pediu_alto = None
+        restam, falta = ctx.laps_remaining(), self.fuel.real_short(ctx, use) if self.fuel and use else None
+        if (self.fuel is None or not self.fuel.fora_do_alto() or self.ja(ctx) or restam is None or restam < LEMBRA_ALTO_RESTAM
+                or falta is not None and falta > 0 and not self.resolvida):
+            return None
+        return self.msg(ctx, "fim", "economia_lembra_alto", Priority.NORMAL, level=2, ttl=30)
+
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message | None]:
         if any(isinstance(e, ev.SessionReset) for e in events):
             self.reset()
@@ -319,6 +339,7 @@ class EconomiaMonitor(Monitor):
         if self.ja(ctx) or self.fuel is not None and self.fuel.mapa_baixo():
             ctx.economizou = True
         out: list[Message | None] = []
+        poupando = self.ja(ctx)
         if self.ativa and (ctx.choveu or (dano := self._dano_manda_parar(ctx))):
             era = not self.resolvida
             self.desliga()
@@ -331,6 +352,10 @@ class EconomiaMonitor(Monitor):
             out.append(self._andamento(ctx) if self.ativa else self._sugere(ctx))
         if self.ja(ctx) and not any(out):
             out.append(self._nao_defende(ctx))
+        if poupando and not self.ja(ctx) and any(out):
+            self.pede_alto(ctx)
+        elif not any(out):
+            out.append(self._lembra_do_alto(ctx))
         return [m for m in out if m]
 
     def _safety_car(self, ctx: RaceContext) -> Message | None:

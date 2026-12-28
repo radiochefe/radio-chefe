@@ -153,6 +153,10 @@ economia_mapa_baixo:
 economia_mapa_alto:
   - "Ainda não, volta para o mapa baixo. Faltam {litros} para poupar."
 
+economia_lembra_alto:
+  - "Já pode voltar para o mapa alto, o combustível está resolvido."
+  - "{nome_}o mapa ainda está baixo. Já pode subir, o combustível chega até o fim."
+
 economia_dano:
   - "{nome_}esquece a economia: a gente vai ter que parar para consertar, e nessa parada entra o combustível que falta. Mapa alto e ritmo forte até o fim."
 

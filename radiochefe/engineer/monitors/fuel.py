@@ -15,7 +15,7 @@ from radiochefe.speech_out.message import Message, Priority
 from radiochefe.speech_out.phrases import Phrases
 from radiochefe.state import events as ev
 from radiochefe.state import weather_plan
-from radiochefe.state.race_context import PISTA_GRANDE_M, RaceContext
+from radiochefe.state.race_context import MAPA_ALTO, PISTA_GRANDE_M, RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
 SAFETY_MARGIN_LAPS = 0.3
@@ -33,10 +33,11 @@ LEMBRETE_BOX_S = 20.0
 MUDOU_VOLTAS, MUDOU_L = 1.3, 4.0
 MUDOU_FIRME_S, MUDOU_GAP_S, DEPOIS_DO_SC_S = 5.0, 45.0, 150.0
 QUIET_AFTER_BOX_CALL_S = 90.0
-MAP_CHANGE = 0.02
 MAP_HOLD_S = 8.0
 MAP_EFFECT = 0.7
 REFUEL_EXTRA_LAPS = 2.0
+LIDER_ALONGA_VOLTAS = 2
+LIDER_PNEU_MAX = 0.4
 MAP_LOW_LEVEL = 0.925
 RETAS_POR_MAPA = 6
 RETAS_VOLTAS = 24
@@ -102,6 +103,7 @@ class FuelMonitor(Monitor):
         self.litros_ditos_t = -1e9
         self.sc_visto_t = -1e9
         self.sc_antes, self.sc_mudou_t = False, -1e9
+        self.lider_alonga = False
         self.antecipada: int | None = None
         self.plano_contado: int | None = None
         self.box_no_sc: int | None = None
@@ -179,6 +181,7 @@ class FuelMonitor(Monitor):
     def watch_map(self, ctx: RaceContext) -> None:
         f = ctx.frame
         self._refine_map(ctx)
+        ctx.mapa_nivel = self._cap_level
         cap = ctx.throttle_cap()
         if cap is None:
             return
@@ -208,8 +211,13 @@ class FuelMonitor(Monitor):
         self.map_change_lap = ctx.laps_completed + 1
         self._mapa_calado = False
         self._mapa_desde = ctx.laps_completed + (0 if (ctx.lap_fraction() or 0.0) <= TROCOU_NO_COMECO else 1)
-        nome = (L("alto", "high") if level >= 0.98 else L("médio", "medium") if level >= 0.925
+        nome = (L("alto", "high") if level >= MAPA_ALTO else L("médio", "medium") if level >= 0.925
                 else L("baixo", "low"))
+        if self.economia is not None and level > old and self.economia.pediu_alto is not None:
+            if level >= MAPA_ALTO:
+                self.economia.pediu_alto = None
+            self._map_msg = None
+            return
         eco = self.economia.mapa_mudou(ctx, nome, level < MAP_LOW_LEVEL) if self.economia is not None else None
         self._map_msg = eco or self._mapa_visto(ctx, nome, level > old)
 
@@ -284,6 +292,8 @@ class FuelMonitor(Monitor):
             return ""
         if falta <= 0:
             self._mapa_calado = True
+            if self.economia is not None:
+                self.economia.pede_alto(ctx)
             return L(" Já dá para voltar ao mapa alto e chegar até o fim.",
                      " We can go back to the high map and still make the end.")
         if (self.real_short(ctx, agora) or 0.0) <= 0:
@@ -344,6 +354,9 @@ class FuelMonitor(Monitor):
     def mapa_baixo(self) -> bool:
         return self._cap_level is not None and self._cap_level < MAP_LOW_LEVEL
 
+    def fora_do_alto(self) -> bool:
+        return self._cap_level is not None and self._cap_level < MAPA_ALTO
+
     def _refine_map(self, ctx: RaceContext) -> None:
         if self._map_change_t is None or self._map_pr_ref is None or ctx.frame.t - self._map_change_t < 40:
             return
@@ -355,13 +368,6 @@ class FuelMonitor(Monitor):
             self._map_step = measured
             self.map_ratio = (self._map_before or 1.0) * measured
         self._map_change_t = None
-
-    def map_note(self, ctx: RaceContext) -> tuple[str, int] | None:
-        if self.map_change_lap is None or self.map_ratio is None or abs(self.map_ratio - 1) <= MAP_CHANGE:
-            return None
-        if ctx.laps_completed - self.map_change_lap > 3:
-            return None
-        return ("menos" if self.map_ratio < 1 else "mais"), self.map_change_lap
 
     def provisional_per_lap(self, ctx: RaceContext) -> float | None:
         first = [lap for lap in ctx.laps if lap.first and lap.fuel_used and lap.fuel_used > CONSUMO_MINIMO_L]
@@ -527,7 +533,10 @@ class FuelMonitor(Monitor):
             return latest
         sobra_do_tanque = use * (remaining - to_entry + reserve) - cap
         earliest = first + max(math.ceil(sobra_do_tanque / use), 0)
-        return min(max(half_distance(total), earliest), latest)
+        meio = half_distance(total)
+        if first <= meio - 2:
+            self.lider_alonga = ctx.class_position() == 1 and (ctx.tyre_wear_max() or 0.0) < LIDER_PNEU_MAX
+        return min(max(meio + (LIDER_ALONGA_VOLTAS if self.lider_alonga else 0), earliest), latest)
 
     def on_tick(self, ctx: RaceContext, events: list[ev.Event]) -> list[Message]:
         out: list[Message | None] = []
