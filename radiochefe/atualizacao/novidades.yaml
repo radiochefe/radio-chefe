@@ -1,3 +1,10 @@
+- versao: 0.3.51
+  data: 2026-12-29
+  pt-BR:
+    - "Tempo de cada volta: as voltas economizando combustível aparecem pintadas de verde, com o ritmo delas tracejado. Na chuva também."
+  en:
+    - "Lap times: laps spent saving fuel are shaded green, with their pace as a dashed line. Rain laps too."
+
 - versao: 0.3.50
   data: 2026-12-29
   pt-BR:

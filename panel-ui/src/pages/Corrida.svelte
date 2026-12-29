@@ -15,7 +15,7 @@
   import { itensDosPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
-  import { duracaoDaProva, melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, ritmosDaCorrida, CHUVA_VOLTA, distanciaLider, voltasComChuva, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
+  import { duracaoDaProva, melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, ritmosDaCorrida, CHUVA_VOLTA, distanciaLider, voltasComChuva, voltasEconomizando, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
 
   let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
@@ -263,10 +263,18 @@
   const ritmoMedio = $derived(calcRitmo(validas));
   const molhadas = $derived(new Set(d?.molhadas ?? (d?.voltas || []).filter((v) => v.chuva >= CHUVA_VOLTA).map((v) => v.n)));
   const ritmos = $derived(ritmosDaCorrida(validas, molhadas, noSC));
+
+  const faixasEco = $derived(semSobrepor(voltasEconomizando(voltasVis), [...noSC, ...faixasChuva]));
+  const corEco = $derived(C.series[2]);
   const opRitmo = $derived.by(() => {
     if (!d || validas.length < 2) return null;
     const med = ritmoMedio;
-    const teto = med * 1.08;
+
+    const teto = Math.max(med, ritmos.chuva || 0, ritmos.economia || 0) * 1.08;
+    const ini = voltasVis[0].n;
+    const dentro = (faixas, y, color) => (y ? lados(faixas).map(([a, b]) => [
+      { coord: [Math.max(a, ini), y], lineStyle: { color, type: [6, 4], width: 2.5, opacity: 1 } }, { coord: [b, y] }]).filter(([a, b]) => b.coord[0] > a.coord[0]) : []);
+    const verdes = lados(faixasEco).map(([a, b]) => faixa(a, b, corEco, 0.2));
     const pts = validas.map((v) => ({
       value: [v.n, Math.min(v.tempo, teto)],
       real: v.tempo, v,
@@ -280,19 +288,20 @@
         trigger: "item",
         formatter: (p) => {
           const v = p.data.v;
-          const extras = [v.pit ? t("cor.box") : "", v.valida ? "" : t("cor.invalida"), v.dano ? t("cor.com_dano") : "", v.primeira ? t("cor.largada") : ""]
+          const extras = [v.pit ? t("cor.box") : "", v.valida ? "" : t("cor.invalida"), v.dano ? t("cor.com_dano") : "", v.primeira ? t("cor.largada") : "", v.tanque?.poupou ? t("cor.economizando") : ""]
             .filter(Boolean).join(" · ");
           return `${t("cor.volta_n", { n: v.n })}: <b>${F.tempo(v.tempo)}</b>${extras ? `<br><span style="color:${C.muted}">${extras}</span>` : ""}`;
         },
       }),
       xAxis: eixoX({ type: "value", name: t("cor.eixo_volta"), nameLocation: "middle", nameGap: 26, minInterval: 1,
         min: Math.max(1, voltasVis[0].n), max: voltasVis[voltasVis.length - 1].n }),
-      yAxis: eixoY({ type: "value", scale: true, max: teto, axisLabel: { color: C.muted, formatter: (v) => F.tempo(v) } }),
+      yAxis: eixoY({ type: "value", scale: true, max: teto, axisLabel: { color: C.muted, formatter: (v) => (v === teto ? "" : F.tempo(v)) } }),
       series: [{
         type: "line", data: pts, lineStyle: { width: 2, color: C.series[0] }, symbolSize: 8,
-        markLine: { symbol: "none", silent: true, data: [{ yAxis: med }, ...linhasDoBox(paradas, voltasVis[0].n, voltasVis[voltasVis.length - 1].n, "end")], label: { show: false },
+        markLine: { symbol: "none", silent: true, data: [{ yAxis: med }, ...dentro(semSobrepor(faixasChuva, noSC), ritmos.chuva, C.text2), ...dentro(faixasEco, ritmos.economia, corEco),
+          ...linhasDoBox(paradas, voltasVis[0].n, voltasVis[voltasVis.length - 1].n, "end")], label: { show: false },
           lineStyle: { color: C.text, opacity: 0.75, type: "dashed", width: 1.5 } },
-        markArea: areas,
+        markArea: verdes.length ? { silent: true, data: [...(areas?.data || []), ...verdes] } : areas,
       }],
     };
   });
@@ -515,9 +524,8 @@
           <span style="color:{C.warning}">●</span> {t("cor.invalida")} &nbsp;
           <span style="color:{C.critical}">●</span> {t("cor.com_box")} &nbsp;
           {#if ritmoMedio}<span class="tracejado" aria-hidden="true"></span> {t("cor.ritmo", { tempo: F.tempo(ritmoMedio) })}{/if}
-          {#if ritmos.chuva}&nbsp; <span data-teste="ritmo-chuva">{t("cor.ritmo_chuva", { tempo: F.tempo(ritmos.chuva) })}</span>{/if}
-          {#if ritmos.economia}&nbsp; <span data-teste="ritmo-economia" title={t("cor.ritmo_economia_dica")}>{t("cor.ritmo_economia", { tempo: F.tempo(ritmos.economia) })}</span>{/if}
-          {#if faixasChuva.length}&nbsp; <span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")}{/if}
+          {#if faixasChuva.length || ritmos.chuva}&nbsp; <span data-teste="ritmo-chuva"><span class="faixa-ritmo" class:traco={ritmos.chuva} aria-hidden="true" style:--f={C.muted} style:--t={C.text2}></span>{ritmos.chuva ? t("cor.ritmo_chuva", { tempo: F.tempo(ritmos.chuva) }) : t("cor.chuva")}</span>{/if}
+          {#if faixasEco.length}&nbsp; <span data-teste="ritmo-economia" title={t("cor.ritmo_economia_dica")}><span class="faixa-ritmo" class:traco={ritmos.economia} aria-hidden="true" style:--f={corEco} style:--t={corEco}></span>{ritmos.economia ? t("cor.ritmo_economia", { tempo: F.tempo(ritmos.economia) }) : t("cor.economizando")}</span>{/if}
           {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}{/if}
         </div>
       {:else if aba === "pneus"}
@@ -669,6 +677,9 @@
   .chip.on { font-weight: 600; }
   .faixa-chuva { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px;
     background: var(--text-secondary, #8a8f98); opacity: .35; }
+  .faixa-ritmo { display: inline-block; position: relative; width: 22px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -2px;
+    background: color-mix(in srgb, var(--f) 30%, transparent); }
+  .faixa-ritmo.traco::after { content: ""; position: absolute; inset: 5px 2px auto; border-top: 2px dashed var(--t); }
   .compactada { margin-top: 14px; font-size: 13px; }
   .tracejado { display: inline-block; width: 18px; vertical-align: middle; border-top: 2px dashed var(--text-primary);
                opacity: .75; margin-right: 2px; }

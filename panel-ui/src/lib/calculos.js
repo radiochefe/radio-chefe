@@ -154,10 +154,13 @@ export function semSobrepor(outras, fica) {
 }
 
 export const CHUVA_VOLTA = 0.1;
-export function voltasComChuva(voltas) {
+export const voltasComChuva = (voltas) => voltasSeguidas(voltas, (v) => v.chuva >= CHUVA_VOLTA);
+
+export const voltasEconomizando = (voltas) => voltasSeguidas(voltas, (v) => v.tanque?.poupou);
+function voltasSeguidas(voltas, vale) {
   const out = [];
   for (const v of voltas || []) {
-    if (!(v.chuva >= CHUVA_VOLTA)) continue;
+    if (!vale(v)) continue;
     const ult = out[out.length - 1];
     if (ult && ult[1] === v.n - 1) ult[1] = v.n; else out.push([v.n, v.n]);
   }

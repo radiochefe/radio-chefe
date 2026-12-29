@@ -441,6 +441,7 @@ export default {
   "cor.ritmo": "ritmo médio {tempo}",
   "cor.ritmo_chuva": "ritmo na chuva {tempo}",
   "cor.ritmo_economia": "ritmo economizando {tempo}",
+  "cor.economizando": "economizando combustível",
   "cor.ritmo_economia_dica": "Só as voltas com o mapa de combustível no médio ou no baixo",
   "cor.ev.box_entrada": "Entrou no box",
   "cor.ev.box_saida": "Saiu do box",

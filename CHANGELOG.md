@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.51 (2026-12-29)
+
+- Tempo de cada volta: as voltas economizando combustível aparecem pintadas de verde, com o ritmo delas tracejado. Na chuva também.
+- *Lap times: laps spent saving fuel are shaded green, with their pace as a dashed line. Rain laps too.*
+
 ## 0.3.50 (2026-12-29)
 
 - Etapa com duas corridas: a pontuação de cada uma fica lado a lado em Regras, lida do regulamento ou mudada à mão.

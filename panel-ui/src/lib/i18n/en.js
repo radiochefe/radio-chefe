@@ -440,6 +440,7 @@ export default {
   "cor.ritmo": "average pace {tempo}",
   "cor.ritmo_chuva": "pace in the rain {tempo}",
   "cor.ritmo_economia": "fuel-saving pace {tempo}",
+  "cor.economizando": "saving fuel",
   "cor.ritmo_economia_dica": "Only the laps on the medium or low fuel map",
   "cor.ev.box_entrada": "Pitted",
   "cor.ev.box_saida": "Left the pits",
