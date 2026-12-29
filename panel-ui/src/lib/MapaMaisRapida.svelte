@@ -1,6 +1,7 @@
 <script>
 
   import { PASSO_M } from "./calculos.js";
+  import { fecharVolta } from "./curvas.js";
   import * as F from "./fmt.js";
   import { t } from "./i18n.svelte.js";
 
@@ -14,7 +15,7 @@
       const x = tracado.mx ? tracado.mx[i] : tracado.x?.[i], y = tracado.my ? tracado.my[i] : tracado.z?.[i];
       if (x != null && y != null) out.push({ x, y, m: tracado.d[i] * PASSO_M });
     }
-    return out;
+    return fecharVolta(out);
   });
   const desenho = $derived.by(() => {
     if (pontos.length < 3) return null;
@@ -25,10 +26,10 @@
     const px = (p) => [(p.x - x0) * k + margem + dx, (y1 - p.y) * k + margem + dy];
     const txt = (p) => px(p).map((v) => v.toFixed(1)).join(",");
 
-    const pedacos = setores.map((s) => {
+    const pedacos = setores.map((s, k) => {
       const i0 = pontos.findIndex((p) => p.m >= s.de);
       let i1 = pontos.findIndex((p) => p.m > s.ate);
-      if (i1 < 0) i1 = pontos.length - 1;
+      if (i1 < 0 || (k === setores.length - 1 && pontos.at(-1).m - s.ate < 150)) i1 = pontos.length - 1;
       const trecho = pontos.slice(Math.max(i0 - 1, 0), i1 + 1);
       return { ...s, linha: trecho.map(txt).join(" ") };
     }).filter((s) => s.linha.includes(" "));

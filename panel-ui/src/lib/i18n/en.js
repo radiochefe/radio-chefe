@@ -1358,6 +1358,8 @@ export default {
   "camp.reg_percentual": "The text requires {n}% of the race to score. The app doesn't work this out: mark as retired whoever fell short.",
   "camp.sim": "yes",
   "camp.nao": "no",
+  "camp.mon_pulada": "Round {lista} has no result. Number the rounds in sequence, without it",
+  "camp.mon_puladas": "Rounds {lista} have no result. Number the rounds in sequence, without them",
   "camp.mon_quantas": "How many races in each round?",
   "camp.mon_quantas_sub": "If just one round is different, you can change it below.",
   "camp.mon_prints": "Results",

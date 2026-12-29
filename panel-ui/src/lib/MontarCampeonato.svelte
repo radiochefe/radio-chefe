@@ -3,7 +3,7 @@
   import { api } from "./api.svelte.js";
   import * as F from "./fmt.js";
   import { CORES, acertarClasses, agendaDe, comVagas, marcarVolta, pistaPeloNome } from "./camp.js";
-  import { acertarNomes, buracos, corridaDoPrint, encaixarCorridas, etapaDoDocumento, juntarPrints, quantasPorEtapa } from "./montar.js";
+  import { acertarNomes, buracos, corridaDoPrint, encaixarCorridas, etapaDoDocumento, etapasFaltando, juntarPrints, quantasPorEtapa } from "./montar.js";
   import { t } from "./i18n.svelte.js";
   import Icon from "./Icon.svelte";
   import EtapaManual from "./EtapaManual.svelte";
@@ -55,6 +55,9 @@
   const nomes = $derived([...new Set(cheias.flatMap((c) => c.linhas.map((l) => l.nome)))]);
   const classes = $derived(acertarClasses(cheias.map((c) => c.linhas.map((l) => ({ classe: l.classe })))));
   const quemSou = $derived(souEu || nomes.find((n) => [eu, ...meus].some((x) => x && x.toLowerCase() === n.toLowerCase())) || "");
+
+  const puladas = $derived(temAgenda || camp ? [] : etapasFaltando(etapas.filter((e) => e.corridas.some((c) => c.linhas.length)).map((e) => e.n), base));
+  let seguidas = $state(true);
   const falha = $derived(todas.some((c) => c.erro));
 
   let escolheu = false;
@@ -146,6 +149,7 @@
   let regulamento = false, doRegulamento = "";
   async function continuar() {
     const usadas = etapas.map((e) => ({ ...$state.snapshot(e), corridas: $state.snapshot(e.corridas).filter((c) => c.linhas.length) })).filter((e) => e.corridas.length);
+    if (puladas.length && seguidas) usadas.forEach((e, i) => (e.n = base + i + 1));
     const cs = acertarClasses(usadas.flatMap((e) => e.corridas.map((c) => c.linhas)));
     const limpo = (x) => F.pista(x || "").trim().toLowerCase();
     const corridas = usadas.flatMap((e) => e.corridas.map((c) => ({ nome: e.nome.trim() || t("camp.etapa_n", { n: e.n }), data: e.data, rodada: e.n,
@@ -159,7 +163,7 @@
     for (const e of diferentes) calendario[e.n - 1].corridas = e.corridas.length;
     for (const e of usadas) if (calendario[e.n - 1] && !calendario[e.n - 1].nome) calendario[e.n - 1].nome = e.nome.trim();
 
-    const achou = camp || regulamento ? {} : await api("regras_dos_pdfs", corridas, cs.length > 1 && separar).catch(() => ({}));
+    const achou = camp || regras.pontos ? {} : await api("regras_dos_pdfs", corridas, cs.length > 1 && separar).catch(() => ({}));
     pronto({ achou: !!achou.pontos, regras: { ...achou, equipes: camp ? camp.regras.equipes : "equipe_carros" in regras, ...regras, texto: doRegulamento, corridas_por_etapa: por, calendario, etapas_previstas: camp && !regras.etapas_previstas ? 0 : ate }, corridas, eu: quemSou, por_classe: cs.length > 1 && separar });
   }
   const pseudo = $derived({ cor: "vermelho", classes, por_classe: false, eu, chave_eu: null, regras,
@@ -206,6 +210,7 @@
       {/each}
     </div>
     <button type="button" class="btn mini" onclick={() => novaEtapa()} data-teste="mon-mais-etapa">+ {t("camp.mon_mais_etapa")}</button>
+    {#if puladas.length}<label class="marca" data-teste="mon-puladas"><input type="checkbox" bind:checked={seguidas} />{t(puladas.length > 1 ? "camp.mon_puladas" : "camp.mon_pulada", { lista: puladas.join(", ") })}</label>{/if}
     {#if classes.length > 1}<label class="marca"><input type="checkbox" bind:checked={separar} />{t("camp.por_classe")} ({classes.join(", ")})</label>{/if}
     {#if nomes.length && !camp}<label class="marca eu">{t("camp.quem_sou")}<select value={quemSou} onchange={(e) => (souEu = e.target.value)} data-teste="mon-eu"><option value="">{t("camp.nao_estou")}</option>{#each [...nomes].sort((a, b) => a.localeCompare(b)) as n (n)}<option value={n}>{n}</option>{/each}</select></label>{/if}
   </div>

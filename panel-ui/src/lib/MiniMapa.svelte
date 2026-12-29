@@ -1,6 +1,7 @@
 <script>
 
   import { PASSO_M } from "./calculos.js";
+  import { fecharVolta } from "./curvas.js";
 
   let { tracado, de = 0, ate = 0, titulo = "", lado = 190, apagado = false } = $props();
 
@@ -12,7 +13,7 @@
       if (x == null || y == null) continue;
       out.push({ x, y, m: tracado.d[i] * PASSO_M });
     }
-    return out;
+    return fecharVolta(out);
   });
   const desenho = $derived.by(() => {
     if (pontos.length < 3) return null;

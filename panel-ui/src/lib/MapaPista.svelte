@@ -3,7 +3,7 @@
   import Chart from "./Chart.svelte";
   import { C, VELOCIDADE, tooltip, fonte } from "./theme.js";
   import { t } from "./i18n.svelte.js";
-  import { semPontoMorto, preencherBuracos } from "./curvas.js";
+  import { fecharVolta, semPontoMorto, preencherBuracos } from "./curvas.js";
 
   let { tracado, setores = null, altura = 420 } = $props();
 
@@ -34,7 +34,11 @@
       pts.push([x, y, tracado.v[i], tracado.d[i] * 20, marcha[i]]);
     }
     if (!pts.length) return null;
-    pts = preencherBuracos(pts);
+
+    const unida = fecharVolta(pts, (p) => [p[0], p[1], p[3]], (p, m) => [p[0], p[1], p[2], m, p[4]]);
+    const fechou = unida.length > pts.length;
+    pts = preencherBuracos(unida);
+    if (fechou) pts.pop();
 
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
 

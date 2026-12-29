@@ -1,3 +1,13 @@
+- versao: 0.3.52
+  data: 2026-12-29
+  pt-BR:
+    - "Desenho das pistas: o começo e o fim da volta agora se unem na linha de chegada, em todas as telas."
+    - "Campeonatos: o regulamento copiado do site ou do Discord é lido mesmo com a formatação."
+    - "Campeonatos: etapa cancelada pode sair da numeração, e o calendário mostra a pista onde a corrida aconteceu."
+  en:
+    - "Track drawings: the start and end of the lap now join at the finish line, on every screen."
+    - "Championships: rulebooks copied from a website or Discord are read even with their formatting."
+    - "Championships: a cancelled round can be left out of the numbering, and the calendar shows the track where the race took place."
 - versao: 0.3.51
   data: 2026-12-29
   pt-BR:

@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.52 (2026-12-29)
+
+- Desenho das pistas: o começo e o fim da volta agora se unem na linha de chegada, em todas as telas.
+- Campeonatos: o regulamento copiado do site ou do Discord é lido mesmo com a formatação.
+- Campeonatos: etapa cancelada pode sair da numeração, e o calendário mostra a pista onde a corrida aconteceu.
+- *Track drawings: the start and end of the lap now join at the finish line, on every screen.*
+- *Championships: rulebooks copied from a website or Discord are read even with their formatting.*
+- *Championships: a cancelled round can be left out of the numbering, and the calendar shows the track where the race took place.*
+
 ## 0.3.51 (2026-12-29)
 
 - Tempo de cada volta: as voltas economizando combustível aparecem pintadas de verde, com o ritmo delas tracejado. Na chuva também.

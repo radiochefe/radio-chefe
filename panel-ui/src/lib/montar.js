@@ -81,6 +81,12 @@ export function buracos(linhas) {
   return out;
 }
 
+export function etapasFaltando(usadas, base = 0) {
+  const tem = new Set(usadas), fim = Math.max(base, ...usadas), out = [];
+  for (let n = base + 1; n < fim; n++) if (!tem.has(n)) out.push(n);
+  return out;
+}
+
 function mesmoResultado(a, b) {
   const x = numerar(a), y = numerar(b), nomes = new Map(x.map((l) => [chave(l.nome), l]));
   const tempos = y.filter((l) => l.melhor && nomes.get(chave(l.nome))?.melhor);

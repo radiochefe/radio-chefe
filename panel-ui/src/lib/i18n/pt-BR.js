@@ -1359,6 +1359,8 @@ export default {
   "camp.reg_percentual": "O texto pede {n}% da prova para pontuar. O programa não calcula isso: marque como abandono quem não completou.",
   "camp.sim": "sim",
   "camp.nao": "não",
+  "camp.mon_pulada": "A etapa {lista} não tem resultado. Numerar as etapas em seguida, sem ela",
+  "camp.mon_puladas": "As etapas {lista} não têm resultado. Numerar as etapas em seguida, sem elas",
   "camp.mon_quantas": "Quantas corridas tem cada etapa?",
   "camp.mon_quantas_sub": "Se só uma etapa for diferente, dá para mudar nela, logo abaixo.",
   "camp.mon_prints": "Resultados",

@@ -433,8 +433,8 @@ def _bonus(frases: list[str]) -> dict[str, float]:
     out: dict[str, float] = {}
     tok = re.compile(rf"(?P<treino>\b{_BONUS['treino']}\b)|(?P<pole>\b{_BONUS['pole']}\b)|"
                      rf"(?P<melhor_volta>\b{_BONUS['melhor_volta']}\b)|"
-                     r"(?<![\d.,])(?<!\d:)\+?\s?(?<!\btop )(?<!\btop-)(?P<n>\d{1,2}(?:[.,]\d)?|um|one)"
-                     r"(?![\d]|\s*(?:%|:|º|°|h\b|o\b|min|seg|sec|voltas|laps|etapas|races|rounds|corridas|tentativas|carros|dias|primeir|melhores|descart|pior|drop|worst))")
+                     r"(?<![\d.,])(?<!\d[:h])\+?\s?(?<!\btop )(?<!\btop-)(?P<n>\d{1,2}(?:[.,]\d)?|um|one)"
+                     r"(?![\d]|\s*(?:%|:|º|°|h(?:\b|\d)|o\b|min|seg|sec|voltas|laps|etapas|races|rounds|corridas|tentativas|carros|dias|primeir|melhores|descart|pior|drop|worst))")
     for f in frases:
         ms = list(tok.finditer(f))
         chaves = [m for m in ms if m.lastgroup != "n"]
@@ -627,10 +627,17 @@ def _sprint(texto: str) -> dict:
     return {"pontos": um, "pontos_2": dois, "sprint": vez}
 
 
+def sem_marcas(t: str) -> str:
+    t = re.sub(r"\*\*|__|~~|`", "", t)
+    t = re.sub(r"(?m)^[ \t]*\|?[ \t:|-]*-{3,}[ \t:|-]*$", "", t)
+    t = re.sub(r"(?m)^[ \t]*(?:#{1,6}|>+|[*•])[ \t]+", "", t)
+    return re.sub(r"(?m)^[ \t]*\|[ \t]*|[ \t]*\|[ \t]*$", "", t)
+
+
 def regras(texto: str) -> dict:
     from radiochefe.regulamento import extras, sem_repetir
 
-    texto = (texto or "")[:MAX_TEXTO]
+    texto = sem_marcas((texto or "")[:MAX_TEXTO])
     limpo = sem_repetir(_sem_acento(texto))
     fr = _frases(limpo)
     out: dict[str, Any] = {}
@@ -654,6 +661,8 @@ def regras(texto: str) -> dict:
             out[k] = v
     out.update(extras(texto, fr, out.get("etapas_previstas", 0)))
     if cada:
+        out.setdefault("corridas_por_etapa", 2)
+    elif re.search(r"\b(?:corrida|race|bateria) (?:1|um|one)\b[^.\n]{0,25}\b(?:corrida|race|bateria) (?:2|dois|two)\b", limpo):
         out.setdefault("corridas_por_etapa", 2)
     elif re.search(rf"\b(?:ter|tem|tera|teremos|havera|com|mais|e|has|have|with|plus|and)(?: uma?| a)? {_SPRINT}\b", limpo):
         out.setdefault("corridas_por_etapa", 2)

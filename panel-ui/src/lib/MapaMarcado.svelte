@@ -1,5 +1,6 @@
 <script>
 
+  import { fecharVolta } from "./curvas.js";
   let { pontos, marcas = [], escolhida = null, onescolher = null, forca = null, cor = "#ef4b4b", largura = 360, altura = 290, titulo = "" } = $props();
   const M = 34;
   const p = $derived.by(() => {
@@ -7,7 +8,7 @@
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const k = Math.min((largura - 2 * M) / (x1 - x0 || 1), (altura - 2 * M) / (y1 - y0 || 1));
     const ox = (largura - (x1 - x0) * k) / 2, oy = (altura - (y1 - y0) * k) / 2;
-    return pontos.map((q) => [ox + (q[0] - x0) * k, oy + (y1 - q[1]) * k, q[2]]);
+    return fecharVolta(pontos, (q) => q, ([x, y], m) => [x, y, m]).map((q) => [ox + (q[0] - x0) * k, oy + (y1 - q[1]) * k, q[2]]);
   });
   const linha = $derived(p.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" "));
   const em = (m) => p.reduce((a, q) => (Math.abs(q[2] - m) < Math.abs(a[2] - m) ? q : a), p[0]);

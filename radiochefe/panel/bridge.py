@@ -1163,7 +1163,8 @@ class Bridge:
         if not r:
             return None
         tr = sem_ponto_solto(sem_sobra_da_sessao(json.loads(r[0]["dados"])))
-        tr["mx"], tr["my"] = mapa_xy(r[0]["pista_id"], tr.get("x", []), tr.get("z", []))
+        liso = emendar(tr)
+        tr["mx"], tr["my"] = mapa_xy(r[0]["pista_id"], liso.get("x", []), liso.get("z", []))
         tr["caixa"] = self._caixa_da_sessao(sid, r[0]["pista_id"])
         return tr
 

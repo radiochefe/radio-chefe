@@ -267,6 +267,9 @@ class Campeonatos:
                 x.update({k: tem[k] for k in auto}, auto=auto)
                 if "nome" in auto:
                     x["pista_id"] = e.get("pista_id")
+            onde, dita = str(e.get("pista_id") or ""), str(x.get("pista_id") or "")
+            if onde and dita and onde.split(":")[0] != dita.split(":")[0]:
+                x.update(nome=tem["nome"] or x["nome"], pista_id=onde)
         return {**c["regras"], "calendario": agenda}
 
     def _meu_nome_nele(self, c: dict, meu_nome: str) -> str:

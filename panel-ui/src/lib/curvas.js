@@ -55,6 +55,14 @@ export function semPontoMorto(marchas) {
   return out;
 }
 
+const VAO_M = 100;
+export function fecharVolta(pts, xy = (p) => [p.x, p.y, p.m], noMetro = (p, m) => ({ ...p, m })) {
+  if (pts.length < 10) return pts;
+  const [ax, ay, am] = xy(pts[pts.length - 1]), [bx, by, bm] = xy(pts[0]);
+  const vao = Math.hypot(bx - ax, by - ay);
+  return vao > VAO_M || bm > VAO_M ? pts : [...pts, noMetro(pts[0], am + vao)];
+}
+
 export function preencherBuracos(pts, passo = 20, max = 400) {
   const out = [];
   for (let i = 0; i < pts.length; i++) {
