@@ -957,7 +957,7 @@ class Bridge:
     def campeonato(self, cid: str) -> dict | None:
         c = self._camps().abrir(str(cid), self._meu_nome())
         if c:
-            pistas = {e.get("pista_id") for e in c["etapas"]} - {None}
+            pistas = {e.get("pista_id") for e in [*c["etapas"], *c["regras"]["calendario"]]} - {None}
             c["contornos"] = {p: self.contorno(p) for p in pistas}
         return c
 
@@ -1076,9 +1076,16 @@ class Bridge:
 
     def ler_regulamento(self, texto: str, nome: str = "", dados: str = "") -> dict:
         from radiochefe.leitura import regras, texto_do_arquivo
+        from radiochefe.pista_pelo_nome import nome_certo
 
         texto = texto_do_arquivo(str(nome), str(dados)) if dados else str(texto)
-        return {"leu": bool(texto.strip()), "regras": regras(texto)}
+        achou = regras(texto)
+        for x in achou.get("calendario") or []:
+            x["nome"] = nome_certo(x["nome"])
+        return {"leu": bool(texto.strip()), "regras": achou, "texto": texto.strip()}
+
+    def pista_certa(self, nome: str) -> dict:
+        return self._camps().pista_da_etapa({"nome": str(nome)[:60]}, self.contorno)
 
     def ler_resultado(self, dados: str, conhecidos: list | None = None) -> dict:
         from radiochefe.leitura import casar, ler_resultado
@@ -1387,7 +1394,9 @@ class Bridge:
         return svg(pts), svg(self._box(pista_id))
 
     def contorno(self, pista_id: str, pontos: int = 160) -> str:
-        return self._desenho(pista_id, pontos)[0]
+        from radiochefe.tracks.desenhos import desenhos
+
+        return self._desenho(pista_id, pontos)[0] or (desenhos().get(pista_id) or {}).get("traco", "")
 
     def pista(self, pista_id: str) -> dict | None:
         sessoes = self._q("SELECT * FROM sessoes WHERE pista_id = ? ORDER BY inicio DESC", (pista_id,))

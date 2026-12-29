@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 PASTA = Path(__file__).with_name("media") / "fotos"
-TEMAS = ("formula", "prototipo", "gt", "turismo", "kart", "box", "pista", "bandeira", "pneus")
+TEMAS = ("formula", "prototipo", "gt", "turismo", "caminhao", "kart", "box", "pista", "bandeira", "pneus")
 ALTURA = {"formula-1": 68, "formula-2": 38, "formula-3": 62, "formula-4": 68, "prototipo-1": 68, "prototipo-2": 62,
           "prototipo-3": 66, "gt-1": 36, "gt-2": 58, "gt-3": 78, "gt-4": 62, "turismo-1": 45, "turismo-2": 52, "kart-1": 62,
           "box-1": 42, "pista-3": 62, "bandeira-1": 40}
@@ -14,7 +14,8 @@ PALAVRAS = {
     "kart": ("kart",),
     "formula": ("formula", "fórmula", "f1", "f3", "indy", "mp4/"),
     "prototipo": ("lmp", "lmdh", "hypercar", "protótipo", "prototipo", "endurance", "resist", "le mans", "wec", "24 h"),
-    "turismo": ("stock", "turismo", "marcas", "truck", "nascar"),
+    "caminhao": ("truck", "caminh"),
+    "turismo": ("stock", "turismo", "marcas", "nascar"),
     "gt": ("gt",),
 }
 

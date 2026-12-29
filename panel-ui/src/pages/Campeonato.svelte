@@ -137,7 +137,7 @@
   {#if sumiu}<div class="card vazio" style="margin-top:14px">{t("camp.sumiu")}</div>
   {:else if !c}<Esqueleto tipo="tabela" />
   {:else}
-    <div class="capa" style:--cor={CORES[c.cor]}>
+    <div class="capa" class:baixa={aba === "regras"} style:--cor={CORES[c.cor]}>
       <FundoFoto foto={c.foto} />
       {#if ultima && !c.foto}<svg viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={ultima} /></svg>{/if}
       <div class="nome"><h1>{c.nome}</h1>
@@ -147,7 +147,7 @@
     {#if documento}<div class="doc"><button class="btn" onclick={() => { documento = false; erro = false; }}>← {t("bv.voltar")}</button>{#if erro}<div class="erro" role="alert">{t("camp.erro")}</div>{/if}
       <MontarCampeonato camp={c} eu={c.apelido || c.eu} pronto={acrescentar} botao={t("camp.doc_por")} /></div>
     {:else}
-    <div class="ets" class:varias style:--cor={CORES[c.cor]}>
+    {#if aba !== "regras"}<div class="ets" class:varias style:--cor={CORES[c.cor]}>
       {#each rodadas as r, k (r.n)}
         {#each Array.from({ length: r.n - 1 - (rodadas[k - 1]?.n || 0) }, (_, i) => r.n - 1 - i).reverse() as n (n)}{@render vazia(n)}{/each}
         {@const e = c.etapas[r.quais[0]]}
@@ -162,9 +162,9 @@
               {#if r.quais.length > 1}<span class="muted">{t("camp.corrida_n", { n: c.rodadas[i][1] })}</span>{:else if varias}<span class="muted">{t("camp.corrida_unica")}</span>{/if}<b class:um={m?.pos === 1 && !m.dsq}>{m ? cel(m) : "—"}</b><span class="muted">{m ? `+${pts(m.pontos)}` : t("camp.faltou")}</span></button>
           {/each}</div></div>
       {/each}
-      <button class="et falta add" class:fino={acabou} onclick={() => (adicionando = true)} data-teste="camp-adicionar">{#if vem?.nome}<span class="vem">{t("camp.etapa_n", { n: nVem })}<strong>{vem.nome}</strong></span>{/if}<b>+</b>{t("camp.add_corrida")}</button>
+      <button class="et falta add" class:fino={acabou} onclick={() => (adicionando = true)} data-teste="camp-adicionar">{#if vem?.nome}<span class="vem">{t("camp.etapa_n", { n: nVem })}<strong>{F.pista(vem.nome)}</strong></span>{#if c.contornos[vem.pista_id]}<span class="tr"><Tracado pontos={c.contornos[vem.pista_id]} tamanho={46} grosso={5} carro={false} /></span>{/if}{/if}<b>+</b>{t("camp.add_corrida")}</button>
       {#each etapasVazias(meia ? feitas - 1 : feitas, previstas) as n (n)}{@render vazia(n)}{/each}
-    </div>
+    </div>{/if}
     <div class="barra-abas">
       <div class="seletor">{#each ABAS as x}<button class:ativo={aba === x} onclick={() => { aba = x; if (x === "etapas") aberta = null; }} data-teste="camp-aba-{x}">{t(x === "previsao" && acabou ? "camp.aba.como_foi" : `camp.aba.${x}`)}</button>{/each}</div>
       {#if chaves.length > 1}<select value={qual} onchange={(e) => (classe = e.target.value)} aria-label={t("tra.classe")}>{#each chaves as k}<option value={k}>{k}</option>{/each}</select>{/if}
@@ -251,8 +251,7 @@
       </div>
 
     {:else if aba === "regras"}
-      {#if guardado}<div class="certo" role="status">{t("camp.guardado")}</div>{/if}
-      <FormCampeonato dados={c} {ligas} botao={t("camp.salvar")} salvar={salvarRegras} />
+      <FormCampeonato dados={c} {ligas} botao={t("camp.salvar")} salvar={salvarRegras} contornos={c.contornos}>{#snippet aviso()}{#if guardado}<span class="certo" role="status">{t("camp.guardado")}</span>{/if}{/snippet}</FormCampeonato>
       {#if c.classes.length > 1}<div class="card" style="margin-top:14px"><label class="marca"><input type="checkbox" checked={c.por_classe} onchange={(e) => mudar({ por_classe: e.target.checked })} />{t("camp.por_classe")}</label></div>{/if}
       {#if parecidos.length}<div style="margin-top:14px">{@render trocaram()}</div>{/if}
       {#if todos.length}<div class="card regras" style="margin-top:14px"><h2>{t("camp.iguais")}</h2><div class="muted dica" style="margin:0">{t("camp.iguais_dica")}</div>
@@ -267,12 +266,13 @@
 </div>
 {#if adicionando}<AdicionarCorridas camp={c} metade={meia} fechar={() => { adicionando = false; carregar(); }} manual={() => { adicionando = false; aMao = {}; }} documento={() => { adicionando = false; documento = true; }} />{/if}
 {#if aMao}<EtapaManual camp={c} etapa={aMao.sessao ? $state.snapshot(aMao) : null} fechar={(mudou) => { aMao = null; if (mudou) carregar(); }} />{/if}
-{#snippet vazia(n)}<div class="et falta" role="group" class:alvo={alvo === n} {...solta(n)} data-teste="etapa-vazia">{t("camp.etapa_n", { n })}{#if c.regras.calendario?.[n - 1]?.nome}<small>{c.regras.calendario[n - 1].nome}</small>{/if}</div>{/snippet}
+{#snippet vazia(n)}<div class="et falta" role="group" class:alvo={alvo === n} {...solta(n)} data-teste="etapa-vazia">{t("camp.etapa_n", { n })}{#if c.regras.calendario?.[n - 1]?.nome}{@const x = c.regras.calendario[n - 1]}{#if c.contornos[x.pista_id]}<span class="tr"><Tracado pontos={c.contornos[x.pista_id]} tamanho={varias ? 66 : 54} grosso={5} carro={false} /></span>{/if}<small>{F.pista(x.nome)}</small>{/if}</div>{/snippet}
 {#snippet mais()}{#if tab.linhas.length > LISTA + 1}<button class="btn mini" style="margin-top:8px" onclick={() => (todosNaTabela = !todosNaTabela)}>{todosNaTabela ? `${t("comum.menos")} ▲` : `${t("comum.mais", { n: tab.linhas.length - LISTA })} ▼`}</button>{/if}{/snippet}
 
 <style>
   .topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; } .acoes { display: flex; align-items: center; gap: 10px; }
   .capa { position: relative; overflow: hidden; border-radius: 18px; background: var(--cor); color: #fff; padding: 26px 30px; min-height: 150px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin: 14px 0 16px; }
+  .capa.baixa { min-height: 0; padding: 14px 24px; align-items: center; margin-bottom: 12px; } .baixa h1 { font-size: 22px; margin-bottom: 2px; } .baixa .q { display: none; }
   .capa svg { position: absolute; right: 220px; top: -40px; width: 260px; height: 240px; opacity: 0.2; }
   .capa polyline { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
   .capa .nome { position: relative; min-width: 0; } .capa h1 { font-size: 32px; margin: 0 0 6px; color: #fff; overflow-wrap: anywhere; }
@@ -294,6 +294,7 @@
   .et.v { border-top-color: #d9a514; }
   .falta { border: 1px dashed var(--border-strong); background: transparent; color: var(--text-muted); display: grid; place-content: center; }
   .et small { display: block; } .quem small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); } .quem .presenca { color: var(--serious-text, var(--text-secondary)); } .doc { display: grid; gap: 12px; justify-items: start; } .doc > :global(.monta) { width: 100%; }
+  .tr { display: grid; place-items: center; margin: 5px 0 3px; } .tr :global(svg) { opacity: 0.75; } .add .tr :global(svg) { opacity: 1; } .add:has(.tr) b { font-size: 22px; line-height: 1; } .fino .tr { display: none; }
   .vem { color: var(--text-muted); } .vem strong { display: block; color: var(--text-primary); font-size: 13px; overflow-wrap: anywhere; }
   .add { border-color: var(--cor); color: var(--text-primary); } .add b { color: var(--cor); font-size: 30px; }
   .barra-abas { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
@@ -308,7 +309,7 @@
   .cab { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .onde-fica { margin: 4px 0 14px; } .et[draggable="true"] { cursor: grab; } .et.puxando { opacity: 0.45; } .et.alvo { border: 2px dashed var(--cor); background: var(--surface-2); }
   .parecidos { margin-bottom: 14px; } .par { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); } .par span:last-child { display: flex; gap: 6px; flex: none; } .parecidos > .primario { margin-top: 10px; }
-  .certo { color: var(--good-text); margin-bottom: 10px; }
+  .certo { color: var(--good-text); font-weight: 600; }
   @media (max-width: 1080px) { .duas { grid-template-columns: 1fr; } }
   .seletor { display: flex; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 4px; }
   .seletor button { border: 0; background: none; border-radius: 7px; padding: 6px 13px; cursor: pointer; color: var(--text-secondary); font-weight: 600; }

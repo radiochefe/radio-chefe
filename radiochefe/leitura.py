@@ -526,6 +526,14 @@ _QUAL = re.compile(r"\b(?:(?:corrida|bateria|race|heat|prova) +(?P<n>1|2|um|dois
 _PRIMEIRA = {"1", "um", "one", "i", "primeir", "first"}
 
 
+def _pontos_da_sprint(texto: str) -> list[float]:
+    limpo = _sem_acento(texto)
+    for m in re.finditer(r"\b(?:sprint|curta)\b", limpo):
+        if p := ler_pontos(limpo[m.end():m.end() + 120].split("\n")[0]):
+            return p
+    return []
+
+
 def _pontos_de_cada(texto: str) -> list[list[float]]:
     limpo = _sem_acento(texto)
     ms = list(_QUAL.finditer(limpo))
@@ -553,6 +561,54 @@ def _pontos_de_cada(texto: str) -> list[list[float]]:
     return [achou[0], achou[1]] if len(achou) == 2 and achou[0] != achou[1] else []
 
 
+_SPRINT = r"(?:corridas? |provas? )?(?:sprints?|curtas?)(?: races?)?"
+_POSTO = r"\s?(?:[ºª°.):-]|o\b)?\s*(?:lugar|colocado|place)?[\s:=-]*\d{1,3}(?:[.,]\d(?!\d))?"
+_LISTA = re.compile(rf"(?<!\d)1{_POSTO}(?:[^\d\n]{{0,12}}[\n\s]*(?!1o)\d{{1,2}}(?:[ºª°]|o\b){_POSTO})+"
+                    r"|(?<![\d.,/])\d{1,3}(?:[.,]\d(?!\d))?"
+                    r"(?:\s*(?:pontos?|pts|points?)?\s*[-,;/|> ]\s*(?:e |and )?\d{1,3}(?!\s?[ºª°%]|\d)){2,}")
+_NORMAL = r"normal|principal|longa|main|feature"
+_ORDINAIS = [(re.compile(rf"\b(?:{p})\b(?=(?: lugar| colocado| place)?[\s:=-]*\d)"), f"{n}o") for n, p in enumerate(
+    ("primeiro|first", "segundo|second", "terceiro|third", "quarto|fourth", "quinto|fifth", "sexto|sixth", "setimo|seventh",
+     "oitavo|eighth", "nono|ninth", "decimo|tenth"), 1)]
+
+
+def _sprint(texto: str) -> dict:
+    limpo = _sem_acento(texto)
+    for r, n in _ORDINAIS:
+        limpo = r.sub(n, limpo)
+    if not re.search(rf"\b{_SPRINT}\b", limpo):
+        return {}
+    listas: list[tuple[int, int, list[float]]] = []
+    for m in _LISTA.finditer(limpo):
+        pontos = ler_pontos(m.group(0)) or [float(x) for x in re.findall(r"\d+", m.group(0))]
+        if len(pontos) >= 2 and pontos[0] > pontos[-1] and all(a >= b for a, b in zip(pontos, pontos[1:], strict=False)):
+            listas.append((m.start(), m.end(), pontos))
+    dela, outra, fim = None, None, 0
+    depois = re.compile(rf"\s*(?:pontos?|pts|points?)?[\s,]*(?:n[ao]s?|d[ao]s?|pr[ao]s?|para (?:as? )?|for|in|at|\()\s*"
+                        rf"(?:the |each |cada )?(?P<sprint>{_SPRINT}\b)?[a-z0-9 ]*")
+    for a, b, pontos in listas:
+        m = depois.match(limpo, b)
+        ditos = re.findall(rf"\b(?:(sprint|curta)|{_NORMAL})\b", limpo[fim:a])
+        eh = bool(m["sprint"]) if m else bool(ditos and ditos[-1])
+        fim = m.end() if m else b
+        if eh and dela is None:
+            dela = (a, pontos)
+        elif not eh and outra is None:
+            outra = (a, pontos)
+    if dela and outra is None and len(listas) >= 2:
+        outra, dela = (listas[0][0], listas[0][2]), (listas[1][0], listas[1][2])
+    if outra and dela is None and re.search(rf"\b{_SPRINT}\b[^.\n]{{0,40}}\b(?:metade|half)\b|\b(?:metade|half)\b[^.\n]{{0,40}}"
+                                            rf"\b{_SPRINT}\b", limpo):
+        dela = (outra[0] + 1, [x / 2 for x in outra[1]])
+    if not dela or not outra or dela[1] == outra[1]:
+        return {}
+    m = re.search(r"\b(?:(?:corrida|race|bateria) ?([12])|(primeir|segund|first|second)a? (?:corrida|race|bateria))\b"
+                  r"[^.\n\d]{0,20}\b(?:sprint|curta)\b", limpo)
+    vez = (1 if (m[1] or m[2]) in ("1", "primeir", "first") else 2) if m else 1 if dela[0] < outra[0] else 2
+    um, dois = (dela[1], outra[1]) if vez == 1 else (outra[1], dela[1])
+    return {"pontos": um, "pontos_2": dois, "sprint": vez}
+
+
 def regras(texto: str) -> dict:
     from radiochefe.regulamento import extras, sem_repetir
 
@@ -567,12 +623,18 @@ def regras(texto: str) -> dict:
         out["pontos"] = [float(x) for x in PONTOS_F1]
     if cada := _pontos_de_cada(texto):
         out["pontos"], out["pontos_2"] = cada
+        if re.search(rf"\b{_SPRINT}\b", _sem_acento(texto)):
+            out["sprint"] = 1 if _pontos_da_sprint(texto) == cada[0] else 2
+    elif cada := _sprint(texto):                                # type: ignore[assignment]
+        out.update(cada)
     out.update(_bonus(fr))
     for k, v in (("descartes", _descartes(fr)), ("abandono_pontua", _abandono(fr)), ("etapas_previstas", _etapas(fr, limpo))):
         if v is not None:
             out[k] = v
     out.update(extras(texto, fr, out.get("etapas_previstas", 0)))
     if cada:
+        out.setdefault("corridas_por_etapa", 2)
+    elif re.search(rf"\b(?:ter|tem|tera|teremos|havera|com|mais|e|has|have|with|plus|and)(?: uma?| a)? {_SPRINT}\b", limpo):
         out.setdefault("corridas_por_etapa", 2)
     for f in fr:
         m = re.search(r"(\d{2})\s?%", f)

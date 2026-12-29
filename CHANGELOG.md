@@ -2,6 +2,21 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.49 (2026-12-29)
+
+- Campeonatos: o regulamento que você escreveu fica guardado e aparece em Editar, para mudar quando quiser.
+- Sprint: a pontuação dela é lida do regulamento e aparece ao lado da principal.
+- Calendário: o nome da pista é corrigido sozinho e o traçado aparece em cada etapa, mesmo das que você ainda não correu.
+- Tela de editar reorganizada: quase tudo à vista, sem rolar.
+- 81 fotos novas para ligas e campeonatos, com filtro por tipo: Fórmula, GT, protótipo, caminhão, kart, box, pista e mais.
+- O programa abre no tamanho e no lugar em que você deixou, tela cheia incluída.
+- *Championships: the rulebook you typed is kept and shows up in Edit, so you can change it any time.*
+- *Sprint: its points are read from the rulebook and shown next to the feature race.*
+- *Calendar: track names are corrected automatically and the layout shows on every round, even for tracks you have not raced.*
+- *Edit screen reorganised: almost everything in view, without scrolling.*
+- *81 new photos for leagues and championships, with a filter by type: Formula, GT, prototype, truck, kart, pit, track and more.*
+- *The program opens at the size and place you left it, maximised included.*
+
 ## 0.3.48 (2026-12-29)
 
 - Estratégia: com safety car programado, o rádio diz em que volta ele deve sair e já inclui isso no plano. Em Regras, também.

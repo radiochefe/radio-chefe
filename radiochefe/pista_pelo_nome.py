@@ -12,7 +12,7 @@ _SOBRA = re.compile(r"201[6-9]|202\d|\d{1,2}|\d+(?:km|h|a|o|st|nd|rd|th)|1000|50
                     r"|modern[ao]?|circuito?|autodromo|internacional|international|raceway|park|full|completa|etapa|round|rodada|stage|race|corrida"
                     r"|final|sprint|stock|rolex|de|do|da|of|the|at|no|na|sem|without|em")
 _APELIDOS = tuple((re.compile(rf"\b(?:{de})\b"), para) for de, para in (
-    (r"petit le mans", "road atlanta"),
+    (r"petit le mans", "road atlanta"), (r"campo grande", "campogrande"),
     (r"le mans circuit des 24 heures du mans|24 heures du mans|(?:circuito? )?(?:de )?la sarthe|le ?mans", "lemans"),
     (r"spa ?franco?r?champs|francorchamps|spa", "spa"),
     (r"red bull ring|a1 ring|zeltweg|spielberg", "spielberg"),
@@ -46,6 +46,32 @@ _LUGARES = frozenset(para.replace(" ", "") for _, para in _APELIDOS) | frozenset
 
 def e_pista(nome: str) -> bool:
     return _partes(nome)[0] in _LUGARES
+
+
+_NOMES = {
+    "lemans": "Le Mans", "spa": "Spa-Francorchamps", "azure": "Azure Circuit", "imola": "Ímola", "velocitta": "Velo Città",
+    "nurburgring": "Nürburgring", "hockenheim": "Hockenheim", "lagunaseca": "Laguna Seca", "roadatlanta": "Road Atlanta",
+    "roadamerica": "Road America", "brandshatch": "Brands Hatch", "oulton": "Oulton Park", "cadwell": "Cadwell Park",
+    "donington": "Donington Park", "campogrande": "Campo Grande", "santacruzsul": "Santa Cruz do Sul",
+    "santacruz": "Santa Cruz do Sul", "taruma": "Tarumã", "goiania": "Goiânia", "brasilia": "Brasília",
+    "jacarepagua": "Jacarepaguá", "guapore": "Guaporé", "watkinsglen": "Watkins Glen", "longbeach": "Long Beach",
+    "indianapolis": "Indianápolis", "cordoba": "Córdoba", "buenosaires": "Buenos Aires",
+    "termasriohondo": "Termas de Río Hondo", "virginia": "Virginia"}
+_PROVA = re.compile(r"\d|\b(?:horas?|hours?|milhas|miles|petit"
+                    r"|final|finale|sprint|endurance|rolex|corrida|race|etapa|round)\b|[•|(]", re.I)
+
+
+def nome_certo(nome: str) -> str:
+    nome = " ".join((nome or "").split())
+    base, outro = _partes(nome)
+    if len(base) < 3 or outro or _PROVA.search(nome):
+        return nome
+    if base not in _LUGARES:
+        nota, perto = max((SequenceMatcher(None, base, x, autojunk=False).ratio(), x) for x in _LUGARES)
+        if nota < 0.88:
+            return nome
+        base = perto
+    return _NOMES.get(base) or base.capitalize()
 
 
 def _partes(nome: str) -> tuple[str, frozenset[str]]:

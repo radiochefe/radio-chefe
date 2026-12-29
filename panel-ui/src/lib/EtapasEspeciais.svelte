@@ -1,9 +1,21 @@
 <script>
 
   import * as F from "./fmt.js";
+  import { api } from "./api.svelte.js";
   import { agendaDe } from "./camp.js";
+  import Tracado from "./Tracado.svelte";
   import { t } from "./i18n.svelte.js";
-  let { regras, mudar } = $props();
+  let { regras, mudar, contornos = {} } = $props();
+  let achados = $state({});
+  const desenho = (e) => contornos[e.pista_id] || achados[e.nome];
+  $effect(() => { for (const e of agenda) if (e.nome && !contornos[e.pista_id] && !(e.nome in achados)) procurar(e.nome); });
+  const procurar = (nome) => api("pista_certa", nome).then((r) => { achados[r.nome] = achados[nome] = r.contorno; return r; }).catch(() => null);
+
+  async function pista(i, nome) {
+    por(i, { nome, pista_id: undefined });
+    const r = nome.trim() && await procurar(nome);
+    if (r && r.nome !== nome && agenda[i]?.nome === nome) por(i, { nome: r.nome });
+  }
   const agenda = $derived(agendaDe(regras));
   const por = (i, m) => mudar(agenda.map((e, j) => (j === i ? { ...e, ...m } : e)));
   const vezes = (x) => { const v = Number(String(x).replace(/[^\d.,]/g, "").replace(",", ".")); return v > 0 ? Math.min(10, v) : 1; };
@@ -13,7 +25,7 @@
   <thead><tr><th class="num">{t("camp.col.etapa")}</th><th>{t("tab.pista")}</th><th>{t("camp.cal_data")}</th><th class="num">{t("camp.cal_corridas")}</th><th class="num">{t("camp.cal_pontos")}</th><th class="num">{t("camp.cal_bonus")}</th><th class="num">{t("camp.cal_descarta")}</th></tr></thead>
   <tbody>{#each agenda as e, i (i)}
     <tr class:especial={e.pontos !== 1 || e.bonus !== 1 || !e.descarta}><td class="num">{i + 1}</td>
-      <td><input type="text" value={e.nome} maxlength="60" title={e.data ? F.dia(e.data) : undefined} aria-label={t("camp.mon_pista")} onchange={(ev) => por(i, { nome: ev.target.value })} /></td>
+      <td><div class="pista"><span class="des">{#if desenho(e)}<Tracado pontos={desenho(e)} tamanho={30} grosso={6} carro={false} />{/if}</span><input type="text" value={e.nome} maxlength="60" title={e.data ? F.dia(e.data) : undefined} aria-label={t("camp.mon_pista")} onchange={(ev) => pista(i, ev.target.value)} data-teste="cal-pista" /></div></td>
       <td><input type="date" value={e.data} aria-label={t("camp.cal_data")} onchange={(ev) => por(i, { data: ev.target.value })} data-teste="cal-data" /></td>
       <td class="num"><select value={e.corridas} aria-label={t("camp.cal_corridas")} onchange={(ev) => por(i, { corridas: Number(ev.target.value) })}><option value={0}>{regras.corridas_por_etapa}</option>{#each [1, 2, 3, 4, 5].filter((n) => n !== regras.corridas_por_etapa) as n}<option value={n}>{n}</option>{/each}</select></td>
       {#each ["pontos", "bonus"] as k}<td class="num"><input type="text" class="curto" inputmode="decimal" value="{F.numero(e[k])}×" aria-label={t(`camp.cal_${k}`)} onchange={(ev) => { por(i, { [k]: vezes(ev.target.value) }); ev.target.value = `${F.numero(vezes(ev.target.value))}×`; }} data-teste="cal-{k}" /></td>{/each}
@@ -21,6 +33,7 @@
   {/each}</tbody></table></div>
 
 <style>
+  .pista { display: flex; align-items: center; gap: 8px; } .des { width: 30px; height: 30px; flex: none; } .pista input { flex: 1; min-width: 0; }
   .rola { overflow-x: auto; } td, th { padding: 5px 6px; }
   input[type="text"] { width: 100%; min-width: 110px; box-sizing: border-box; padding: 7px 9px; } input[type="date"] { padding: 6px 8px; width: 138px; box-sizing: border-box; font: inherit; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-primary); } input.curto { width: 52px; min-width: 0; text-align: center; }
   select { padding: 6px 8px; width: 64px; min-width: 0; } input[type="checkbox"] { accent-color: var(--cor); }

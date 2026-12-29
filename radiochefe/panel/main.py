@@ -51,7 +51,7 @@ def main() -> int:
         print("Falta o pywebview: pip install -r requirements.txt")
         return 1
     from radiochefe.panel.bridge import Bridge
-    from radiochefe.panel.janela import FUNDOS, ajustar, app_id, fechar_uma_vez
+    from radiochefe.panel.janela import FUNDOS, ajustar, app_id, fechar_uma_vez, lembrar
 
     app_id()
 
@@ -71,6 +71,7 @@ def main() -> int:
     janela = webview.create_window(idioma.titulo_janela(), url=PAGINA.resolve().as_uri(), js_api=bridge,
                                    width=1360, height=860, min_size=(980, 640), background_color=FUNDOS[tema])
     bridge._janela = janela
+    lembrar(janela)
 
 
     def _config():

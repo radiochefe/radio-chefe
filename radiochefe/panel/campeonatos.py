@@ -12,7 +12,7 @@ from pathlib import Path
 
 from radiochefe import campeonato as K
 from radiochefe.panel import fotos
-from radiochefe.pista_pelo_nome import mesma_pista
+from radiochefe.pista_pelo_nome import mesma_pista, nome_certo
 from radiochefe.reconhecer import apelidos, classe_escrita, noite
 from radiochefe.storage.reports import open_db
 from radiochefe.telemetry.model import class_family
@@ -83,16 +83,30 @@ class Campeonatos:
 
     @staticmethod
     def _achar_pistas(con: sqlite3.Connection, camps: list[dict]) -> None:
+        agenda = [x for c in camps for x in (c.get("regras") or {}).get("calendario") or [] if x.get("nome")]
+        for x in agenda:
+            x["nome"] = nome_certo(x["nome"])
         faltam = [e for c in camps for e in c.get("etapas") or []
-                  if e.get("manual") and not e.get("pista_id") and not e.get("sem_desenho")]
+                  if e.get("manual") and not e.get("pista_id") and not e.get("sem_desenho")] + agenda
         if not faltam:
             return
         from radiochefe.panel.bridge import nome_pista
+        from radiochefe.tracks.desenhos import desenhos
 
         pistas = [(pid, nome_pista(nome)) for pid, nome in con.execute(
             "SELECT pista_id, pista FROM sessoes WHERE pista_id != '' GROUP BY pista_id ORDER BY MAX(inicio) DESC")]
+        tem = {pid for pid, _ in pistas}
+        pistas += [(pid, d["nome"]) for pid, d in desenhos().items() if pid not in tem]
         for e in faltam:
             e["pista_id"] = mesma_pista(e.get("nome") or "", pistas)
+
+    def pista_da_etapa(self, x: dict, contorno) -> dict:
+        con = open_db(self.db, readonly=True)
+        try:
+            self._achar_pistas(con, [{"regras": {"calendario": [x]}}])
+        finally:
+            con.close()
+        return {**x, "contorno": contorno(x["pista_id"]) if x.get("pista_id") else ""}
 
     def _filtrados(self, camp: str) -> list[dict]:
         return [c for c in self._todos() if camp in ("", "todos", c["id"], f"liga:{c.get('liga')}")]

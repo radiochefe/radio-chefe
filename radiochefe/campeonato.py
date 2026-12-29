@@ -7,6 +7,7 @@ from radiochefe.telemetry.model import class_family
 
 VOCE = "::voce::"
 MAX_POSICOES = 60
+MAX_TEXTO = 60_000
 PONTOS_F1 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 CORES = ("vermelho", "azul", "verde", "laranja", "roxo", "grafite")
 REGRAS = {"pontos": PONTOS_F1, "pole": 0.0, "melhor_volta": 0.0, "treino": 0.0, "descartes": 0, "abandono_pontua": False,
@@ -20,6 +21,8 @@ REGRAS = {"pontos": PONTOS_F1, "pole": 0.0, "melhor_volta": 0.0, "treino": 0.0, 
           "descarte_bonus": True,
           "equipes": True,
           "pontos_2": [],
+          "sprint": 0,
+          "texto": "",
           "calendario": []}
 
 
@@ -44,6 +47,8 @@ def limpar_regras(r: dict | None) -> dict:
             **{k: bool(r.get(k, True)) for k in ("falta_descarta", "descarte_bonus", "equipes")},
             "pole_primeira": bool(r.get("pole_primeira", True)), "presenca": int(max(0, _num(r.get("presenca"), 100))),
             "equipe_carros": int(max(0, _num(r.get("equipe_carros"), 20))),
+            "sprint": (2 if r.get("sprint") == 2 else 1) if r.get("sprint") in (1, 2) and outra and outra != pontos else 0,
+            "texto": str(r.get("texto") or "")[:MAX_TEXTO],
             "calendario": [_da_agenda(x) for x in (r.get("calendario") if isinstance(r.get("calendario"), list) else [])[:100]]}
 
 

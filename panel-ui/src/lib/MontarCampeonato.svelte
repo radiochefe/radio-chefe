@@ -143,7 +143,7 @@
     for (const x of cheias) if (x !== c) for (const l of x.linhas) if (troca[l.nome] && !x.linhas.some((y) => y.nome === troca[l.nome])) l.nome = troca[l.nome];
     conferindo = null;
   }
-  let regulamento = false;
+  let regulamento = false, doRegulamento = "";
   async function continuar() {
     const usadas = etapas.map((e) => ({ ...$state.snapshot(e), corridas: $state.snapshot(e.corridas).filter((c) => c.linhas.length) })).filter((e) => e.corridas.length);
     const cs = acertarClasses(usadas.flatMap((e) => e.corridas.map((c) => c.linhas)));
@@ -160,7 +160,7 @@
     for (const e of usadas) if (calendario[e.n - 1] && !calendario[e.n - 1].nome) calendario[e.n - 1].nome = e.nome.trim();
 
     const achou = camp || regulamento ? {} : await api("regras_dos_pdfs", corridas, cs.length > 1 && separar).catch(() => ({}));
-    pronto({ achou: !!achou.pontos, regras: { ...achou, equipes: camp ? camp.regras.equipes : "equipe_carros" in regras, ...regras, corridas_por_etapa: por, calendario, etapas_previstas: camp && !regras.etapas_previstas ? 0 : ate }, corridas, eu: quemSou, por_classe: cs.length > 1 && separar });
+    pronto({ achou: !!achou.pontos, regras: { ...achou, equipes: camp ? camp.regras.equipes : "equipe_carros" in regras, ...regras, texto: doRegulamento, corridas_por_etapa: por, calendario, etapas_previstas: camp && !regras.etapas_previstas ? 0 : ate }, corridas, eu: quemSou, por_classe: cs.length > 1 && separar });
   }
   const pseudo = $derived({ cor: "vermelho", classes, por_classe: false, eu, chave_eu: null, regras,
     etapas: [{ resultado: nomes.map((nome) => ({ nome, classe: "" })) }] });
@@ -168,7 +168,7 @@
 
 <div class="monta" hidden={escondido} style:--brand={camp ? CORES[camp.cor] : null} data-teste="montar">
   {#if !camp}<div class="card"><h3><i>1</i>{t("camp.reg_titulo")}</h3><p>{t("camp.reg_sub")}</p>
-    <LerRegulamento usar={usarRegras} /></div>
+    <LerRegulamento usar={usarRegras} guardar={(x) => (doRegulamento = x)} /></div>
 
   <div class="card"><h3><i>2</i>{t("camp.mon_quantas")}</h3><p>{t("camp.mon_quantas_sub")}</p>
     <div class="seletor">{#each [1, 2, 3] as n}<button type="button" class:ativo={por === n} aria-pressed={por === n} onclick={() => { escolheu = true; quantas(n); }} data-teste="mon-por-{n}">{t(n === 1 ? "camp.n_corrida1" : "camp.n_corridas", { n })}</button>{/each}</div></div>{/if}
