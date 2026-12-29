@@ -70,7 +70,7 @@
         <EscolheCor bind:cor={d.cor} />
         {#if ligas.length}<label class="liga">{t("camp.liga")}<select bind:value={d.liga} data-teste="camp-liga"><option value="">{t("camp.sem_liga")}</option>{#each ligas as l (l.id)}<option value={l.id}>{l.nome}</option>{/each}</select></label>{/if}
       </div>
-      {#if regulamento || r.texto}<div class="card"><h3>{t("camp.reg_titulo")}</h3><LerRegulamento {usar} inicial={r.texto} leitura={lido} leu={(x) => (lido = x)} guardar={(x) => (r.texto = x)} /></div>{/if}
+      {#if regulamento || r.texto}<div class="card"><h3>{t("camp.reg_titulo")}</h3><LerRegulamento {usar} inicial={r.texto} leitura={lido} reler={!!rascunho && r.texto !== (dados.regras?.texto || "")} leu={(x) => (lido = x)} guardar={(x) => (r.texto = x)} /></div>{/if}
       <div class="card"><h3>{t("camp.foto_fundo")}</h3><EscolheFoto bind:foto sortear={!dados.id} /></div>
     </div>
     <div class="col">

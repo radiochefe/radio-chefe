@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.53 (2026-12-29)
+
+- Criar campeonato: trocar de tela no meio não perde mais o regulamento colado nem os resultados já lidos.
+- *Creating a championship: switching screens midway no longer loses the pasted rulebook or the results already read.*
+
 ## 0.3.52 (2026-12-29)
 
 - Desenho das pistas: o começo e o fim da volta agora se unem na linha de chegada, em todas as telas.

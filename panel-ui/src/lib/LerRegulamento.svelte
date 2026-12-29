@@ -3,7 +3,7 @@
   import { api } from "./api.svelte.js";
   import { lingua, t } from "./i18n.svelte.js";
   import SoltarArquivo, { emTexto, IMAGENS } from "./SoltarArquivo.svelte";
-  let { usar, inicial = "", guardar = null, leitura = null, leu = () => {} } = $props();
+  let { usar, inicial = "", guardar = null, leitura = null, leu = () => {}, reler = false } = $props();
 
   let texto = $state(inicial), lido = $state.raw(leitura), ocupado = $state(false), erro = $state(false), arquivo = $state("");
   const num = (x) => String(x).replace(".", ",");
@@ -37,10 +37,12 @@
 
   function mudou(ev) {
     clearTimeout(espera); arquivo = "";
-    guardar?.(texto);
-    if (!texto.trim()) { vez++; lido = null; leu(null); erro = ocupado = false; return; }
+    guardar?.(texto); leu(null);
+    if (!texto.trim()) { vez++; lido = null; erro = ocupado = false; return; }
     espera = setTimeout(() => ler(texto), ev.inputType === "insertFromPaste" ? 0 : 700);
   }
+
+  if (reler && texto.trim() && !leitura) ler(texto);
   $effect(() => () => clearTimeout(espera));
 </script>
 

@@ -6,12 +6,12 @@
   import FormCampeonato from "../lib/FormCampeonato.svelte";
   import MontarCampeonato from "../lib/MontarCampeonato.svelte";
   import Esqueleto from "../lib/Esqueleto.svelte";
-  let { ir, voltar, liga = null, inicial = {}, guardar = () => {} } = $props();
+  let { ir, liga = null, inicial = {}, guardar = () => {} } = $props();
   let ligas = $state(null), erro = $state(false), modo = $state(inicial.modo || null), lido = $state.raw(inicial.lido || null), eu = $state("");
 
   let rascunho = $state.raw(inicial.rascunho || null);
-  let feito = false;
-  $effect(() => { const e = { modo, lido, rascunho }; if (!feito) guardar(e); });
+  let montar = $state.raw(inicial.montar || null), feito = false;
+  $effect(() => { const e = { modo, lido, rascunho, montar }; if (!feito) guardar(e); });
   api("ligas").then((l) => (ligas = l.filter((x) => !x.finalizada))).catch(() => (ligas = []));
   api("perfil").then((p) => (eu = p?.nome || "")).catch(() => {});
   async function criar(d) {
@@ -20,7 +20,7 @@
     if (r.ok) { feito = true; guardar({}); ir("campeonato", { id: r.id }); }
     else erro = true;
   }
-  const volta = () => { erro = false; rascunho = null; if (lido) lido = null; else if (modo) modo = null; else voltar(); };
+  const volta = () => { erro = false; rascunho = null; if (lido) lido = null; else if (modo) modo = null; else ir("campeonatos", { finalizados: false }); };
   const sub = $derived(!modo ? "camp.novo_como" : modo === "auto" && !lido ? "camp.mon_sub" : lido?.corridas.length ? "camp.mon_quase" : "camp.novo_sub");
 </script>
 
@@ -32,7 +32,7 @@
   {:else if !modo}<div class="modos">
       {#each [["auto", "imagem"], ["mao", "lapis"]] as [m, icone] (m)}<button onclick={() => (modo = m)} data-teste="modo-{m}"><Icon nome={icone} tamanho={30} /><b>{t(`camp.modo_${m}`)}</b><span>{t(`camp.modo_${m}_sub`)}</span></button>{/each}</div>
   {:else}
-    {#if modo === "auto"}<MontarCampeonato {eu} escondido={!!lido} pronto={(r) => (lido = r)} />{/if}
+    {#if modo === "auto"}<MontarCampeonato {eu} escondido={!!lido} rascunho={montar} mexeu={(x) => (montar = x)} pronto={(r) => (lido = r)} />{/if}
     {#if lido?.achou}<div class="achou" data-teste="regras-achadas"><Icon nome="info" tamanho={16} />{t("camp.mon_achou")}</div>{/if}
     {#if modo === "mao" || lido}<FormCampeonato dados={{ liga, regras: lido?.regras }} {rascunho} mexeu={(x) => (rascunho = x)} regulamento={!lido} {ligas} botao={t("camp.criar_camp")} salvar={criar} />{/if}
   {/if}

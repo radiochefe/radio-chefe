@@ -1360,6 +1360,7 @@ export default {
   "camp.nao": "no",
   "camp.mon_pulada": "Round {lista} has no result. Number the rounds in sequence, without it",
   "camp.mon_puladas": "Rounds {lista} have no result. Number the rounds in sequence, without them",
+  "camp.mon_parou": "Reading stopped when you left this screen. Please add again: {lista}",
   "camp.mon_quantas": "How many races in each round?",
   "camp.mon_quantas_sub": "If just one round is different, you can change it below.",
   "camp.mon_prints": "Results",

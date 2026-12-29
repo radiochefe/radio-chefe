@@ -23,7 +23,7 @@
 
   let rascunho = $state.raw(inicial.rascunho || null), abriuRegras = $state(false);
   $effect(() => { if (aba === "regras") abriuRegras = true; });
-  $effect(() => guardar({ aba, classe, aberta, um, dois, rascunho }));
+  $effect(() => guardar({ aba, classe, aberta, um, dois, rascunho, documento, montar }));
   const carregar = () => api("campeonato", id).then((r) => { c = r; sumiu = !r; });
   const fim = $derived(!!c && (!!c.finalizado || ligas.some((l) => l.id === c.liga && l.finalizada)));
   let ligas = $state([]), adicionando = $state(false), aMao = $state(null), guardado = $state(false);
@@ -49,13 +49,13 @@
   const ABAS = $derived(["tabela", "etapas", "previsao", ...(comEquipes ? ["equipes"] : []), "confronto", "regras"]);
   $effect(() => { if (c && !ABAS.includes(aba)) aba = "tabela"; });
   const equipeDe = (l) => !comEquipes ? "" : l.etapas.findLast((e) => e?.equipe)?.equipe || "";
-  let documento = $state(false);
+  let documento = $state(inicial.documento || false), montar = $state.raw(inicial.montar || null);
   async function acrescentar(lido) {
 
     if (lido.regras.calendario.length) await mudar({ regras: { ...c.regras, calendario: lido.regras.calendario } });
     erro = !(await api("campeonato_acrescentar", id, lido.corridas)).ok;
     await carregar();
-    if (!erro) documento = false;
+    if (!erro) { documento = false; montar = null; }
   }
 
   const eu = $derived(tab?.linhas.find((l) => l.voce));
@@ -148,7 +148,7 @@
       {#if eu}<div class="q"><b>{F.pos(eu.pos)}</b><span>{frase}</span></div>{/if}
     </div>
     {#if documento}<div class="doc"><button class="btn" onclick={() => { documento = false; erro = false; }}>← {t("bv.voltar")}</button>{#if erro}<div class="erro" role="alert">{t("camp.erro")}</div>{/if}
-      <MontarCampeonato camp={c} eu={c.apelido || c.eu} pronto={acrescentar} botao={t("camp.doc_por")} /></div>
+      <MontarCampeonato camp={c} eu={c.apelido || c.eu} rascunho={montar} mexeu={(x) => (montar = x)} pronto={acrescentar} botao={t("camp.doc_por")} /></div>
     {:else}
     {#if aba !== "regras"}<div class="ets" class:varias style:--cor={CORES[c.cor]}>
       {#each rodadas as r, k (r.n)}

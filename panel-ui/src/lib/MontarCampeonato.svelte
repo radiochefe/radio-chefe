@@ -9,11 +9,13 @@
   import EtapaManual from "./EtapaManual.svelte";
   import LerRegulamento from "./LerRegulamento.svelte";
   import SoltarArquivo, { DOCUMENTOS, ehDoc, emTexto, IMAGENS } from "./SoltarArquivo.svelte";
-  let { eu = "", escondido = false, pronto, camp = null, botao = "" } = $props();
-  let k = 0;
+  let { eu = "", escondido = false, pronto, camp = null, botao = "", rascunho = null, mexeu = () => {} } = $props();
+
+  const antes = rascunho || {};
+  let k = antes.k || 0;
   const corrida = () => ({ k: ++k, linhas: [], prints: 0, lendo: false, erro: false });
 
-  let por = $state(camp?.regras.corridas_por_etapa || 1), regras = $state.raw(camp?.regras || {}), souEu = $state(""), meus = $state.raw([]), etapas = $state([]), pistas = $state([]), conferindo = $state(null), separar = $state(true);
+  let por = $state(antes.por || camp?.regras.corridas_por_etapa || 1), regras = $state.raw(antes.regras || camp?.regras || {}), souEu = $state(antes.souEu || ""), meus = $state.raw(antes.meus || []), etapas = $state(antes.etapas || []), pistas = $state([]), conferindo = $state(null), separar = $state(antes.separar ?? true);
 
   const base = camp?.rodadas.at(-1)?.[0] || 0;
 
@@ -25,7 +27,7 @@
     etapas.sort((a, b) => a.n - b.n);
     return etapas.find((x) => x.n === n);
   }
-  novaEtapa();
+  if (!etapas.length) novaEtapa();
   const numeros = $derived(Array.from({ length: Math.max(...etapas.map((e) => e.n), regras.etapas_previstas || 0) - base }, (_, i) => base + i + 1));
   const temAgenda = $derived(!!regras.calendario?.length);
   function usarRegras(r) {
@@ -57,10 +59,10 @@
   const quemSou = $derived(souEu || nomes.find((n) => [eu, ...meus].some((x) => x && x.toLowerCase() === n.toLowerCase())) || "");
 
   const puladas = $derived(temAgenda || camp ? [] : etapasFaltando(etapas.filter((e) => e.corridas.some((c) => c.linhas.length)).map((e) => e.n), base));
-  let seguidas = $state(true);
+  let seguidas = $state(antes.seguidas ?? true);
   const falha = $derived(todas.some((c) => c.erro));
 
-  let escolheu = false;
+  let escolheu = $state(antes.escolheu || false);
   function quantas(n) {
     por = n;
     for (const e of etapas) if (!e.doc) {
@@ -70,10 +72,12 @@
   }
   const vazia = () => todas.find((c) => !c.linhas.length && !c.lendo && !c.erro);
 
-  let lendoArq = $state(""), ruins = $state([]);
+  let lendoArq = $state(""), ruins = $state(antes.ruins || []), faltaLer = $state.raw(antes.faltaLer || []);
   async function receber(todos, alvo) {
     if (alvo) alvo.lendo = true;
-    for (const f of todos) {
+    const nomesArq = todos.map((f) => f.name);
+    for (const [i, f] of todos.entries()) {
+      faltaLer = [...faltaLer.filter((x) => !nomesArq.includes(x)), ...nomesArq.slice(i)];
       lendoArq = f.name; ruins = ruins.filter((x) => x !== f.name);
       try {
         if (ehDoc(f)) por_documento(await api("ler_documento", await emTexto(f), f.name), alvo);
@@ -94,6 +98,7 @@
     if (!camp && !escolheu && nDocs) quantas(nDocs);
     acertarNomes([...dePrints, ...deDocs], [eu, ...meus, ...jaTem]);
     if (alvo) alvo.lendo = false;
+    faltaLer = faltaLer.filter((x) => !nomesArq.includes(x));
     lendoArq = "";
   }
   function por_print(r, alvo) {
@@ -120,7 +125,7 @@
       if (r.etapa) etapas = etapas.filter((x) => x.n === e.n || (temAgenda && !camp) || x.corridas.some((c) => c.linhas.length || c.lendo));
     }
   }
-  let colando = $state(false), texto = $state("");
+  let colando = $state(antes.colando || false), texto = $state(antes.texto || "");
   async function doTexto(tx) {
     ruins = ruins.filter((x) => x !== t("camp.mon_texto"));
     lendoArq = t("camp.mon_texto");
@@ -146,7 +151,9 @@
     for (const x of cheias) if (x !== c) for (const l of x.linhas) if (troca[l.nome] && !x.linhas.some((y) => y.nome === troca[l.nome])) l.nome = troca[l.nome];
     conferindo = null;
   }
-  let regulamento = false, doRegulamento = "";
+  let regulamento = $state(antes.regulamento || false), doRegulamento = $state(antes.doRegulamento || ""), leitura = $state.raw(antes.leitura || null);
+  $effect(() => mexeu({ k, por, regras, souEu, meus, separar, seguidas, escolheu, ruins: $state.snapshot(ruins), faltaLer, colando, texto, regulamento, doRegulamento, leitura,
+    etapas: $state.snapshot(etapas).map((e) => ({ ...e, corridas: e.corridas.map((c) => ({ ...c, lendo: false })) })) }));
   async function continuar() {
     const usadas = etapas.map((e) => ({ ...$state.snapshot(e), corridas: $state.snapshot(e.corridas).filter((c) => c.linhas.length) })).filter((e) => e.corridas.length);
     if (puladas.length && seguidas) usadas.forEach((e, i) => (e.n = base + i + 1));
@@ -172,7 +179,7 @@
 
 <div class="monta" hidden={escondido} style:--brand={camp ? CORES[camp.cor] : null} data-teste="montar">
   {#if !camp}<div class="card"><h3><i>1</i>{t("camp.reg_titulo")}</h3><p>{t("camp.reg_sub")}</p>
-    <LerRegulamento usar={usarRegras} guardar={(x) => (doRegulamento = x)} /></div>
+    <LerRegulamento usar={usarRegras} inicial={doRegulamento} {leitura} reler={!!rascunho} leu={(x) => (leitura = x)} guardar={(x) => (doRegulamento = x)} /></div>
 
   <div class="card"><h3><i>2</i>{t("camp.mon_quantas")}</h3><p>{t("camp.mon_quantas_sub")}</p>
     <div class="seletor">{#each [1, 2, 3] as n}<button type="button" class:ativo={por === n} aria-pressed={por === n} onclick={() => { escolheu = true; quantas(n); }} data-teste="mon-por-{n}">{t(n === 1 ? "camp.n_corrida1" : "camp.n_corridas", { n })}</button>{/each}</div></div>{/if}
@@ -215,7 +222,7 @@
     {#if nomes.length && !camp}<label class="marca eu">{t("camp.quem_sou")}<select value={quemSou} onchange={(e) => (souEu = e.target.value)} data-teste="mon-eu"><option value="">{t("camp.nao_estou")}</option>{#each [...nomes].sort((a, b) => a.localeCompare(b)) as n (n)}<option value={n}>{n}</option>{/each}</select></label>{/if}
   </div>
 
-  <div class="fim"><span class="muted">{#if falha}{t("camp.mon_aviso_falha")}{:else if cheias.length}{t(etapas.every((e) => e.doc || !e.corridas.some((c) => c.linhas.length)) ? "camp.mon_confira_doc" : "camp.mon_confira")}{/if}</span>
+  <div class="fim"><span class="muted">{#if faltaLer.length && !lendoArq}<span class="falta" role="status" data-teste="mon-parou">{t("camp.mon_parou", { lista: faltaLer.join(", ") })}</span>{:else if falha}{t("camp.mon_aviso_falha")}{:else if cheias.length}{t(etapas.every((e) => e.doc || !e.corridas.some((c) => c.linhas.length)) ? "camp.mon_confira_doc" : "camp.mon_confira")}{/if}</span>
     <button class="btn primario" disabled={lendo || !!lendoArq || (!!camp && !cheias.length)} onclick={continuar} data-teste="mon-continuar">{botao || t("camp.mon_continuar")}</button></div>
 </div>
 {#if conferindo}<EtapaManual camp={pseudo} etapa={{ nome: conferindo.e.nome, resultado: $state.snapshot(conferindo.c.linhas) }}
