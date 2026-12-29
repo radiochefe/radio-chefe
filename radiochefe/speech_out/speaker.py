@@ -65,7 +65,11 @@ class Speaker:
         from radiochefe.speech_out.saida import indice
 
         self.saida = nome
-        self.player.device = indice(sd, nome)
+        self.player.device, self.player.nome = indice(sd, nome), nome or None
+
+    def reabrir(self) -> None:
+        if not self.mute and self.player.reabrir():
+            self.usar_saida(self.saida)
 
     def set_volume(self, volume: float) -> None:
         from radiochefe.speech_out.player import VOLUME_MAX

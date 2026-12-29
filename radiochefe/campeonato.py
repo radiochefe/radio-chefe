@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 
 from radiochefe.telemetry.model import class_family
 
@@ -346,6 +347,7 @@ def _pelo_calendario(etapa: dict, agenda: list[dict]) -> int:
     return mesma[0] if len(mesma) == 1 else 0
 
 
+@lru_cache(maxsize=8192)
 def _limpo_nome(t: str) -> str:
     t = "".join(c for c in unicodedata.normalize("NFKD", t) if not unicodedata.combining(c)).lower()
     t = t.replace("ø", "o").replace("æ", "ae").replace("ß", "ss")

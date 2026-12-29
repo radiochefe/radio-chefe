@@ -182,6 +182,14 @@ class MicBridge:
                  self.inp, self.out)
         return True
 
+    def religar(self, mic: int | str | None) -> bool:
+        self.stop()
+        achou = find_devices(mic)
+        if not achou:
+            return False
+        (self.inp, self.out, self.api_name), self.muted = achou, False
+        return self.start()
+
     def _send(self, cmd: str) -> None:
         try:
             if self._proc is not None and self._proc.poll() is None:

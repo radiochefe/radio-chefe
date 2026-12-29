@@ -385,6 +385,8 @@ class Campeonatos:
         c = self._um(cid)
         if c is None:
             return {"ok": False}
+        if sessao.get("tipo", "corrida") != "corrida":
+            return {"ok": False, "erro": "so_corrida"}
         if any(e.get("sessao") == sessao["id"] for e in c["etapas"]):
             return {"ok": True, "id": cid}
         if sessao.get("multiclasse") and all(e.get("manual") for e in c["etapas"]):

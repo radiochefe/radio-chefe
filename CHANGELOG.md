@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.55 (2026-12-29)
+
+- O botão do rádio agora pode ser de qualquer volante, controle (Xbox e PlayStation), caixa de botões ou uma tecla do teclado, sem limite de 32 botões.
+- Microfone ou fone que solta ou descarrega no meio da corrida volta sozinho quando você liga de novo.
+- *The radio button can now be on any wheel, controller (Xbox and PlayStation), button box or keyboard key, with no 32-button limit.*
+- *A microphone or headset that disconnects or runs out of battery mid-race comes back by itself when you plug it in again.*
+
 ## 0.3.54 (2026-12-29)
 
 - Campeonatos: a pista é reconhecida pelo nome do autódromo, pelo apelido, pela cidade ou pelo GP. Se o nome serve para mais de uma, o programa pergunta qual é.

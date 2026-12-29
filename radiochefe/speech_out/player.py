@@ -36,6 +36,7 @@ class AudioPlayer:
     def __init__(self, volume: float = 0.8, device: int | str | None = None) -> None:
         self.volume = volume
         self.device = device
+        self.nome: str | None = None
         self._lock = threading.Lock()
         self._done = threading.Event()
         self._done.set()
@@ -66,8 +67,13 @@ class AudioPlayer:
         if not onda.disponivel():
             return False
         try:
-            nome = None if self.device is None else sd.query_devices(self.device)["name"]
-            self._onda = onda.Onda(data, sr, nome, done.set)
+            try:
+                self._onda = onda.Onda(data, sr, self.nome, done.set)
+            except OSError as e:
+                if not self.nome:
+                    raise
+                log.warning("Alto-falante escolhido não abriu (%s): esta fala sai pelo padrão do Windows", e)
+                self._onda = onda.Onda(data, sr, None, done.set)
             return True
         except Exception as e:  # noqa: BLE001 - alto-falante sumiu ou recusou
             log.warning("Fala direta pelo Windows não abriu (%s): tentando do outro jeito", e)
@@ -117,6 +123,17 @@ class AudioPlayer:
             done.clear()
             raise
         return stream
+
+    def reabrir(self, sd=sd) -> bool:
+        with self._lock:
+            if self._stream is not None and not self._done.is_set():
+                return False
+            if self._stream is not None:
+                self._stream.close()
+                self._stream = None
+            sd._terminate()
+            sd._initialize()
+            return True
 
     def stop(self) -> None:
         with self._lock:

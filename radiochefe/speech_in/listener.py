@@ -17,6 +17,7 @@ BLOCK = 1600
 CONVERSA_S, CONVERSA_FRASES = 15.0, 3
 PAPO_S = 60.0
 DE_QUEM_S = 14.0
+PROCURAR_S = 5.0
 MUTE_MAX_S = 15.0
 UNMUTE_AFTER_S = 0.8
 
@@ -58,6 +59,7 @@ class VoiceListener:
         self.error: str | None = None
         self.microfone: str | None = None
         self.on_problema: Callable[[str], None] = lambda tipo: None
+        self.reabrir_som: Callable[[], object] = lambda: None
         self.piloto_falou: Callable[[], bool] | None = None
         self._q: queue.Queue[bytes] = queue.Queue(maxsize=50)
         self._stop = threading.Event()
@@ -280,41 +282,71 @@ class VoiceListener:
     def _run(self) -> None:
         import sounddevice as sd
 
-        from radiochefe.speech_in.microfone import Silencio, abrir
+        from radiochefe.speech_in.microfone import Vigia, abrir
 
-        try:
-            stream, rotulo = abrir(sd, self.device, self._entregar)
-        except Exception as e:  # noqa: BLE001 - sem microfone o programa continua, só sem escuta
-            self.error = str(e)
-            log.error("Microfone indisponível (o Rádio Chefe segue falando, mas sem escutar): %s", e)
-            self.on_problema("sem_microfone")
-            return
-        self.microfone = rotulo
-        log.info("Escuta ligada (microfone: %s).", rotulo)
+        avisou = False
+        while not self._stop.is_set():
+            vigia = Vigia(self.device)
+            try:
+                stream, rotulo = abrir(sd, self.device, self._entregar)
+            except Exception as e:  # noqa: BLE001 - sem microfone o programa continua, só sem escuta
+                if not avisou:
+                    self.error = str(e)
+                    log.error("Microfone indisponível (o Rádio Chefe segue falando, mas sem escutar): %s", e)
+                    self.on_problema("sem_microfone")
+                    avisou = True
+                self._stop.wait(PROCURAR_S)
+                self.reabrir_som()
+                continue
+            if avisou:
+                self.on_problema("voltou")
+            self.error, self.microfone, avisou = None, rotulo, False
+            log.info("Escuta ligada (microfone: %s).", rotulo)
+            motivo = self._escutar(vigia)
+            try:
+                stream.abort()
+                stream.close()
+            except Exception as e:  # noqa: BLE001 - o aparelho já não está lá
+                log.info("Microfone fechado à força: %s", e)
+            if motivo:
+                log.warning("Microfone: %s. Abrindo de novo.", motivo)
+                avisou = motivo == "parou de mandar som"
+                if avisou:
+                    self.on_problema("caiu")
+                self.reabrir_som()
+
+    def _escutar(self, vigia) -> str:
+        from radiochefe.speech_in.microfone import Silencio
+
         silencio = Silencio()
-        with stream:
-            while not self._stop.is_set():
-                if self.wheel is not None and self.wheel.pressed():
-                    self.wake(time.monotonic())
-                if self.mute_button is not None and self.mute_button.pressed():
-                    self.press_mute(time.monotonic())
-                self.check_mute(time.monotonic())
-                self.check_reload(time.monotonic())
-                self.check_pilotos(time.monotonic())
-                try:
-                    block = self._q.get(timeout=0.1)
-                except queue.Empty:
-                    continue
-                if silencio.ver(block):
-                    log.warning("O microfone abriu, mas só chega silêncio absoluto (privacidade do Windows?).")
-                    self.on_problema("silencio")
-                block = self._limpo(block)
-                if not block:
-                    continue
-                if self.on_audio is not None:
-                    self.on_audio(block)
-                text = self._rec.feed(block)
-                if text:
-                    self.handle_text(text, time.monotonic())
-                elif self.is_speaking():
-                    self.calar_no_meio(self._rec.parcial())
+        while not self._stop.is_set():
+            if self.wheel is not None and self.wheel.pressed():
+                self.wake(time.monotonic())
+            if self.mute_button is not None and self.mute_button.pressed():
+                self.press_mute(time.monotonic())
+            self.check_mute(time.monotonic())
+            self.check_reload(time.monotonic())
+            self.check_pilotos(time.monotonic())
+            try:
+                block = self._q.get(timeout=0.1)
+            except queue.Empty:
+                if vigia.vazio():
+                    return "parou de mandar som"
+                continue
+            motivo = vigia.chegou(time.monotonic())
+            if motivo:
+                return motivo
+            if silencio.ver(block):
+                log.warning("O microfone abriu, mas só chega silêncio absoluto (privacidade do Windows?).")
+                self.on_problema("silencio")
+            block = self._limpo(block)
+            if not block:
+                continue
+            if self.on_audio is not None:
+                self.on_audio(block)
+            text = self._rec.feed(block)
+            if text:
+                self.handle_text(text, time.monotonic())
+            elif self.is_speaking():
+                self.calar_no_meio(self._rec.parcial())
+        return ""

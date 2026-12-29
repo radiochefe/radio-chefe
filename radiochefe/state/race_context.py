@@ -80,6 +80,7 @@ class LapRecord:
     full_throttle: float | None = None
     stopped: bool = False
     wot_per_rev: float | None = None
+    partial: bool = False
     rain: float = 0.0
     wet: bool = False
     eco: bool = False
@@ -262,6 +263,7 @@ class RaceContext:
         self._volta_da_parada = 0
         self.stops_done = 0
         self.fuel_at_lap_start: float | None = None
+        self._pela_metade = False
         self._lap_fuel_added = 0.0
         self._sc_volta_lider: int | None = None
         self._sc_aberto: tuple[float, float | None] | None = None
@@ -1056,7 +1058,8 @@ class RaceContext:
         prev = self.prev
         self.prev = f
         if prev is None or prev.player is None:
-            self.fuel_at_lap_start = f.car.fuel_l
+            self._pela_metade = self._ja_andando(f)
+            self.fuel_at_lap_start = None if self._pela_metade else f.car.fuel_l
             self._guardar_velocidade(f, t)
             self._toque_antes = f.car.last_collision_magnitude
             self._track_damage(f, t)
@@ -1388,7 +1391,9 @@ class RaceContext:
                 wear_avg=self.tyre_wear_avg(),
                 full_throttle=self._lap_ft[0] / self._lap_ft[1] if self._lap_ft[1] >= 50 else None,
                 stopped=self._lap_stopped, rain=self._lap_rain, eco=self.economizou,
-                wot_per_rev=self._lap_wot[0] / self._lap_wot[1] if self._lap_wot[2] >= WOT_MIN_S else None))
+                wot_per_rev=self._lap_wot[0] / self._lap_wot[1] if self._lap_wot[2] >= WOT_MIN_S else None,
+                partial=self._pela_metade))
+            self._pela_metade = False
             self._lap_stopped = self.economizou = False
             self._lap_rain = 0.0
             self._lap_wot = [0.0, 0.0, 0.0]
@@ -1413,6 +1418,15 @@ class RaceContext:
                 out.append(ev.LapCompleted(t, rec.number, rec.time, rec.fuel_used, rec.valid, rec.pit, rec.green,
                                            rec.first))
 
+    @staticmethod
+    def _ja_andando(f: TelemetryFrame) -> bool:
+        p = f.player
+        if p is None or p.pit_mode is not PitMode.NONE or p.lap_distance is None or f.car.speed < 5:
+            return False
+        if f.session.kind is SessionKind.RACE and not p.laps_completed:
+            return False
+        return p.lap_distance > 0.02 * (f.session.track_length or 5000.0)
+
     def _volta_de_saida(self, f: TelemetryFrame, prev: TelemetryFrame) -> None:
         p, pp = f.player, prev.player
         if f.session.kind is SessionKind.RACE or p.pit_mode is not PitMode.NONE or p.laps_completed != pp.laps_completed:
@@ -1426,6 +1440,7 @@ class RaceContext:
         if self._cruzou is None or f.t - self._cruzou[0] < CONTADOR_S:
             return
         self.fuel_at_lap_start, self._cruzou = self._cruzou[1], None
+        self._pela_metade = False
         self._lap_fuel_added, self._lap_rain, self._lap_top = 0.0, 0.0, 0.0
         self._lap_wot, self._lap_ft = [0.0, 0.0, 0.0], [0, 0]
         self._sector_times = [None, None, None]

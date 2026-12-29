@@ -20,6 +20,7 @@
   let procurou = $state(false);
   let saida = $state("");
   let botao = $state(null);
+  let nomeBotao = $state("");
   let detectando = $state(false);
   let gravar = $state(true);
   let chamada = $state("voz");
@@ -41,6 +42,7 @@
     microfone = v("microfone") || "";
     saida = v("alto_falante") || "";
     botao = v("botao_volante");
+    nomeBotao = d.campos.find((c) => c.chave === "botao_volante")?.nome || "";
     if (botao) chamada = "botao";
     gravar = v("gravar") ?? true;
     abrirJogo = v("abrir_jogo") ?? false;
@@ -67,7 +69,7 @@
     detectando = true;
     const r = await api("detectar_botao");
     detectando = false;
-    if (r.botao) botao = r.botao;
+    if (r.botao) { botao = r.botao; nomeBotao = r.nome; }
   }
 
   async function concluir(tutorial = false) {
@@ -183,7 +185,7 @@
               <button class="btn fantasma" onclick={() => (depois = false)}>{t("bv.mic.definir_agora")}</button>
             {:else}
               <div class="linha">
-                <span class="valor">{detectando ? t("bv.mic.aperte") : botao ? t("bv.mic.botao_n", { n: botao }) : t("bv.mic.nenhum")}</span>
+                <span class="valor">{detectando ? t("bv.mic.aperte") : botao ? nomeBotao : t("bv.mic.nenhum")}</span>
                 <button class="btn" disabled={detectando} onclick={detectar}><Icon nome="volante" tamanho={15} />{t("bv.mic.detectar")}</button>
                 {#if botao}<button class="btn fantasma" onclick={() => (botao = null)}>{t("bv.mic.tirar")}</button>{/if}
                 <button class="btn fantasma" onclick={() => { depois = true; botao = null; }}>{t("bv.mic.definir_depois")}</button>

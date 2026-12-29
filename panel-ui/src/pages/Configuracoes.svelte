@@ -82,6 +82,7 @@
     const r = await api("configuracao_salvar", c.chave, valor);
     if (r.ok) {
       c.valor = r.valor;
+      if (c.tipo === "botao") c.nome = r.nome;
       estado = { ...estado, [c.chave]: "salvo" };
       if (radio.ligado) radio.pendente = true;
       setTimeout(() => { if (estado[c.chave] === "salvo") estado = { ...estado, [c.chave]: "" }; }, 2500);
@@ -196,7 +197,7 @@
               </select>
               <button class="btn" disabled={ouvindo} onclick={ouvir}>{ouvindo ? t("cfg.falando") : t("mic.saida_ouvir")}</button>
             {:else if c.tipo === "botao"}
-              <span class="valor">{estado[c.chave] === "esperando" ? t("bv.mic.aperte") : c.valor ? t("bv.mic.botao_n", { n: c.valor }) : t("bv.mic.nenhum")}</span>
+              <span class="valor">{estado[c.chave] === "esperando" ? t("bv.mic.aperte") : c.valor ? c.nome : t("bv.mic.nenhum")}</span>
               <button class="btn" disabled={estado[c.chave] === "esperando"} onclick={() => detectar(c)}>{t("bv.mic.detectar")}</button>
               {#if c.valor}<button class="btn" onclick={() => salvar(c, null)}>{t("bv.mic.tirar")}</button>{/if}
             {/if}

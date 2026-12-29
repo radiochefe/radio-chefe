@@ -700,6 +700,8 @@ class ReportWriter:
     def _da_volta(self, s: _Sessao, n: int, r: LapRecord) -> tuple:
         x = s.trechos.da_volta(n)
         k = x.k if x else n
+        if r.partial:
+            return None, self._pneus_da_volta(s.pneus.get(k)), s.danos.da_volta(k), None
         if x is None and s.trechos.todos:
             return r.fuel_used, None, None, None
         gasto = r.fuel_used

@@ -84,9 +84,15 @@ def ligar_ponte(settings):
 PROBLEMAS_MICROFONE = {
     "sem_microfone": lambda: L(
         "Nenhum microfone abriu: o rádio segue falando, mas não ouve comandos. Confira se o microfone aparece no "
-        "Windows (Configurações > Sistema > Som > Entrada) e ligue o rádio de novo.",
+        "Windows (Configurações > Sistema > Som > Entrada). Assim que ele aparecer, o rádio volta a ouvir sozinho.",
         "No microphone could be opened: the radio keeps talking but can't hear commands. Check the microphone shows "
-        "up in Windows (Settings > System > Sound > Input) and turn the radio on again."),
+        "up in Windows (Settings > System > Sound > Input). As soon as it does, the radio starts listening by itself."),
+    "caiu": lambda: L(
+        "O microfone parou de mandar som (cabo solto ou fone sem bateria?). O rádio continua falando e volta a ouvir "
+        "sozinho quando ele voltar.",
+        "The microphone stopped sending sound (loose cable or empty battery?). The radio keeps talking and will listen "
+        "again by itself when it's back."),
+    "voltou": lambda: L("Microfone de volta: pode falar com o rádio.", "Microphone back: you can talk to the radio."),
     "silencio": lambda: L(
         "O microfone abriu, mas não chega som nenhum. No Windows: Configurações > Privacidade e segurança > "
         "Microfone > ligue \"Permitir que aplicativos da área de trabalho acessem o microfone\".",
@@ -102,8 +108,8 @@ PILOTO_FALOU_S = 4.0
 def ligar_escuta(settings,engine: Engine, speaker: Speaker, live: LiveLog, activity=None, bridge=None):
     try:
         from radiochefe.speech_in.commands import CommandSet
+        from radiochefe.speech_in.controles import Botao, nome_do_botao
         from radiochefe.speech_in.listener import VoiceListener
-        from radiochefe.speech_in.wheel_button import WheelButton
 
         commands = CommandSet()
         for problema in commands.problems:
@@ -118,8 +124,8 @@ def ligar_escuta(settings,engine: Engine, speaker: Speaker, live: LiveLog, activ
             print("[ouvindo...]", flush=True)
             speaker.beep_listen()
 
-        wheel = WheelButton(settings.botao_volante) if settings.botao_volante else None
-        mute_button = WheelButton(settings.botao_mute_call) if settings.botao_mute_call and bridge else None
+        wheel = Botao(settings.botao_volante) if settings.botao_volante else None
+        mute_button = Botao(settings.botao_mute_call) if settings.botao_mute_call and bridge else None
 
         def mudou_mute(mutado):
             print("[call mutada: só o Rádio Chefe te ouve]" if mutado else "[call desmutada]", flush=True)
@@ -140,16 +146,19 @@ def ligar_escuta(settings,engine: Engine, speaker: Speaker, live: LiveLog, activ
             msg = PROBLEMAS_MICROFONE[tipo]()
             print(f"[microfone] {msg}", flush=True)
             live.write("sistema", msg)
+            if tipo == "voltou" and bridge:
+                bridge.religar(settings.microfone)
 
         listener.on_problema = problema_no_microfone
+        listener.reabrir_som = speaker.reabrir
         if activity is not None:
             listener.piloto_falou = lambda: activity.piloto_falou(PILOTO_FALOU_S)
         limpar_microfone(listener)
         listener.start()
-        botao = f" ou o botão {settings.botao_volante} do volante" if wheel else ""
+        botao = f" ou aperte {nome_do_botao(settings.botao_volante)}" if wheel else ""
         print(f"Escuta ligada: diga \"Rádio Chefe\"{botao} e o assunto (ex.: \"Rádio Chefe, combustível\").")
         if mute_button:
-            print(f"Botão {settings.botao_mute_call} do volante: fala só com o Rádio Chefe (a call não te ouve até"
+            print(f"{nome_do_botao(settings.botao_mute_call)}: fala só com o Rádio Chefe (a call não te ouve até"
                   " ele responder).")
         return listener
     except FileNotFoundError as e:

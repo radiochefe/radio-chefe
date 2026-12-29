@@ -30,7 +30,7 @@ telemetria_hz: 15             # leituras por segundo (10 a 20)
 # Escuta (comandos de voz)
 escuta: true                  # false = ele só fala, não escuta o microfone
 microfone: null               # null = microfone padrão do Windows (troque nas Configurações)
-botao_volante: null           # número do botão para chamar o Rádio Chefe (as Configurações descobrem)
+botao_volante: null           # o botão para chamar o Rádio Chefe (as Configurações descobrem)
 # Botão para falar SÓ com o Rádio Chefe: muta seu microfone só na call (precisa do VB-CABLE), abre a escuta
 # e desmuta sozinho quando ele termina de responder (ou se você não falar nada). null = desligado
 botao_mute_call: null
@@ -98,14 +98,21 @@ class Settings(BaseModel):
     falar_por_cima: bool = True
     microfone: int | str | None = None
     alto_falante: str | None = None
-    botao_volante: int | None = Field(None, ge=1, le=32)
-    botao_mute_call: int | None = Field(None, ge=1, le=32)
+    botao_volante: int | str | None = None
+    botao_mute_call: int | str | None = None
     ponte_call: bool = True
 
     @field_validator("nome", mode="before")
     @classmethod
     def _nome_de_numero(cls, v):
         return str(v) if isinstance(v, int | float | date) else v
+
+    @field_validator("botao_volante", "botao_mute_call", mode="before")
+    @classmethod
+    def _botao(cls, v):
+        from radiochefe.speech_in.controles import valido
+
+        return valido(v)
 
     @field_validator("voz", "voz_en")
     @classmethod

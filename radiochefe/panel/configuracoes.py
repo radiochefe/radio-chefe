@@ -111,10 +111,9 @@ DICAS: dict[str, str] = {
     "alto_falante": "Não muda o som do jogo nem da chamada. De preferência use o fone, também para o jogo: com o som na "
                     "caixa, o microfone pode captar o jogo ou o próprio rádio e atrapalhar os comandos.",
     "microfone": "Selecione o microfone do headset. Não selecione o “CABLE Output”, que é usado apenas pela chamada.",
-    "botao_volante": "Compatível com volantes, controles e button boxes. Teclas do teclado não são aceitas, pois o "
-                     "Windows não reconhece o teclado como controle de jogo. Sem controle, chame o rádio dizendo "
-                     "“Rádio Chefe”.",
-    "botao_mute_call": "Compatível com volantes, controles e button boxes (teclado não é aceito). Requer o microfone "
+    "botao_volante": "Funciona com volantes, controles de PlayStation e Xbox, button boxes, teclado e os botões laterais do "
+                     "mouse. O jogo também recebe o botão: escolha um que não faça nada na corrida.",
+    "botao_mute_call": "Funciona com volantes, controles, button boxes e teclado. Requer o microfone "
                        "virtual para chamadas ativado e o “CABLE Output” como microfone na chamada.",
     "calls": "O rádio aguarda um momento de silêncio para transmitir. Avisos urgentes são transmitidos imediatamente. "
              "Funciona com Discord, WhatsApp, Teams, Zoom, TeamSpeak e qualquer navegador (Chrome, Edge, Firefox, "
@@ -224,10 +223,9 @@ DICAS_EN: dict[str, str] = {
     "alto_falante": "Doesn't change the game or call sound. Prefer the headset, for the game too: with sound on speakers, "
                     "the microphone may pick up the game or the radio itself and disturb the commands.",
     "microfone": "Select your headset microphone. Don't select “CABLE Output”, which is used only by the call.",
-    "botao_volante": "Works with wheels, controllers and button boxes. Keyboard keys are not accepted, because Windows "
-                     "doesn't see the keyboard as a game controller. Without a controller, call the radio by saying "
-                     "“Radio Chef”.",
-    "botao_mute_call": "Works with wheels, controllers and button boxes (keyboard not accepted). Needs the virtual "
+    "botao_volante": "Works with wheels, PlayStation and Xbox controllers, button boxes, the keyboard and the side "
+                     "buttons of the mouse. The game gets the button too: pick one that does nothing in the race.",
+    "botao_mute_call": "Works with wheels, controllers, button boxes and the keyboard. Needs the virtual "
                        "microphone for calls switched on and “CABLE Output” as the microphone in the call.",
     "calls": "The radio waits for a moment of silence to talk. Urgent messages play right away. Works with Discord, "
              "WhatsApp, Teams, Zoom, TeamSpeak and any browser (Chrome, Edge, Firefox, Opera, Brave, Vivaldi), and with "
@@ -260,7 +258,6 @@ DICAS_EN: dict[str, str] = {
                      "noticeable gain.",
 }
 ERROS_EN = {"desconhecida": "Unknown setting: {chave}", "nao_aceito": "Value not accepted: {msg}",
-            "sem_controle": "No wheel or controller found (keyboard doesn't work here). Is it plugged into USB?",
             "sem_botao": "No button pressed."}
 
 
@@ -332,6 +329,8 @@ class Configuracoes:
             valor, val_padrao = getattr(atual, chave), getattr(padrao, chave)
             if chave == "voz" and en:
                 valor, val_padrao = atual.voz_en, padrao.voz_en
+            if tipo == "botao":
+                extra = {**extra, "nome": self.nome_do_botao(valor)}
             campos.append({"grupo": grupo, "chave": chave, "rotulo": rotulo, "ajuda": ajuda, "tipo": tipo,
                            "valor": valor, "padrao": val_padrao,
                            "dica": dica, **extra})
@@ -363,7 +362,17 @@ class Configuracoes:
         gravar_inteiro(self.path, texto)
         if chave == "idioma":
             idioma.definir(valor)
-        return {"ok": True, "valor": getattr(self.atuais(), chave)}
+        valor = getattr(self.atuais(), chave)
+        return {"ok": True, "valor": valor, **({"nome": self.nome_do_botao(valor)} if chave.startswith("botao_") else {})}
+
+    def nome_do_botao(self, valor: int | str | None) -> str:
+        from radiochefe.speech_in.controles import ligados, nome_do_botao
+
+        try:
+            modelo = next((a["nome"] for a in ligados() if str(valor).startswith(a["id"] + "/")), "") if valor else ""
+        except Exception:  # noqa: BLE001 - o nome do aparelho é só enfeite
+            modelo = ""
+        return nome_do_botao(valor, self.atuais().idioma == "en", modelo)
 
     def vozes(self) -> list[str]:
         achadas = sorted(p.name[:-5] for p in self.vozes_dir.glob("*.onnx")) if self.vozes_dir.exists() else []
@@ -374,15 +383,14 @@ class Configuracoes:
         try:
             import sounddevice as sd
 
+            from radiochefe.speech_in.microfone import falso
             from radiochefe.speech_out.saida import nome_inteiro
 
             padrao = sd.default.device[0] if sd.default.device else None
             vistos, out = set(), []
             todos = sd.query_devices()
             for i, d in enumerate(todos):
-                nome = d["name"].lower()
-                falso = "mapeador" in nome or "mapper" in nome or "cable" in nome
-                if d["max_input_channels"] <= 0 or d["name"] in vistos or falso:
+                if d["max_input_channels"] <= 0 or d["name"] in vistos or falso(d["name"]):
                     continue
                 if sd.query_hostapis(d["hostapi"])["name"] != "MME":
                     continue
@@ -404,24 +412,12 @@ class Configuracoes:
             return []
 
     def detectar_botao(self, espera_s: float = 8.0) -> dict:
-        from radiochefe.speech_in.wheel_button import connected_joysticks, read_buttons
+        from radiochefe.speech_in.controles import detectar
 
-        ids = connected_joysticks()
-        if not ids:
-            return {"botao": None, "erro": self._erro(
-                "sem_controle", "Nenhum volante ou controle encontrado (teclado não serve aqui). Está ligado no USB?")}
-        antes = {i: read_buttons(i) or 0 for i in ids}
-        fim = time.monotonic() + espera_s
-        while time.monotonic() < fim:
-            for i in ids:
-                mask = read_buttons(i) or 0
-                novos = mask & ~antes[i]
-                for b in range(32):
-                    if novos & (1 << b):
-                        return {"botao": b + 1}
-                antes[i] = mask
-            time.sleep(0.02)
-        return {"botao": None, "erro": self._erro("sem_botao", "Nenhum botão apertado.")}
+        r = detectar(espera_s)
+        if r is None:
+            return {"botao": None, "erro": self._erro("sem_botao", "Nenhum botão apertado.")}
+        return {"botao": r["botao"], "nome": self.nome_do_botao(r["botao"])}
 
     @staticmethod
     def ouvir_voz(voz: str, velocidade: float = 1.0, volume: float = 0.8, efeito: bool = True,

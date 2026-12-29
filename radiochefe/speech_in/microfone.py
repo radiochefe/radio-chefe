@@ -10,7 +10,8 @@ from radiochefe.speech_in.recognizer import SAMPLE_RATE, to_pcm16
 
 log = logging.getLogger(__name__)
 
-FALSOS = ("mapeador", "mapper", "cable", "vb-audio", "stereo mix", "mixagem est", "what u hear")
+FALSOS = ("mapeador", "mapper", "cable", "vb-audio", "stereo mix", "mixagem est", "what u hear", "wave out mix", "loopback",
+          "steam streaming", "virtual desktop audio")
 ORDEM_API = ("MME", "Windows DirectSound", "Windows WASAPI")
 
 
@@ -46,12 +47,20 @@ def candidatos(dispositivos: list[dict], apis: list[dict], preferido: int | str 
                 taxa = int(d.get("default_samplerate") or 48000)
                 canais = max(1, min(2, int(d["max_input_channels"])))
                 out.append(Opcao(i, taxa, canais, f"{d['name']} ({api})"))
+                if d["max_input_channels"] > 2:
+                    out.append(Opcao(i, taxa, int(d["max_input_channels"]), f"{d['name']} ({api}, todas as entradas)"))
     return out
 
 
 def conversor(opcao: Opcao) -> Callable[[np.ndarray], bytes]:
+    forca = np.zeros(opcao.canais)
+
     def converter(bloco: np.ndarray) -> bytes:
-        mono = bloco.mean(axis=1) if bloco.ndim == 2 else bloco
+        nonlocal forca
+        mono = bloco
+        if bloco.ndim == 2:
+            forca = 0.95 * forca[:bloco.shape[1]] + (bloco.astype(np.float64) ** 2).mean(axis=0)
+            mono = bloco[:, int(forca.argmax())]
         return to_pcm16(mono.astype(np.float64), opcao.taxa)
     return converter
 
@@ -89,6 +98,49 @@ def abrir(sd, preferido: int | str | None, entrega: Callable[[bytes], None], blo
                         " | ".join(erros))
         return stream, op.rotulo
     raise RuntimeError("; ".join(erros) or "nenhum microfone no Windows")
+
+
+class Vigia:
+
+    COMECO, VAZIAS, OLHAR_S = 100, 30, 5.0
+
+    def __init__(self, preferido: int | str | None, nomes: Callable[[], tuple] | None = None) -> None:
+        self.preferido, self._nomes = preferido, nomes or _entradas_do_windows
+        self._antes = self._ler()
+        self._vazias, self._comecou = 0, False
+        self._olhou: float | None = None
+
+    def _ler(self) -> tuple:
+        try:
+            return tuple(self._nomes())
+        except Exception as e:  # noqa: BLE001 - sem saber, fica com o que já abriu
+            log.info("Não consegui ver os microfones: %s", e)
+            return ()
+
+    def vazio(self) -> bool:
+        self._vazias += 1
+        return self._vazias >= (self.VAZIAS if self._comecou else self.COMECO)
+
+    def chegou(self, agora: float) -> str:
+        self._vazias, self._comecou = 0, True
+        self._olhou = agora if self._olhou is None else self._olhou
+        if agora - self._olhou < self.OLHAR_S:
+            return ""
+        self._olhou, novos = agora, self._ler()
+        antes, self._antes = self._antes, novos or self._antes
+        if not novos or novos == antes:
+            return ""
+        if isinstance(self.preferido, str) and self.preferido:
+            nome = self.preferido[:31]
+            return "o microfone escolhido voltou" if nome in novos and nome not in antes else ""
+        return "o microfone padrão do Windows mudou" if self.preferido is None and novos[:1] != antes[:1] else ""
+
+
+def _entradas_do_windows() -> tuple:
+    from radiochefe.panel.aparelhos import do_windows
+
+    tudo = do_windows()
+    return tudo[0] if tudo else ()
 
 
 class Silencio:
