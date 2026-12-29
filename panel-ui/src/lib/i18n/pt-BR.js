@@ -1362,6 +1362,7 @@ export default {
   "camp.mon_pulada": "A etapa {lista} não tem resultado. Numerar as etapas em seguida, sem ela",
   "camp.mon_puladas": "As etapas {lista} não têm resultado. Numerar as etapas em seguida, sem elas",
   "camp.mon_parou": "A leitura parou quando você saiu da tela. Mande de novo: {lista}",
+  "camp.cal_qual": "Qual delas?",
   "camp.mon_quantas": "Quantas corridas tem cada etapa?",
   "camp.mon_quantas_sub": "Se só uma etapa for diferente, dá para mudar nela, logo abaixo.",
   "camp.mon_prints": "Resultados",

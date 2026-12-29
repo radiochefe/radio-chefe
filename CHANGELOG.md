@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.54 (2026-12-29)
+
+- Campeonatos: a pista é reconhecida pelo nome do autódromo, pelo apelido, pela cidade ou pelo GP. Se o nome serve para mais de uma, o programa pergunta qual é.
+- *Championships: tracks are recognised by venue name, nickname, city or Grand Prix. If a name fits more than one, the app asks which.*
+
 ## 0.3.53 (2026-12-29)
 
 - Criar campeonato: trocar de tela no meio não perde mais o regulamento colado nem os resultados já lidos.

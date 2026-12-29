@@ -12,7 +12,7 @@ from pathlib import Path
 
 from radiochefe import campeonato as K
 from radiochefe.panel import fotos
-from radiochefe.pista_pelo_nome import mesma_pista, nome_certo
+from radiochefe.pista_pelo_nome import duvida, mesma_pista, nome_certo
 from radiochefe.reconhecer import apelidos, classe_escrita, noite
 from radiochefe.storage.reports import open_db
 from radiochefe.telemetry.model import class_family
@@ -98,7 +98,7 @@ class Campeonatos:
         tem = {pid for pid, _ in pistas}
         pistas += [(pid, d["nome"]) for pid, d in desenhos().items() if pid not in tem]
         for e in faltam:
-            e["pista_id"] = mesma_pista(e.get("nome") or "", pistas, desenho="sessao" not in e)
+            e["pista_id"] = mesma_pista(e.get("nome") or "", pistas)
 
     def pista_da_etapa(self, x: dict, contorno) -> dict:
         con = open_db(self.db, readonly=True)
@@ -106,7 +106,7 @@ class Campeonatos:
             self._achar_pistas(con, [{"regras": {"calendario": [x]}}])
         finally:
             con.close()
-        return {**x, "contorno": contorno(x["pista_id"]) if x.get("pista_id") else ""}
+        return {**x, "contorno": contorno(x["pista_id"]) if x.get("pista_id") else "", "duvida": duvida(x["nome"])}
 
     def _filtrados(self, camp: str) -> list[dict]:
         return [c for c in self._todos() if camp in ("", "todos", c["id"], f"liga:{c.get('liga')}")]

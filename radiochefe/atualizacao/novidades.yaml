@@ -1,3 +1,9 @@
+- versao: 0.3.54
+  data: 2026-12-29
+  pt-BR:
+    - "Campeonatos: a pista é reconhecida pelo nome do autódromo, pelo apelido, pela cidade ou pelo GP. Se o nome serve para mais de uma, o programa pergunta qual é."
+  en:
+    - "Championships: tracks are recognised by venue name, nickname, city or Grand Prix. If a name fits more than one, the app asks which."
 - versao: 0.3.53
   data: 2026-12-29
   pt-BR:

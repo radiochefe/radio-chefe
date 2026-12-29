@@ -81,15 +81,18 @@ def _nome_da_etapa(t: str) -> str:
 
 
 def _so_pista(nome: str) -> bool:
-    from radiochefe.pista_pelo_nome import e_pista
+    from radiochefe.pista_pelo_nome import duvida, e_pista
 
     if re.fullmatch(r"(?:gp|grande premio|grand prix) (?:d[aeo]s? |of )?[a-z -]{3,30}|"
                     r"[a-z -]{3,30} (?:gp|grand prix)", _limpo(nome)):
         return True
-    return len(nome.split()) <= 6 and e_pista(re.split(r"\s*[|•·(]|\s[-–—]\s", nome)[0])
+    so = re.split(r"\s*[|•·(]|\s[-–—]\s", nome)[0]
+    return len(nome.split()) <= 6 and (e_pista(so) or bool(duvida(so)))
 
 
 def calendario(texto: str) -> list[dict]:
+    from radiochefe.pista_pelo_nome import mesmo_lugar
+
     ano = re.search(r"\b(20\d\d)\b", texto)
     escritas = {n: _limpo(x).strip() for n, x in enumerate(texto.splitlines())}
     pistas_em: list[int] = []
@@ -97,7 +100,8 @@ def calendario(texto: str) -> list[dict]:
     for n_linha, linha in enumerate(texto.splitlines()):
         limpa = "".join((_limpo(c) or " ")[0] if c not in "ªº°" else c for c in linha)
         juntas = [p for p in re.split(r"\s*(?:[,;>→]|\be\b|\band\b)\s*", linha.split(":")[-1].strip(" .")) if p]
-        if len(juntas) >= 2 and all(_so_pista(p) for p in juntas):
+        uma_so = len(juntas) == 2 and mesmo_lugar(*juntas)
+        if len(juntas) >= 2 and all(_so_pista(p) for p in juntas) and not uma_so:
             listas["pistas"] += [(_nome_da_etapa(p), None) for p in juntas]
             continue
         num = _NUMERO.match(limpa)
