@@ -10,7 +10,7 @@ comandos:
 
   estrategia:
     descricao: Se precisa parar, quando e quanto colocar
-    exemplo: "Faltam vinte voltas contando esta e o combustível não chega: mais uma parada, box no fim da volta dezoito, coloca vinte litros, já com margem."
+    exemplo: "Faltam vinte voltas contando esta e o combustível não chega: mais uma parada, box no fim da volta dezoito, coloca vinte litros, já com margem. Mas o safety car deve sair lá pela volta oito: saindo, a ideia é parar nele, que custa menos tempo, e encher o tanque para ir até o fim. Na hora eu confirmo."
     frases: [estratégia, preciso parar, vou parar, tenho que parar, quando paro, quando eu paro, quando parar,
              parar quando, quando devo parar, devo parar, eu devo parar, parada,
              paradas, quantas paradas, box, quando é o box, pit, pit stop, plano, qual o plano]
@@ -33,7 +33,7 @@ comandos:
 
   regras:
     descricao: O que ele leu na tela de configuração da sessão (parada obrigatória, pneus, pit, limites)
-    exemplo: "Tem parada obrigatória no box, trocando no mínimo quatro pneus. Pode reabastecer. Limite de três avisos de pista. Pit a oitenta. Na corrida, começa com tempo seco, depois provavelmente chuva lá pelos dezoito minutos e tempo seco lá pelos vinte e seis. Se der, deixa a parada obrigatória para quando chover e já põe o pneu de chuva. Largada em movimento, com volta de apresentação."
+    exemplo: "Tem parada obrigatória no box, trocando no mínimo quatro pneus. Pode reabastecer. Limite de três avisos de pista. Pit a oitenta. Safety car programado aos vinte e cinco por cento da corrida, lá pelos dez minutos. Na corrida, começa com tempo seco, depois provavelmente chuva lá pelos dezoito minutos e tempo seco lá pelos vinte e seis. Se der, deixa a parada obrigatória para quando chover e já põe o pneu de chuva. Largada em movimento, com volta de apresentação."
     frases: [regras, regras da sessão, regras da corrida, configuração, configuração da corrida,
              parada obrigatória, pit obrigatório, pneus obrigatórios, troca obrigatória, quantos pneus,
              velocidade do pit, limite do pit, reabastecimento, pode abastecer]

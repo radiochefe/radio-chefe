@@ -138,7 +138,7 @@ def _eu(linhas: list[dict]) -> dict | None:
 
 def _quem(x: dict) -> str:
     nome = fld.spoken_name(x["nome"])
-    return f", {nome}" if nome and not fld.da_ia(x["nome"]) else ""
+    return f", {nome}" if nome else ""
 
 
 def _distancia(eu: dict, linhas: list[dict], curto: bool = False) -> str:
@@ -146,7 +146,9 @@ def _distancia(eu: dict, linhas: list[dict], curto: bool = False) -> str:
         if len(linhas) < 2:
             return ""
         d = eu["pontos"] - linhas[1]["pontos"]
-        return (L(f", {'' if curto else 'com '}{pontos(d, curto)} de vantagem", f", {pontos(d, curto)} clear") if d
+        quem = "" if curto else _quem(linhas[1])[2:]
+        sobre = L(f" sobre {quem}", f" of {quem}") if quem else ""
+        return (L(f", {'' if curto else 'com '}{pontos(d, curto)} de vantagem", f", {pontos(d, curto)} clear") + sobre if d
                 else L(", empatado em pontos com o segundo", ", level on points with second"))
     outro = linhas[eu["pos"] - 2]
     d = outro["pontos"] - eu["pontos"]
@@ -157,10 +159,15 @@ def _distancia(eu: dict, linhas: list[dict], curto: bool = False) -> str:
              f", {pontos(d, curto)} behind {lugar(outro['pos'])}{_quem(outro)}")
 
 
+def _perto(c: Conta, linhas: list[dict]) -> dict | None:
+    perto = next((x for x in linhas[1:] if c.onde(x["nome"]) is not None), None)
+    return perto if perto is not None and perto is not linhas[1] else None
+
+
 def _alvo(c: Conta, linhas: list[dict], eu: dict) -> str:
     if len(linhas) < 2:
         return ""
-    rival = linhas[1] if eu["pos"] == 1 else linhas[eu["pos"] - 2]
+    rival = _perto(c, linhas) or linhas[1] if eu["pos"] == 1 else linhas[eu["pos"] - 2]
     if c.onde(rival["nome"]) is None:
         p = c.precisa(rival["nome"])
         if eu["pos"] == 1 or p is None:
@@ -170,14 +177,14 @@ def _alvo(c: Conta, linhas: list[dict], eu: dict) -> str:
                      " I don't see him in the room: just finish and you pass him.")
         return L(f" Não vi ele na sala: com {pe(p)} você passa.", f" I don't see him in the room: {pe(p)} gets you past.")
     if eu["pos"] == 1:
-        p = c.precisa(rival["nome"], 1)
+        p, quem = c.precisa(rival["nome"], 1), _ref(rival)
         if c.ultima:
-            return (L(f" Mesmo que o segundo vença, {pe(p)} dá o título.",
-                      f" Even if second place wins, {pe(p)} gives you the title.") if p
-                    else L(" Se o segundo vencer, o título é dele.", " If second place wins, the title is his."))
-        return (L(f" Mesmo que o segundo vença, {pe(p)} segura a ponta.",
-                  f" Even if second place wins, {pe(p)} keeps the lead.") if p
-                else L(" Se o segundo vencer, ele toma a ponta.", " If second place wins, he takes the lead."))
+            return (L(f" Mesmo que {quem} vença, {pe(p)} dá o título.",
+                      f" Even if {quem} wins, {pe(p)} gives you the title.") if p
+                    else L(f" Se {quem} vencer, o título é dele.", f" If {quem} wins, the title is his."))
+        return (L(f" Mesmo que {quem} vença, {pe(p)} segura a ponta.",
+                  f" Even if {quem} wins, {pe(p)} keeps the lead.") if p
+                else L(f" Se {quem} vencer, ele toma a ponta.", f" If {quem} wins, he takes the lead."))
     ele = c.costuma(rival["nome"])
     if ele and (p := c.precisa(rival["nome"], ele)):
         if p >= len(c.linhas) - 1:
@@ -205,8 +212,11 @@ def antes_da_largada(c: Conta) -> str:
     eu = _eu(c.antes)
     if eu is None:
         return qual + L(". É a sua primeira corrida neste campeonato.", ". It's your first race in this championship.")
-    return (qual + L(f". Você está em {lugar(eu['pos'])}{_distancia(eu, c.antes)}.",
-                     f". You're {lugar(eu['pos'])}{_distancia(eu, c.antes)}.")
+    perto = _perto(c, c.antes) if eu["pos"] == 1 else None
+    tabela = [eu, perto] if perto else c.antes
+    aqui = L(", o mais perto na sala", ", the closest in the room") if perto else ""
+    return (qual + L(f". Você está em {lugar(eu['pos'])}{_distancia(eu, tabela)}{aqui}.",
+                     f". You're {lugar(eu['pos'])}{_distancia(eu, tabela)}{aqui}.")
             + (L(" Vale o título.", " The title is on the line.")
                if c.ultima and eu["pos"] == 2 and _briga(c, c.antes[0]["nome"]) else "")
             + _alvo(c, c.antes, eu) + _ameaca(c, eu))
@@ -273,6 +283,9 @@ def _hoje(c: Conta) -> str:
     eu = _eu(c.antes)
     if eu is None or len(c.antes) < 2:
         return ""
+    if eu["pos"] == 1 and (d := eu["pontos"] - (vem := _perto(c, c.antes) or c.antes[1])["pontos"]):
+        return L(f"Você lidera o campeonato, {pontos(d)} na frente de {_ref(vem)}. ",
+                 f"You lead the championship, {pontos(d)} ahead of {_ref(vem)}. ").replace(" de o ", " do ")
     i = eu["pos"] - 1
     frente, tras = c.antes[i - 1] if i else None, c.antes[i + 1] if i + 1 < len(c.antes) else None
     d = [f"{_ref(x)} {onde}" + (f", {L('a', 'by')} {pontos(abs(x['pontos'] - eu['pontos']), curto)}"
@@ -288,8 +301,9 @@ def durante(c: Conta) -> str:
     eu = _eu(linhas)
     if eu is None:
         return ""
-    se = (L("Contando as paradas que faltam, se todo mundo terminar assim, ",
-            "Counting the stops still to come, if everyone finishes like this, ") if c.paradas
+    chego = pe(c.onde(K.VOCE) or eu["pos"])
+    se = (L(f"Contando as paradas que faltam, a previsão é você chegar em {chego}. Assim, ",
+            f"Counting the stops still to come, you should finish {chego}. Like that, ") if c.paradas
           else L("Se todo mundo terminar como está agora, ", "If everyone finishes as they are now, "))
     if eu["pos"] == 1 and (c.ultima or c.titulo_garantido()):
         fala = _hoje(c) + se + L("você é campeão", "you're the champion") + _distancia(eu, linhas) + "."
@@ -332,6 +346,10 @@ def _meta(c: Conta, rival: dict, dito: bool = False) -> str:
     if p is None:
         return L(f" {sujeito} está em {pe(ele)} aqui: assim, nem vencendo você passa.",
                  f" {sujeito} is {pe(ele)} here: like this, even a win doesn't get you past.")
+    antes = _eu(c.antes)
+    if antes and antes["pos"] == 1 and rival["pos"] == 1:
+        return (L(" Vencendo, você continua líder.", " A win keeps you in the lead.") if p == 1
+                else L(f" Chegando em {pe(p)}, você continua líder.", f" {_maiusc(pe(p))} keeps you in the lead."))
     if p == ele and meu and meu > ele:
         return L(f" {sujeito} está em {pe(ele)} aqui: passando na pista, você passa no campeonato também.",
                  f" {sujeito} is {pe(ele)} here: pass him on track and you pass him in the championship too.")

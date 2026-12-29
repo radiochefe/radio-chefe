@@ -12,7 +12,7 @@ from radiochefe.speech_in.recognizer import Recognizer
 
 log = logging.getLogger(__name__)
 
-LISTEN_WINDOW_S = 6.0
+LISTEN_WINDOW_S = 8.0
 BLOCK = 1600
 CONVERSA_S, CONVERSA_FRASES = 15.0, 3
 PAPO_S = 60.0
@@ -38,6 +38,7 @@ class VoiceListener:
                  on_audio: Callable[[bytes], None] | None = None, mute_button=None, call_mute=None,
                  on_mute_change: Callable[[bool], None] | None = None) -> None:
         self.on_audio = on_audio
+        self.limpar: Callable[[bytes], bytes] | None = None
         self.on_reload = None
         self.mute_button = mute_button
         self.call_mute = call_mute
@@ -266,6 +267,16 @@ class VoiceListener:
         except queue.Full:
             pass
 
+    def _limpo(self, block: bytes) -> bytes:
+        if self.limpar is None:
+            return block
+        try:
+            return self.limpar(block)
+        except Exception:  # noqa: BLE001 - a limpeza nunca pode deixar o rádio surdo
+            log.exception("A limpeza do microfone falhou; segue com o som como veio")
+            self.limpar = None
+            return block
+
     def _run(self) -> None:
         import sounddevice as sd
 
@@ -297,6 +308,9 @@ class VoiceListener:
                 if silencio.ver(block):
                     log.warning("O microfone abriu, mas só chega silêncio absoluto (privacidade do Windows?).")
                     self.on_problema("silencio")
+                block = self._limpo(block)
+                if not block:
+                    continue
                 if self.on_audio is not None:
                     self.on_audio(block)
                 text = self._rec.feed(block)

@@ -68,7 +68,9 @@ class Speaker:
         self.player.device = indice(sd, nome)
 
     def set_volume(self, volume: float) -> None:
-        self.volume = min(max(volume, 0.1), 1.0)
+        from radiochefe.speech_out.player import VOLUME_MAX
+
+        self.volume = min(max(volume, 0.1), VOLUME_MAX)
         if not self.mute:
             self.player.volume = self.volume
 

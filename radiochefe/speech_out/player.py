@@ -12,6 +12,26 @@ log = logging.getLogger(__name__)
 FOLGA_S = 0.25
 
 
+VOLUME_MAX = 1.5
+TETO = 0.98
+BLOCO_S, VIZINHOS = 0.0015, 4
+
+
+def com_volume(audio: np.ndarray, volume: float, sr: int) -> np.ndarray:
+    x = np.asarray(audio, np.float32) * volume
+    if volume <= 1.0 or not len(x) or np.abs(x).max() <= TETO:
+        return np.clip(x, -1.0, 1.0).astype(np.float32)
+    n = max(1, int(sr * BLOCO_S))
+    picos = np.abs(np.pad(x, (0, -len(x) % n))).reshape(-1, n).max(axis=1)
+    ganho = np.minimum(1.0, TETO / np.maximum(picos, 1e-6))
+    k = VIZINHOS
+    perto = np.lib.stride_tricks.sliding_window_view(np.pad(ganho, k + 1, mode="edge"), 2 * k + 3).min(axis=1)
+    peso = np.hanning(2 * k + 3)[1:-1]
+    suave = np.convolve(np.pad(perto, k, mode="edge"), peso / peso.sum(), mode="valid")
+    curva = np.interp(np.arange(len(x)), (np.arange(len(suave)) + 0.5) * n, suave)
+    return np.clip(x * curva, -1.0, 1.0).astype(np.float32)
+
+
 class AudioPlayer:
     def __init__(self, volume: float = 0.8, device: int | str | None = None) -> None:
         self.volume = volume
@@ -55,7 +75,7 @@ class AudioPlayer:
 
     def play(self, audio: np.ndarray, sr: int) -> None:
         self.stop()
-        data = np.clip(audio * self.volume, -1.0, 1.0).astype(np.float32).reshape(-1, 1)
+        data = com_volume(audio, self.volume, sr).reshape(-1, 1)
         pos = 0
         done = threading.Event()
         self._pausado, self._posicao = False, 0.0

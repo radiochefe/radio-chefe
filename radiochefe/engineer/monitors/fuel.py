@@ -123,6 +123,7 @@ class FuelMonitor(Monitor):
         self.pending_refuel_review = False
         self.said_full_tank_short = False
         self.said_tight = False
+        self.disse_do_sc = False
         self.plano_dito = False
         self.economizando = False
         self.map_change_lap: int | None = None
@@ -216,6 +217,9 @@ class FuelMonitor(Monitor):
         if self.economia is not None and level > old and self.economia.pediu_alto is not None:
             if level >= MAPA_ALTO:
                 self.economia.pediu_alto = None
+            self._map_msg = None
+            return
+        if f.flags.full_course_yellow and f.session.kind is SessionKind.RACE:
             self._map_msg = None
             return
         eco = self.economia.mapa_mudou(ctx, nome, level < MAP_LOW_LEVEL) if self.economia is not None else None
@@ -356,6 +360,18 @@ class FuelMonitor(Monitor):
 
     def fora_do_alto(self) -> bool:
         return self._cap_level is not None and self._cap_level < MAPA_ALTO
+
+    def _antes_do_verde(self, ctx: RaceContext, events: list[ev.Event]) -> Message | None:
+        if ctx.frame.session.kind is not SessionKind.RACE or not self.mapa_baixo():
+            return None
+        relarga = any(isinstance(e, ev.SafetyCarChanged) and e.active and e.phase == "resume" for e in events)
+        if not relarga and not any(isinstance(e, ev.GridReady) for e in events):
+            return None
+        restam = ctx.laps_remaining()
+        if self.economia is not None and self.economia.ja(ctx) and restam is not None and restam < 5:
+            return None
+        return self.msg(ctx, "mapa_verde", "mapa_baixo_antes_do_verde", Priority.ALTA, level=2, ttl=20,
+                        largada=L("relargada", "restart") if relarga else L("largada", "start"))
 
     def _refine_map(self, ctx: RaceContext) -> None:
         if self._map_change_t is None or self._map_pr_ref is None or ctx.frame.t - self._map_change_t < 40:
@@ -566,7 +582,7 @@ class FuelMonitor(Monitor):
             medido = self.conta_mapa(ctx)
             self._map_msg = self._map_msg or medido
         self._retas.ponto(ctx.player.lap_distance, f.car.speed, f.car.throttle)
-        aviso_mapa, self._map_msg = self._map_msg, None
+        aviso_mapa, self._map_msg = self._antes_do_verde(ctx, events) or self._map_msg, None
         if self.last_fuel is not None and fuel > self.last_fuel + 0.5:
             refueled = True
         secou = self.last_fuel is not None and fuel <= SECO_L < self.last_fuel
@@ -763,8 +779,9 @@ class FuelMonitor(Monitor):
         if short > 0.0 and self.reaches_line(ctx, use_m) and not pendente:
             if not self.said_tight and not recent_box_call and not cedo:
                 self.said_tight = True
-                out.append(self.msg(ctx, "fim", "no_limite_mapa" if mapa else "no_limite", Priority.ALTA, level=2,
-                                    ttl=60))
+                no_sc = f.flags.full_course_yellow and eco is not None and remaining > 6
+                out.append(self.msg(ctx, "fim", "no_limite_no_sc" if no_sc else "no_limite_mapa" if mapa else "no_limite",
+                                    Priority.ALTA, level=2, ttl=60))
                 if eco is not None:
                     eco.no_limite(ctx, use_m)
         elif short > 0.0:
@@ -804,12 +821,17 @@ class FuelMonitor(Monitor):
                                                 tanque=self.conta_do_tanque(ctx, use)))
                     else:
                         chave = "economia_nao_deu" if nao_deu else "na_obrigatoria" if pendente else "nao_chega_precisa_parar"
+                        no_sc = eco.strategy.plano_no_sc(ctx) if eco is not None and eco.strategy is not None else ""
+                        if no_sc and self.disse_do_sc:
+                            self.plano_dito, self.warned_short_at_lap, self.last_short_litres = True, lap, short
+                            return
+                        self.disse_do_sc = bool(no_sc)
                         abastecer = self.abastecer_txt(ctx, use, refill)
                         if chave == "nao_chega_precisa_parar" and abastecer.startswith(L("até", "a full")):
                             chave = "nao_chega_enche"
                         out.append(self.msg(ctx, "fim", chave,
                                             Priority.ALTA, level=2, ttl=60, litros=N.litros(max(short, 0.5)),
-                                            abastecer=abastecer,
+                                            abastecer=abastecer, sc=no_sc,
                                             quando=N.na_volta(self.planned_box_lap(ctx, use) or lap + 1, ctx.laps_completed + 1)))
                 elif mapa:
                     so_mapa = 100 * per_lap_saving / use_m <= 100 * WOT_SHARE * MAP_EFFECT * (1 - 0.9)

@@ -60,6 +60,7 @@
   const feitas = $derived(c?.rodadas.at(-1)?.[0] || 0);
   const previstas = $derived(c?.regras.etapas_previstas ? Math.max(c.regras.etapas_previstas, feitas) : 0);
   const meia = $derived(feitas > 0 && c.rodadas.at(-1)[1] < corridasDa(c.regras, feitas));
+  const nVem = $derived(meia ? feitas : feitas + 1), vem = $derived(c?.regras.calendario?.[nVem - 1]);
   const acabou = $derived(previstas > 0 && feitas >= previstas && !meia);
   const frase = $derived.by(() => {
     if (!eu) return "";
@@ -161,7 +162,7 @@
               {#if r.quais.length > 1}<span class="muted">{t("camp.corrida_n", { n: c.rodadas[i][1] })}</span>{:else if varias}<span class="muted">{t("camp.corrida_unica")}</span>{/if}<b class:um={m?.pos === 1 && !m.dsq}>{m ? cel(m) : "—"}</b><span class="muted">{m ? `+${pts(m.pontos)}` : t("camp.faltou")}</span></button>
           {/each}</div></div>
       {/each}
-      <button class="et falta add" class:fino={acabou} onclick={() => (adicionando = true)} data-teste="camp-adicionar"><b>+</b>{t("camp.add_corrida")}</button>
+      <button class="et falta add" class:fino={acabou} onclick={() => (adicionando = true)} data-teste="camp-adicionar">{#if vem?.nome}<span class="vem">{t("camp.etapa_n", { n: nVem })}<strong>{vem.nome}</strong></span>{/if}<b>+</b>{t("camp.add_corrida")}</button>
       {#each etapasVazias(meia ? feitas - 1 : feitas, previstas) as n (n)}{@render vazia(n)}{/each}
     </div>
     <div class="barra-abas">
@@ -264,7 +265,7 @@
     {/if}
   {/if}
 </div>
-{#if adicionando}<AdicionarCorridas camp={c} fechar={() => { adicionando = false; carregar(); }} manual={() => { adicionando = false; aMao = {}; }} documento={() => { adicionando = false; documento = true; }} />{/if}
+{#if adicionando}<AdicionarCorridas camp={c} metade={meia} fechar={() => { adicionando = false; carregar(); }} manual={() => { adicionando = false; aMao = {}; }} documento={() => { adicionando = false; documento = true; }} />{/if}
 {#if aMao}<EtapaManual camp={c} etapa={aMao.sessao ? $state.snapshot(aMao) : null} fechar={(mudou) => { aMao = null; if (mudou) carregar(); }} />{/if}
 {#snippet vazia(n)}<div class="et falta" role="group" class:alvo={alvo === n} {...solta(n)} data-teste="etapa-vazia">{t("camp.etapa_n", { n })}{#if c.regras.calendario?.[n - 1]?.nome}<small>{c.regras.calendario[n - 1].nome}</small>{/if}</div>{/snippet}
 {#snippet mais()}{#if tab.linhas.length > LISTA + 1}<button class="btn mini" style="margin-top:8px" onclick={() => (todosNaTabela = !todosNaTabela)}>{todosNaTabela ? `${t("comum.menos")} ▲` : `${t("comum.mais", { n: tab.linhas.length - LISTA })} ▼`}</button>{/if}{/snippet}
@@ -293,6 +294,7 @@
   .et.v { border-top-color: #d9a514; }
   .falta { border: 1px dashed var(--border-strong); background: transparent; color: var(--text-muted); display: grid; place-content: center; }
   .et small { display: block; } .quem small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); } .quem .presenca { color: var(--serious-text, var(--text-secondary)); } .doc { display: grid; gap: 12px; justify-items: start; } .doc > :global(.monta) { width: 100%; }
+  .vem { color: var(--text-muted); } .vem strong { display: block; color: var(--text-primary); font-size: 13px; overflow-wrap: anywhere; }
   .add { border-color: var(--cor); color: var(--text-primary); } .add b { color: var(--cor); font-size: 30px; }
   .barra-abas { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
   .duas { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }

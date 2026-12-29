@@ -23,7 +23,7 @@ voz: pt_BR-cadu-medium        # troque nas Configurações do painel
 voz_en: en_GB-northern_english_male-medium   # a voz quando o idioma é inglês
 velocidade_voz: 1.0           # 1.0 normal; 1.1 um pouco mais rápido
 efeito_radio: true            # bipe + voz de rádio
-volume: 0.8                   # 0.0 a 1.0 (só o volume do Rádio Chefe; nunca mexe no dos amigos)
+volume: 0.8                   # 0.0 a 1.5 (1.0 = 100%; acima: caixa de som). Só o do Rádio Chefe, nunca o dos amigos
 alto_falante: null            # por onde sai a voz do rádio; null = padrão do Windows (troque nas Configurações)
 telemetria_hz: 15             # leituras por segundo (10 a 20)
 
@@ -82,7 +82,7 @@ class Settings(BaseModel):
     voz_en: str = "en_GB-northern_english_male-medium"
     velocidade_voz: float = Field(1.0, ge=0.7, le=1.5)
     efeito_radio: bool = True
-    volume: float = Field(0.8, ge=0.0, le=1.0)
+    volume: float = Field(0.8, ge=0.0, le=1.5)
     telemetria_hz: int = Field(15, ge=10, le=20)
     escuta: bool = True
     ler_tela: bool = True

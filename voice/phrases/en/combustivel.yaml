@@ -4,15 +4,15 @@ nao_chega_ao_fim:
   - "{nome_}on current consumption we end up {litros} short. Suggest saving {por_volta} a lap."
 
 nao_chega_precisa_parar:
-  - "{nome_}fuel may not add up. I'd suggest stopping {quando} for {abastecer}, with margin."
-  - "On this consumption we may not make the finish. Worth stopping {quando}: {abastecer} gives us plenty."
-  - "{nome_}on this consumption we may need a stop {quando}, for about {abastecer}, with margin."
+  - "{nome_}fuel may not add up. I'd suggest stopping {quando} for {abastecer}, with margin.{sc}"
+  - "On this consumption we may not make the finish. Worth stopping {quando}: {abastecer} gives us plenty.{sc}"
+  - "{nome_}on this consumption we may need a stop {quando}, for about {abastecer}, with margin.{sc}"
 
 nao_chega_sem_reabastecer:
   - "Fuel doesn't add up and refuelling isn't allowed in this lobby: {litros} short. We need to save {por_volta} a lap."
 
 nao_chega_enche:
-  - "{nome_}fuel won't make the end. One more stop, {quando}: put in {abastecer}."
+  - "{nome_}fuel won't make the end. One more stop, {quando}: put in {abastecer}.{sc}"
 
 nao_chega_nem_tanque_cheio:
   - "One full tank won't get us to the end. It's still {paradas} stops.{tanque}"
@@ -51,6 +51,12 @@ nao_chega_mapa_e_aliviar:
 economia_nao_deu:
   - "{nome_}the saving isn't working: still {litros} short of the finish. Better to stop for {abastecer} and get back to full pace."
   - "Saving won't do it: {litros} short. Worth stopping for {abastecer}, then push."
+
+no_limite_no_sc:
+  - "Fuel is right on the limit: we'll have to save a little. Restart on the high map, and I'll tell you when things settle."
+
+mapa_baixo_antes_do_verde:
+  - "You're on the low map. Go to the high one for the {largada}."
 
 no_limite:
   - "Fuel is on the limit: we make the flag, but no margin. Lift a little at the end of the straights."
@@ -186,8 +192,8 @@ economia_nao_comecou:
   - "{nome_}we're not saving yet, and we're {litros} short of the finish. Map on low, {por_volta} a lap."
 
 economia_pronta:
-  - "Done, you can go to the high map. We finish with {sobra} to spare."
-  - "{nome_}fuel is sorted. High map and push, we finish with {sobra} to spare."
+  - "You can go back to the high map. We make the end, with {sobra} to spare."
+  - "{nome_}back to the high map. Fuel makes it to the end, with {sobra} to spare."
 
 economia_nao_tira:
   - "{nome_}saving won't drop the stop. It's {paradas} after all: back to normal pace."
@@ -206,9 +212,6 @@ economia_depois_da_parada:
 
 economia_pronta_uma_parada:
   - "Done, we've saved {total}, enough for {paradas}. You can go to the high map and run your pace. At the stop, fill the tank."
-
-economia_pronta_disputa:
-  - "Done, fuel is sorted, with {sobra} to spare. High map: now you can fight."
 
 economia_defende:
   - "{quem} is right behind, at our pace. Defensive line, but keep saving: fuel comes first."

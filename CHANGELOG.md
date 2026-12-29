@@ -2,6 +2,25 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.48 (2026-12-29)
+
+- Estratégia: com safety car programado, o rádio diz em que volta ele deve sair e já inclui isso no plano. Em Regras, também.
+- Safety car: a parada sugerida vem sempre com o motivo, e o assunto do mapa só volta depois da relargada.
+- Sem headset: o rádio desconta do microfone o som que o jogo toca no monitor ou na caixa de som.
+- Volume do rádio até 150%, para quem ouve pelo monitor ou caixa de som.
+- Campeonato no rádio: com o nome dos pilotos, e só de quem está na corrida.
+- Campeonatos: a etapa é reconhecida pela pista do calendário e pela categoria do carro. A data é opcional.
+- Adicionar corrida: mostra só as da etapa que vem, com botão para ver todas.
+- Resumo do engenheiro mais curto.
+- *Strategy: with a scheduled safety car, the radio says which lap to expect it and builds it into the plan. In Rules too.*
+- *Safety car: a suggested stop always comes with the reason, and the fuel map only comes up again after the restart.*
+- *No headset: the radio removes from your microphone the sound the game plays on the monitor or speakers.*
+- *Radio volume up to 150%, for those listening on a monitor or speakers.*
+- *Championship on the radio: with drivers' names, and only those in the race.*
+- *Championships: a round is recognised by the calendar track and the car class. The date is optional.*
+- *Add race: shows only races for the next round, with a button to see them all.*
+- *Shorter engineer's summary.*
+
 ## 0.3.47 (2026-12-28)
 
 - Posição virtual: depois da sua parada, a conta das paradas dos outros agora fecha, e a resposta diz só quem volta na sua frente, sem lista de carros.

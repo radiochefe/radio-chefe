@@ -10,7 +10,7 @@ comandos:
 
   estrategia:
     descricao: Whether you need to stop, when and how much to put in
-    exemplo: "Twenty laps to go counting this one and the fuel won't make it: one more stop, box at the end of lap eighteen, put in twenty litres, with margin."
+    exemplo: "Twenty laps to go counting this one and the fuel won't make it: one more stop, box at the end of lap eighteen, put in twenty litres, with margin. But the safety car should come out around lap eight: if it does, the idea is to stop under it, which costs less time, and fill the tank to go to the end. I'll confirm then."
     frases: [strategy, do i need to stop, do i need to pit, when do i stop, when do i pit, when should i pit,
              when should i stop, should i pit, should i stop, pit stop, pit stops, how many stops, box, when is the box, pit, plan,
              what's the plan, what is the plan, pit window, stop plan]
@@ -30,7 +30,7 @@ comandos:
 
   regras:
     descricao: What it read on the session settings screen (mandatory stop, tyres, pit, limits)
-    exemplo: "There's a mandatory pit stop, changing at least four tyres. Refuelling allowed. Limit of three track limits warnings. Pit speed eighty. In the race: dry, then probably rain at about eighteen minutes and dry at about twenty-six. If you can, save the mandatory stop for the rain and put the wets on then. Rolling start, with a formation lap."
+    exemplo: "There's a mandatory pit stop, changing at least four tyres. Refuelling allowed. Limit of three track limits warnings. Pit speed eighty. Scheduled safety car at twenty-five percent of the race, around ten minutes in. In the race: dry, then probably rain at about eighteen minutes and dry at about twenty-six. If you can, save the mandatory stop for the rain and put the wets on then. Rolling start, with a formation lap."
     frases: [rules, session rules, race rules, settings, race settings, mandatory stop, mandatory pit,
              mandatory tyres, mandatory tires, tyre change, tire change, pit speed, pit limit, refuelling,
              refueling, can we refuel]

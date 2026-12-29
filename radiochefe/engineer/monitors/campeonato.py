@@ -4,10 +4,11 @@ import logging
 import sqlite3
 from datetime import datetime
 
+from radiochefe import campeonato as K
 from radiochefe.engineer import campeonato_falado as F
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.idioma import L
-from radiochefe.reconhecer import Banco, Sala, de_qual, ler_banco, noite, rivais
+from radiochefe.reconhecer import Banco, Sala, acabou, de_qual, ler_banco, noite, rivais
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
 from radiochefe.state import field
@@ -209,8 +210,11 @@ class CampeonatoMonitor(Monitor):
                 return texto
         b = self._ler()
         com = [c for c in b.camps if c.get("etapas")]
+        agora = datetime.now()
+        if com and not (com := [c for c in com if not acabou(c, K.limpar_regras(c.get("regras")), agora.date().isoformat())]):
+            return L("Você não tem campeonato em andamento.", "You don't have a championship running.")
         if not com:
             return L("Você ainda não tem campeonato com corridas no programa.", "You don't have a championship with races yet.")
         camp = max(com, key=lambda c: max(str(e.get("data") or "") for e in c["etapas"]))
-        camp, falta = self._em_dia(b, camp, datetime.now().isoformat(timespec="seconds"), correndo=False)
+        camp, falta = self._em_dia(b, camp, agora.isoformat(timespec="seconds"), correndo=False)
         return self._sem_etapa(camp) if falta else F.fora_da_corrida(camp)

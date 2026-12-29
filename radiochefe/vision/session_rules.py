@@ -149,6 +149,8 @@ def parse_sc(value: str) -> tuple[bool, int | None] | None:
     m = re.search(r"\b(\d{1,2})\s*%", value)
     if m and 0 < int(m.group(1)) < 100:
         return True, int(m.group(1))
+    if m := re.match(r"\s*(25|50|75)\s*(?:0/0|o/o|°/|/0|0/|$)", value.lower()):
+        return True, int(m.group(1))
     if v and SequenceMatcher(None, v.split()[0], "aleatorio").ratio() >= 0.7:
         return True, -1
     b = parse_bool(value)

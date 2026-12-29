@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from radiochefe import campeonato as K
-from radiochefe.pista_pelo_nome import mesma_pista
+from radiochefe.pista_pelo_nome import e_pista, mesma_pista
 from radiochefe.telemetry.model import class_family
 
 ANTES, DEPOIS = 60, 90
@@ -151,30 +151,78 @@ def acabou(camp: dict, regras: dict, dia: str) -> bool:
         return False
 
 
+def na_agenda(regras: dict, quais: list[list[int]], pista: str) -> str | None:
+    agenda = regras["calendario"]
+    feitas = {r[0] for r in quais}
+    vem = [n for n, _ in K.que_faltam(regras, quais)] or [n for n in range(1, len(agenda) + 1) if n > max(feitas, default=0)]
+    if not vem or not pista or not any(e["nome"] for e in agenda):
+        return None
+    faltam = sorted(set(vem) | {n for n in range(1, len(agenda) + 1) if n not in feitas})
+    nomes = {n: agenda[n - 1]["nome"] if n <= len(agenda) else "" for n in faltam}
+    aqui = [n for n in faltam if _e_aqui(nomes[n], pista)]
+    proximas = {vem[0]} | ({vem[0] + 1} if vem[0] in feitas else set())
+    if proximas & set(aqui):
+        return "proxima"
+    if aqui:
+        return "depois"
+    return "nao" if all(e_pista(x) for x in nomes.values()) else None
+
+
+def candidata(camp: dict, regras: dict, quais: list[list[int]], corrida: dict) -> str | None:
+    classe, h = class_family(corrida.get("classe")), _habito(camp, {})
+    dito = pelo_nome(camp, corrida.get("classe") or "")
+    carros = {_carro(n) for n in camp.get("carros") or []}
+    if carros and _carro(corrida.get("carro") or "") in carros or classe in h.classes:
+        carro = True
+    else:
+        carro = False if h.classes or carros and corrida.get("carro") else dito
+    comeco = min((str(e.get("data") or "")[:10] for e in camp.get("etapas") or [] if e.get("data")), default="")
+    if carro is False or str(corrida.get("inicio") or "9")[:10] < comeco:
+        return "nao"
+    return na_agenda(regras, quais, corrida.get("pista") or "") or ("proxima" if carro else None)
+
+
+def _e_aqui(nome: str, pista: str) -> bool:
+    x, p = K._limpo_nome(nome), K._limpo_nome(pista)
+    return bool(x and p) and (p.startswith(x) or x.startswith(p) or bool(mesma_pista(nome, [("sala", pista)])))
+
+
 def nota(camp: dict, sala: Sala, modos: dict[str, str] | None = None) -> float:
     d = _quando(sala.inicio)
     if d is None or camp.get("finalizado"):
         return 0.0
     regras = K.limpar_regras(camp.get("regras"))
     agenda = regras["calendario"]
-    dia, pista = d.date().isoformat(), K._limpo_nome(sala.pista)
+    dia = d.date().isoformat()
     hoje = [e for e in agenda if e["data"] == dia]
-    na_pista = any((x := K._limpo_nome(e["nome"])) and pista and (
-        pista.startswith(x) or x.startswith(pista) or mesma_pista(e["nome"], [("sala", sala.pista)])) for e in hoje)
+    na_pista = any(_e_aqui(e["nome"], sala.pista) for e in hoje)
     h = _habito(camp, modos or {})
+    dito = pelo_nome(camp, sala.classe)
     if not h.datas and not h.pilotos:
-        return 1.0 if na_pista else 0.0
+        outro = dito is False or bool(h.classes) and class_family(sala.classe) not in h.classes
+        return 1.0 if na_pista and not outro else 0.0
     if acabou(camp, regras, dia):
         return 0.0
     if h.pais and sala.online is not None and sala.online != (sum(h.pais) * 2 >= len(h.pais)):
         return 0.0
     if etapas_cheias(camp, regras, h, dia, sala.online):
         return 0.0
+    repete = sala.online is not False and any(
+        _e_aqui(e.get("pista") or e.get("nome") or "", sala.pista) and noite(e.get("data") or "") == dia
+        for e in camp.get("etapas") or [])
+    local = na_agenda(regras, K.rodadas(camp), sala.pista)
+    if local == "nao" and not repete:
+        return 0.0
+    na_pista = na_pista and (local != "nao" or repete)
     ritmo = True if hoje else _no_ritmo(h, d)
     mesmos = len({_nome(p) for p in sala.pilotos} & h.pilotos)
     parte = mesmos / len(sala.pilotos) if sala.pilotos else 0.0
-    classe, dito = class_family(sala.classe), pelo_nome(camp, sala.classe)
+    classe = class_family(sala.classe)
     carro = classe in h.classes if h.classes else bool(dito)
+    if not carro and sala.online is False and (h.classes or dito is False):
+        return 0.0
+    if not carro and h.classes and na_pista and parte < METADE:
+        return 0.0
     if not carro and not na_pista:
         if dito is False or (not h.classes and not hoje) or (len(h.classes) == 1 and len(h.datas) >= SEMPRE_O_MESMO):
             return 0.0
@@ -182,7 +230,7 @@ def nota(camp: dict, sala: Sala, modos: dict[str, str] | None = None) -> float:
         vale = na_pista or (carro and mesmos >= CONHECIDOS) or parte >= METADE
         return 2 + parte + carro if vale else 0.0
     if ritmo is None or sala.online is False:
-        return 1 + parte if carro and parte >= QUASE_TODOS else 0.0
+        return 1 + parte if carro and (parte >= QUASE_TODOS or local == "proxima" and sala.online is False) else 0.0
     return 0.0
 
 

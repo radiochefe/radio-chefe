@@ -1034,8 +1034,12 @@ class Bridge:
         return self._camps().finalizar(str(cid), bool(sim))
 
     def campeonato_candidatas(self, cid: str) -> list[dict]:
+        from radiochefe import campeonato as K
+        from radiochefe import reconhecer
+
         c = self._camps().abrir(str(cid), "")
         dentro = {e["sessao"] for e in c["etapas"]} if c else set()
+        regras, quais = K.limpar_regras((c or {}).get("regras")), K.rodadas(c) if c else []
         out = []
         for s in self._q("SELECT s.id, s.pista, s.pista_id, s.inicio, s.carro, s.classe, c.dados FROM sessoes s "
                          "JOIN classificacao c ON c.sessao = s.id WHERE s.tipo = 'corrida' ORDER BY s.inicio DESC LIMIT 200"):
@@ -1045,7 +1049,8 @@ class Bridge:
                 continue
             if cl:
                 pos = next((i for i, x in enumerate(cl, 1) if x.get("voce")), None)
-                out.append({**s, "carros": len(cl), "pos": pos, "tem": s["id"] in dentro})
+                out.append({**s, "carros": len(cl), "pos": pos, "tem": s["id"] in dentro,
+                            "daqui": reconhecer.candidata(c, regras, quais, s) if c else None})
         contornos = {p: self.contorno(p) for p in {x["pista_id"] for x in out}}
         return [{**x, "contorno": contornos[x["pista_id"]]} for x in out]
 

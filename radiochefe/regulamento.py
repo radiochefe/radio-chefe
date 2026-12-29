@@ -80,11 +80,21 @@ def _nome_da_etapa(t: str) -> str:
     return " ".join(t.split())[:60]
 
 
+def _so_pista(nome: str) -> bool:
+    from radiochefe.pista_pelo_nome import e_pista
+
+    return len(nome.split()) <= 6 and e_pista(re.split(r"\s*[|•·(]|\s[-–—]\s", nome)[0])
+
+
 def calendario(texto: str) -> list[dict]:
     ano = re.search(r"\b(20\d\d)\b", texto)
-    listas: dict[str, list[tuple[str, re.Match | None]]] = {"numerada": [], "datada": [], "nomeada": []}
+    listas: dict[str, list[tuple[str, re.Match | None]]] = {"numerada": [], "datada": [], "nomeada": [], "pistas": []}
     for linha in texto.splitlines():
         limpa = "".join((_limpo(c) or " ")[0] if c not in "ªº°" else c for c in linha)
+        juntas = [p for p in re.split(r"\s*(?:[,;>→]|\be\b|\band\b)\s*", linha.split(":")[-1].strip(" .")) if p]
+        if len(juntas) >= 2 and all(_so_pista(p) for p in juntas):
+            listas["pistas"] += [(_nome_da_etapa(p), None) for p in juntas]
+            continue
         num = _NUMERO.match(limpa)
         i = num.end() if num else 0
         q = _QUANDO.search(limpa, i)
@@ -100,6 +110,9 @@ def calendario(texto: str) -> list[dict]:
             nome = _nome_da_etapa(linha[i:])
         if not re.search(r"[^\W\d]{2}", nome) or len(linha) > 140:
             continue
+        so_pista = _so_pista(nome)
+        if so_pista and (not num or int(num["n"]) == len(listas["pistas"]) + 1):
+            listas["pistas"].append((nome, q))
         if not q:
             if com_palavra and num and int(num["n"]) == len(listas["nomeada"]) + 1 and len(nome.split()) <= 6 \
                     and not re.search(r"pont|point|\bpts?\b|corrida|race|\bvale\b|bonus", _limpo(nome)):
@@ -109,7 +122,9 @@ def calendario(texto: str) -> list[dict]:
                 listas["numerada"].append((nome, q))
         else:
             listas["datada"].append((nome, q))
-    vistas = next((x for x in listas.values() if len(x) >= 3), [])
+    vistas = next((x for x in listas.values() if len(x) >= 3 or len(x) == 2 and all(_so_pista(n) for n, _ in x)), [])
+    if any(q for _, q in vistas) and not all(q for _, q in vistas):
+        vistas = [(n, None) for n, _ in vistas]
     ms = [q for _, q in vistas if q]
     datas = _datas(ms, ano[1] if ano else "") if ms else [""] * len(vistas)
     return [{"nome": nome, "data": d} for (nome, _), d in zip(vistas, datas, strict=True)]

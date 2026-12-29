@@ -427,9 +427,7 @@ class EconomiaMonitor(Monitor):
                                 paradas=self._quantas(self.paradas), total=total) if era_ja else None
             self.desliga(volta)
             self.fuel.agora_chega_dito(ctx)
-            perto = any(g is not None and g < CHEGANDO_S for g in ctx.gaps())
-            frase = "economia_pronta_disputa" if perto else "economia_pronta"
-            return self.msg(ctx, "fim", frase, Priority.ALTA, level=2, ttl=60, sobra=sobra) if era_ja else None
+            return self.msg(ctx, "fim", "economia_pronta", Priority.ALTA, level=2, ttl=60, sobra=sobra) if era_ja else None
         if self.resolvida:
             self.dito_volta = volta
             if c.falta < 0.3 * c.normal:

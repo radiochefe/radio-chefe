@@ -24,8 +24,9 @@ CAMPOS: list[tuple[str, str, str, str, str, dict]] = [
     ("Voz", "voz", "Voz do engenheiro", "Use “Ouvir” para comparar as vozes disponíveis.", "voz", {}),
     ("Voz", "velocidade_voz", "Velocidade da fala", "1,00 é a velocidade normal.", "slider",
      {"min": 0.7, "max": 1.5, "passo": 0.05}),
-    ("Voz", "volume", "Volume do rádio", "Ajusta apenas o Rádio Chefe, sem alterar o jogo ou a chamada.", "slider",
-     {"min": 0.0, "max": 1.0, "passo": 0.05}),
+    ("Voz", "volume", "Volume do rádio", "Ajusta apenas o Rádio Chefe, sem alterar o jogo ou a chamada. O normal é até 100%.",
+     "slider",
+     {"min": 0.0, "max": 1.5, "passo": 0.05}),
     ("Voz", "alto_falante", "Alto-falante", "Por onde sai a voz do rádio: fone, caixa de som ou monitor.",
      "alto_falante", {}),
     ("Voz", "efeito_radio", "Efeito de rádio", "Bipe no início e no fim e voz com timbre de rádio.", "booleano", {}),
@@ -97,7 +98,9 @@ DICAS: dict[str, str] = {
     "voz": "A voz altera apenas o timbre. O conteúdo dos avisos é o mesmo.",
     "velocidade_voz": "Valores maiores deixam os avisos mais curtos; valores menores facilitam a compreensão em "
                       "ambientes com ruído.",
-    "volume": "Afeta somente o Rádio Chefe. O volume do jogo e da chamada não é alterado.",
+    "volume": "Afeta somente o Rádio Chefe. O volume do jogo e da chamada não é alterado. Acima de 100% é para quem usa "
+              "caixa de som ou "
+              "monitor e ouve o rádio baixo; no fone, fique até 100%.",
     "efeito_radio": "Quando desativado, a voz é reproduzida sem bipes e sem o efeito de rádio.",
     "nivel_fala": "Silêncio: apenas o urgente (bandeiras, batidas, perigo, combustível no fim e box). Essencial: inclui "
                   "estratégia, pneus, clima e rivais. Normal: inclui tempos de volta, ritmo dos rivais, undercut, "
@@ -158,7 +161,7 @@ CAMPOS_EN: dict[str, tuple[str, str]] = {
     "nome": ("Your name", "What the engineer calls you during the race."),
     "voz": ("Engineer's voice", "Use “Listen” to compare the available voices."),
     "velocidade_voz": ("Speech speed", "1.00 is normal speed."),
-    "volume": ("Radio volume", "Adjusts only Radio Chef, without changing the game or the call."),
+    "volume": ("Radio volume", "Adjusts only Radio Chef, without changing the game or the call. Up to 100% is normal."),
     "efeito_radio": ("Radio effect", "Beep at the start and end and a radio-like voice."),
     "nivel_fala": ("Amount of messages", "Can also be changed by voice during the race."),
     "fala_combustivel": ("Fuel",
@@ -208,7 +211,9 @@ DICAS_EN: dict[str, str] = {
     "voz": "The voice only changes the tone. The content of the messages is the same.",
     "velocidade_voz": "Higher values make messages shorter; lower values make them easier to understand in noisy "
                       "places.",
-    "volume": "Affects only Radio Chef. The game and call volume are not changed.",
+    "volume": "Affects only Radio Chef. The game and call volume are not changed. Above 100% is for speakers "
+              "or a monitor when the radio is "
+              "too quiet; with headphones, stay at 100% or below.",
     "efeito_radio": "When off, the voice plays without beeps and without the radio effect.",
     "nivel_fala": "Silence: urgent only (flags, crashes, danger, fuel running out and pit). Essential: adds strategy, "
                   "tyres, weather and rivals. Normal: adds lap times, rivals' pace, undercut, consistency and the position "

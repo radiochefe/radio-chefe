@@ -144,6 +144,7 @@ def ligar_escuta(settings,engine: Engine, speaker: Speaker, live: LiveLog, activ
         listener.on_problema = problema_no_microfone
         if activity is not None:
             listener.piloto_falou = lambda: activity.piloto_falou(PILOTO_FALOU_S)
+        limpar_microfone(listener)
         listener.start()
         botao = f" ou o botão {settings.botao_volante} do volante" if wheel else ""
         print(f"Escuta ligada: diga \"Rádio Chefe\"{botao} e o assunto (ex.: \"Rádio Chefe, combustível\").")
@@ -156,6 +157,16 @@ def ligar_escuta(settings,engine: Engine, speaker: Speaker, live: LiveLog, activ
     except Exception as e:  # noqa: BLE001 - sem escuta o rádio continua funcionando
         print(f"Escuta desligada (erro: {e}). O Rádio Chefe continua falando normalmente.")
     return None
+
+
+def limpar_microfone(listener) -> None:
+    from radiochefe.core.process_watcher import GAMES
+    from radiochefe.speech_in.limpar import Limpador, SomDoJogo
+
+    limpador = Limpador()
+    listener.limpar = limpador.limpar
+    listener.som_do_jogo = SomDoJogo(GAMES["ams2"]["processos"], limpador.jogo)
+    listener.som_do_jogo.start()
 
 
 def ligar_leitura_do_limite(engine: Engine, live: LiveLog) -> None:
@@ -601,6 +612,8 @@ def main(argv: list[str] | None = None) -> int:
             tray.stop()
         if listener is not None:
             listener.stop()
+            if (som := getattr(listener, "som_do_jogo", None)) is not None:
+                som.stop()
         if activity is not None:
             activity.stop()
         if bridge is not None:

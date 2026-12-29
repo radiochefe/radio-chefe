@@ -136,6 +136,7 @@ class StrategyMonitor(Monitor):
         self.sc_olhou_t = -1e9
         self.sc_vale_desde: float | None = None
         self.sc_disse_nao = False
+        self.sc_saiu = False
         self.sc_chamou = False
         self.desistiu_da_parada = False
         self.marcada: int | None = None
@@ -406,6 +407,8 @@ class StrategyMonitor(Monitor):
             return out
         self._acompanha_preso(ctx)
         vale_no_sc = self._segue_valendo_no_sc(ctx)
+        if f.flags.full_course_yellow:
+            self.sc_saiu = True
         for e in events:
             if isinstance(e, ev.SafetyCarChanged) and not e.active:
                 self.sc_off_t = t
@@ -556,8 +559,58 @@ class StrategyMonitor(Monitor):
     def _como_economizar(fuel: str | None) -> str:
         if fuel != "enche_e_economiza":
             return ""
-        return L(" Na relargada, mapa de combustível no baixo e alivia antes das freadas, até eu avisar que dá.",
-                 " At the restart, lowest fuel map and lift before the braking zones, until I say we're good.")
+        return L(" Relarga no mapa alto, e depois eu aviso a hora de economizar.",
+                 " Restart on the high map, and I'll tell you later when to save.")
+
+    def sc_esperado(self, ctx: RaceContext) -> tuple[int, int | None] | None:
+        r, f = ctx.session_rules, ctx.frame
+        if not r.scheduled_sc or not r.sc_momento or r.sc_momento < 0 or self.sc_saiu or f is None:
+            return None
+        s = f.session
+        if s.kind is not SessionKind.RACE or ctx.race_start_t is None:
+            return None
+        if s.laps_total:
+            volta = max(math.ceil(s.laps_total * r.sc_momento / 100), 1)
+            return (volta, None) if volta > ctx.laps_completed else None
+        ritmo = ctx.my_pace() or ctx.fastest_lap_time()
+        if not s.time_total or s.time_remaining is None or not ritmo:
+            return None
+        na_hora = s.time_total * r.sc_momento / 100
+        falta = na_hora - (s.time_total - s.time_remaining)
+        if falta <= 0:
+            return None
+        return ctx.laps_completed + 1 + int((ctx.lap_fraction() or 0.0) + falta / ritmo), round(na_hora / 60)
+
+    def plano_no_sc(self, ctx: RaceContext) -> str:
+        esperado, restam = self.sc_esperado(ctx), ctx.laps_remaining()
+        if esperado is None or restam is None or self.fuel is None or not self.needs_stop(ctx):
+            return ""
+        volta, ultima = esperado[0], self._latest_box_lap(ctx)
+        if ultima is not None and volta > ultima:
+            return ""
+        v = N.extenso(volta, True)
+        cap, use = ctx.frame.car.fuel_capacity_l, self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx)
+        depois = restam + ctx.laps_completed + (ctx.lap_fraction() or 0.0) - volta - 1
+        faz = self._no_tanque_cheio(cap, use, depois) if ctx.session_rules.refuel_allowed is not False else None
+        if faz is None:
+            return L(f" O safety car programado deve sair lá pela volta {v}: na hora eu digo se vale parar nele.",
+                     f" The scheduled safety car should come out around lap {N.extenso(volta)}: I'll tell you then if it's worth"
+                     " stopping under it.")
+        return L(f" Mas o safety car deve sair lá pela volta {v}: saindo, a ideia é parar nele, que custa menos tempo, e encher o"
+                 f" tanque para ir até o fim{faz}. Na hora eu confirmo.",
+                 f" But the safety car should come out around lap {N.extenso(volta)}: if it does, the idea is to stop under it,"
+                 f" which costs less time, and fill the tank to go to the end{faz}. I'll confirm then.")
+
+    def _no_tanque_cheio(self, cap: float | None, use: float | None, voltas: float) -> str | None:
+        if not cap or not use or self.fuel is None or voltas <= 0:
+            return None
+        falta = use * (voltas + 0.3) - cap
+        if falta <= 0:
+            return ""
+        r = self.fuel.rule
+        if falta <= r.economia_maxima_voltas * use and 100 * falta / voltas / use <= r.economia_maxima_pct:
+            return L(", economizando um pouco", ", saving a little")
+        return None
 
     def resposta_no_sc(self, ctx: RaceContext) -> str | None:
         ate, left = self._entrada_no_sc(ctx)[1], ctx.laps_remaining()
@@ -567,7 +620,14 @@ class StrategyMonitor(Monitor):
         entrada = self._entrada_no_sc(ctx)[0] or ctx.laps_completed + 1
         quando, poe = N.na_volta(entrada, ctx.laps_completed + 1), self._litros_no_sc(ctx, entrada)
         return L(f"Aproveita o safety car: chama o box {quando}{poe}.", f"Use the safety car: call the box {quando}{poe}.") \
-            + self._como_economizar(self._fuel_view(ctx, left))
+            + self._por_que_no_sc(visao := self._fuel_view(ctx, left)) + self._como_economizar(visao)
+
+    @staticmethod
+    def _por_que_no_sc(visao: str | None) -> str:
+        return {"enche_e_chega": L(" Assim a gente vai até o fim sem parar de novo.",
+                                   " That gets us to the end without stopping again."),
+                "enche_e_economiza": L(" Assim a gente vai até o fim sem parar de novo, economizando um pouco.",
+                                       " That gets us to the end without stopping again, saving a little.")}.get(visao or "", "")
 
     def _de_slick(self, ctx: RaceContext) -> str:
         w = self.weather
@@ -599,8 +659,11 @@ class StrategyMonitor(Monitor):
                 or not self._da_tempo_no_sc(ctx, ate_o_box) or not self.needs_stop(ctx)):
             return None
         poe = self._litros_no_sc(ctx, ctx.laps_completed + 1)
-        texto = L(f"O safety car continua na pista: ainda vale parar. Chama o box nesta volta{poe}.",
-                  f"The safety car is still out: stopping is still worth it. Call the box this lap{poe}.")
+        left = ctx.laps_remaining()
+        visao = self._fuel_view(ctx, left) if left is not None else None
+        texto = L(f"O safety car continua na pista: vale parar agora. Chama o box nesta volta{poe}.",
+                  f"The safety car is still out: it's worth stopping now. Call the box this lap{poe}."
+                   ) + self._por_que_no_sc(visao)
         return self.so_nesta_volta(ctx, self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=1, ttl=40, texto=texto))
 
     def _litros_no_sc(self, ctx: RaceContext, entrada: int | None) -> str:
@@ -1745,8 +1808,7 @@ class StrategyMonitor(Monitor):
                 texto, self._short = f" {corpo}", L("Estratégia: ", "Strategy: ") + corpo[0].lower() + corpo[1:]
                 self._com_clima = evento == "chuva"
             elif rules.scheduled_sc:
-                sc = L(" Tem safety car programado: se ele sair perto disso, para nele.",
-                       " There's a scheduled safety car: if it comes out around then, stop under it.")
+                sc = self._sc_no_plano(rules.sc_momento, laps, cap, use)
                 texto, self._short = texto + sc, self._short + sc
             if mandatory and rules.min_tyres and not evento:
                 if add <= free + 1:
@@ -1791,6 +1853,20 @@ class StrategyMonitor(Monitor):
         return head + L(f" São {N.extenso(stops, True)} paradas: larga com o tanque cheio e a primeira parada fica lá pela"
                         f" volta {N.extenso(first_stop)}.", f" It's {N.extenso(stops)} stops: start with a full tank"
                         f" and the first stop is around lap {N.extenso(first_stop)}.") + enche
+
+    def _sc_no_plano(self, momento: int | None, laps: int, cap: float, use: float) -> str:
+        if not momento or momento < 0:
+            return L(" Tem safety car programado: se ele sair perto disso, para nele.",
+                     " There's a scheduled safety car: if it comes out around then, stop under it.")
+        volta = max(math.ceil(laps * momento / 100), 1)
+        faz = self._no_tanque_cheio(cap, use, laps - volta - 1)
+        if faz is None:
+            return L(f" O safety car deve sair lá pela volta {N.extenso(volta, True)}: na hora eu digo se vale parar nele.",
+                     f" The safety car should come out around lap {N.extenso(volta)}: I'll tell you then if it's worth stopping.")
+        return L(f" Mas o safety car deve sair lá pela volta {N.extenso(volta, True)}: saindo, a ideia é parar nele, que custa"
+                 f" menos tempo, e encher o tanque para ir até o fim{faz}. Na hora eu confirmo.",
+                 f" But the safety car should come out around lap {N.extenso(volta)}: if it does, the idea is to stop under it,"
+                 f" which costs less time, and fill the tank to go to the end{faz}. I'll confirm then.")
 
     def _ate_onde(self, ctx: RaceContext, laps: int, pace: float, cap: float, use: float,
                   reserve: float) -> tuple[int | None, str]:

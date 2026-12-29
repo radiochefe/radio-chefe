@@ -4,15 +4,15 @@ nao_chega_ao_fim:
   - "{nome_}pelo consumo, ficam faltando {litros}. Sugiro poupar {por_volta} por volta."
 
 nao_chega_precisa_parar:
-  - "{nome_}o combustível pode não fechar. A sugestão é parar {quando} e colocar {abastecer}, já com margem."
-  - "Pelo consumo, pode não chegar ao fim. Vale parar {quando}: {abastecer} dão com folga."
-  - "{nome_}pelo consumo, pode ser preciso uma parada {quando}, colocando uns {abastecer}, com margem."
+  - "{nome_}o combustível pode não fechar. A sugestão é parar {quando} e colocar {abastecer}, já com margem.{sc}"
+  - "Pelo consumo, pode não chegar ao fim. Vale parar {quando}: {abastecer} dão com folga.{sc}"
+  - "{nome_}pelo consumo, pode ser preciso uma parada {quando}, colocando uns {abastecer}, com margem.{sc}"
 
 nao_chega_sem_reabastecer:
   - "Combustível não fecha e a sala não permite reabastecer: faltam {litros}. Precisamos economizar {por_volta} por volta."
 
 nao_chega_enche:
-  - "{nome_}o combustível não chega ao fim. Mais uma parada, {quando}: coloca {abastecer}."
+  - "{nome_}o combustível não chega ao fim. Mais uma parada, {quando}: coloca {abastecer}.{sc}"
 
 nao_chega_nem_tanque_cheio:
   - "Um tanque cheio não basta para chegar ao fim. Ainda são {paradas} paradas.{tanque}"
@@ -51,6 +51,12 @@ nao_chega_mapa_e_aliviar:
 economia_nao_deu:
   - "{nome_}a economia não está dando: ainda faltam {litros} para o fim. Melhor parar e colocar {abastecer}, e volta a andar no ritmo."
   - "Não vai dar economizando: faltam {litros}. Vale parar e colocar {abastecer}, pé embaixo depois."
+
+no_limite_no_sc:
+  - "Combustível bem no limite: vamos ter que poupar um pouco. Relarga no mapa alto, e quando a corrida acalmar eu te aviso."
+
+mapa_baixo_antes_do_verde:
+  - "Você está no mapa baixo. Coloca no alto para a {largada}."
 
 no_limite:
   - "Combustível no limite: chega na bandeirada, mas sem folga. Alivia um pouco no fim das retas."
@@ -186,8 +192,8 @@ economia_nao_comecou:
   - "{nome_}ainda não estamos economizando, e faltam {litros} para o fim. Mapa no baixo, {por_volta} por volta."
 
 economia_pronta:
-  - "Pronto, já pode ir para o mapa alto. Chegamos com {sobra} de folga."
-  - "{nome_}combustível resolvido. Mapa alto e pé embaixo, chegamos com {sobra} de folga."
+  - "Pode voltar para o mapa alto. Chega até o fim, com {sobra} de folga."
+  - "{nome_}pode voltar para o mapa alto. O combustível dá até o fim, com {sobra} de folga."
 
 economia_nao_tira:
   - "{nome_}não vai dar para tirar a parada economizando. São {paradas} mesmo: volta ao ritmo normal."
@@ -206,9 +212,6 @@ economia_depois_da_parada:
 
 economia_pronta_uma_parada:
   - "Pronto, poupamos {total}, o bastante para fazer {paradas}. Já pode ir para o mapa alto e andar no ritmo. Na parada, enche o tanque."
-
-economia_pronta_disputa:
-  - "Pronto, combustível resolvido, com {sobra} de folga. Mapa alto: agora dá para brigar."
 
 economia_defende:
   - "{quem} está colado, no nosso ritmo. Traçado defensivo, mas mantém a economia: o combustível vem primeiro."

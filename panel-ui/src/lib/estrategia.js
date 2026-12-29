@@ -45,11 +45,12 @@ function paradas(sessao, voltas, d, multiclasse, classificacao) {
   const [moda, quantos] = [...conta].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
   if (!meu && !moda) return "";
   const mais = deles.filter((n) => n > meu).length, menos = deles.filter((n) => n < meu).length;
-  const outros = mais === rivais.length && quantos < rivais.length ? t("res.e.todos_mais", { t: rivais.length, v: vezes(moda) })
-    : quantos === rivais.length ? t(moda ? "res.e.todos" : "res.e.todos0", { t: rivais.length, v: vezes(moda) })
-    : quantos <= rivais.length / 2 ? t("res.e.variou", { a: Math.min(...deles), b: Math.max(...deles) })
-    : t(moda ? "res.e.maioria" : "res.e.maioria0", { n: quantos, t: rivais.length, v: vezes(moda) });
-  let texto = `${meu ? t("res.e.voce", { v: vezes(meu) }) : t("res.e.voce0")} ${outros}`;
+  const maioria = quantos > rivais.length / 2, igual = maioria && moda === meu;
+  const deles_v = moda ? vezes(moda) : t("res.e.nenhuma");
+  const outros = quantos === rivais.length ? t("res.e.todos", { v: deles_v }) : maioria ? t("res.e.maioria", { v: deles_v })
+    : t("res.e.variou", { a: Math.min(...deles), b: Math.max(...deles) });
+  let texto = igual ? t(quantos === rivais.length ? "res.e.como_todos" : "res.e.como", { v: vezes(meu) })
+    : meu ? t("res.e.base", { v: vezes(meu), o: outros }) : t("res.e.base0", { o: outros });
 
   const primeiras = rivais.filter((l) => l.paradas.length).map((l) => l.paradas[0]);
   const comeco = Math.min(eu.paradas?.[0] ?? Infinity, primeiras.length ? mediana(primeiras) : Infinity) - 2;
@@ -63,7 +64,7 @@ function paradas(sessao, voltas, d, multiclasse, classificacao) {
   const diferente = mais >= rivais.length * 0.6 ? "menos" : menos >= rivais.length * 0.6 ? "mais" : null;
   if (!diferente) {
     const dif = meu === 1 && moda === 1 && primeiras.length ? eu.paradas[0] - mediana(primeiras) : 0;
-    if (Math.abs(dif) >= 3) texto += ` ${t(dif < 0 ? "res.e.antes" : "res.e.depois", { v: eu.paradas[0], n: Math.abs(dif) })}`;
+    if (Math.abs(dif) >= 3) texto += ` ${t(dif < 0 ? "res.e.antes" : "res.e.depois", { n: Math.abs(dif) })}`;
     return `${texto} ${fim}`;
   }
   if (depois < antes || (depois === 1 && antes === 1)) return `${texto} ${t(diferente === "menos" ? "res.e.certo_menos" : "res.e.certo_mais")} ${fim}`;
@@ -72,24 +73,25 @@ function paradas(sessao, voltas, d, multiclasse, classificacao) {
 }
 
 function safetyCar(d) {
-  const { eu, rivais, final, posDe } = d;
+  const { eu, rivais, final, posDe, minha } = d;
   const frases = [];
+  let parei = false;
   for (const [a, b] of d.sc) {
     const parou = (l) => (l.paradas || []).some((n) => n >= a && n <= b);
     const com = rivais.filter(parou), sem = rivais.filter((l) => !parou(l)), eu_parei = parou(eu);
     if (!com.length && !eu_parei) continue;
-    let frase = eu_parei ? t("res.e.sc_parou", { f: faixa([a, b]), n: com.length, t: rivais.length })
-      : t("res.e.sc_ficou", { f: faixa([a, b]), n: com.length, t: rivais.length });
+    parei ||= eu_parei;
     const ganho = (ls) => ls.map((l) => (posDe(l, a - 1) ? posDe(l, a - 1) - final.get(l) : null)).filter((x) => x != null);
     const g = ganho(com), h = ganho(sem);
-    if (g.length >= 3 && h.length >= 3 && Math.abs(media(g) - media(h)) >= 2) {
-      const melhorParar = media(g) > media(h);
-      frase += ` ${t(melhorParar ? "res.e.sc_parar_melhor" : "res.e.sc_ficar_melhor")}`;
-      frase += ` ${t(melhorParar === eu_parei ? "res.e.sc_acertou" : "res.e.sc_errou")}`;
-    }
-    frases.push(frase);
+    const sabe = g.length >= 3 && h.length >= 3 && Math.abs(media(g) - media(h)) >= 2;
+    const parar = sabe && media(g) > media(h), ficar = sabe && !parar;
+
+    const depois = sem.filter((l) => (l.paradas || []).some((n) => n > b)).length;
+    const subiu = depois >= 3 && minha(b + 1) && minha(b + 1) - final.get(eu) >= 2;
+    frases.push(eu_parei ? t(ficar && !subiu ? "res.e.sc_mal" : subiu ? "res.e.sc_subiu" : "res.e.sc_parou")
+      : parar ? t("res.e.sc_ficou_mal") : ficar ? t("res.e.sc_ficou_bem") : t("res.e.sc_ficou", { n: com.length, t: rivais.length }));
   }
-  return frases.join(" ");
+  return { texto: [...new Set(frases)].join(" "), parei };
 }
 
 function contraOPelotao(voltas, d) {
@@ -198,7 +200,10 @@ export function oQueDecidiu(sessao, voltas, { multiclasse = false, classificacao
   const pontos = [];
   const d = dados(sessao, voltas, { classificacao, eventos, multiclasse });
   if (d && !sessao.abandono) {
-    const texto = [paradas(sessao, voltas, d, multiclasse, classificacao), safetyCar(d)].filter(Boolean).join(" ");
+    const sc = safetyCar(d);
+
+    const so_sc = sc.parei && (d.eu.paradas || []).length === 1;
+    const texto = [so_sc ? "" : paradas(sessao, voltas, d, multiclasse, classificacao), sc.texto].filter(Boolean).join(" ");
     if (texto) pontos.push({ chave: "estrategia", texto });
   }
   const p = punicoes(sessao, voltas, eventos, { classificacao, multiclasse, curvas });

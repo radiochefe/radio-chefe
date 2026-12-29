@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import re
 import time
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from radiochefe import idioma
@@ -18,6 +19,7 @@ from radiochefe.state import field, weather_plan
 from radiochefe.state.race_context import GAP_MINIMO_S
 from radiochefe.telemetry.model import CarStatus, PitMode, SessionKind, SessionPhase
 from radiochefe.tracks.model import load_track
+from radiochefe.vision.session_rules import parse_duration
 
 if TYPE_CHECKING:
     from radiochefe.engine import Engine
@@ -404,9 +406,33 @@ class Responder:
         if sem_consumo:
             return self._say("estrategia", self._sem_consumo_frase(), clima="")
         texto = self._estrategia_daqui(use)
+        sc = self.e.strategy.plano_no_sc(self.e.ctx)
         if texto:
-            return self._com_economia(self._say("estrategia", "estrategia_plano", texto=self._map_text() + texto))
-        return self._com_economia(self._fuel_plan("estrategia", mapa=self._map_text()))
+            return self._com_economia(self._say("estrategia", "estrategia_plano", texto=self._map_text() + texto + sc))
+        plano = self._com_economia(self._fuel_plan("estrategia", mapa=self._map_text()))
+        return replace(plano, text=plano.text + sc) if plano is not None and sc else plano
+
+    def _quando_sai_o_sc(self) -> str:
+        r, s = self.e.ctx.session_rules, self.e.ctx.frame.session if self.e.ctx.frame else None
+        if r.sc_momento == -1:
+            return L("Safety car aleatório.", "Random safety car.")
+        if not r.sc_momento:
+            return L("Tem safety car programado.", "There's a scheduled safety car.")
+        corrida = s is not None and s.kind is SessionKind.RACE
+        minutos, voltas, _ = parse_duration(r.duration)
+        minutos = float(minutos) if minutos else None
+        if corrida and (s.laps_total or s.time_total):
+            voltas, minutos = s.laps_total, None if s.laps_total else (s.time_total or 0) / 60
+        onde = ""
+        if voltas:
+            onde = L(f", lá pela volta {N.extenso(max(math.ceil(voltas * r.sc_momento / 100), 1), True)}",
+                     f", around lap {N.extenso(max(math.ceil(voltas * r.sc_momento / 100), 1))}")
+        elif minutos:
+            m = round(minutos * r.sc_momento / 100)
+            onde = (L(f", lá pelos {N.extenso(m)} minutos", f", around {N.extenso(m)} minutes in") if m > 1 else
+                    L(", logo no começo", ", right at the start"))
+        return L(f"Safety car programado aos {N.extenso(r.sc_momento)} por cento da corrida{onde}.",
+                 f"Scheduled safety car at {N.extenso(r.sc_momento)} percent of the race{onde}.")
 
     def _sem_consumo_frase(self) -> str:
         ctx = self.e.ctx
@@ -611,7 +637,7 @@ class Responder:
         if r.pit_speed_kmh and not andando:
             partes.append(L(f"Pit a {N.extenso(r.pit_speed_kmh)}.", f"Pit speed {N.extenso(r.pit_speed_kmh)}."))
         if r.scheduled_sc is not None:
-            partes.append(L("Tem safety car programado.", "There's a scheduled safety car.") if r.scheduled_sc else
+            partes.append(self._quando_sai_o_sc() if r.scheduled_sc else
                           L("Safety car programado não tem, só se acontecer alguma coisa na pista.",
                             "No scheduled safety car, only if something happens on track."))
         if r.fcy_with_sc:
