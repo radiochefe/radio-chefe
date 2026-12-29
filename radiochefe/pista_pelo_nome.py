@@ -5,13 +5,14 @@ import unicodedata
 from difflib import SequenceMatcher
 
 _OUTRO = re.compile(r"extern|outer|intern[ao]$|inner|histor|classic|alternat|curt[ao]|short|long[ao]?$|bugatti|nascar|moto"
-                    r"|club|national|nacional|kart|bend|junior|indy$|oval|nordschleife|horas|chicane|loop|revers|stadium|rally"
+                    r"|club|national|nacional|kart|bend|junior|indy$|oval|nordschleife|horas|semchicane|chicane|loop|revers|stadium|rally"
                     r"|19\d\d|200\d|201[0-5]|[123]00$")
-_PEQUENA = frozenset(("chicane", "inner", "loop", "bend"))
+_PEQUENA = frozenset(("chicane", "semchicane", "inner", "loop", "bend"))
 _SOBRA = re.compile(r"201[6-9]|202\d|\d{1,2}|\d+(?:km|h|a|o|st|nd|rd|th)|1000|500|km|milhas|miles|gp|grande|grand|premio|prix"
                     r"|modern[ao]?|circuito?|autodromo|internacional|international|raceway|park|full|completa|etapa|round|rodada|stage|race|corrida"
-                    r"|final|sprint|stock|rolex|de|do|da|of|the|at|no|na|sem|without|em")
+                    r"|final|sprint|stock|rolex|de|do|da|dos|das|of|the|at|no|na|sem|without|em|com|with")
 _APELIDOS = tuple((re.compile(rf"\b(?:{de})\b"), para) for de, para in (
+    (r"(?:sem|no|without) (?:a |the )?chicanes?|nc", "semchicane"), (r"chicanes", "chicane"),
     (r"petit le mans", "road atlanta"), (r"campo grande", "campogrande"),
     (r"le mans circuit des 24 heures du mans|24 heures du mans|(?:circuito? )?(?:de )?la sarthe|le ?mans", "lemans"),
     (r"spa ?franco?r?champs|francorchamps|spa", "spa"),
@@ -33,8 +34,9 @@ _APELIDOS = tuple((re.compile(rf"\b(?:{de})\b"), para) for de, para in (
     (r"mazda raceway|laguna seca", "lagunaseca")))
 _PAISES = {p: pista for pista, nomes in {
     "spielberg": "austria austrian", "kansai": "japao japan japanese", "spa": "belgica belgium belgian",
-    "monza": "italia italy italian", "interlagos": "brasil brazil brazilian", "silverstone": "inglaterra england british britain",
-    "barcelona": "espanha spain spanish", "istanbul": "turquia turkey turkish", "montreal": "canada canadian",
+    "monza": "italia italy italian", "interlagos": "brasil brazil brazilian brasileiro",
+    "silverstone": "inglaterra england british britain inglesa grabretanha greatbritain reinounido",
+    "barcelona": "espanha spain spanish", "istanbul": "turquia turkey turkish", "montreal": "canada canadian canadense",
     "imola": "sanmarino emilia emiliaromagna", "kyalami": "southafrica africasul southafrican",
     "": "alemanha germany german portugal portuguese eua usa australia australian"}.items() for p in nomes.split()}
 
@@ -45,7 +47,14 @@ _LUGARES = frozenset(para.replace(" ", "") for _, para in _APELIDOS) | frozenset
 
 
 def e_pista(nome: str) -> bool:
-    return _partes(nome)[0] in _LUGARES
+    return bool(_lugar(_partes(nome)[0]))
+
+
+def _lugar(base: str) -> str:
+    if base in _LUGARES or len(base) < 5:
+        return base if base in _LUGARES else ""
+    nota, perto = max((SequenceMatcher(None, base, x, autojunk=False).ratio(), x) for x in _LUGARES)
+    return perto if nota >= 0.88 else ""
 
 
 _NOMES = {
@@ -66,11 +75,8 @@ def nome_certo(nome: str) -> str:
     base, outro = _partes(nome)
     if len(base) < 3 or outro or _PROVA.search(nome):
         return nome
-    if base not in _LUGARES:
-        nota, perto = max((SequenceMatcher(None, base, x, autojunk=False).ratio(), x) for x in _LUGARES)
-        if nota < 0.88:
-            return nome
-        base = perto
+    if not (base := _lugar(base)):
+        return nome
     return _NOMES.get(base) or base.capitalize()
 
 
@@ -93,12 +99,13 @@ def _partes(nome: str) -> tuple[str, frozenset[str]]:
     return base, frozenset(outro)
 
 
-def mesma_pista(nome: str, pistas: list[tuple[str, str]]) -> str | None:
+def mesma_pista(nome: str, pistas: list[tuple[str, str]], desenho: bool = False) -> str | None:
     base, outro = _partes(nome)
     if len(base) < 3:
         return None
     todas = [(pid, *_partes(dela)) for pid, dela in pistas]
-    for serve in (lambda o: o == outro, lambda o: not outro and o <= _PEQUENA):
+    for serve in (lambda o: o == outro, lambda o: not outro and o <= _PEQUENA,
+                  lambda o: desenho and outro | o <= {"chicane", "semchicane"}):
         melhor, nota = None, 0.86
         for pid, b, o in todas:
             if serve(o) and (n := 1.0 if b == base else SequenceMatcher(None, base, b, autojunk=False).ratio()) > nota:

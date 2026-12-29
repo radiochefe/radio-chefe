@@ -20,7 +20,10 @@
   let { id, ir, inicial = {}, guardar = () => {} } = $props();
   let c = $state(null), sumiu = $state(false), erro = $state(false);
   let aba = $state(inicial.aba || "tabela"), classe = $state(inicial.classe ?? null);
-  $effect(() => guardar({ aba, classe }));
+
+  let rascunho = $state.raw(inicial.rascunho || null), abriuRegras = $state(false);
+  $effect(() => { if (aba === "regras") abriuRegras = true; });
+  $effect(() => guardar({ aba, classe, aberta, um, dois, rascunho }));
   const carregar = () => api("campeonato", id).then((r) => { c = r; sumiu = !r; });
   const fim = $derived(!!c && (!!c.finalizado || ligas.some((l) => l.id === c.liga && l.finalizada)));
   let ligas = $state([]), adicionando = $state(false), aMao = $state(null), guardado = $state(false);
@@ -83,7 +86,7 @@
         lineStyle: { width: l.voce ? 3.2 : 1.8, color: cor(l, i) }, itemStyle: { color: cor(l, i) } })) };
   });
 
-  let aberta = $state(null);
+  let aberta = $state(inicial.aberta ?? null);
   const etapa = $derived(c?.etapas.find((e) => e.sessao === aberta));
   const nomesDe = (campo) => etapa.resultado.filter((r) => r[campo]).map((r) => r.nome);
   const naEtapa = (m) => mudar({ etapa: { sessao: aberta, ...m } });
@@ -104,7 +107,7 @@
   }
   const marcar = (campo, n, sim) => naEtapa({ [campo]: sim ? [...nomesDe(campo), n] : nomesDe(campo).filter((x) => x !== n) });
 
-  let um = $state(inicial.um ?? null), dois = $state(null);
+  let um = $state(inicial.um ?? null), dois = $state(inicial.dois ?? null);
   const a = $derived(tab?.linhas.some((l) => l.nome === um) ? um : (tab?.linhas.find((l) => l.voce) || tab?.linhas[0])?.nome);
   const b = $derived.by(() => {
     if (!tab) return null;
@@ -162,11 +165,11 @@
               {#if r.quais.length > 1}<span class="muted">{t("camp.corrida_n", { n: c.rodadas[i][1] })}</span>{:else if varias}<span class="muted">{t("camp.corrida_unica")}</span>{/if}<b class:um={m?.pos === 1 && !m.dsq}>{m ? cel(m) : "—"}</b><span class="muted">{m ? `+${pts(m.pontos)}` : t("camp.faltou")}</span></button>
           {/each}</div></div>
       {/each}
-      <button class="et falta add" class:fino={acabou} onclick={() => (adicionando = true)} data-teste="camp-adicionar">{#if vem?.nome}<span class="vem">{t("camp.etapa_n", { n: nVem })}<strong>{F.pista(vem.nome)}</strong></span>{#if c.contornos[vem.pista_id]}<span class="tr"><Tracado pontos={c.contornos[vem.pista_id]} tamanho={46} grosso={5} carro={false} /></span>{/if}{/if}<b>+</b>{t("camp.add_corrida")}</button>
+      <button class="et falta add" class:fino={acabou} class:vem={vem?.nome && !acabou} onclick={() => (adicionando = true)} data-teste="camp-adicionar">{#if vem?.nome && !acabou}<span class="qual">{t("camp.etapa_n", { n: nVem })}</span><span class="d">{#if c.contornos[vem.pista_id]}<Tracado pontos={c.contornos[vem.pista_id]} tamanho={varias ? 72 : 58} grosso={5} carro={false} />{:else}<Icon nome="bandeira" tamanho={26} />{/if}</span><span class="onde" title={vem.nome}>{F.pista(vem.nome)}</span>{/if}<span class="mais"><b>+</b>{t("camp.add_corrida")}</span></button>
       {#each etapasVazias(meia ? feitas - 1 : feitas, previstas) as n (n)}{@render vazia(n)}{/each}
     </div>{/if}
     <div class="barra-abas">
-      <div class="seletor">{#each ABAS as x}<button class:ativo={aba === x} onclick={() => { aba = x; if (x === "etapas") aberta = null; }} data-teste="camp-aba-{x}">{t(x === "previsao" && acabou ? "camp.aba.como_foi" : `camp.aba.${x}`)}</button>{/each}</div>
+      <div class="seletor">{#each ABAS as x}<button class:ativo={aba === x} onclick={() => { if (x === "etapas" && aba === x) aberta = null; aba = x; }} data-teste="camp-aba-{x}">{t(x === "previsao" && acabou ? "camp.aba.como_foi" : `camp.aba.${x}`)}</button>{/each}</div>
       {#if chaves.length > 1}<select value={qual} onchange={(e) => (classe = e.target.value)} aria-label={t("tra.classe")}>{#each chaves as k}<option value={k}>{k}</option>{/each}</select>{/if}
     </div>
     {#if erro}<div class="erro">{t("camp.erro")}</div>{/if}
@@ -250,8 +253,9 @@
         {:else}<div class="vazio">{t("camp.sem_rival")}</div>{/if}
       </div>
 
-    {:else if aba === "regras"}
-      <FormCampeonato dados={c} {ligas} botao={t("camp.salvar")} salvar={salvarRegras} contornos={c.contornos}>{#snippet aviso()}{#if guardado}<span class="certo" role="status">{t("camp.guardado")}</span>{/if}{/snippet}</FormCampeonato>
+    {/if}
+    {#if abriuRegras}<div hidden={aba !== "regras"}>
+      <FormCampeonato dados={c} rascunho={inicial.rascunho} mexeu={(x) => (rascunho = x)} {ligas} botao={t("camp.salvar")} salvar={salvarRegras} contornos={c.contornos}>{#snippet aviso()}{#if guardado}<span class="certo" role="status">{t("camp.guardado")}</span>{/if}{/snippet}</FormCampeonato>
       {#if c.classes.length > 1}<div class="card" style="margin-top:14px"><label class="marca"><input type="checkbox" checked={c.por_classe} onchange={(e) => mudar({ por_classe: e.target.checked })} />{t("camp.por_classe")}</label></div>{/if}
       {#if parecidos.length}<div style="margin-top:14px">{@render trocaram()}</div>{/if}
       {#if todos.length}<div class="card regras" style="margin-top:14px"><h2>{t("camp.iguais")}</h2><div class="muted dica" style="margin:0">{t("camp.iguais_dica")}</div>
@@ -260,7 +264,7 @@
         <div class="campos"><select bind:value={de} aria-label={t("camp.iguais_de")}><option value="">{t("camp.iguais_de")}</option>{#each todos.filter((n) => n !== c.chave_eu) as n}<option value={n}>{nome(n)}</option>{/each}</select>
           <span>=</span><select bind:value={para} aria-label={t("camp.iguais_para")}><option value="">{t("camp.iguais_para")}</option>{#each todos.filter((n) => n !== de) as n}<option value={n}>{nome(n)}</option>{/each}</select>
           <button class="btn" disabled={!de || !para || de === para} onclick={() => { mudar({ iguais: { ...c.iguais, [de]: para } }); de = para = ""; }}>{t("camp.juntar")}</button></div></div>{/if}
-    {/if}
+    </div>{/if}
     {/if}
   {/if}
 </div>
@@ -294,9 +298,12 @@
   .et.v { border-top-color: #d9a514; }
   .falta { border: 1px dashed var(--border-strong); background: transparent; color: var(--text-muted); display: grid; place-content: center; }
   .et small { display: block; } .quem small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); } .quem .presenca { color: var(--serious-text, var(--text-secondary)); } .doc { display: grid; gap: 12px; justify-items: start; } .doc > :global(.monta) { width: 100%; }
-  .tr { display: grid; place-items: center; margin: 5px 0 3px; } .tr :global(svg) { opacity: 0.75; } .add .tr :global(svg) { opacity: 1; } .add:has(.tr) b { font-size: 22px; line-height: 1; } .fino .tr { display: none; }
-  .vem { color: var(--text-muted); } .vem strong { display: block; color: var(--text-primary); font-size: 13px; overflow-wrap: anywhere; }
+  .tr { display: grid; place-items: center; margin: 5px 0 3px; } .tr :global(svg) { opacity: 0.75; }
   .add { border-color: var(--cor); color: var(--text-primary); } .add b { color: var(--cor); font-size: 30px; }
+
+  .add.vem { display: flex; flex-direction: column; padding: 8px 0 0; overflow: hidden; } .vem .onde { padding: 0 8px 8px; font-weight: 600; }
+  .vem .d :global(svg) { color: var(--text-secondary); } .vem .mais { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: auto; padding: 9px 4px 10px; border-top: 1px dashed var(--border-strong); } .vem .mais b { font-size: 20px; line-height: 1; }
+  .vem:hover .mais { background: var(--surface-2); } .fino .mais { display: contents; }
   .barra-abas { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
   .duas { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
   .lado { display: grid; gap: 14px; }

@@ -17,7 +17,7 @@
     if (r && r.nome !== nome && agenda[i]?.nome === nome) por(i, { nome: r.nome });
   }
   const agenda = $derived(agendaDe(regras));
-  const por = (i, m) => mudar(agenda.map((e, j) => (j === i ? { ...e, ...m } : e)));
+  const por = (i, m) => mudar(agenda.map((e, j) => (j === i ? { ...e, ...m, ...(e.auto && { auto: e.auto.filter((k) => !(k in m)) }) } : e)));
   const vezes = (x) => { const v = Number(String(x).replace(/[^\d.,]/g, "").replace(",", ".")); return v > 0 ? Math.min(10, v) : 1; };
 </script>
 

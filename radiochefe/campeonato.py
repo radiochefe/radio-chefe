@@ -66,6 +66,8 @@ def pontos_da(regras: dict, corrida: int) -> list[float]:
 def _da_agenda(x: object) -> dict:
     x = x if isinstance(x, dict) else {}
     vezes = {k: _num(x.get(k, 1), 10) for k in ("pontos", "bonus")}
+    auto = x.get("auto") if isinstance(x.get("auto"), list) else []
+    x = {k: v for k, v in x.items() if k not in auto}
     return {"nome": " ".join(str(x.get("nome") or "").split())[:60], "data": str(x.get("data") or "")[:12],
             "corridas": int(max(0, _num(x.get("corridas"), 5))), **{k: v if v > 0 else 1.0 for k, v in vezes.items()},
             "descarta": bool(x.get("descarta", True))}

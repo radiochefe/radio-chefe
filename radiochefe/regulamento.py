@@ -83,13 +83,18 @@ def _nome_da_etapa(t: str) -> str:
 def _so_pista(nome: str) -> bool:
     from radiochefe.pista_pelo_nome import e_pista
 
+    if re.fullmatch(r"(?:gp|grande premio|grand prix) (?:d[aeo]s? |of )?[a-z -]{3,30}|"
+                    r"[a-z -]{3,30} (?:gp|grand prix)", _limpo(nome)):
+        return True
     return len(nome.split()) <= 6 and e_pista(re.split(r"\s*[|•·(]|\s[-–—]\s", nome)[0])
 
 
 def calendario(texto: str) -> list[dict]:
     ano = re.search(r"\b(20\d\d)\b", texto)
+    escritas = {n: _limpo(x).strip() for n, x in enumerate(texto.splitlines())}
+    pistas_em: list[int] = []
     listas: dict[str, list[tuple[str, re.Match | None]]] = {"numerada": [], "datada": [], "nomeada": [], "pistas": []}
-    for linha in texto.splitlines():
+    for n_linha, linha in enumerate(texto.splitlines()):
         limpa = "".join((_limpo(c) or " ")[0] if c not in "ªº°" else c for c in linha)
         juntas = [p for p in re.split(r"\s*(?:[,;>→]|\be\b|\band\b)\s*", linha.split(":")[-1].strip(" .")) if p]
         if len(juntas) >= 2 and all(_so_pista(p) for p in juntas):
@@ -112,7 +117,13 @@ def calendario(texto: str) -> list[dict]:
             continue
         so_pista = _so_pista(nome)
         if so_pista and (not num or int(num["n"]) == len(listas["pistas"]) + 1):
+            meio = [n for n in range(pistas_em[-1] + 1, n_linha)] if pistas_em and not num and not q else []
+            sobra = escritas[meio[0]] if len(meio) == 1 else ""
+            if re.fullmatch(r"[a-z][a-z' .-]{2,39}", sobra) and len(sobra.split()) <= 4:
+                listas["pistas"].append((_nome_da_etapa(texto.splitlines()[meio[0]]), None))
             listas["pistas"].append((nome, q))
+            if not num and not q:
+                pistas_em.append(n_linha)
         if not q:
             if com_palavra and num and int(num["n"]) == len(listas["nomeada"]) + 1 and len(nome.split()) <= 6 \
                     and not re.search(r"pont|point|\bpts?\b|corrida|race|\bvale\b|bonus", _limpo(nome)):
@@ -139,7 +150,7 @@ def _corridas(frases: list[str], agenda: list[dict]) -> int | None:
                 agenda[int(m[1] or m[3]) - 1]["corridas"] = int(m[2] or m[4] or 1)
         if geral is None and (m := re.search(r"(?:demais|others|other rounds|cada etapa|todas as etapas|"
                                                 r"each round|every round|etapas (?:de|com|terao)|rounds (?:of|with))"
-                                             r"[^.;\d]{0,25}(\d) (?:corridas|provas|baterias|races)\b", f)
+                                             r"[^.;\d]{0,25}(\d) (?:corridas?|provas?|baterias?|races?)\b", f)
                               or re.search(r"\b(\d) (?:corridas|provas|baterias|races) "
                                             r"(?:por|em cada|per|each) (?:etapa|round)", f)):
             geral = int(m[1])

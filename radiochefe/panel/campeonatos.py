@@ -98,7 +98,7 @@ class Campeonatos:
         tem = {pid for pid, _ in pistas}
         pistas += [(pid, d["nome"]) for pid, d in desenhos().items() if pid not in tem]
         for e in faltam:
-            e["pista_id"] = mesma_pista(e.get("nome") or "", pistas)
+            e["pista_id"] = mesma_pista(e.get("nome") or "", pistas, desenho="sessao" not in e)
 
     def pista_da_etapa(self, x: dict, contorno) -> dict:
         con = open_db(self.db, readonly=True)
@@ -215,6 +215,7 @@ class Campeonatos:
             classe = self._classe(c)
             linhas = K.tabela(c, classe)["linhas"]
             eu = next((x for x in linhas if x["voce"]), None)
+            meu = self._meu_nome_nele(c, meu_nome)
             mostra = [x for i, x in enumerate(linhas) if i < 3 or x["voce"]]
             if len(mostra) > 3:
                 mostra = [*mostra[:2], eu]
@@ -222,10 +223,10 @@ class Campeonatos:
             out.append({"id": c["id"], "nome": c["nome"], "cor": self._cor(c.get("cor")), "foto": _fundo(c, *K.classes(c)),
                         "liga": c.get("liga"), "finalizado": bool(c.get("finalizado")), "etapas": (K.rodadas(c) or [[0]])[-1][0],
                         "ultima": ultima.get("nome"), "pista_id": ultima.get("pista_id"),
-                        "topo": [{"pos": x["pos"], "nome": meu_nome if x["voce"] else x["nome"], "pontos": x["pontos"],
+                        "topo": [{"pos": x["pos"], "nome": meu if x["voce"] else x["nome"], "pontos": x["pontos"],
                                   "voce": x["voce"]} for x in mostra],
                         "previstas": (n := c["regras"]["etapas_previstas"]) and max(n, (K.rodadas(c) or [[0]])[-1][0]),
-                        "lider": None if not linhas else meu_nome if linhas[0]["voce"] else linhas[0]["nome"],
+                        "lider": None if not linhas else meu if linhas[0]["voce"] else linhas[0]["nome"],
                         "pos": eu["pos"] if eu else None, "pontos": eu["pontos"] if eu else None,
                         "atras": eu["atras"] if eu else None, "pilotos": len(linhas)})
         return out
@@ -245,9 +246,44 @@ class Campeonatos:
             return None
         cs = K.classes(c)
         tabelas = {k or "": self._com_evolucao(K.tabela(c, k)) for k in (cs if c.get("por_classe") else [None])}
-        return {**c, "cor": self._cor(c.get("cor")), "foto": _fundo(c, *cs), "classes": cs, "eu": meu_nome, "chave_eu": K.VOCE,
-                "rodadas": K.rodadas(c), "parecidos": K.nomes_parecidos(c),
+        quais = K.rodadas(c)
+        return {**c, "regras": self._agenda_das_corridas(c, quais), "cor": self._cor(c.get("cor")), "foto": _fundo(c, *cs),
+                "classes": cs, "eu": self._meu_nome_nele(c, meu_nome), "chave_eu": K.VOCE,
+                "rodadas": quais, "parecidos": K.nomes_parecidos(c),
                 "tabelas": tabelas or {"": self._com_evolucao(K.tabela(c, None))}}
+
+    @staticmethod
+    def _agenda_das_corridas(c: dict, quais: list[list[int]]) -> dict:
+        agenda = [dict(x) for x in c["regras"].get("calendario") or []]
+        for e, r in zip(c.get("etapas") or [], quais, strict=True):
+            while len(agenda) < r[0] <= 100:
+                agenda.append(K._da_agenda({}))
+            x = agenda[r[0] - 1]
+            if r[1] != 1:
+                continue
+            dia = e.get("data") or ""
+            tem = {"nome": e.get("nome") or "", "data": dia[:10] if e.get("manual") else noite(dia)}
+            if auto := [k for k, v in tem.items() if v and not x.get(k)]:
+                x.update({k: tem[k] for k in auto}, auto=auto)
+                if "nome" in auto:
+                    x["pista_id"] = e.get("pista_id")
+        return {**c["regras"], "calendario": agenda}
+
+    def _meu_nome_nele(self, c: dict, meu_nome: str) -> str:
+        ids = [e["sessao"] for e in reversed(c.get("etapas") or []) if not e.get("manual")]
+        try:
+            con = open_db(self.db, readonly=True)
+            try:
+                for sid in ids:
+                    for (dados,) in con.execute("SELECT dados FROM classificacao WHERE sessao = ?", (sid,)):
+                        for x in json.loads(dados) or []:
+                            if x.get("voce") and x.get("nome"):
+                                return _texto(x["nome"])
+            finally:
+                con.close()
+        except (sqlite3.Error, ValueError, TypeError):
+            log.exception("não consegui ler o seu nome nas corridas do campeonato")
+        return c.get("apelido") or meu_nome
 
     @staticmethod
     def _com_evolucao(t: dict) -> dict:
@@ -380,7 +416,8 @@ class Campeonatos:
     def _no_lugar(self, c: dict, nova: dict) -> None:
         dia, regras = noite(nova.get("data") or ""), K.limpar_regras(c["regras"])
         outras = [e for e in c["etapas"] if e is not nova]
-        if nova.get("rodada") or not dia or regras["calendario"] or not any(e.get("rodada") for e in outras):
+        if nova.get("rodada") or not dia or any(x["nome"] or x["data"] for x in regras["calendario"]) \
+                or not any(e.get("rodada") for e in outras):
             return
         c["etapas"] = outras
         self._escrever_rodadas(c)

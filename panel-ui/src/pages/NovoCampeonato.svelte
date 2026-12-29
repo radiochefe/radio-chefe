@@ -6,17 +6,21 @@
   import FormCampeonato from "../lib/FormCampeonato.svelte";
   import MontarCampeonato from "../lib/MontarCampeonato.svelte";
   import Esqueleto from "../lib/Esqueleto.svelte";
-  let { ir, voltar, liga = null } = $props();
-  let ligas = $state(null), erro = $state(false), modo = $state(null), lido = $state.raw(null), eu = $state("");
+  let { ir, voltar, liga = null, inicial = {}, guardar = () => {} } = $props();
+  let ligas = $state(null), erro = $state(false), modo = $state(inicial.modo || null), lido = $state.raw(inicial.lido || null), eu = $state("");
+
+  let rascunho = $state.raw(inicial.rascunho || null);
+  let feito = false;
+  $effect(() => { const e = { modo, lido, rascunho }; if (!feito) guardar(e); });
   api("ligas").then((l) => (ligas = l.filter((x) => !x.finalizada))).catch(() => (ligas = []));
   api("perfil").then((p) => (eu = p?.nome || "")).catch(() => {});
   async function criar(d) {
     erro = false;
     const r = await api("campeonato_novo", { ...d, corridas: lido?.corridas || [], por_classe: lido?.por_classe || false, eu: lido?.eu || "" });
-    if (r.ok) ir("campeonato", { id: r.id });
+    if (r.ok) { feito = true; guardar({}); ir("campeonato", { id: r.id }); }
     else erro = true;
   }
-  const volta = () => { erro = false; if (lido) lido = null; else if (modo) modo = null; else voltar(); };
+  const volta = () => { erro = false; rascunho = null; if (lido) lido = null; else if (modo) modo = null; else voltar(); };
   const sub = $derived(!modo ? "camp.novo_como" : modo === "auto" && !lido ? "camp.mon_sub" : lido?.corridas.length ? "camp.mon_quase" : "camp.novo_sub");
 </script>
 
@@ -30,7 +34,7 @@
   {:else}
     {#if modo === "auto"}<MontarCampeonato {eu} escondido={!!lido} pronto={(r) => (lido = r)} />{/if}
     {#if lido?.achou}<div class="achou" data-teste="regras-achadas"><Icon nome="info" tamanho={16} />{t("camp.mon_achou")}</div>{/if}
-    {#if modo === "mao" || lido}<FormCampeonato dados={{ liga, regras: lido?.regras }} regulamento={!lido} {ligas} botao={t("camp.criar_camp")} salvar={criar} />{/if}
+    {#if modo === "mao" || lido}<FormCampeonato dados={{ liga, regras: lido?.regras }} {rascunho} mexeu={(x) => (rascunho = x)} regulamento={!lido} {ligas} botao={t("camp.criar_camp")} salvar={criar} />{/if}
   {/if}
 </div>
 

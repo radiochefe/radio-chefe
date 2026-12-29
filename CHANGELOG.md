@@ -2,6 +2,21 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.50 (2026-12-29)
+
+- Etapa com duas corridas: a pontuação de cada uma fica lado a lado em Regras, lida do regulamento ou mudada à mão.
+- Pistas pelo nome que você usar: GP de São Paulo, GP da Espanha, Barcelona com chicane.
+- Calendário: a pista e a data das etapas já corridas aparecem sozinhas.
+- Campeonatos: o seu nome é o apelido que você usa no jogo.
+- Trocar de aba ou de tela não perde mais o que você escreveu nas regras.
+- Histórico: treino, quali e corrida alinhados em colunas.
+- *Rounds with two races: each race's points sit side by side in Rules, read from the rulebook or set by hand.*
+- *Tracks by whatever name you use: Brazilian GP, Spanish GP, Barcelona with chicane.*
+- *Calendar: the track and date of rounds already raced fill in by themselves.*
+- *Championships: your name is the nickname you use in the game.*
+- *Switching tabs or screens no longer loses what you typed in the rules.*
+- *History: practice, qualifying and race lined up in columns.*
+
 ## 0.3.49 (2026-12-29)
 
 - Campeonatos: o regulamento que você escreveu fica guardado e aparece em Editar, para mudar quando quiser.

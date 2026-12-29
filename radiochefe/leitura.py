@@ -491,7 +491,9 @@ def _abandono(frases: list[str]) -> bool | None:
         if m and re.search(quem, f):
             resto = re.sub(r"nao (?:complet|termin|cruz)\w*|(?:did|do|does) not finish", "", f[:m.end()])
             return not (_NAO.search(resto) or re.search(r"\b0 ponto|\bperde|(?:ponto|points?)\w*\s*[:=]?\s*(?:0|zero|nenhum)\b"
-                                                            r"|(?:score|pontua|recebe|marca)\w*\s+(?:no|nenhum|zero)\b", f))
+                                                            r"|(?:score|pontua|recebe|marca)\w*\s+(?:no|nenhum|zero)\b"
+                                                            r"|\b(?:sera|seja|e|vale|fica|fara|will be|is|gets?|leva)"
+                                                            r"\s+(?:de |com |igual a )?(?:0|zero)\b(?![.,]\d)", f))
     return None
 
 
@@ -572,10 +574,26 @@ _ORDINAIS = [(re.compile(rf"\b(?:{p})\b(?=(?: lugar| colocado| place)?[\s:=-]*\d
      "oitavo|eighth", "nono|ninth", "decimo|tenth"), 1)]
 
 
+def _com_ordinal(t: str) -> str:
+    pares = list(re.finditer(r"(?:^|(?<=[\s,;(|]))(\d{1,2})[^\S\n]*[:=\-.|>)]*[^\S\n]*(\d{1,3})(?=$|[\s,;|).]|p)", t))
+    trocas: list[re.Match] = []
+    fila: list[re.Match] = []
+    for m in [*pares, None]:
+        if m and fila and int(m[1]) == len(fila) + 1 and int(m[2]) <= int(fila[-1][2]):
+            fila.append(m)
+            continue
+        trocas += fila if len(fila) >= 2 and int(fila[0][2]) > int(fila[-1][2]) else []
+        fila = [m] if m and int(m[1]) == 1 else []
+    for m in reversed(trocas):
+        t = f"{t[:m.start()]}{m[1]}o: {m[2]}{t[m.end():]}"
+    return t
+
+
 def _sprint(texto: str) -> dict:
     limpo = _sem_acento(texto)
     for r, n in _ORDINAIS:
         limpo = r.sub(n, limpo)
+    limpo = _com_ordinal(limpo)
     if not re.search(rf"\b{_SPRINT}\b", limpo):
         return {}
     listas: list[tuple[int, int, list[float]]] = []
@@ -624,7 +642,10 @@ def regras(texto: str) -> dict:
     if cada := _pontos_de_cada(texto):
         out["pontos"], out["pontos_2"] = cada
         if re.search(rf"\b{_SPRINT}\b", _sem_acento(texto)):
-            out["sprint"] = 1 if _pontos_da_sprint(texto) == cada[0] else 2
+            if dela := _pontos_da_sprint(texto):
+                out["sprint"] = 1 if dela == cada[0] else 2
+            else:
+                out.update(_sprint(texto) or {"sprint": 2})
     elif cada := _sprint(texto):                                # type: ignore[assignment]
         out.update(cada)
     out.update(_bonus(fr))
