@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.57 (2026-12-30)
+
+- Combustível: menos avisos repetidos, principalmente depois da parada e com chuva.
+- Campeonato contra a IA: se você esqueceu de adicionar a etapa anterior, o rádio avisa antes da largada.
+- *Fuel: fewer repeated calls, especially after the stop and in the rain.*
+- *Championship against the AI: if you forgot to add the previous round, the radio tells you before the start.*
+
 ## 0.3.56 (2026-12-29)
 
 - Economia de combustível: falas mais claras, sempre dizendo o mapa, e o comando novo "quanto falta economizar".

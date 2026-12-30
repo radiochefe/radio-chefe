@@ -84,12 +84,15 @@ class CampeonatoMonitor(Monitor):
         if len(achados) == 1:
             self.camp, self.falta = self._em_dia(self.banco, achados[0], sala.inicio, correndo=True)
             log.info("campeonato reconhecido (falta etapa: %s)", self.falta)
+        elif not achados and (camp := self.banco.com_etapa_esquecida(sala)) is not None:
+            self.camp, self.falta = camp, True
+            log.info("campeonato reconhecido contra a IA, com uma etapa por adicionar")
         return self.camp
 
     @staticmethod
     def _em_dia(b: Banco, camp: dict, agora: str, correndo: bool) -> tuple[dict, bool]:
         soltas = b.faltando(camp, agora)
-        hoje = [s for s in soltas if noite(s["inicio"]) == noite(agora)]
+        hoje = [s for s in soltas if noite(s["inicio"]) == noite(agora) and s["sala"].online is not False]
         por_noite: dict[str, int] = {}
         for e in camp.get("etapas") or []:
             por_noite[n] = por_noite.get(n := noite(e.get("data") or ""), 0) + 1

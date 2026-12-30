@@ -256,6 +256,8 @@ class EconomiaMonitor(Monitor):
         return ctx.laps_completed + 1 + math.floor((restam - voltas) / 2), voltas
 
     def para_chegar(self, ctx: RaceContext, falta: float, use: float) -> Message | None:
+        if ctx.choveu:
+            return None
         self._liga(ctx, 0, use, tira=False)
         falta = max(self._falta(ctx, use, 0) or falta, falta)
         self.comeca, voltas = self._quando_comecar(ctx, falta, use)
@@ -301,7 +303,7 @@ class EconomiaMonitor(Monitor):
         self.paradas, self.comeca, self.tira_parada, self.resolvida = None, None, False, False
 
     def no_limite(self, ctx: RaceContext, use: float) -> None:
-        if (ctx.laps_remaining() or 0.0) >= 2.0:
+        if (ctx.laps_remaining() or 0.0) >= 2.0 and not ctx.choveu:
             self._liga(ctx, 0, use, tira=False)
 
     def depois_da_parada(self, ctx: RaceContext) -> Message | None:
@@ -310,10 +312,11 @@ class EconomiaMonitor(Monitor):
         antes, desde, ja, ritmo = self.poupou, self.desde, self.comeca is None, self.ritmo
         self.antes_da_parada += max(antes, 0.0) if ja or self.resolvida else 0.0
         prometida, self.box_volta = self.box_volta, None
+        chega_dito, self.disse_no_box = self.disse_no_box, False
         if c is None:
             self.desliga(ctx.laps_completed)
             return None
-        if c.falta <= 0.1 * c.normal and self.disse_no_box:
+        if c.falta <= 0.1 * c.normal and chega_dito:
             self.liberou(ctx)
             return None
         if c.falta <= 0.1 * c.normal:

@@ -122,6 +122,7 @@ class FuelMonitor(Monitor):
         self.last_fuel: float | None = None
         self.pending_refuel_review = False
         self.said_full_tank_short = False
+        self.chega_dito_volta: int | None = None
         self.said_tight = False
         self.disse_do_sc = False
         self.plano_dito = False
@@ -782,7 +783,7 @@ class FuelMonitor(Monitor):
         eco = self.economia
         if eco is not None and eco.ativa:
             if refueled and eco.paradas == 0:
-                quis_parar = eco.sem_poupar > 0 and refuel_allowed
+                quis_parar = eco.sem_poupar > 0 and refuel_allowed and not eco.disse_no_box
                 if not quis_parar and not (refuel_allowed and self._economia_nao_da(ctx, eco.normal, remaining)):
                     out.append(eco.depois_da_parada(ctx))
                     if not eco.ativa:
@@ -800,8 +801,11 @@ class FuelMonitor(Monitor):
                     self._milestones(ctx, use, short, refill, remaining, lap, lap_done, refuel_allowed, out)
                 return
         if short > 0.0 and self.reaches_line(ctx, use_m) and not pendente:
+            if refueled and ctx.choveu:
+                return
             if not self.said_tight and not recent_box_call and not cedo:
                 self.said_tight = True
+                self.warned_short_at_lap = lap if ctx.choveu else self.warned_short_at_lap
                 no_sc = f.flags.full_course_yellow and eco is not None and remaining > 6
                 out.append(self.msg(ctx, "fim", "no_limite_no_sc" if no_sc else "no_limite_mapa" if mapa else "no_limite",
                                     Priority.ALTA, level=2, ttl=60))
@@ -900,6 +904,7 @@ class FuelMonitor(Monitor):
         self.warned_short_at_lap = self.last_short_litres = None
         self.economizando = self.plano_dito = False
         self.said_tight = True
+        self.chega_dito_volta = ctx.laps_completed
 
     def _milestones(self, ctx: RaceContext, use: float, short: float, refill: float, remaining: float, lap: int,
                     lap_done: bool, refuel_allowed: bool, out: list[Message | None]) -> None:
@@ -917,7 +922,8 @@ class FuelMonitor(Monitor):
             elif short > 0.3:
                 out.append(self.msg(ctx, "metade", "metade_da_prova_nao_chega", Priority.NORMAL, level=3, ttl=60,
                                     litros=N.litros(short)))
-            else:
+            elif (self.economia is None or not self.economia.ja(ctx)) and self.chega_dito_volta != lap and not any(
+                    m and m.key == "combustivel.fim" for m in out):
                 out.append(self.msg(ctx, "metade", "metade_da_prova_chega", Priority.NORMAL, level=3, ttl=60))
 
         cap, start = f.car.fuel_capacity_l, ctx.fuel_at_race_start

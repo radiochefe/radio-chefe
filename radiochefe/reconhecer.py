@@ -266,8 +266,29 @@ class Banco:
         return out
 
     def faltando(self, camp: dict, antes_de: str) -> list[dict]:
-        return [s for s, cs in self.fora() if len(cs) == 1 and cs[0]["id"] == camp["id"] and s["sala"].online is not False
-                and _ultima(camp)[:10] <= s["inicio"][:10] and s["inicio"] < antes_de and nota(camp, s["sala"], self.modos) >= 2]
+        regras = K.limpar_regras(camp.get("regras"))
+
+        def certa(s: dict) -> bool:
+            if s["sala"].online is False:
+                return na_agenda(regras, K.rodadas(camp), s["sala"].pista) == "proxima"
+            return nota(camp, s["sala"], self.modos) >= 2
+        return [s for s, cs in self.fora() if len(cs) == 1 and cs[0]["id"] == camp["id"]
+                and _ultima(camp)[:10] <= s["inicio"][:10] and s["inicio"] < antes_de and certa(s)]
+
+    def com_etapa_esquecida(self, sala: Sala) -> dict | None:
+        if sala.online is not False:
+            return None
+        achados = []
+        for c in self.camps:
+            soltas = self.faltando(c, sala.inicio)
+            if soltas:
+                s = soltas[-1]
+                etapa = {"sessao": s["id"], "nome": s["pista"], "pista": s["pista"], "data": s["inicio"], "resultado": []}
+                junto = {**c, "etapas": [*(c.get("etapas") or []), etapa]}
+                if na_agenda(K.limpar_regras(c.get("regras")), K.rodadas(junto), sala.pista) == "proxima" and nota(
+                        junto, sala, {**self.modos, s["id"]: "offline"}):
+                    achados.append(c)
+        return achados[0] if len(achados) == 1 else None
 
 
 def _ultima(camp: dict) -> str:
