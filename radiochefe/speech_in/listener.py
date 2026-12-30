@@ -14,6 +14,7 @@ log = logging.getLogger(__name__)
 
 LISTEN_WINDOW_S = 8.0
 BLOCK = 1600
+PAPO_FECHA = 2
 CONVERSA_S, CONVERSA_FRASES = 15.0, 3
 PAPO_S = 60.0
 DE_QUEM_S = 14.0
@@ -159,6 +160,7 @@ class VoiceListener:
     def wake(self, now: float, parcial: bool = False) -> None:
         self.awake_until = now + LISTEN_WINDOW_S
         self.escuta_parcial = parcial
+        self._papo_na_janela = 0
         self.on_listen_start()
 
     _calou = 0
@@ -176,6 +178,7 @@ class VoiceListener:
         self.on_intent(intent)
         return True
 
+    _papo_na_janela = 0
     _de_quem_ate = 0.0
     _soltas: tuple[float, ...] = ()
 
@@ -208,11 +211,17 @@ class VoiceListener:
             conversa = self.em_conversa(now)
             intent = self._na_conversa(text) if conversa else self._procurar_piloto(text, cs.match(text))
             parcial = conversa or cs.chamada_parcial(text)
-            if intent is None and (not parcial or not cs.strip_wake(text)):
+            if intent is None and (not parcial or not cs.strip_wake(text)) and not cs.chamada_no_meio(text):
                 self.wake(now, parcial=parcial)
         elif now < self.awake_until:
             parcial = self.escuta_parcial
-            intent = self._procurar_piloto(text, cs.match(text, estrito=self.escuta_parcial, janela=True))
+            papo = self._papo_na_janela > 0
+            if not (papo and cs.sobra_de_conversa(text)):
+                intent = self._procurar_piloto(text, cs.match(text, estrito=self.escuta_parcial or papo, janela=True))
+            if intent is None and len(text) > 2:
+                self._papo_na_janela += 1
+                if self._papo_na_janela >= PAPO_FECHA:
+                    self.awake_until = 0.0
         elif self.is_speaking() or pedidos_de_calar(text):
             intent = cs.match(text, only_always_on=True)
         if de_quem and intent is None:

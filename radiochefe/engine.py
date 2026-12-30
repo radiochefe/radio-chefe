@@ -186,6 +186,7 @@ class Engine:
         self._adiantado = ""
         self._silencios: list[float] = []
         self._silencio_t, self._falavam = 0.0, False
+        self._tick_t: float | None = None
         self.in_menu = True
         self._erros: dict[str, list] = {}
         self._falhas_seguidas: dict[str, int] = {}
@@ -315,6 +316,7 @@ class Engine:
 
     def tick(self, frame: TelemetryFrame) -> Message | None:
         self.fora_da_sessao = frame.session.phase is SessionPhase.MENU
+        self._pausado(frame)
         self._guardar_ao_sair(frame.t)
         events = self.ctx.update(frame)
         self._avisar_pilotos(frame)
@@ -343,6 +345,13 @@ class Engine:
             self.scheduler.clear()
             return None
         return self._maybe_speak(frame.t)
+
+    def _pausado(self, frame: TelemetryFrame) -> None:
+        antes, self._tick_t = self._tick_t, frame.t
+        pausa = not frame.in_car and frame.session.phase is SessionPhase.GREEN and getattr(frame, "spectating", None) is None
+        if pausa and antes is not None and 0.0 < frame.t - antes < 5.0:
+            for m in self.scheduler.queue:
+                m.created += frame.t - antes
 
     def _eventos(self, frame: TelemetryFrame, events: list) -> None:
         if self.on_track_limit is not None:

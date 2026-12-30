@@ -36,6 +36,9 @@ _NUM_EN = {w: i for i, w in enumerate(_NUMEROS_EN, 1) if " " not in w} | {"to": 
 NOME_CURTO = 6
 WAKE_MAX_ANTES = 1
 
+_CHAMANDO = {"o", "oh", "e", "ei", "hey", "ai", "ae", "opa", "oi", "ok", "alo", "eh", "ah", "a", "um", "uh", "hi", "hello", "yo"}
+_SOBRAS = {"tras", "de tras", "pra tras", "para tras", "pra frente", "para frente", "parada", "volta", "carro",
+           "behind", "ahead", "lap", "stop"}
 JANELA_MAX_PALAVRAS = 2
 _ANTES_E_CONVERSA = {"quando", "que", "do", "no", "pro", "ao", "com", "when", "that", "the", "of", "to", "with"}
 _PENDURADAS = {"da", "de", "do", "das", "dos", "que", "um", "uma", "com", "the", "of", "with", "to", "that"}
@@ -327,6 +330,15 @@ class CommandSet:
                     return " ".join(words[i + n:])
         return None
 
+    def chamada_no_meio(self, text: str) -> bool:
+        words = normalize(text).split()
+        for w in self._wake_norm:
+            n = len(w.split())
+            for i in range(min(WAKE_MAX_ANTES, len(words) - n) + 1):
+                if " ".join(words[i:i + n]) == w:
+                    return bool(i) and words[0] not in _CHAMANDO
+        return False
+
     def has_wake(self, text: str) -> bool:
         return self._after_wake(normalize(text)) is not None
 
@@ -339,6 +351,10 @@ class CommandSet:
             if not w.startswith("^"):
                 t = t.replace(w, " ")
         return " ".join(t.split())
+
+    def sobra_de_conversa(self, text: str) -> bool:
+        t = normalize(text)
+        return t in _SOBRAS or self._sem_enchimento(t) in _SOBRAS
 
     def _curta_o_bastante(self, t: str) -> bool:
         vocab = {w for c in self.commands.values() if c.always_on for f in c.phrases for w in normalize(f).split()}

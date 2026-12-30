@@ -12,7 +12,7 @@ from radiochefe.speech_out.phrases import Phrases
 from radiochefe.state import events as ev
 from radiochefe.state import field
 from radiochefe.state.race_context import ASA_CAIU, RaceContext
-from radiochefe.storage.danos import na_hud
+from radiochefe.storage.danos import LEITURAS, PARECIDO, _cabe_na_cor, na_hud
 from radiochefe.telemetry.model import SessionKind
 
 CONTATO_ANTES_S = 3.0
@@ -71,6 +71,8 @@ class DamageMonitor(Monitor):
         self.pending_report_t: float | None = None
         self.pending_hard = False
         self.hud_lida: list[tuple[float, bool]] = []
+        self.hud_soma: tuple[int, int, list] = (-1, 0, [])
+        self.hud_t = -1e9
         self.hud_zero: int | None = None
         self.batida_t: float | None = None
         self.evaluated_damage_lap: int | None = None
@@ -94,7 +96,30 @@ class DamageMonitor(Monitor):
     def sem_dano_na_hud(self, ctx: RaceContext) -> bool:
         return self.hud_zero is not None and ctx.frame is not None and self._marca(ctx) == self.hud_zero
 
+    def _somar_hud(self, ctx: RaceContext) -> None:
+        lida, cor = ctx.asas_numeros, ctx.asas_hud
+        if lida is None or cor is None or lida[0] == self.hud_t or ctx.frame.t - lida[0] > 1.0:
+            return
+        self.hud_t, marca = lida[0], self._marca(ctx)
+        notas = []
+        for k in (0, 1):
+            nota, cabe = lida[1][k] * 0.0 - 1.0, _cabe_na_cor(cor[1][k])
+            nota[cabe] = lida[1][k][cabe]
+            notas.append(nota)
+        if self.hud_soma[0] != marca:
+            self.hud_soma = (marca, 1, notas)
+        else:
+            self.hud_soma = (marca, self.hud_soma[1] + 1, [a + b for a, b in zip(self.hud_soma[2], notas, strict=True)])
+
+    def asas_na_hud(self, ctx: RaceContext) -> tuple[int, int] | None:
+        marca, n, soma = self.hud_soma
+        if n < LEITURAS or ctx.frame is None or marca != self._marca(ctx) or min(s.max() / n for s in soma) < PARECIDO:
+            return None
+        frente, tras = (int(s.argmax()) for s in soma)
+        return (frente, tras) if frente or tras else None
+
     def _olhar_hud(self, ctx: RaceContext) -> None:
+        self._somar_hud(ctx)
         lida = ctx.asas_numeros
         if self.batida_t is None or lida is None or lida[0] <= self.batida_t + 0.3 or (
                 self.hud_lida and self.hud_lida[-1][0] == lida[0]):
@@ -251,7 +276,13 @@ class DamageMonitor(Monitor):
         d = f.car.damage
         out = []
         if (d.aero or 0) >= MIN_PART:
-            out += self.carroceria(ctx, d.aero)
+            if (asas := self.asas_na_hud(ctx)) is not None:
+                kind = self.kind(ctx)
+                out += [L(f"{car_parts.aero_noun(kind, lado)} com {N.extenso(x)} por cento",
+                          f"{car_parts.aero_noun(kind, lado)} at {N.extenso(x)} percent")
+                        for lado, x in zip(("frente", "traseira"), asas, strict=True) if x]
+            else:
+                out += self.carroceria(ctx, d.aero)
         if (d.engine or 0) >= MIN_PART:
             out.append(L(f"motor com {N.extenso(na_hud(d.engine))} por cento",
                          f"engine at {N.extenso(na_hud(d.engine))} percent"))
@@ -496,8 +527,8 @@ class DamageMonitor(Monitor):
 
     def _quem_e_fila(self, ctx: RaceContext, out: list[Message | None], leve: Message | None) -> None:
         if self.batida_t is not None:
-            toque = ctx.ultimo_contato(desde=self.batida_t - CONTATO_ANTES_S)
-            nome = field.spoken_name(toque.nome) if toque is not None and toque.t <= self.batida_t + 1.0 else ""
+            toque = self._toque_do_dano(ctx)
+            nome = field.spoken_name(toque.nome) if toque is not None else ""
             for m in out:
                 if m is not None and m.key.split(".")[-1] in ("batida", "grave") and nome:
                     m.text += L(f" Foi no toque com {nome}.", f" That was contact with {nome}.")
@@ -526,11 +557,21 @@ class DamageMonitor(Monitor):
             return self.msg(ctx, "impacto", "dano_impacto", Priority.NORMAL, level=2, ttl=60, analise=texto)
         return self.msg(ctx, "impacto", "dano_impacto", Priority.BAIXA, level=4, ttl=60, analise=texto)
 
-    def report(self, ctx: RaceContext) -> str:
+    def _toque_do_dano(self, ctx: RaceContext):
+        if self.batida_t is None:
+            return None
+        de, ate = self.batida_t - CONTATO_ANTES_S, self.batida_t + 1.0
+        return next((c for c in reversed(ctx.contatos) if c.t_fim >= de and c.t <= ate), None)
+
+    def report(self, ctx: RaceContext, quem: bool = False) -> str:
         texto = self._report(ctx)
-        toque = ctx.ultimo_contato()
+        toque = self._toque_do_dano(ctx) if self.parts(ctx) else None
         if toque is not None and field.spoken_name(toque.nome):
-            nome, volta = field.spoken_name(toque.nome), N.extenso(toque.volta)
+            nome, volta = field.spoken_name(toque.nome), N.extenso(toque.volta, True)
+            return texto + L(f" Foi no toque com {nome}, na volta {volta}.", f" That was contact with {nome}, on lap {volta}.")
+        toque = ctx.ultimo_contato() if quem else None
+        if toque is not None and field.spoken_name(toque.nome):
+            nome, volta = field.spoken_name(toque.nome), N.extenso(toque.volta, True)
             texto += L(f" O último toque foi com {nome}, na volta {volta}.",
                        f" The last contact was with {nome}, on lap {volta}.")
         return texto

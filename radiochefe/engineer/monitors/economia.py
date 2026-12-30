@@ -41,6 +41,10 @@ PERTO_DO_FIM = 3.5
 LEMBRA_ALTO_VOLTAS = 1.0
 LEMBRA_ALTO_RESTAM = 0.8
 NADA_POUPADO = 0.35
+ESQUECE_ESPERA_S = 12.0
+VEREDITO_VOLTAS = 2
+ALIVIA_MAIS = 1.3
+FECHA_FOLGADA = 0.8
 SAIDA_VOLTAS = 3
 SEGUNDO_TRECHO_FOLGA = 0.85
 
@@ -75,7 +79,11 @@ class EconomiaMonitor(Monitor):
         self.comeca: int | None = None
         self.dito_volta = 0
         self.sem_poupar = 0
+        self.toleradas = 0
         self.resolvida = False
+        self.esquece_t: float | None = None
+        self.poupa_pouco = False
+        self.veredito = False
         self.falhou = False
         self.recusada = False
         self.deixou: set[int] = set()
@@ -105,6 +113,10 @@ class EconomiaMonitor(Monitor):
     def ja(self, ctx: RaceContext) -> bool:
         comecou = self.comeca is None or ctx.laps_completed + 1 >= self.comeca
         return self.ativa and not self.resolvida and self.sem_poupar < LEMBRA_RELATOS and comecou
+
+    def esquece_no_box(self) -> bool:
+        era, self.esquece_t = self.esquece_t is not None, None
+        return era
 
     def _dano_manda_parar(self, ctx: RaceContext) -> bool:
         d = self.damage
@@ -137,15 +149,13 @@ class EconomiaMonitor(Monitor):
         c = self.conta(ctx) if self.ja(ctx) or self.sem_poupar and self.comeca is None else None
         if c is None or self.resolvida or c.falta <= 0.1 * c.normal or c.voltas < 1.0:
             return None
-        if baixo and self.disse_mapa_baixo:
-            return self.msg(ctx, "mapa", "economia_mapa_baixo_de_novo", Priority.ALTA, level=2, ttl=20)
-        if baixo:
-            self.disse_mapa_baixo, self.pediu_baixo = True, False
-            return self.msg(ctx, "mapa", "economia_mapa_baixo", Priority.ALTA, level=2, ttl=20,
-                            cada=L("a cada volta", "every lap") if self.curta or self._grande(ctx) else
-                            L("a cada duas voltas", "every two laps"))
-        self.pediu_baixo = True
-        return self.msg(ctx, "mapa", "economia_mapa_alto", Priority.ALTA, level=1, ttl=20, litros=N.litros(c.falta))
+        if not baixo or self.disse_mapa_baixo:
+            self.pediu_baixo = False
+            return None
+        self.disse_mapa_baixo, self.pediu_baixo = True, False
+        return self.msg(ctx, "mapa", "economia_mapa_baixo", Priority.ALTA, level=2, ttl=20,
+                        cada=L("a cada volta", "every lap") if self.curta or self._grande(ctx) else
+                        L("a cada duas voltas", "every two laps"))
 
     @property
     def plano_de_uma_a_menos(self) -> bool:
@@ -225,7 +235,7 @@ class EconomiaMonitor(Monitor):
     @staticmethod
     def _poupa(ctx: RaceContext) -> float:
         medido = ctx.mapa_baixo_deste_carro()[0]
-        return min(max(0.8 * medido, 0.05), 0.15) if medido is not None else POUPA_PCT
+        return min(max(0.8 * medido, 0.01), 0.15) if medido is not None else POUPA_PCT
 
     def custo_por_litro(self, ctx: RaceContext) -> float | None:
         if not self.tira_parada or not self.ritmo:
@@ -273,9 +283,9 @@ class EconomiaMonitor(Monitor):
 
     def _liga(self, ctx: RaceContext, paradas: int, use: float, tira: bool) -> None:
         self.paradas, self.tira_parada = paradas, tira
-        self.normal = max(use, self.normal, self.fuel.per_lap(ctx) or 0.0)
+        self.normal = max(use, self.normal, self.fuel.per_lap(ctx) or 0.0, self.fuel.consumo_no_alto(ctx) or 0.0)
         self.comeca, self.dito_volta, self.sem_poupar = None, ctx.laps_completed, 0
-        self.resolvida = self.falhou = False
+        self.resolvida = self.falhou = self.poupa_pouco = self.veredito = False
         self.deixou, self.taxa = set(), None
         self.desde, self.curta = ctx.laps_completed, None
         self.ritmo = ctx.my_pace()
@@ -424,9 +434,13 @@ class EconomiaMonitor(Monitor):
             era = not self.resolvida
             self.desliga()
             self.normal = 0.0
-            if era:
-                out.append(self.msg(ctx, "fim", "economia_chuva" if ctx.choveu or not dano else "economia_dano", Priority.ALTA,
-                                    level=2, ttl=60))
+            if era and not ctx.choveu and dano:
+                self.esquece_t = f.t
+            elif era:
+                out.append(self.msg(ctx, "fim", "economia_chuva", Priority.ALTA, level=2, ttl=60))
+        if self.esquece_t is not None and f.t - self.esquece_t >= ESQUECE_ESPERA_S:
+            self.esquece_t = None
+            out.append(self.msg(ctx, "fim", "economia_dano", Priority.ALTA, level=2, ttl=60))
         out.append(self._safety_car(ctx))
         if any(isinstance(e, ev.LapCompleted) for e in events) and not f.flags.full_course_yellow:
             out.append(self._andamento(ctx) if self.ativa else self._sugere(ctx))
@@ -531,12 +545,17 @@ class EconomiaMonitor(Monitor):
             self.curta = voltas <= CURTA_VOLTAS
             return self.msg(ctx, "fim", "economia_agora" if not self.fuel.mapa_baixo() else "economia_agora_ja_baixo",
                             Priority.ALTA, level=2, ttl=60, litros=N.litros(c.falta), voltas=N.voltas(voltas))
-        impossivel = c.por_volta > 1.25 * self._poupa(ctx) * c.normal
+        medido = self.medido_no_baixo(ctx, c)
+        impossivel = c.por_volta > 1.25 * (medido if medido is not None else self._poupa(ctx) * c.normal)
         if self.tira_parada and self.paradas and impossivel:
             return self._nao_tira(ctx, "economia_deixa" if self.sem_poupar else "economia_nao_tira")
         if not self.paradas and ctx.session_rules.refuel_allowed is not False and self._nao_chega(ctx, c):
             self.desliga(volta)
             self.falhou = True
+            self.poupa_pouco = medido is not None
+            if self.poupa_pouco:
+                self.fuel._mapa_calado = self.fuel.said_half_distance = True
+            self.pede_alto(ctx)
             return None
         if self.curta is None:
             self.curta = self._quando_comecar(ctx, c.falta, c.normal)[1] <= CURTA_VOLTAS
@@ -547,7 +566,13 @@ class EconomiaMonitor(Monitor):
         self.dito_volta = volta
         por_volta = self.taxa = poupou / voltas
         parou = self.fuel.no_alto() and self.poupou - por_volta * voltas >= 0.5
+        if self.fuel.mapa_baixo() and por_volta < NAO_POUPOU_PCT * c.normal:
+            return None
         if por_volta < (NADA_POUPADO * self._poupa(ctx) if parou else NAO_POUPOU_PCT) * c.normal:
+            fecha = c.por_volta <= FECHA_FOLGADA * self._poupa(ctx) * c.normal
+            if fecha and self.poupou >= 0.5 and not self.sem_poupar and not self.toleradas:
+                self.toleradas = 1
+                return None
             self.sem_poupar += 1
             if self.sem_poupar == 1 and self.poupou >= 0.5:
                 return self._nao_pouparam(ctx, c, voltas)
@@ -560,7 +585,7 @@ class EconomiaMonitor(Monitor):
                                 por_volta=N.litros_por_volta(c.por_volta), paradas=self._quantas(self.paradas))
             return self.msg(ctx, "fim", "economia_nao_comecou", Priority.ALTA, level=2, ttl=45, litros=N.litros(c.falta),
                             por_volta=N.litros_por_volta(c.por_volta))
-        self.sem_poupar = 0
+        self.sem_poupar = self.toleradas = 0
         if self.tira_parada and self.paradas and self.custo_por_litro(ctx) is not None:
             resta = self._ganho(ctx, c.falta, c.normal)
             if resta is not None and resta < 0:
@@ -569,6 +594,11 @@ class EconomiaMonitor(Monitor):
         faltam = N.quantidade(self._voltas_no_baixo(ctx, c), *L(("volta", "voltas"), ("more lap", "more laps")), True)
         mapa = (L("Continua aliviando no fim das retas.", "Keep lifting at the end of the straights.") if self.fuel.no_alto() else
                 L(f"Continua com o mapa no baixo, mais umas {faltam}.", f"Keep the map on low for about {faltam}."))
+        if bom and not self.veredito:
+            self.veredito = True
+            da = L(f"dá para fazer {self._quantas(self.paradas)}", f"we can do it with {self._quantas(self.paradas)}") \
+                if self.paradas else L("dá até o fim", "we make the end")
+            mapa = L(f"Desse jeito {da}. ", f"Like this {da}. ") + mapa
         return self.msg(ctx, "fim", "economia_no_caminho" if bom else "economia_pouca", Priority.ALTA, level=2, ttl=45, mapa=mapa,
                         dos=self._dos(self.poupou, self.total), por_volta=N.litros_por_volta(c.por_volta))
 
@@ -589,12 +619,23 @@ class EconomiaMonitor(Monitor):
         return self.msg(ctx, "fim", "economia_insiste", Priority.ALTA, level=2, ttl=45,
                         quantas=N.quantidade(perde, *L(("posição", "posições"), ("place", "places")), True))
 
+    def medido_no_baixo(self, ctx: RaceContext, c: Conta) -> float | None:
+        if self.fuel is None or not self.fuel.mapa_baixo():
+            return None
+        voltas = self.fuel.consumo_no_mapa(ctx)
+        if len(voltas) < (1 if self._grande(ctx) else VEREDITO_VOLTAS):
+            return None
+        return max(c.normal - statistics.median(voltas), 0.0)
+
     def _nao_chega(self, ctx: RaceContext, c: Conta) -> bool:
         falta = c.falta - folga_no_fim(ctx.frame.session.track_length) * c.normal
         if falta <= 0:
             return False
         if self.taxa is not None and c.voltas <= PERTO_DO_FIM and falta > max(self.taxa, 0.0) * c.voltas:
             return True
+        medido = self.medido_no_baixo(ctx, c)
+        if medido is not None:
+            return falta / max(c.voltas, 0.5) > max(ALIVIA_MAIS * medido, medido + 0.01 * c.normal)
         return falta / max(c.voltas, 0.5) > self._poupa(ctx) * c.normal
 
     def cuida(self, ctx: RaceContext) -> bool:
@@ -666,16 +707,26 @@ class EconomiaMonitor(Monitor):
                 return L(f" Economizando {por_volta} por volta, ainda dá para fazer {self._quantas(self.paradas)}.",
                          f" Saving {por_volta} a lap, we can still do it with {self._quantas(self.paradas)}.")
             self._mede(ctx, c)
-            ja = L(f" Já poupamos {self._dos(self.poupou, self.total)}.",
-                   f" We've saved {self._dos(self.poupou, self.total)}.") if self.poupou >= 0.4 else ""
+            ja = (L(f" Já poupamos {self._dos(self.poupou, self.total)}.", f" We've saved {self._dos(self.poupou, self.total)}.")
+                  if self.poupou >= 0.4 else L(f" Ainda não poupamos nada dos {N.litros(self.total)}.",
+                                               f" We haven't saved any of the {N.litros(self.total)} yet."))
+            medido = self.medido_no_baixo(ctx, c)
+            if medido is not None and self._nao_chega(ctx, c):
+                return ja + L(f" Desse jeito não dá: o mapa baixo poupa {N.litros_por_volta(medido)} por volta, e precisava de"
+                              f" {por_volta}. Volta para o mapa alto, que vamos ter que parar de novo.",
+                              f" Like this we won't make it: the low map saves {N.litros_por_volta(medido)} a lap, and we'd need"
+                              f" {por_volta}. Go back to the high map, we'll have to stop again.")
+            if medido is None and self.fuel.mapa_baixo():
+                ja += L(" Com duas voltas no mapa baixo eu te digo se vai dar.",
+                        " After two laps on the low map I'll tell you if we'll make it.")
             n = self._voltas_no_baixo(ctx, c)
             if self.poupou >= 0.4 and n <= c.voltas - 1.0:
                 fica = L("Volta para o mapa baixo por", "Go back to the low map for") if self.fuel.no_alto() else \
                     L("Fica no mapa baixo mais", "Keep the map on low for")
                 return ja + L(f" {fica} {N.quantidade(n, 'volta', 'voltas', True)}, e depois pode subir para o alto.",
                               f" {fica} {N.quantidade(n, 'more lap', 'more laps')}, then you can go to high.")
-            return ja + L(f" Continua economizando: falta poupar {falta} para {self._objetivo()}, {por_volta} por volta.",
-                          f" Keep saving: {falta} still to save to {self._objetivo()}, {por_volta} a lap.")
+            return ja + L(f" Falta poupar {falta} para {self._objetivo()}, {por_volta} por volta.",
+                          f" {falta[0].upper()}{falta[1:]} still to save to {self._objetivo()}, {por_volta} a lap.")
         if c is None and ctx.laps_completed >= 2 and (s := self.tirar_parada(ctx)) is not None:
             return L(f" Economizando {N.litros_por_volta(s.por_volta)} por volta, dá para fazer {self._quantas(s.paradas)}, e a"
                      f" gente ganha uns {N.segundos(round(s.ganho_s))}.",

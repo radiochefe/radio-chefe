@@ -1227,6 +1227,12 @@ class RaceContext:
                 self.finished = True
                 out.append(ev.SessionFinished(t, p.position))
 
+        if not is_race_session and not self.finished and f.session.phase is SessionPhase.GARAGE and prev.player is not None:
+            from radiochefe.telemetry.model import CarStatus
+            if p.status is CarStatus.FINISHED and prev.player.status is not CarStatus.FINISHED:
+                self.finished = True
+                out.append(ev.SessionFinished(t, p.position))
+
         if racing and is_race_session and self.leader_target_laps is None:
             tr = f.session.time_remaining
             if tr is not None and tr > 0:

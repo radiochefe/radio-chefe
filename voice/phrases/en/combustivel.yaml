@@ -56,6 +56,9 @@ economia_nao_deu:
   - "{nome_}the saving isn't working: still {litros} short of the finish. Better to stop for {abastecer} and get back to full pace."
   - "Saving won't do it: {litros} short. Worth stopping for {abastecer}, then push."
 
+economia_poupa_pouco:
+  - "{nome_}like this we won't make it: the low map saves very little on this car. Back to the high map and push. We stop {quando} and put in {abastecer}."
+
 no_limite_no_sc:
   - "Fuel is right on the limit: we'll have to save a little. Restart on the high map, and I'll tell you when things settle."
 
@@ -160,9 +163,6 @@ economia_tira_parada_depois:
 economia_mapa_baixo:
   - "Good, map on low. I'll keep you posted {cada}."
 
-economia_mapa_baixo_de_novo:
-  - "Good, map on low."
-
 economia_no_box_alto:
   - "{nome_}we're on the low map. Put it on high now and leave it there: the fuel makes the end."
 
@@ -186,9 +186,6 @@ economia_pronta_ja_alto:
 
 economia_pronta_uma_parada_ja_alto:
   - "Done, we've saved {total}, enough for {paradas}. Stay on the high map. At the stop, fill the tank."
-
-economia_mapa_alto:
-  - "Not yet, back to the low map. We still have {litros} to save."
 
 economia_lembra_alto:
   - "You can go back to the high map now, the fuel makes the end."

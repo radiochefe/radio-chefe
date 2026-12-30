@@ -115,4 +115,5 @@ class Scheduler:
             return playing is None or playing.priority is not Priority.EMERGENCIA
         return (m.fura_fila and m.priority <= Priority.ALTA and playing is not None
                 and playing.priority is not Priority.EMERGENCIA and not playing.fura_fila
+                and not (m.key.startswith("dano.") and playing.key == "estrategia.dano_box")
                 and (playing.retried or not playing.key.startswith(NAO_CORTA_PELO_DANO)))

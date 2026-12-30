@@ -26,6 +26,7 @@ BIN_M = 20.0
 DEFAULT_LANE_LOSS_S = 22.0
 SC_LOSS_FACTOR = 0.5
 NEAR_EXIT_S = 60.0
+POR_POUCO_S = 1.5
 SC_MIN_LAPS_LEFT = 2.0
 SC_REPEAT_S = 60.0
 SC_NEW_AFTER_S = 30.0
@@ -349,7 +350,10 @@ class StrategyMonitor(Monitor):
             return com_paradas
         pos, front, back = pred
         classe = L(" da classe", " in class") if ctx.multiclass() else ""
-        partes = [L(f"você volta em pê {N.extenso(pos)}{classe}", f"you rejoin in P {N.extenso(pos)}{classe}")]
+        qual = N.extenso(pos)
+        if back is not None and back[1] < POR_POUCO_S:
+            qual += L(" ou ", " or ") + N.extenso(pos + 1)
+        partes = [L(f"você volta em pê {qual}{classe}", f"you rejoin in P {qual}{classe}")]
         longe = 20.0 if so_perto else NEAR_EXIT_S
         if front is not None and front[0] < longe:
             nome = ctx.nome_de(front[1])
@@ -1047,10 +1051,13 @@ class StrategyMonitor(Monitor):
         resta = (ctx.laps_completed + ctx.lap_fraction() + falta - voltas[-1]) * use - cap
         return math.ceil(resta / cap) if resta > RIVAL_CERTEZA_VOLTAS * use else 0
 
+    def sabe_quem_para(self, ctx: RaceContext) -> bool:
+        return (not ctx.joined_late and self._gasto_dos_outros(ctx) is not None and ctx.laps_remaining() is not None
+                and not ctx.sem_consumo())
+
     def paradas_do_rival(self, ctx: RaceContext, car, curto: bool = False) -> str:
         fez, voltas = self.paradas_feitas(ctx, car), ctx.rival_stops.get(car.index, [])
-        sabe = (not ctx.joined_late and self._gasto_dos_outros(ctx) is not None and ctx.laps_remaining() is not None
-                and not ctx.sem_consumo())
+        sabe = self.sabe_quem_para(ctx)
         falta = self.stops_left(ctx, car) if sabe else 0
         if not fez:
             if ctx.joined_late:
@@ -1472,7 +1479,7 @@ class StrategyMonitor(Monitor):
 
     def _undercut_possivel(self, ctx: RaceContext, e) -> Message | None:
         front, ahead = ctx.class_neighbor(-1), ctx.gaps()[0]
-        if self._uma_a_menos():
+        if self._uma_a_menos() or front is not None and self._fora_da_briga(ctx, front):
             return None
         if (self.perto is None or self.perto[2] - self.perto[1] < STUCK_LAPS or front is None or ahead is None
                 or front.index != self.perto[0] or not self.stops_left(ctx, front) or front.pit_mode is not PitMode.NONE):
@@ -1517,11 +1524,16 @@ class StrategyMonitor(Monitor):
     def _uma_a_menos(self) -> bool:
         return self.economia is not None and self.economia.plano_de_uma_a_menos
 
+    def _fora_da_briga(self, ctx: RaceContext, c) -> bool:
+        if self.economia is not None and self.economia.ativa and self.economia.paradas == 0:
+            return True
+        return ctx.stops_done > sum(1 for v in ctx.rival_stops.get(c.index, ()) if ctx.laps_completed + 1 - v > 1.5)
+
     def opcoes_rival_parou(self, ctx: RaceContext, c) -> str:
         f, p = ctx.frame, ctx.player
         if (c.race_class != p.race_class or c.index in self.overcut_said or p.pit_mode is not PitMode.NONE
                 or f.flags.full_course_yellow or not self.needs_stop(ctx) or c.lap_distance is None or ctx.over
-                or self.chuva_na_parada(ctx) in ("chegando", "chovendo")):
+                or self.chuva_na_parada(ctx) in ("chegando", "chovendo") or self._fora_da_briga(ctx, c)):
             return ""
         length, speed = f.session.track_length, max(f.car.speed, 20.0)
         ahead = (c.lap_distance - p.lap_distance) % length / speed
@@ -1718,6 +1730,9 @@ class StrategyMonitor(Monitor):
         elif molhada:
             texto += L(" A pista ainda deve estar molhada. Se já sentir aderência, o slick passa a valer.",
                        " The track should still be wet. If you already feel the grip, slicks become an option.")
+        if self.economia is not None and self.economia.esquece_no_box():
+            texto += L(" Esquece a economia: mapa alto e ritmo forte até o fim.",
+                       " Forget the saving: high map and push to the end.")
         m = self.msg(ctx, "dano_box", "sc_estrategia", Priority.ALTA, level=1, ttl=40, texto=texto)
         if m is not None:
             m.still_valid = lambda: ctx.player is not None and ctx.player.pit_mode is PitMode.NONE

@@ -17,6 +17,9 @@ PRACTICE_EVERY_LAPS = 3
 ESPERA_TEMPO_S = 4.0
 END_WAIT_S = 150.0
 INVALID_HOLD_S = 0.8
+PERTO_DO_BOX_M = 600.0
+PASSOU_DO_BOX_M = 50.0
+BOX_HOLD_MAX_S = 40.0
 LATE_LAP_FRACTION = 0.8
 NEXT_LAP_WINDOW_S = 15.0
 SESSIONS = (SessionKind.PRACTICE, SessionKind.QUALIFY, SessionKind.WARMUP, SessionKind.TIME_ATTACK)
@@ -55,6 +58,7 @@ class PracticeQualiMonitor(Monitor):
         self.dist_antes: float | None = None
         self.invalid_pending: float | None = None
         self.invalid_late = False
+        self.invalid_lap, self.invalid_box = 0, False
         self.invalid_laps: set[int] = set()
         self.box_lap: int | None = None
         self.late_lap: int | None = None
@@ -167,24 +171,36 @@ class PracticeQualiMonitor(Monitor):
         if invalid and not self.invalid_prev and lap not in self.invalid_laps and p.pit_mode is PitMode.NONE \
                 and f.in_car and self.chequered_t is None and not saida_do_box:
             length = f.session.track_length
-            self.invalid_pending = t
+            self.invalid_pending, self.invalid_lap = t, lap
+            self.invalid_box = self._ate_o_box(ctx)
             self.invalid_late = bool(length and p.lap_distance is not None
                                      and p.lap_distance >= LATE_LAP_FRACTION * length)
         self.invalid_prev = invalid
         if self.invalid_pending is None:
             return None
-        if p.pit_mode is not PitMode.NONE or not invalid:
+        virou = self.invalid_box and lap > self.invalid_lap
+        if p.pit_mode is not PitMode.NONE or not invalid and not virou:
             self.invalid_pending = None
             return None
         if t - self.invalid_pending < INVALID_HOLD_S:
             return None
-        self.invalid_pending = None
+        if self.invalid_box and not virou and t - self.invalid_pending < BOX_HOLD_MAX_S and self._ate_o_box(ctx, PASSOU_DO_BOX_M):
+            return None
+        self.invalid_pending, lap = None, self.invalid_lap
         self.invalid_laps.add(lap)
         carried = self.late_lap == lap - 1 and self.cross_t is not None and t - self.cross_t <= NEXT_LAP_WINDOW_S
         self.late_lap = lap if self.invalid_late else None
         if carried:
             return self.msg(ctx, "invalida", "volta_invalidada_proxima", Priority.ALTA, level=2, ttl=30)
         return self.msg(ctx, "invalida", "volta_invalidada_agora", Priority.ALTA, level=2, ttl=30)
+
+    @staticmethod
+    def _ate_o_box(ctx: RaceContext, passou: float = 0.0) -> bool:
+        entrada, conhecida = ctx.pit_entry_distance()
+        d, volta = ctx.player.lap_distance, ctx.frame.session.track_length
+        if entrada is None or d is None or not volta or not (conhecida or ctx.frame.car.pit_requested):
+            return False
+        return (entrada + passou - d) % volta <= (PERTO_DO_BOX_M if conhecida else 2 * PERTO_DO_BOX_M) + passou
 
     def _cruzou_a_linha(self, d: float | None, length: float | None) -> bool:
         return bool(length and d is not None and self.dist_antes is not None

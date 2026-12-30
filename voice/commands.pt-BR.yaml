@@ -47,8 +47,8 @@ comandos:
              velocidade do pit, limite do pit, reabastecimento, pode abastecer]
 
   dano:
-    descricao: Onde está o dano, quanto, se está custando tempo e com quem foi o último toque
-    exemplo: "Dano: carroceria levemente danificada. Velocidade final cinco quilômetros por hora mais baixa. O último toque foi com Piloto Um, na volta três."
+    descricao: Onde está o dano, quanto, se está custando tempo e com quem foi o toque que causou
+    exemplo: "Dano: carroceria levemente danificada. Velocidade final cinco quilômetros por hora mais baixa. Foi no toque com Piloto Um, na volta três."
     frases: [dano, danos, dano do carro, danos do carro, avaria, avarias, estrago, como está o carro,
              como tá o carro, carro, batida, bati, quebrou, quebrado, asa, asa dianteira, asa traseira,
              suspensão, motor, freio quebrado, dano no freio, carroceria, bico, quem bateu, quem bateu em mim,
@@ -186,24 +186,24 @@ comandos:
 
   rivais_pararam:
     descricao: Quem da sua classe já parou, na frente e atrás, quantas vezes e se ainda vai parar
-    exemplo: "Dos três na sua frente, um já parou. Piloto Um, pê três, parou uma vez, na volta doze, e vai ter que parar de novo. Os dois atrás de você já pararam. Piloto Dois, pê cinco, já parou duas vezes, a última na volta dezoito, e não deve parar mais. Nós paramos uma vez, na volta doze."
+    exemplo: "Dos nove na sua frente, oito já pararam e, muito provavelmente, não param mais. Piloto Um, pê três, parou uma vez, na volta doze, e vai ter que parar de novo. Os cinco atrás de você já pararam e devem parar de novo. Nós paramos uma vez, na volta doze."
     frases: [rivais já pararam, os rivais já pararam, quem já parou, quem falta parar, quem ainda não parou,
              quem já foi pro box, quem já foi para o box, já pararam, eles já pararam, todos já pararam, todo mundo já parou]
 
   rivais_pararam_frente:
     descricao: Só os da sua frente - quem já parou, quantas vezes e se ainda vai parar
-    exemplo: "Dos três na sua frente, um já parou. Piloto Um, pê três, parou uma vez, na volta doze, e vai ter que parar de novo. Nós paramos uma vez, na volta doze."
+    exemplo: "Dos nove na sua frente, oito já pararam e, muito provavelmente, não param mais. Piloto Um, pê três, parou uma vez, na volta doze, e vai ter que parar de novo. Nós paramos uma vez, na volta doze."
     frases: [rivais à frente já pararam, rivais na frente já pararam, rivais da frente já pararam, os rivais da frente já pararam,
              os rivais à frente já pararam, os da frente já pararam, os da frente pararam, da frente já parou,
              quem está na frente já parou, quem tá na frente já parou, quem da frente já parou, quem na frente já parou,
-             o da frente já parou, o cara da frente já parou, na frente já pararam]
+             rival à frente já parou, rival da frente já parou, rival na frente já parou, o da frente já parou, o cara da frente já parou, na frente já pararam]
 
   rivais_pararam_tras:
     descricao: Só os de trás - quem já parou, quantas vezes e se ainda vai parar
-    exemplo: "Os dois atrás de você já pararam. Piloto Dois, pê cinco, já parou duas vezes, a última na volta dezoito, e não deve parar mais. Nós paramos uma vez, na volta doze."
+    exemplo: "Os cinco atrás de você já pararam e devem parar de novo. Nós paramos uma vez, na volta doze."
     frases: [rivais atrás já pararam, rivais de trás já pararam, os rivais de trás já pararam, os rivais atrás já pararam,
              os de trás já pararam, os de trás pararam, de trás já parou, quem está atrás já parou, quem tá atrás já parou,
-             quem de trás já parou, quem atrás já parou, o de trás já parou, o cara de trás já parou, atrás já pararam]
+             rival atrás já parou, rival de trás já parou, quem de trás já parou, quem atrás já parou, o de trás já parou, o cara de trás já parou, atrás já pararam]
 
   lider:
     descricao: Quem lidera (a sua classe) e a que distância

@@ -1,3 +1,11 @@
+- versao: 0.3.58
+  data: 2026-12-30
+  pt-BR:
+    - "Economizando combustível: em duas voltas no mapa baixo o rádio diz se desse jeito dá até o fim ou se é melhor acelerar e parar."
+    - "\"Rivais já pararam\": quando todos fizeram a mesma coisa, é uma frase só. E \"dano\" diz a peça e o número que a tela do jogo mostra."
+  en:
+    - "Saving fuel: after two laps on the low map the radio tells you whether it will make the end, or whether to push and stop."
+    - "\"Have the rivals stopped\": when they all did the same, it's one sentence. And \"damage\" names the part and the number shown on the game's HUD."
 - versao: 0.3.57
   data: 2026-12-30
   pt-BR:

@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.58 (2026-12-30)
+
+- Economizando combustível: em duas voltas no mapa baixo o rádio diz se desse jeito dá até o fim ou se é melhor acelerar e parar.
+- "Rivais já pararam": quando todos fizeram a mesma coisa, é uma frase só. E "dano" diz a peça e o número que a tela do jogo mostra.
+- *Saving fuel: after two laps on the low map the radio tells you whether it will make the end, or whether to push and stop.*
+- *"Have the rivals stopped": when they all did the same, it's one sentence. And "damage" names the part and the number shown on the game's HUD.*
+
 ## 0.3.57 (2026-12-30)
 
 - Combustível: menos avisos repetidos, principalmente depois da parada e com chuva.

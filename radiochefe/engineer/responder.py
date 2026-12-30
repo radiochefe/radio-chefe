@@ -733,10 +733,11 @@ class Responder:
             txt += L(f", pista a {N.extenso(round(w.track_c))} graus", f", track at {N.extenso(round(w.track_c))} degrees")
         return txt
 
-    def _dano(self, _i: Intent):
+    def _dano(self, i: Intent):
         if self.e.ctx.frame is None:
             return self._say("dano", "sem_dados")
-        return self._say("dano", "dano", texto=self.e.damage.report(self.e.ctx))
+        return self._say("dano", "dano", texto=self.e.damage.report(
+            self.e.ctx, quem=re.search(r"\b(quem|toque|who|touch|contact)\b", i.text or "", re.I) is not None))
 
     def _tempo_volta(self, _i: Intent):
         ctx = self.e.ctx
@@ -1097,11 +1098,30 @@ class Responder:
     def _rivais_pararam(self, _i: Intent):
         return self._pararam(True, True)
 
-    def _rivais_pararam_frente(self, _i: Intent):
-        return self._pararam(True, False)
+    def _rivais_pararam_frente(self, i: Intent):
+        return self._parou_o_rival(i, True) or self._pararam(True, False)
 
-    def _rivais_pararam_tras(self, _i: Intent):
-        return self._pararam(False, True)
+    def _rivais_pararam_tras(self, i: Intent):
+        return self._parou_o_rival(i, False) or self._pararam(False, True)
+
+    def _parou_o_rival(self, i: Intent, na_frente: bool):
+        ctx = self.e.ctx
+        f = ctx.frame
+        if (f is None or f.session.kind is not SessionKind.RACE or ctx.player is None
+                or not re.search(r"\b(rival|o da|o de|o cara|carro|car|guy|one)\b", i.text or "", re.I)
+                or re.search(r"\b(quem|os|rivais|who|cars|rivals)\b", i.text or "", re.I)):
+            return None
+        c = ctx.class_neighbor(-1 if na_frente else +1)
+        if c is None:
+            return None
+        quem = self._quem_e(c)
+        texto = f"{quem[0].upper()}{quem[1:]} {self.e.strategy.paradas_do_rival(ctx, c, curto=True)}."
+        if ctx.stops_done:
+            n = ctx.stops_done
+            ult = self._ultima_parada_nossa(ctx.minhas_paradas)
+            texto += L(f" Nós paramos {N.quantidade(n, 'vez', 'vezes', True)}{ult}.",
+                       f" We've stopped {'once' if n == 1 else N.extenso(n) + ' times'}{ult}.")
+        return self._say("pararam", "rival_resposta", texto=texto)
 
     def _pararam(self, na_frente: bool, atras: bool):
         ctx = self.e.ctx
@@ -1156,6 +1176,20 @@ class Responder:
         ctx = self.e.ctx
         ja, n = [c for c in carros if c.index in ctx.cars_stopped], len(carros)
         partes = []
+        if ja and n > 1:
+            grupos: dict[tuple[int, int], list] = {}
+            for c in por_perto:
+                grupos.setdefault(self._situacao(c), []).append(c)
+            igual, maioria = max(grupos.items(), key=lambda g: len(g[1]))
+            if len(maioria) == n or n > 3 and len(maioria) > n / 2:
+                k = len(maioria)
+                todos = L(f"Os {N.extenso(n)} {onde}" if k == n else f"Dos {N.extenso(n)} {onde}, {N.extenso(k)}",
+                          f"All {N.extenso(n)} {onde}" if k == n else f"Of the {N.extenso(n)} {onde}, {N.extenso(k)}")
+                partes.append(f"{todos} {self._situacao_txt(*igual)}.")
+                for c in [c for c in por_perto if c not in maioria][:3]:
+                    txt = f"{self._quem_e(c)} {self.e.strategy.paradas_do_rival(ctx, c, curto=True)}."
+                    partes.append(txt[0].upper() + txt[1:])
+                return " ".join(partes)
         if n > 1:
             total = N.extenso(n)
             if not ja:
@@ -1170,6 +1204,27 @@ class Responder:
             txt = f"{self._quem_e(c)} {self.e.strategy.paradas_do_rival(ctx, c, curto=True)}."
             partes.append(txt[0].upper() + txt[1:])
         return " ".join(partes)
+
+    def _situacao(self, c) -> tuple[int, int]:
+        ctx, st = self.e.ctx, self.e.strategy
+        return st.paradas_feitas(ctx, c), st.stops_left(ctx, c) if st.sabe_quem_para(ctx) else -1
+
+    @staticmethod
+    def _situacao_txt(fez: int, falta: int) -> str:
+        vezes, times = N.quantidade(fez, "vez", "vezes", True), "once" if fez == 1 else f"{N.extenso(fez)} times"
+        if not fez:
+            pt, en = "ainda não pararam", "haven't stopped yet"
+        elif fez == 1:
+            pt, en = "já pararam", "have stopped"
+        else:
+            pt, en = f"já pararam {vezes}", f"have stopped {times}"
+        if falta > 0:
+            mais, more = N.quantidade(falta, "vez", "vezes", True), "once" if falta == 1 else f"{N.extenso(falta)} times"
+            pt += " e devem parar " + ("de novo" if fez and falta == 1 else f"mais {mais}" if fez else mais)
+            en += " and should stop " + ("again" if fez and falta == 1 else f"{more} more" if fez else more)
+        elif falta == 0 and fez:
+            pt, en = pt + " e, muito provavelmente, não param mais", en + " and most likely won't stop again"
+        return L(pt, en)
 
     def _deve_parar(self, carros: list) -> str:
         faltam = {self.e.strategy.stops_left(self.e.ctx, c) for c in carros[:3]} if not self.e.ctx.joined_late else {0}

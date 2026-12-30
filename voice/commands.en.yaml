@@ -43,8 +43,8 @@ comandos:
              refueling, can we refuel]
 
   dano:
-    descricao: Where the damage is, how bad, whether it is costing time and who touched you last
-    exemplo: "Damage: bodywork slightly damaged. Top speed five kilometres an hour lower. The last contact was with Driver One, on lap three."
+    descricao: Where the damage is, how bad, whether it is costing time and who caused it
+    exemplo: "Damage: bodywork slightly damaged. Top speed five kilometres an hour lower. That was contact with Driver One, on lap three."
     frases: [damage, car damage, damage report, how is the car, how's the car, car, crash, broken, wing,
              front wing, rear wing, suspension, engine, brake damage, bodywork, nose, is the car okay,
              who hit me, who touched me, contact]
@@ -168,21 +168,21 @@ comandos:
 
   rivais_pararam:
     descricao: Who in your class has pitted, ahead and behind, how many times and whether they still have to stop
-    exemplo: "Of the three ahead of you, one has stopped. Driver One, P three, has stopped once, on lap twelve, and will have to stop again. Both cars behind you have stopped. Driver Two, P five, has stopped twice, the last one on lap eighteen, and shouldn't stop again. We've stopped once, on lap twelve."
+    exemplo: "Of the nine ahead of you, eight have stopped and most likely won't stop again. Driver One, P three, has stopped once, on lap twelve, and will have to stop again. All five behind you have stopped and should stop again. We've stopped once, on lap twelve."
     frases: [have the rivals stopped, have the rivals pitted, who has pitted, who has stopped, who still has to stop,
              who hasn't stopped, who hasn't pitted, who's pitted, have they stopped, have they pitted, has everyone stopped]
 
   rivais_pararam_frente:
     descricao: Only the cars ahead of you - who has pitted, how many times and whether they still have to stop
-    exemplo: "Of the three ahead of you, one has stopped. Driver One, P three, has stopped once, on lap twelve, and will have to stop again. We've stopped once, on lap twelve."
+    exemplo: "Of the nine ahead of you, eight have stopped and most likely won't stop again. Driver One, P three, has stopped once, on lap twelve, and will have to stop again. We've stopped once, on lap twelve."
     frases: [have the rivals ahead stopped, have the rivals ahead pitted, have the cars ahead stopped,
-             have the cars ahead pitted, has the car ahead stopped, has the car ahead pitted, who ahead has stopped]
+             have the cars ahead pitted, has the car ahead stopped, has the car ahead pitted, has the rival ahead stopped, has the rival ahead pitted, who ahead has stopped]
 
   rivais_pararam_tras:
     descricao: Only the cars behind you - who has pitted, how many times and whether they still have to stop
-    exemplo: "Of the two behind you, one has stopped. Driver Two, P five, has stopped twice, the last one on lap eighteen, and shouldn't stop again. We've stopped once, on lap twelve."
+    exemplo: "All five behind you have stopped and should stop again. We've stopped once, on lap twelve."
     frases: [have the rivals behind stopped, have the rivals behind pitted, have the cars behind stopped,
-             have the cars behind pitted, has the car behind stopped, has the car behind pitted, who behind has stopped]
+             have the cars behind pitted, has the car behind stopped, has the car behind pitted, has the rival behind stopped, has the rival behind pitted, who behind has stopped]
 
   lider:
     descricao: Who leads (your class) and how far away

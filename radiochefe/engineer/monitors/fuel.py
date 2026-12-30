@@ -137,6 +137,7 @@ class FuelMonitor(Monitor):
         self._map_pr_ref: float | None = None
         self._map_change_t: float | None = None
         self._map_msg: Message | None = None
+        self.box_anunciado: int | None = None
         self._voltas_no_mapa: list[tuple[int, str, float, float]] = []
         self._mapa_invalidas: set[int] = set()
         self._retas = VoltaGravada()
@@ -176,6 +177,14 @@ class FuelMonitor(Monitor):
             return []
         molhado = bool(ctx.laps and ctx.laps[-1].wet)
         return [x for _, nivel, x, m in self._consumos if abs(nivel - self._cap_level) < 0.04 and m == molhado][-5:]
+
+    def consumo_no_alto(self, ctx: RaceContext) -> float | None:
+        molhado = bool(ctx.laps and ctx.laps[-1].wet)
+        voltas = [(nivel, x) for _, nivel, x, m in self._consumos if m == molhado]
+        topo = max((nivel for nivel, _ in voltas), default=0.0)
+        if self._cap_level is None or topo < self._cap_level + 0.04:
+            return None
+        return median([x for nivel, x in voltas if topo - nivel < 0.04][-5:])
 
     def no_alto(self) -> bool:
         return self._cap_level is not None and self._cap_level >= MAPA_ALTO
@@ -240,6 +249,9 @@ class FuelMonitor(Monitor):
             self._map_msg = None
             return
         eco = self.economia.mapa_mudou(ctx, nome, level < MAP_LOW_LEVEL) if self.economia is not None else None
+        if eco is None and self.economia is not None and self.economia.ja(ctx):
+            self._map_msg = None
+            return
         if eco is None and f.session.kind is SessionKind.RACE:
             ja, self._mapa_visto_dito = self._mapa_visto_dito, True
             if ja:
@@ -354,17 +366,19 @@ class FuelMonitor(Monitor):
         if min(len(baixo), len(normal)) < (precisa if nas_retas is None else 2):
             return
         poupa = 1.0 - median(x for x, _ in baixo) / median(x for x, _ in normal)
-        if not 0.03 <= poupa <= 0.35:
+        if not -0.02 <= poupa <= 0.35:
             return
+        poupa = max(poupa, 0.0)
         validas = [x for x in self._voltas_no_mapa if x[0] not in self._mapa_invalidas]
         trocas = [(a, b) if a[1] == "baixo" else (b, a) for a, b in pairwise(validas)
                   if {a[1], b[1]} == {"baixo", usado} and b[0] - a[0] <= TROCA_PERTO_VOLTAS]
         perde = (median(b[3] / n[3] for b, n in trocas) if trocas
                  else median(t for _, t in baixo) / median(t for _, t in normal)) - 1.0
+        por_volta_poupada = max(poupa, 0.03)
         perto = trocas or nas_retas is None
-        custos = [perde / poupa] if perto else []
+        custos = [perde / por_volta_poupada] if perto else []
         if nas_retas is not None:
-            custos.append(nas_retas / median(t for _, t in normal) / poupa)
+            custos.append(nas_retas / median(t for _, t in normal) / por_volta_poupada)
         custos = [max(c, 0.0) for c in custos if -0.05 <= c <= 0.6]
         if not custos:
             return
@@ -522,6 +536,13 @@ class FuelMonitor(Monitor):
         if to_entry is None or fuel is None:
             return None
         return fuel / use - to_entry
+
+    def sem_outra_volta(self, ctx: RaceContext) -> bool:
+        use = self.per_lap(ctx)
+        if (not use or ctx.session_rules.refuel_allowed is False or self.reaches_end(ctx, use) or self.reaches_line(ctx, use)
+                or self.economia is not None and self.economia.cuida(ctx)):
+            return False
+        return self.box_lap(ctx, use) == ctx.laps_completed + 1 == self.next_entry_lap(ctx)
 
     def next_entry_lap(self, ctx: RaceContext) -> int | None:
         entry, _ = ctx.pit_entry_distance()
@@ -682,6 +703,10 @@ class FuelMonitor(Monitor):
             return True
         if not self.said_empty and fuel / use < 0.5 and driving and not reaches_line:
             self.said_empty = True
+            ate = ctx.laps_to_next_pit_entry()
+            vindo = f.car.pit_requested or self.box_anunciado == ctx.laps_completed + 1
+            if vindo and ate is not None and fuel / use > ate:
+                return False
             self.last_box_call_t = f.t
             out.append(self.msg(ctx, "box", "acabando", Priority.EMERGENCIA, level=1, ttl=10))
 
@@ -847,7 +872,8 @@ class FuelMonitor(Monitor):
                                                 ttl=60, paradas=N.extenso(paradas, True),
                                                 tanque=self.conta_do_tanque(ctx, use)))
                     else:
-                        chave = "economia_nao_deu" if nao_deu else "na_obrigatoria" if pendente else "nao_chega_precisa_parar"
+                        chave = "economia_poupa_pouco" if nao_deu and eco is not None and eco.poupa_pouco else \
+                            "economia_nao_deu" if nao_deu else "na_obrigatoria" if pendente else "nao_chega_precisa_parar"
                         no_sc = eco.strategy.plano_no_sc(ctx) if eco is not None and eco.strategy is not None else ""
                         if no_sc and self.disse_do_sc:
                             self.plano_dito, self.warned_short_at_lap, self.last_short_litres = True, lap, short
@@ -871,7 +897,7 @@ class FuelMonitor(Monitor):
                                         Priority.ALTA, level=2, ttl=60, litros=N.litros(falta),
                                         por_volta=N.litros_por_volta(per_lap_saving)))
                 else:
-                    out.append(self.msg(ctx, "fim", "nao_chega_ao_fim", Priority.NORMAL, level=2, ttl=60,
+                    out.append(self.msg(ctx, "fim", "nao_chega_ao_fim", Priority.ALTA, level=2, ttl=60,
                                         litros=N.litros(falta), por_volta=N.litros_por_volta(per_lap_saving)))
                 self.economizando = refuel_allowed and not parar
                 self.plano_dito = refuel_allowed and parar

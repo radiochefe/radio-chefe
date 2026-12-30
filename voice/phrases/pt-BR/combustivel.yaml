@@ -56,6 +56,9 @@ economia_nao_deu:
   - "{nome_}a economia não está dando: ainda faltam {litros} para o fim. Melhor parar e colocar {abastecer}, e pode voltar para o mapa alto."
   - "Não vai dar economizando: faltam {litros}. Vale parar e colocar {abastecer}, pé embaixo depois."
 
+economia_poupa_pouco:
+  - "{nome_}desse jeito não dá: o mapa baixo poupa pouco neste carro. Volta para o mapa alto e acelera. A gente para {quando} e coloca {abastecer}."
+
 no_limite_no_sc:
   - "Combustível bem no limite: vamos ter que poupar um pouco. Relarga no mapa alto, e quando a corrida acalmar eu te aviso."
 
@@ -160,9 +163,6 @@ economia_tira_parada_depois:
 economia_mapa_baixo:
   - "Isso, mapa no baixo. Vou te contando como está indo {cada}."
 
-economia_mapa_baixo_de_novo:
-  - "Isso, mapa no baixo."
-
 economia_no_box_alto:
   - "{nome_}estamos no mapa baixo. Coloca no alto agora e pode deixar: o combustível dá até o fim."
 
@@ -186,9 +186,6 @@ economia_pronta_ja_alto:
 
 economia_pronta_uma_parada_ja_alto:
   - "Pronto, poupamos {total}, o bastante para fazer {paradas}. Continua no mapa alto. Na parada, enche o tanque."
-
-economia_mapa_alto:
-  - "Ainda não, volta para o mapa baixo. Faltam {litros} para poupar."
 
 economia_lembra_alto:
   - "Já pode voltar para o mapa alto, o combustível está resolvido."

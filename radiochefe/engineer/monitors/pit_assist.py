@@ -20,6 +20,9 @@ PERDA_MAX_X = 3.0
 LEMBRETE_S = 12.0
 PEDIDO_VALE_S = 45.0
 PEDIDO_CABE_S = 20.0
+CEDO_S = 75.0
+CEDO_VOLTA = 0.65
+CEDO_CABE_S = 30.0
 CURTO_S = 7.0
 ACABOU_DE_DIZER_S = 20.0
 SEM_ENTRADA_VOLTA = 0.7
@@ -55,6 +58,7 @@ class PitAssistMonitor(Monitor):
         self.saida_t = -1e9
         self.was_requested = False
         self.request_said_t = -1e9
+        self.anunciado: int | None = None
         self.pedido_sem_litros = False
         self.approach_warned = False
         self.relogio: list[tuple[float, float]] = []
@@ -350,6 +354,27 @@ class PitAssistMonitor(Monitor):
         if not self.relogio or p.lap_distance - self.relogio[-1][0] >= 20.0:
             self.relogio.append((p.lap_distance, f.t))
 
+    def _box_certo(self, ctx: RaceContext, falta: float | None) -> Message | None:
+        f, p = ctx.frame, ctx.player
+        lap = p.laps_completed + 1
+        volta = ctx.my_pace() or ctx.fastest_lap_time()
+        if (falta is None or not volta or f.car.pit_requested or self.anunciado == lap or p.pit_mode is not PitMode.NONE
+                or f.session.kind is not SessionKind.RACE or f.flags.full_course_yellow or self.fuel is None
+                or not CEDO_CABE_S <= falta <= min(CEDO_S, CEDO_VOLTA * volta) or ctx.drive_through_pending()):
+            return None
+        if not self.fuel.sem_outra_volta(ctx):
+            return None
+        self.anunciado = self.fuel.box_anunciado = lap
+        self.request_said_t = f.t
+        self.pedido_sem_litros = not self._refill(ctx)
+        texto = self.box_request_text(ctx).replace(L("Box confirmado.", "Box confirmed."),
+                                                   L("Box nessa volta.", "Box this lap."), 1)
+        m = self.msg(ctx, "pedido", "box_confirmado_completo", Priority.ALTA, level=1, ttl=PEDIDO_VALE_S, texto=texto)
+        if m is not None:
+            m.still_valid = lambda: ctx.player is not None and ctx.player.pit_mode is PitMode.NONE and (
+                (d := self._falta_para_desviar(ctx)) is None or d > PEDIDO_CABE_S)
+        return m
+
     def _lembrete_box(self, ctx: RaceContext) -> Message | None:
         f = ctx.frame
         limite = self.limite_aprendido.get(f.session.track_id)
@@ -557,9 +582,13 @@ class PitAssistMonitor(Monitor):
         perto = falta is not None and falta < CURTO_S
         if (car.pit_requested and not self.was_requested and p.pit_mode is PitMode.NONE
                 and t - self.request_said_t > REQUEST_REPEAT_S):
-            self.request_said_t = t
-            self.pedido_sem_litros = not self._refill(ctx)
-            if perto and car.pit_limiter is False:
+            ja_dito = self.anunciado == p.laps_completed + 1
+            if not ja_dito:
+                self.request_said_t = t
+                self.pedido_sem_litros = not self._refill(ctx)
+            if ja_dito:
+                pass
+            elif perto and car.pit_limiter is False:
                 self.approach_warned = True
                 out.append(self._lembrete_limitador(ctx))
             else:
@@ -568,6 +597,8 @@ class PitAssistMonitor(Monitor):
                 if m is not None:
                     m.still_valid = lambda: self._pedido_ainda_vale(ctx, t)
                 out.append(m)
+
+        out.append(self._box_certo(ctx, falta))
 
         rules = ctx.session_rules
         if rules.mandatory_pit and ctx.stops_done == 0 and f.session.kind is SessionKind.RACE \
