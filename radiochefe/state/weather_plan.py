@@ -234,6 +234,15 @@ def estrategia_do_clima(ctx: RaceContext, obrigatoria: bool) -> str:
              f"Weather-wise: start on slicks; if the rain wets the track{_quando(passos[i])}, stop for wets.") + obrig + talvez
 
 
+def chove_ate_o_fim(ctx: RaceContext) -> bool:
+    vem, passos = faltam(ctx), plano(ctx)
+    if not passos or not (len(passos) == 1 or ctx.session_rules.weather_rate == SINCRONIZADO):
+        return False
+    if any(x.em_s is None and x.volta is None for x in passos) or ctx.frame is None or (ctx.frame.weather.rain or 0.0) < 0.2:
+        return False
+    return passos[-1].clima in CHOVE and all(x.clima in CHOVE for x in vem)
+
+
 def texto_do_que_vem(ctx: RaceContext) -> str:
     vem, passos = faltam(ctx), plano(ctx)
     if not vem:

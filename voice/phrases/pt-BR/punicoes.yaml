@@ -71,7 +71,7 @@ largada_movimento_lider:
   - "{nome_}você puxa a fila na largada em movimento: no máximo {limite} por hora até a linha. Mais de {segundos} segundos seguidos acima é punição."
 largada_movimento_fila:
   - "Largada em movimento: até a linha ninguém ultrapassa. Se passar sem querer, devolve na hora."
-  - "{nome_}na largada em movimento, fica no seu lugar na fila até o verde. Passou, devolve logo."
+  - "{nome_}na largada em movimento, fica no seu lugar na fila até o sinal verde. Passou, devolve logo."
 
 largada_jogo_guia:
   - "O jogo está guiando o carro até a luz verde. Fica pronto para assumir."

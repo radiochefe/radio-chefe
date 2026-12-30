@@ -73,6 +73,7 @@ SO_TEMPERATURA = {"temperatura", "asfalto", "quente", "fria", "calor", "frio", "
 class Responder:
     def __init__(self, engine: Engine) -> None:
         self.e = engine
+        self._plano_dito = False
 
     def _say(self, key: str, phrase: str, **values) -> Message | None:
         text = self.e.phrases.montar(phrase, **values)
@@ -256,16 +257,36 @@ class Responder:
         return self._com_economia(self._fuel_plan("combustivel", litros=litros, voltas=voltas, consumo=consumo,
                                                   mapa=self._map_text()))
 
-    def _com_economia(self, m):
+    def _economizar(self, i: Intent):
+        eco, ctx = self.e.economia, self.e.ctx
+        st = self._fuel_state()
+        if self._time_trial() or ctx.sem_consumo() or st is None or not st[1] or not st[2] or ctx.over:
+            return self._combustivel(i)
+        if eco.ativa and (texto := eco.resposta(ctx).strip()):
+            if eco.liberado(ctx):
+                eco.liberou(ctx)
+            return self._say("economizar", "estrategia_plano", texto=texto)
+        fora = self._fuel_outlook()
+        if fora is not None and self._plano_do_combustivel() == "chega":
+            return self._say("economizar", "economizar_nao_precisa", sobra=N.litros(fora[0]))
+        m = self._combustivel(i)
         if m is not None:
-            m.text += self.e.economia.resposta(self.e.ctx)
+            m.text = L("Agora não estamos economizando. ", "We're not saving fuel right now. ") + m.text
+        return m
+
+    def _com_economia(self, m):
+        eco, ctx = self.e.economia, self.e.ctx
+        if m is None or self._plano_dito:
+            self._plano_dito = False
+            return m
+        if eco.paradas == 0 and self._plano_do_combustivel() == "parar" and not eco.cuida(ctx):
+            return m
+        m.text += eco.resposta(ctx)
+        if eco.liberado(ctx):
+            eco.liberou(ctx)
         return m
 
     def _map_text(self) -> str:
-        eco = self.e.economia
-        if eco.ja(self.e.ctx) and eco.poupou > 0:
-            volta = N.extenso(eco.desde + 1, feminino=True)
-            return L(f"A gente está economizando desde a volta {volta}. ", f"We've been saving since lap {volta}. ")
         return ""
 
     def _fuel_outlook(self):
@@ -301,6 +322,12 @@ class Responder:
         previsto = f" {previsto}" if previsto else ""
         feita = L("Parada obrigatória cumprida e c", "Mandatory stop done and f") if ctx.session_rules.mandatory_pit \
             else L("C", "F")
+        if wet and weather_plan.chove_ate_o_fim(ctx):
+            previsto = L(" Previsão: chuva até o fim.", " Forecast: rain to the end.")
+            return Message(key="resposta.estrategia", text=L(
+                f"{feita}ombustível até o fim, sobrando {N.litros(sobra)}.{previsto} O pneu é esse mesmo: vamos assim até a"
+                " bandeirada.", f"{feita}uel to the end, with {N.litros(sobra)} to spare.{previsto} These are the right tyres:"
+                " we stay like this to the flag."), priority=Priority.ALTA, level=1, created=f.t, ttl=25, post_race_ok=True)
         if wet:
             depois = L(" Quando a pista secar e o pneu de chuva começar a cair, vale parar para o slick.",
                        " When the track dries and the wet tyre starts to fade, it's worth stopping for slicks.")
@@ -341,7 +368,7 @@ class Responder:
         prefix = "combustivel" if key == "combustivel" else "estrategia"
         plano = self._plano_do_combustivel()
         eco = self.e.economia
-        if plano != "parar" and eco.paradas == 0 and eco.resposta(ctx):
+        if (plano != "parar" or eco.cuida(ctx)) and eco.paradas == 0 and eco.resposta(ctx):
             return self._say(key, f"{prefix}_economizando", **base)
         if short is None or plano == "chega":
             if prefix == "estrategia" and (clima := self._so_o_clima(sobra)):
@@ -359,10 +386,16 @@ class Responder:
         refill = mon.litres_short(ctx, use) or short
         frase = f"{prefix}_nao_chega_parar" if prefix == "combustivel" else "estrategia_parar"
         n = mon.paradas_ate_o_fim(ctx, use)
+        if prefix == "estrategia" and (texto := eco.plano(ctx, N.no_fim_da_volta(box_lap, ctx.laps_completed + 1))):
+            self._plano_dito = True
+            return self._say(key, "estrategia_plano", texto=texto)
         varias = prefix == "estrategia" and n > 1
         if varias:
             frase, base["paradas"] = "estrategia_parar_mais_vezes", N.extenso(n, True)
             base["tanque"] = mon.conta_do_tanque(ctx, use)
+        elif prefix == "estrategia" and (espera := self.e.strategy.parada_na_chuva(ctx)):
+            return self._say(key, "estrategia_parar_na_chuva", quando=espera,
+                             abastecer=mon.abastecer_txt(ctx, use, refill, margem=True), **base)
         return self._say(key, frase, no_fim=N.no_fim_da_volta(box_lap, ctx.laps_completed + 1),
                          abastecer=mon.abastecer_txt(ctx, use, refill, margem=prefix == "estrategia", so_esta=varias), **base)
 
@@ -440,26 +473,6 @@ class Responder:
                  else bool(ctx.session_rules.mandatory_pit))
         return "estrategia_nao_gasta_obrigatoria" if falta else "estrategia_nao_gasta"
 
-    def _parada_na_chuva(self, ctx, use: float) -> str:
-        ultima = self.e.strategy._latest_box_lap(ctx)
-        chovendo = self.e.weather.level in ("chuva", "forte")
-        vem = next((x for x in weather_plan.faltam(ctx) if x.clima in weather_plan.MOLHA), None)
-        if not chovendo and not self.e.weather.chegando:
-            ritmo = ctx.my_pace() or ctx.fastest_lap_time()
-            if vem is None or ultima is None or not ritmo:
-                return ""
-            daqui = vem.volta or ctx.laps_completed + (vem.em_s or 0.0) / ritmo
-            if daqui > ultima:
-                return ""
-        teto = (L(f", no máximo {N.na_volta(ultima, ctx.laps_completed + 1)}",
-                  f", {N.na_volta(ultima, ctx.laps_completed + 1)} at the latest")
-                if ultima is not None and ultima > ctx.laps_completed + 1 else "")
-        if chovendo:
-            return L(f"para quando o slick começar a escorregar{teto}, põe pneu de chuva, ",
-                     f"stop when the slicks start to slide{teto}, fit wets, ")
-        return L(f"segura de slick até a pista molhar{teto}. Aí para, põe pneu de chuva, ",
-                 f"hold on with slicks until the track gets wet{teto}. Then stop, fit wets, ")
-
     def _estrategia_daqui(self, use: float) -> str | None:
         ctx = self.e.ctx
         rules, p = ctx.session_rules, ctx.player
@@ -504,7 +517,7 @@ class Responder:
                       else L(f" O limite do combustível é {ate}.", f" The fuel limit is {ate}."))
         if ja:
             limite = L(" Põe pneu de chuva.", " Fit wet tyres.")
-        elif plano and self.e.weather.de_slick(ctx) and (espera := self._parada_na_chuva(ctx, use)):
+        elif plano and (espera := self.e.strategy.parada_na_chuva(ctx)):
             quando, limite = espera, ""
         return (f"{faltam[0].upper() + faltam[1:]}. "
                 + L(f"Ainda falta a parada obrigatória{pneus}: {quando}{comb}.{limite}{aviso}",

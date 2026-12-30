@@ -146,6 +146,7 @@ class FuelMonitor(Monitor):
         self._poupou_no_mapa = 0.0
         self._poupou_dito = 0.0
         self._eco_contou = False
+        self._mapa_visto_dito = False
         self._mapa_calado = False
 
     def per_lap(self, ctx: RaceContext, media: bool = False) -> float | None:
@@ -162,10 +163,21 @@ class FuelMonitor(Monitor):
             after = [lap for lap in good if lap.number > self.map_change_lap]
             if after:
                 return self._p75(ctx, after, media)
+            if medido := self.consumo_no_mapa(ctx):
+                return sum(medido) / len(medido) if media else percentile(medido, self.rule.percentil)
             base = self._p75(ctx, good, media)
             est = base * (1 - WOT_SHARE * (1 - self._map_step))
             return base - 0.5 * (base - est) if est < base else est
         return self._p75(ctx, good, media)
+
+    def consumo_no_mapa(self, ctx: RaceContext) -> list[float]:
+        if self._cap_level is None:
+            return []
+        molhado = bool(ctx.laps and ctx.laps[-1].wet)
+        return [x for _, nivel, x, m in self._consumos if abs(nivel - self._cap_level) < 0.04 and m == molhado][-5:]
+
+    def no_alto(self) -> bool:
+        return self._cap_level is not None and self._cap_level >= MAPA_ALTO
 
     @staticmethod
     def _good_laps(ctx: RaceContext) -> list:
@@ -219,10 +231,19 @@ class FuelMonitor(Monitor):
                 self.economia.pediu_alto = None
             self._map_msg = None
             return
+        if self.economia is not None and level < old and self.economia.pediu_baixo:
+            self.economia.pediu_baixo = False
+            self._map_msg = None
+            return
         if f.flags.full_course_yellow and f.session.kind is SessionKind.RACE:
             self._map_msg = None
             return
         eco = self.economia.mapa_mudou(ctx, nome, level < MAP_LOW_LEVEL) if self.economia is not None else None
+        if eco is None and f.session.kind is SessionKind.RACE:
+            ja, self._mapa_visto_dito = self._mapa_visto_dito, True
+            if ja:
+                self._map_msg = None
+                return
         self._map_msg = eco or self._mapa_visto(ctx, nome, level > old)
 
     def _litros_txt(self, x: float) -> str:
@@ -519,14 +540,14 @@ class FuelMonitor(Monitor):
         skips = max(0, math.floor(left - folga(use)))
         return entry_lap + skips
 
-    def antecipar(self, ctx: RaceContext) -> str | None:
+    def antecipar(self, ctx: RaceContext, voltas: int | None = ANTECIPA_VOLTAS) -> str | None:
         f, use, falta = ctx.frame, self.per_lap(ctx), ctx.laps_to_next_pit_entry()
         volta = ctx.my_pace() or ctx.avg_lap_time() or ctx.fastest_lap_time()
         if (not use or falta is None or not volta or falta * volta < ANTECIPA_TEMPO_S or f.car.fuel_l is None
                 or not f.car.fuel_capacity_l or self.reaches_end(ctx, use) or self.reaches_line(ctx, use)):
             return None
         entra, limite, litros = self.next_entry_lap(ctx), self.box_lap(ctx, use), self.litres_short(ctx, use)
-        if entra is None or limite is None or litros is None or not 1 <= limite - entra <= ANTECIPA_VOLTAS:
+        if entra is None or limite is None or litros is None or not 1 <= limite - entra <= (voltas or limite):
             return None
         if litros > f.car.fuel_capacity_l - max(f.car.fuel_l - use * falta, 0.0) + 0.5:
             return None
@@ -764,6 +785,8 @@ class FuelMonitor(Monitor):
                 quis_parar = eco.sem_poupar > 0 and refuel_allowed
                 if not quis_parar and not (refuel_allowed and self._economia_nao_da(ctx, eco.normal, remaining)):
                     out.append(eco.depois_da_parada(ctx))
+                    if not eco.ativa:
+                        return
                 else:
                     eco.desliga(ctx.laps_completed)
                     eco.falhou = True
@@ -829,10 +852,15 @@ class FuelMonitor(Monitor):
                         abastecer = self.abastecer_txt(ctx, use, refill)
                         if chave == "nao_chega_precisa_parar" and abastecer.startswith(L("até", "a full")):
                             chave = "nao_chega_enche"
+                        quando = N.na_volta(self.planned_box_lap(ctx, use) or lap + 1, ctx.laps_completed + 1)
+                        espera = ""
+                        if not no_sc and chave.startswith("nao_chega") and paradas == 1 and eco is not None and eco.strategy:
+                            espera = eco.strategy.parada_na_chuva(ctx)
+                        if espera:
+                            chave, quando = "nao_chega_com_chuva", espera
                         out.append(self.msg(ctx, "fim", chave,
                                             Priority.ALTA, level=2, ttl=60, litros=N.litros(max(short, 0.5)),
-                                            abastecer=abastecer, sc=no_sc,
-                                            quando=N.na_volta(self.planned_box_lap(ctx, use) or lap + 1, ctx.laps_completed + 1)))
+                                            abastecer=abastecer, sc=no_sc, quando=quando))
                 elif mapa:
                     so_mapa = 100 * per_lap_saving / use_m <= 100 * WOT_SHARE * MAP_EFFECT * (1 - 0.9)
                     out.append(self.msg(ctx, "fim", "nao_chega_mapa" if so_mapa else "nao_chega_mapa_e_aliviar",

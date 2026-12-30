@@ -16,6 +16,7 @@ from radiochefe.storage.danos import na_hud
 from radiochefe.telemetry.model import SessionKind
 
 CONTATO_ANTES_S = 3.0
+HUD_CONFIA, HUD_LEVE, HUD_ESPERA_S = 0.6, 0.05, 6.0
 REPORT_DELAY_S = 2.5
 MIN_PART = 0.01
 NOTABLE_TOTAL = 0.01
@@ -69,6 +70,8 @@ class DamageMonitor(Monitor):
     def reset(self) -> None:
         self.pending_report_t: float | None = None
         self.pending_hard = False
+        self.hud_lida: list[tuple[float, bool]] = []
+        self.hud_zero: int | None = None
         self.batida_t: float | None = None
         self.evaluated_damage_lap: int | None = None
         self.last_impact: Impact | None = None
@@ -82,6 +85,35 @@ class DamageMonitor(Monitor):
         self._steer_before: list[float] = []
         self._steer_after: list[float] = []
 
+    @staticmethod
+    def _marca(ctx: RaceContext) -> int:
+        d = ctx.frame.car.damage
+        return round(1000 * ((d.aero or 0) + (d.engine or 0) + sum(x or 0 for x in d.suspension or ())
+                             + sum(x or 0 for x in d.brakes or ())))
+
+    def sem_dano_na_hud(self, ctx: RaceContext) -> bool:
+        return self.hud_zero is not None and ctx.frame is not None and self._marca(ctx) == self.hud_zero
+
+    def _olhar_hud(self, ctx: RaceContext) -> None:
+        lida = ctx.asas_numeros
+        if self.batida_t is None or lida is None or lida[0] <= self.batida_t + 0.3 or (
+                self.hud_lida and self.hud_lida[-1][0] == lida[0]):
+            return
+        frente, tras = lida[1]
+        if min(frente.max(), tras.max()) >= HUD_CONFIA:
+            self.hud_lida.append((lida[0], int(frente.argmax()) == 0 and int(tras.argmax()) == 0))
+
+    def _hud_diz_zero(self, ctx: RaceContext) -> bool | None:
+        d = ctx.frame.car.damage
+        pecas = max([d.engine or 0, *(x or 0 for x in d.suspension or ()), *(x or 0 for x in d.brakes or ())])
+        if not self.hud_lida or not all(zero for _, zero in self.hud_lida):
+            return False
+        if (d.aero or 0) < HUD_LEVE:
+            return pecas < MIN_PART
+        if len(self.hud_lida) >= 2:
+            return True
+        return None if ctx.frame.t - (self.batida_t or 0.0) < HUD_ESPERA_S else False
+
     def severe_reason(self, ctx: RaceContext) -> str | None:
         f = ctx.frame
         if f is None or f.car.damage.aero is None:
@@ -90,6 +122,8 @@ class DamageMonitor(Monitor):
         for i, t in enumerate(f.car.tyres):
             if t.attached is False:
                 return L(f"roda {car_parts.CORNERS[i]} solta", f"{car_parts.CORNERS[i]} wheel loose")
+        if self.sem_dano_na_hud(ctx):
+            return None
         worst = max(range(len(d.suspension or ())), key=lambda i: d.suspension[i], default=None)
         if worst is not None and d.suspension[worst] >= SEVERE_SUSP:
             return L(f"{car_parts.suspension_part(worst)} muito danificada", f"{car_parts.suspension_part(worst)} badly damaged")
@@ -126,7 +160,7 @@ class DamageMonitor(Monitor):
 
     def suspension_hit(self, ctx: RaceContext) -> str | None:
         f = ctx.frame
-        if f is None or not f.car.damage.suspension:
+        if f is None or not f.car.damage.suspension or self.sem_dano_na_hud(ctx):
             return None
         d = f.car.damage.suspension
         worst = max(range(len(d)), key=lambda i: d[i] or 0)
@@ -212,7 +246,7 @@ class DamageMonitor(Monitor):
 
     def parts(self, ctx: RaceContext) -> list[str]:
         f = ctx.frame
-        if f is None or f.car.damage.aero is None:
+        if f is None or f.car.damage.aero is None or self.sem_dano_na_hud(ctx):
             return []
         d = f.car.damage
         out = []
@@ -240,7 +274,7 @@ class DamageMonitor(Monitor):
 
     def total(self, ctx: RaceContext) -> float:
         d = ctx.frame.car.damage if ctx.frame else None
-        if d is None or d.aero is None:
+        if d is None or d.aero is None or self.sem_dano_na_hud(ctx):
             return 0.0
         return (d.aero or 0) + (d.engine or 0) + sum(d.suspension or ()) + sum(d.brakes or ())
 
@@ -343,7 +377,7 @@ class DamageMonitor(Monitor):
             elif isinstance(e, ev.DamageTaken):
                 self.pending_report_t = e.t + REPORT_DELAY_S
                 self.pending_hard = self.pending_hard or e.hard
-                self.batida_t = e.t
+                self.batida_t, self.hud_lida = e.t, []
             elif isinstance(e, ev.DamageRepaired):
                 self.evaluated_damage_lap = None
                 self.leve_dito = self.fim_dito = None
@@ -361,6 +395,7 @@ class DamageMonitor(Monitor):
 
         on_track = ctx.player is not None and ctx.player.pit_mode is PitMode.NONE and f.in_car and not f.menu_open
         self._track_steering(ctx)
+        self._olhar_hud(ctx)
 
         self._flat(ctx, on_track, out)
         self._pull(ctx, on_track, out)
@@ -406,7 +441,16 @@ class DamageMonitor(Monitor):
         leve: Message | None = None
         if self.pending_report_t is None or f.t < self.pending_report_t:
             return None
+        zero = self._hud_diz_zero(ctx)
+        if zero is None:
+            return None
         self.pending_report_t = None
+        if zero:
+            novo, self.hud_zero, self.pending_hard = self.hud_zero is None, self._marca(ctx), False
+            if on_track and novo:
+                leve = self.msg(ctx, "batida", "bateu_sem_dano", Priority.ALTA, level=2, ttl=20)
+                out.append(leve)
+            return leve
         hard, self.pending_hard = self.pending_hard, False
         partes = self.parts(ctx)
         severe = self.severe_reason(ctx)

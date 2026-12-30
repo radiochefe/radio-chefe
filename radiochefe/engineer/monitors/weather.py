@@ -26,6 +26,8 @@ SLICK_IN_RAIN_S = 60.0
 WETS_ON_DRY_S = 180.0
 RIVAIS_NO_BOX = 3
 RIVAIS_NO_BOX_S = 120.0
+TROCA_CHUVA, TROCA_TARDE = 0.30, 0.36
+SOBE_JANELA_S, SOBE_MIN_S = 90.0, 40.0
 GANHO_TROCA_S = 1.5
 PERDA_TROCA_S = 2.0
 CUSTO_PARADA_S = 40.0
@@ -110,6 +112,8 @@ class WeatherMonitor(Monitor):
     name = "clima"
 
     def reset(self) -> None:
+        self.chuva_t: list[tuple[float, float]] = []
+        self.andou_s, self.visto_t = 0.0, None
         self.tipo_pneu: bool | None = None
         self.plano_falta = False
         self.level: str | None = None
@@ -172,6 +176,10 @@ class WeatherMonitor(Monitor):
         out: list[Message | None] = []
         rain = f.weather.rain
         if rain is not None:
+            self.andou_s += 0.0 if f.paused or self.visto_t is None else min(max(t - self.visto_t, 0.0), 1.0)
+            self.visto_t = t
+            if not self.chuva_t or self.andou_s - self.chuva_t[-1][0] >= 5.0:
+                self.chuva_t = [x for x in self.chuva_t if self.andou_s - x[0] <= SOBE_JANELA_S] + [(self.andou_s, rain)]
             out += self._chuva(ctx, t, rain)
             out.append(self._chegando(ctx, t, rain))
             out.append(self._plano_novo(ctx, events))
@@ -528,6 +536,11 @@ class WeatherMonitor(Monitor):
             frase = "troca_para_slick" if wet else "troca_para_chuva_rivais"
             self.acompanha = (ctx.laps_completed, ganho)
             dados = {"ganho": N.quantidade(max(round(ganho), 1), L("segundo", "second"), L("segundos", "seconds"))}
+        elif (pode and not wet and not f.car.pit_requested and self._vai_passar_do_ponto(ctx)
+              and (self.ganho_de_quem_trocou(ctx) or 0.0) > -PERDA_TROCA_S
+              and (litros := self.strategy.fuel.antecipar(ctx, None))):
+            frase, dados = "chuva_vai_apertar", {"abastecer": litros}
+            self.serve_dito = True
         elif (pode and not wet and self.level == "forte" and not f.car.pit_requested and self.strategy is not None
               and self.strategy.fuel is not None and (litros := self.strategy.fuel.antecipar(ctx))):
             frase, dados = "chuva_antecipa_parada", {"abastecer": litros}
@@ -552,6 +565,17 @@ class WeatherMonitor(Monitor):
         if ganho is not None and ganho <= -PERDA_TROCA_S and not self.segura_dito and not wet and not f.car.pit_requested:
             return self._segura(ctx, ganho)
         return None
+
+    def _vai_passar_do_ponto(self, ctx: RaceContext) -> bool:
+        falta, volta = ctx.laps_to_next_pit_entry(), ctx.my_pace() or ctx.fastest_lap_time()
+        if (self.level == "seco" or self.strategy is None or self.strategy.fuel is None or falta is None or not volta
+                or not self.chuva_t or self.andou_s - self.chuva_t[0][0] < SOBE_MIN_S or weather_plan.so_chuva_fina(ctx)):
+            return False
+        t0, antes = self.chuva_t[0]
+        agora = ctx.frame.weather.rain or 0.0
+        por_s = (agora - antes) / (self.andou_s - t0)
+        na_entrada = agora + por_s * falta * volta
+        return por_s > 0 and na_entrada >= TROCA_CHUVA and na_entrada + por_s * volta >= TROCA_TARDE
 
     def _acompanha(self, ctx: RaceContext) -> Message | None:
         f, p = ctx.frame, ctx.player

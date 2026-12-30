@@ -48,6 +48,8 @@ estrategia_chega_justo:
 
 estrategia_parar:
   - "{mapa}{Faltam} e o combustível não chega: mais uma parada, box {no_fim}, coloca {abastecer}."
+estrategia_parar_na_chuva:
+  - "{mapa}{Faltam} e o combustível não chega. Uma parada só, junto com a chuva: {quando}coloca {abastecer}."
 estrategia_parar_mais_vezes:
   - "{mapa}{Faltam} e ainda são {paradas} paradas. A próxima é box {no_fim}: coloca {abastecer}.{tanque}"
 
@@ -71,6 +73,9 @@ estrategia_treino_sem_consumo:
 
 estrategia_sem_volta:
   - "Não medi nenhuma volta nesta sala, então ainda não tenho uma resposta certa: segue o combustível que o jogo recomenda no setup.{se_1x} Depois das primeiras voltas eu te passo a estratégia."
+
+economizar_nao_precisa:
+  - "Não precisa economizar: o combustível dá até o fim, com {sobra} de folga."
 
 estrategia_sem_dados:
   - "Ainda estou medindo o consumo. Na próxima volta te passo a estratégia."

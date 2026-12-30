@@ -80,6 +80,7 @@ TABELA_S = 3.0
 TABELA_PROVA_S = 20.0
 PAIS_MIN_S = 30.0
 COR_VALE_S = 5.0
+PARTE_QUE_CONTA = 0.25
 PAUSA_MIN_S = 2.0
 
 NEW_SESSION_COLUMNS = [("origem", "TEXT"), ("melhor_sessao", "REAL"), ("largada_classe", "INTEGER"),
@@ -174,6 +175,8 @@ class _Sessao:
     base: int = 0
     pausa_s: float = 0.0
     carro_ia: bool = False
+    andou: float = 0.0
+    terminou: bool = False
     com_pais: bool = False
     sem_pais_s: float = 0.0
     tabela_t: float = -1e9
@@ -202,6 +205,18 @@ class _Sessao:
             self.sem_pais_s += min(max(dt, 0.0), 1.0)
         if not self.carro_ia:
             self.carro_ia = any((c.name or "").lower().endswith(sala.MARCA_IA) for c in f.cars)
+
+    def largou_mao(self) -> bool:
+        p = self.provas().split()
+        ia = (sala.SEM_PAIS in p or sala.PAUSA in p) and sala.COM_PAIS not in p and sala.CARRO_IA not in p
+        return self.meta.get("tipo") == "corrida" and ia and not self.terminou and self.andou < PARTE_QUE_CONTA
+
+    def _quanto_andou(self, f, voltas: int) -> None:
+        x = f.session
+        if x.laps_total:
+            self.andou = max(self.andou, voltas / x.laps_total)
+        elif x.time_total and x.time_remaining is not None:
+            self.andou = max(self.andou, 1 - x.time_remaining / x.time_total)
 
     def provas(self) -> str:
         return " ".join([sala.PAUSA] * (self.pausa_s >= PAUSA_MIN_S) + [sala.CARRO_IA] * self.carro_ia
@@ -492,6 +507,9 @@ class ReportWriter:
             s.chuva[lap_now] = max(s.chuva.get(lap_now, 0.0), round(f.weather.rain, 3))
         self._voltas_dos_carros(f, s)
         end = any(isinstance(e, ev.SessionFinished | ev.PlayerRetired) for e in events)
+        s.terminou = s.terminou or not ctx.retired and (ctx.finished or any(isinstance(e, ev.SessionFinished) for e in events))
+        if modo == "corrida" and ctx.race_start_t is not None and not ctx.retired:
+            s._quanto_andou(f, p.laps_completed)
         if not end and s.meta and f.t - s.meta_t < 1.0:
             return
         s.meta_t = f.t
@@ -732,7 +750,7 @@ class ReportWriter:
                                        and not self._sem_volta_mas_com_tempos(s)):
             return False
         db = self._conn()
-        if db is None:
+        if db is None or s.largou_mao():
             return False
         m = s.meta
         fim = s.fim or (datetime.now().isoformat(timespec="seconds") if self.origem == "ao_vivo" else s.inicio)

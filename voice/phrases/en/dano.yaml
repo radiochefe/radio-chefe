@@ -2,6 +2,10 @@ batida_forte:
   - "Big hit. You okay? Damage: {relatorio}."
   - "{nome_}all good there? Big hit. {relatorio}."
 
+bateu_sem_dano:
+  - "We made contact, but the car is fine, no damage. Carry on."
+  - "{nome_}just a scare: no damage to the car. Carry on."
+
 dano_leve:
   - "Light damage, {relatorio}. Shouldn't hurt, not worth stopping."
   - "{nome_}just a scratch: {relatorio}. Keep going, not worth a stop."

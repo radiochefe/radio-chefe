@@ -4,7 +4,7 @@
   import { t } from "./i18n.svelte.js";
   import { ganho, melhoresSetores as calcMelhoresSetores, voltaIdeal as calcVoltaIdeal } from "./calculos.js";
 
-  let { linhas = [], multiclasse = false, modo = "corrida", selecionado = null, onescolher = null, punicao = 0 } = $props();
+  let { linhas = [], multiclasse = false, modo = "corrida", selecionado = null, onescolher = null, punicao = 0, chuva = null } = $props();
 
   const punicaoDe = (l) => Math.round((l.voce ? punicao : l.punicao_s) || 0);
 
@@ -69,6 +69,13 @@
         <span class="ideal-setor"><span class="s-roxo">S{i + 1}</span> <span class="ideal-piloto">{s.nome}</span> {F.tempo(s.tempo)}</span>
       {/each}
     </div>
+  </div>
+{/if}
+{#if chuva}
+
+  <div class="ideal na-chuva" data-teste="mais-rapida-chuva">
+    <div class="ideal-topo"><span class="ideal-rotulo">{t("cl.na_chuva")}</span> <span class="ideal-total">{F.tempo(chuva.tempo)}</span></div>
+    <div class="ideal-setores"><span class="ideal-setor"><span class="ideal-piloto">{chuva.nome}</span> {t("cor.volta_n", { n: chuva.n })}</span></div>
   </div>
 {/if}
 
@@ -150,6 +157,7 @@
 
   .ideal { display: inline-flex; flex-direction: column; gap: 6px; font-size: 12px; padding: 8px 12px;
            margin-bottom: 10px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
+  .na-chuva { margin-left: 10px; vertical-align: top; }
   .ideal-rotulo { font-weight: 700; color: var(--text-secondary); }
   .ideal-setor { font-family: var(--num); font-variant-numeric: tabular-nums; }
   .s-roxo { display: inline-block; background: var(--best); color: #fff; font-weight: 700; border-radius: 4px;

@@ -8,6 +8,10 @@ nao_chega_precisa_parar:
   - "Pelo consumo, pode não chegar ao fim. Vale parar {quando}: {abastecer} dão com folga.{sc}"
   - "{nome_}pelo consumo, pode ser preciso uma parada {quando}, colocando uns {abastecer}, com margem.{sc}"
 
+nao_chega_com_chuva:
+  - "{nome_}o combustível não chega ao fim, e a gente junta a parada com a chuva: {quando}coloca {abastecer}."
+  - "Vai faltar combustível, mas a parada é uma só, junto com a chuva: {quando}coloca {abastecer}."
+
 nao_chega_sem_reabastecer:
   - "Combustível não fecha e a sala não permite reabastecer: faltam {litros}. Precisamos economizar {por_volta} por volta."
 
@@ -49,7 +53,7 @@ nao_chega_mapa_e_aliviar:
   - "Combustível não fecha por {litros}, {por_volta} por volta. Mapa no baixo e tira o pé um pouco antes das freadas: assim chega sem parar."
 
 economia_nao_deu:
-  - "{nome_}a economia não está dando: ainda faltam {litros} para o fim. Melhor parar e colocar {abastecer}, e volta a andar no ritmo."
+  - "{nome_}a economia não está dando: ainda faltam {litros} para o fim. Melhor parar e colocar {abastecer}, e pode voltar para o mapa alto."
   - "Não vai dar economizando: faltam {litros}. Vale parar e colocar {abastecer}, pé embaixo depois."
 
 no_limite_no_sc:
@@ -151,10 +155,37 @@ economia_tira_parada_ja_baixo:
   - "{nome_}nova possibilidade de estratégia: {paradas}, em vez de {antes}. Precisamos poupar {litros}, {por_volta} por volta, a partir de agora e até eu avisar, umas {voltas}. Mantém o mapa no baixo e alivia no fim das retas. Assim terminamos uns {ganho} antes."
 
 economia_tira_parada_depois:
-  - "{nome_}nova possibilidade de estratégia: {paradas}, em vez de {antes}. Precisamos poupar {litros}, mas não agora, que está todo mundo junto: anda no ritmo. Depois da parada a gente economiza {por_volta} por volta, umas {voltas}, e eu te aviso. Assim terminamos uns {ganho} antes."
+  - "{nome_}nova possibilidade de estratégia: {paradas}, em vez de {antes}. Precisamos poupar {litros}, mas não agora, que está todo mundo junto: mapa no alto. Depois da parada a gente economiza {por_volta} por volta, umas {voltas}, e eu te aviso. Assim terminamos uns {ganho} antes."
 
 economia_mapa_baixo:
   - "Isso, mapa no baixo. Vou te contando como está indo {cada}."
+
+economia_mapa_baixo_de_novo:
+  - "Isso, mapa no baixo."
+
+economia_no_box_alto:
+  - "{nome_}estamos no mapa baixo. Coloca no alto agora e pode deixar: o combustível dá até o fim."
+
+economia_no_box_depois_baixo:
+  - "{nome_}estamos no mapa baixo. Coloca no alto agora, para uma saída mais tranquila. Lá pela volta {volta} a gente volta para o baixo."
+
+economia_nada:
+  - "{essas} quase nada. Continuam faltando {litros}. {mapa} por mais umas {voltas}."
+
+economia_insiste:
+  - "{nome_}se não voltar para o mapa baixo, vamos precisar de mais uma parada, e isso custa {quantas}."
+
+economia_chega:
+  - "O combustível dá até o fim no mapa alto, com {sobra} de folga. Não precisa mais economizar."
+
+economia_chega_depois_da_parada:
+  - "O combustível dá até o fim no mapa alto, com {sobra} de folga."
+
+economia_pronta_ja_alto:
+  - "O combustível dá até o fim no mapa alto, com {sobra} de folga."
+
+economia_pronta_uma_parada_ja_alto:
+  - "Pronto, poupamos {total}, o bastante para fazer {paradas}. Continua no mapa alto. Na parada, enche o tanque."
 
 economia_mapa_alto:
   - "Ainda não, volta para o mapa baixo. Faltam {litros} para poupar."
@@ -170,19 +201,19 @@ economia_chuva:
   - "Com a chuva a conta mudou: não precisa mais economizar combustível."
 
 economia_mais_tarde:
-  - "{nome_}faltam {litros} para o fim, mas não precisa economizar agora. Anda no ritmo, e {quando} a gente poupa por umas {voltas}."
-  - "Pelo consumo, faltam {litros} para o fim. Por enquanto, ritmo normal: {quando} eu te aviso para economizar por umas {voltas}."
+  - "{nome_}faltam {litros} para o fim, mas não precisa economizar agora. Mapa no alto, e {quando} a gente põe no baixo por umas {voltas}."
+  - "Pelo consumo, faltam {litros} para o fim. Por enquanto, mapa no alto: {quando} eu te aviso para economizar por umas {voltas}."
 
 economia_agora:
   - "{nome_}agora sim: mapa no baixo e alivia no fim das retas. Faltam {litros}, umas {voltas} assim resolvem."
-  - "Hora de economizar: faltam {litros}. Mapa no baixo por umas {voltas}, e depois volta ao ritmo."
+  - "Hora de economizar: faltam {litros}. Mapa no baixo por umas {voltas}, e depois volta para o alto."
 
 economia_agora_ja_baixo:
   - "Hora de economizar: faltam {litros}. Mantém o mapa no baixo e alivia no fim das retas por umas {voltas}."
 
 economia_no_caminho:
-  - "Poupamos {dos}, está no ritmo certo."
-  - "Boa, já poupamos {dos}. Mantém assim."
+  - "Poupamos {dos}. {mapa}"
+  - "Boa, já poupamos {dos}. {mapa}"
 
 economia_pouca:
   - "Poupamos {dos}, mas está pouco. Precisa de {por_volta} por volta."
@@ -196,10 +227,10 @@ economia_pronta:
   - "{nome_}pode voltar para o mapa alto. O combustível dá até o fim, com {sobra} de folga."
 
 economia_nao_tira:
-  - "{nome_}não vai dar para tirar a parada economizando. São {paradas} mesmo: volta ao ritmo normal."
+  - "{nome_}não vai dar para tirar a parada economizando. São {paradas} mesmo: pode voltar para o mapa alto."
 
 economia_deixa:
-  - "Beleza, seguimos com {paradas}. Pode andar no ritmo."
+  - "Beleza, seguimos com {paradas}. Pode ficar no mapa alto."
 
 economia_deixa_passar:
   - "{quem} vem {delta} por volta mais rápido. Não defende, deixa passar e mantém a economia."
@@ -211,7 +242,7 @@ economia_depois_da_parada:
   - "Chega até o fim se continuar no mapa baixo. Falta poupar {litros}, {por_volta} por volta."
 
 economia_pronta_uma_parada:
-  - "Pronto, poupamos {total}, o bastante para fazer {paradas}. Já pode ir para o mapa alto e andar no ritmo. Na parada, enche o tanque."
+  - "Pronto, poupamos {total}, o bastante para fazer {paradas}. Já pode ir para o mapa alto. Na parada, enche o tanque."
 
 economia_defende:
   - "{quem} está colado, no nosso ritmo. Traçado defensivo, mas mantém a economia: o combustível vem primeiro."
@@ -220,7 +251,7 @@ economia_sc_resolve:
   - "O safety car poupa o que faltava. Na relargada, mapa normal e pé embaixo."
 
 economia_ainda_da:
-  - "Ainda dá para fazer {paradas}, economizando {por_volta} por volta. Se preferir andar no ritmo, tudo bem."
+  - "Ainda dá para fazer {paradas}, economizando {por_volta} por volta. Se preferir ficar no mapa alto, tudo bem."
 
 economia_sc_cancela:
   - "Mudou: o safety car já poupou o que faltava, não precisa mais parar. Fica na pista, e na relargada pé embaixo."
@@ -229,7 +260,7 @@ economia_lider:
   - "Temos {vantagem} de vantagem, e faltam {litros} para o fim. Usa essa folga: mapa no baixo e alivia desde já, com calma, por umas {voltas}."
 
 economia_nao_compensa:
-  - "Economizar está custando tempo demais: a parada sai mais barata. São {paradas}, volta o mapa e anda no ritmo."
+  - "Economizar está custando tempo demais: a parada sai mais barata. São {paradas}: volta para o mapa alto."
 
 sem_consumo:
   - "O tanque não está baixando: esta sala está sem consumo de combustível. Esquece a economia, não precisa parar por isso."

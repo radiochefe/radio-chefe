@@ -2,6 +2,10 @@ batida_forte:
   - "Batida forte. Tudo bem? Dano: {relatorio}."
   - "{nome_}tudo certo aí? Batida forte. {relatorio}."
 
+bateu_sem_dano:
+  - "Bateu, mas o carro está inteiro, sem dano. Segue."
+  - "{nome_}foi só o susto: sem dano no carro. Pode seguir."
+
 dano_leve:
   - "Dano leve, {relatorio}. Não deve atrapalhar, não compensa parar."
   - "{nome_}só um arranhão: {relatorio}. Segue, não vale parar."

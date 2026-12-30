@@ -165,8 +165,9 @@
               {#if r.quais.length > 1}<span class="muted">{t("camp.corrida_n", { n: c.rodadas[i][1] })}</span>{:else if varias}<span class="muted">{t("camp.corrida_unica")}</span>{/if}<b class:um={m?.pos === 1 && !m.dsq}>{m ? cel(m) : "—"}</b><span class="muted">{m ? `+${pts(m.pontos)}` : t("camp.faltou")}</span></button>
           {/each}</div></div>
       {/each}
-      <button class="et falta add" class:fino={acabou} class:vem={vem?.nome && !acabou} onclick={() => (adicionando = true)} data-teste="camp-adicionar">{#if vem?.nome && !acabou}<span class="qual">{t("camp.etapa_n", { n: nVem })}</span><span class="d">{#if c.contornos[vem.pista_id]}<Tracado pontos={c.contornos[vem.pista_id]} tamanho={varias ? 72 : 58} grosso={5} carro={false} />{:else}<Icon nome="bandeira" tamanho={26} />{/if}</span><span class="onde" title={vem.nome}>{F.pista(vem.nome)}</span>{/if}<span class="mais"><b>+</b>{t("camp.add_corrida")}</span></button>
-      {#each etapasVazias(meia ? feitas - 1 : feitas, previstas) as n (n)}{@render vazia(n)}{/each}
+
+      {#if !fim}<button class="et falta add" class:fino={acabou} class:vem={vem?.nome && !acabou} onclick={() => (adicionando = true)} data-teste="camp-adicionar">{#if vem?.nome && !acabou}<span class="qual">{t("camp.etapa_n", { n: nVem })}</span><span class="d">{#if c.contornos[vem.pista_id]}<Tracado pontos={c.contornos[vem.pista_id]} tamanho={varias ? 72 : 58} grosso={5} carro={false} />{:else}<Icon nome="bandeira" tamanho={26} />{/if}</span><span class="onde" title={vem.nome}>{F.pista(vem.nome)}</span>{/if}<span class="mais"><b>+</b>{t("camp.add_corrida")}</span></button>
+      {#each etapasVazias(meia ? feitas - 1 : feitas, previstas) as n (n)}{@render vazia(n)}{/each}{/if}
     </div>{/if}
     <div class="barra-abas">
       <div class="seletor">{#each ABAS as x}<button class:ativo={aba === x} onclick={() => { if (x === "etapas" && aba === x) aberta = null; aba = x; }} data-teste="camp-aba-{x}">{t(x === "previsao" && acabou ? "camp.aba.como_foi" : `camp.aba.${x}`)}</button>{/each}</div>

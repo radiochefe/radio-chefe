@@ -15,6 +15,13 @@ comandos:
              when should i stop, should i pit, should i stop, pit stop, pit stops, how many stops, box, when is the box, pit, plan,
              what's the plan, what is the plan, pit window, stop plan]
 
+  economizar:
+    descricao: While saving fuel, how much we've saved and how much is left
+    exemplo: "We've saved five of the eight and a half litres. Keep the map on low for three more laps, then you can go to high."
+    frases: [how much left to save, how much fuel left to save, how much more to save, how much do i need to save,
+             how much have i saved, how much have we saved, how much fuel have i saved, do i need to save fuel,
+             fuel saving, saving fuel, save fuel]
+
   tempo:
     descricao: How long until the end (laps or minutes)
     exemplo: "Thirty-six minutes to go, about twenty laps."

@@ -14,6 +14,7 @@ log = logging.getLogger(__name__)
 TITULOS: dict[str, tuple[str, str]] = {
     "combustivel": ("Combustível", "Combustível e box"),
     "estrategia": ("Estratégia", "Combustível e box"),
+    "economizar": ("Quanto falta economizar", "Combustível e box"),
     "parar_agora": ("Se eu parar agora", "Combustível e box"),
     "opcoes_estrategia": ("Opções de estratégia", "Combustível e box"),
     "posicao_virtual": ("Posição virtual", "Combustível e box"),
@@ -53,7 +54,8 @@ TITULOS: dict[str, tuple[str, str]] = {
     "nivel_fala_mais": ("Detalhado", "Controle do rádio"),
 }
 TITULOS_EN: dict[str, str] = {
-    "combustivel": "Fuel", "estrategia": "Strategy", "parar_agora": "If I stop now", "opcoes_estrategia": "Strategy options",
+    "combustivel": "Fuel", "estrategia": "Strategy",
+    "economizar": "Fuel left to save", "parar_agora": "If I stop now", "opcoes_estrategia": "Strategy options",
     "posicao_virtual": "Virtual position", "tempo": "Time left", "visao_geral": "Overview", "regras": "Session rules",
     "track_limits": "Track limits", "clima": "Weather and track temperature", "volta_guiada": "Guided lap (corner names)",
     "tempo_volta": "Lap time", "ritmo": "Pace", "volta_perfeita": "Perfect lap", "consistencia": "Consistency",

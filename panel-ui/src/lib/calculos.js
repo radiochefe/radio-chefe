@@ -41,7 +41,49 @@ export function ritmosDaCorrida(voltas, molhadas, sc = []) {
   const de = (vs) => (vs.length < 2 ? null : ritmoMedio(vs));
   const antes = boas.filter((v) => v.n < Math.min(...molhadas)).map((v) => v.tempo);
   const seco = antes.length ? Math.min(...antes) * MOLHOU : 0;
-  return { chuva: de(boas.filter((v) => molhadas.has(v.n) && v.tempo >= seco)), economia: de(boas.filter((v) => v.tanque?.poupou && !molhadas.has(v.n))) };
+
+  const noSeco = boas.filter((v) => !molhadas.has(v.n) || v.tempo < seco);
+  const secoR = molhadas.size && noSeco.length < boas.length ? de(noSeco) : null, chuvaR = de(boas.filter((v) => molhadas.has(v.n) && v.tempo >= seco));
+
+  const geral = secoR && chuvaR ? (secoR * noSeco.length + chuvaR * (boas.length - noSeco.length)) / boas.length : null;
+  return { geral, seco: secoR, chuva: chuvaR, economia: de(boas.filter((v) => v.tanque?.poupou && !molhadas.has(v.n))) };
+}
+
+const CHOVENDO = 0.28;
+
+export const parouNaChuva = (paradas, voltas) => (paradas || []).find((n) => n >= Math.min(...(voltas || []).filter((v) => v.chuva >= CHOVENDO).map((v) => v.n))) ?? 0;
+
+export function porCondicao(voltas, molhadas, trocou = 0) {
+  const primeira = Math.min(...molhadas);
+  const antes = voltas.filter((v) => v.n < primeira && v.tempo > 0 && !v.pit && !v.primeira).map((v) => v.tempo);
+  const lenta = antes.length ? Math.min(...antes) * MOLHOU : 0;
+  return { seco: voltas.filter((v) => !molhadas.has(v.n) || v.tempo < lenta),
+
+    chuva: voltas.filter((v) => molhadas.has(v.n) && molhadas.has(v.n - 1) && v.tempo >= lenta && v.n > trocou && (v.chuva ?? 1) >= CHOVENDO) };
+}
+
+export function maisRapidaNaChuva(linhas, voltas) {
+  const chovia = new Set((voltas || []).filter((v) => v.chuva >= CHOVENDO).map((v) => v.n));
+  const vale = (n) => chovia.has(n) && chovia.has(n - 1);
+  let melhor = null;
+  for (const l of linhas || []) {
+    const dele = l.voce ? (voltas || []).map((v) => [v.n, v.tempo, v.pit, v.valida]) : l.voltas_det || [];
+    const trocou = parouNaChuva(l.paradas, voltas);
+    for (const [n, tempo, pit, valida] of dele)
+      if (n > trocou && vale(n) && tempo > 0 && !pit && valida && (!melhor || tempo < melhor.tempo)) melhor = { nome: l.nome, tempo, n };
+  }
+  return melhor;
+}
+
+export const lados = (xs) => xs.map(([a, b]) => [a - 1, b]);
+export const ladosDaChuva = (xs, outras = []) => xs.map(([a, b]) => [a === b || outras.some(([, y]) => y === a - 1) ? a - 1 : a, b]);
+
+export function sobra(ini, fim, pedacos) {
+  const out = [];
+  let de = ini;
+  for (const [a, b] of [...pedacos].sort((x, y) => x[0] - y[0])) { if (a > de) out.push([de, a]); de = Math.max(de, b); }
+  if (fim > de) out.push([de, fim]);
+  return out;
 }
 
 export function melhorVolta(voltas) {
@@ -153,7 +195,7 @@ export function semSobrepor(outras, fica) {
   });
 }
 
-export const CHUVA_VOLTA = 0.1;
+export const CHUVA_VOLTA = 0.12;
 export const voltasComChuva = (voltas) => voltasSeguidas(voltas, (v) => v.chuva >= CHUVA_VOLTA);
 
 export const voltasEconomizando = (voltas) => voltasSeguidas(voltas, (v) => v.tanque?.poupou);

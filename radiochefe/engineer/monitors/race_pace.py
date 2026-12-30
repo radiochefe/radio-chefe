@@ -366,6 +366,10 @@ class RacePaceMonitor(Monitor):
     def _previsao(self, ctx: RaceContext, volta: int) -> Message | None:
         if self.chove_desde is not None and volta - self.chove_desde < 3:
             return None
+        if ctx.choveu and (any(r.pit for r in ctx.laps[-3:]) or any(
+                pit for c in field.class_cars(ctx.frame, ctx.player.car_class) if not c.is_player and field.running(c)
+                for _, _, pit in ctx.rival_laps.get(c.index, [])[-3:])):
+            return None
         p, faltam = ctx.player, ctx.laps_remaining()
         if (volta - self.previsao_volta < PREVISAO_DE_NOVO_VOLTAS or faltam is None or faltam < 2
                 or volta / (volta + faltam) < PREVISAO_DESDE or ctx.my_pace() is None):

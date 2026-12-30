@@ -53,7 +53,9 @@ function paradas(sessao, voltas, d, multiclasse, classificacao) {
     : meu ? t("res.e.base", { v: vezes(meu), o: outros }) : t("res.e.base0", { o: outros });
 
   const primeiras = rivais.filter((l) => l.paradas.length).map((l) => l.paradas[0]);
-  const comeco = Math.min(eu.paradas?.[0] ?? Infinity, primeiras.length ? mediana(primeiras) : Infinity) - 2;
+
+  const minhaParada = eu.paradas?.[0] ?? Infinity, delas = primeiras.length ? mediana(primeiras) : Infinity;
+  const comeco = Math.abs(minhaParada - delas) <= 1 ? minhaParada - 1 : Math.min(minhaParada, delas) - 2;
   const antes = minha(comeco), depois = semPunicao(sessao, classificacao, multiclasse);
   if (!antes || !depois) return texto;
   const fim = t(sessao.punicao_s > 0 && depois !== d.final.get(eu) ? "res.e.terminaria" : antes === depois ? "res.e.igual" : "res.e.terminou",
@@ -111,9 +113,11 @@ function pneuEChuva(voltas, d) {
   const chuva = new Map(voltas.map((v) => [v.n, v.chuva || 0]));
   if (!voltas.some((v) => v.chuva >= CHUVA_VOLTA)) return "";
   const trocas = [];
+  let entrou = null;
   for (const e of d.eventos) {
+    if (e.tipo === "box_entrada") entrou = e.volta;
     if (e.tipo !== "box_saida") continue;
-    try { const x = JSON.parse(e.detalhe); if (x.composto?.[0]) trocas.push({ n: e.volta, de: deChuva(x.composto[0]), para: deChuva(x.composto[1]) }); } catch {  }
+    try { const x = JSON.parse(e.detalhe); if (x.composto?.[0]) trocas.push({ n: entrou != null && e.volta - entrou === 1 ? entrou : e.volta, de: deChuva(x.composto[0]), para: deChuva(x.composto[1]) }); } catch {  }
   }
   const rel = contraOPelotao(voltas, d);
   const pneu = (n) => { const antes = trocas.filter((x) => x.n <= n); return antes.length ? antes[antes.length - 1].para : trocas[0]?.de; };

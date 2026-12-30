@@ -35,7 +35,7 @@ class Transito:
     def __init__(self) -> None:
         self.voltas: dict[int, dict[int, _Trecho]] = {}
         self.classe: dict[str, str] = {}
-        self.disputa: dict[str, Counter] = {}
+        self.disputa: dict[str | tuple[int, str], Counter] = {}
         self.ult: tuple[float, float, int] | None = None
 
     def observe(self, f, p, n: int) -> None:
@@ -71,7 +71,8 @@ class Transito:
             x.perto[c.name] += 1
             self.classe[c.name] = c.race_class
             briga = c.race_class == p.race_class and bool(c.position and p.position and c.position < p.position)
-            self.disputa.setdefault(c.name, Counter())[briga] += 1
+            for quem in (c.name, (n, c.name)):
+                self.disputa.setdefault(quem, Counter())[briga] += 1
 
     def dados(self, valem: set[int], molhadas: set[int]) -> str | None:
         voltas = {n: q for n, q in self.voltas.items() if n in valem}
@@ -99,7 +100,7 @@ class Transito:
             por[n] = [0.0, 0.0]
             for nome, s in da_volta.items():
                 if s >= 0.05:
-                    por[n][0 if self._briga(nome) else 1] += s
+                    por[n][0 if self._briga((n, nome)) else 1] += s
                     carros.setdefault(nome, {})[n] = round(s, 2)
         if not por or not carros:
             return None
@@ -110,7 +111,7 @@ class Transito:
                            "carros": sorted(lista, key=lambda c: -c["s"])[:20], "seg": SEG_M,
                            "onde": [round(max(x, 0.0), 2) for x in onde]}, ensure_ascii=False, separators=(",", ":"))
 
-    def _briga(self, nome: str) -> bool:
+    def _briga(self, nome: str | tuple[int, str]) -> bool:
         c = self.disputa.get(nome) or Counter()
         return c[True] > c[False]
 

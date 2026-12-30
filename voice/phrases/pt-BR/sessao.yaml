@@ -7,12 +7,12 @@ briefing_teste:
   - "Dia de teste. Sem pressão: acha as freadas, faz voltas limpas e depois a gente busca tempo. Primeira volta só para esquentar os pneus."
 
 briefing_apresentacao:
-  - "Volta de apresentação: esquenta os pneus e os freios para a primeira curva. {longa}Largada limpa, sem toques, sem forçar demais na primeira curva.{atras}"
-  - "Volta de apresentação. Pneus e freios na temperatura, zigue-zague e freadas firmes. {longa}Larga limpo e sobrevive à primeira curva.{atras}"
+  - "{nome_}bora lá, vai começar! Volta de apresentação: esquenta os pneus e os freios para a primeira curva. {longa}Largada limpa, sem toques, sem forçar demais no começo.{atras}"
+  - "É agora, a corrida vai começar! Na volta de apresentação, zigue-zague e freadas firmes para esquentar pneus e freios. {longa}Larga limpo e passa inteiro pela primeira curva.{atras}"
 
 briefing_largada_movimento:
-  - "Largada em movimento, sem volta de apresentação: pneus e freios ainda frios. {longa}Fica no seu lugar na fila até o verde e larga limpo.{atras}"
-  - "Largada em movimento. Não tem apresentação, então pneu e freio frios na primeira freada. {longa}Larga limpo e sobrevive à primeira curva.{atras}"
+  - "{nome_}bora lá, vai começar a corrida! Largada em movimento. Pneus e freios frios, então muito cuidado na primeira curva. {longa}Fica no seu lugar na fila até o sinal verde e larga limpo.{atras}"
+  - "É agora, vamos para a corrida! Largada em movimento, com pneus e freios frios: freia mais cedo na primeira curva. {longa}Segura o seu lugar na fila até o sinal verde e larga limpo.{atras}"
 
 vai_comecar:
   - "Vai começar. Boa corrida."
@@ -24,8 +24,8 @@ largada_lancada:
   - "{nome_}vai começar. Largada lançada chegando: fica no seu lugar na fila, olho no carro da frente."
 
 largada_lancada_pole:
-  - "Vai começar, e a pista é sua. Ritmo constante até o verde, acelera firme e faz a primeira curva limpa."
-  - "{nome_}vai começar. Você puxa a fila: espera o verde, sai forte e larga limpo. Sem arriscar na primeira curva."
+  - "Vai começar, e a pista é sua. Ritmo constante até o sinal verde, acelera firme e faz a primeira curva limpa."
+  - "{nome_}vai começar. Você puxa a fila: espera o sinal verde, sai forte e larga limpo. Sem arriscar na primeira curva."
 
 fim_vitoria:
   - "Vencemos! {pos}. Parabéns pela corrida."

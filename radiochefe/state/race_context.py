@@ -132,6 +132,7 @@ MOLHADA_VOLTOU = 1.05
 CHUVA_RITMO = 1.10
 CHUVA_CONSUMO = 0.97
 CHUVA_VOLTAS_MIN = 3
+CHUVA_APRENDE = 1.05
 
 
 DT_APAGA_S = 5.0
@@ -1035,7 +1036,10 @@ class RaceContext:
             self.frame = f
             return out
 
-        key = (f.session.track_id, f.session.kind)
+        key: tuple = (f.session.track_id, f.session.kind)
+        if f.session.kind is SessionKind.TIME_ATTACK or f.session.kind is SessionKind.PRACTICE and f.session.test_day:
+            antes = self.session_key[2] if self.session_key is not None and len(self.session_key) == 3 else ""
+            key = (*key, f.player.car_name if f.in_car and f.player.car_name else antes or f.player.car_name or "")
         if (key == self.session_key and f.session.kind is SessionKind.RACE and self.race_start_t is not None
                 and f.session.phase in (SessionPhase.FORMATION, SessionPhase.COUNTDOWN)
                 and f.player.laps_completed == 0):
@@ -1839,13 +1843,14 @@ class RaceContext:
             return
         consumo = rec.fuel_used / sorted(x.fuel_used or 0.0 for x in secas)[len(secas) // 2]
         tempo = rec.time / min(x.time or 1e9 for x in secas)
-        if 0.7 <= consumo <= 1.1 and 0.95 <= tempo <= 1.4:
+        if 0.7 <= consumo <= 1.1 and CHUVA_APRENDE <= tempo <= 1.4:
             vals = self.wet_by_car.setdefault(self._car_base(self.player.car_name or ""), [])
             vals.append([consumo, tempo])
             del vals[:-20]
 
     def na_chuva(self) -> tuple[float, float]:
-        vals = self.wet_by_car.get(self._car_base(self.player.car_name or ""), []) if self.player else []
+        vals = [x for x in self.wet_by_car.get(self._car_base(self.player.car_name or ""), []) if x[1] >= CHUVA_APRENDE] \
+            if self.player else []
         if len(vals) < CHUVA_VOLTAS_MIN:
             return CHUVA_CONSUMO, CHUVA_RITMO
         consumo, tempo = sorted(a for a, _ in vals), sorted(b for _, b in vals)

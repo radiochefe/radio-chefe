@@ -48,6 +48,8 @@ estrategia_chega_justo:
 
 estrategia_parar:
   - "{mapa}{Faltam} and the fuel won't make it: one more stop, box {no_fim}, put in {abastecer}."
+estrategia_parar_na_chuva:
+  - "{mapa}{Faltam} and the fuel won't make it. One stop only, together with the rain: {quando}put in {abastecer}."
 estrategia_parar_mais_vezes:
   - "{mapa}{Faltam}, and it's still {paradas} stops. The next one is box {no_fim}: put in {abastecer}.{tanque}"
 
@@ -71,6 +73,9 @@ estrategia_treino_sem_consumo:
 
 estrategia_sem_volta:
   - "I haven't measured a lap in this room, so I don't have a sure answer yet: go with the fuel the game recommends in the setup.{se_1x} After the first laps I'll give you the strategy."
+
+economizar_nao_precisa:
+  - "No need to save: the fuel makes the end, with {sobra} to spare."
 
 estrategia_sem_dados:
   - "Still measuring consumption. I'll give you the strategy next lap."

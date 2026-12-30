@@ -7,12 +7,12 @@ briefing_teste:
   - "Test day. No pressure: find your braking points, do clean laps and then we go for time. First lap just to warm the tyres."
 
 briefing_apresentacao:
-  - "{nome_}formation lap: get heat into the tyres and brakes for turn one. {longa}Clean start, no contact, don't overdo it into the first corner.{atras}"
-  - "Formation lap. Tyres and brakes up to temperature, weave and brake hard. {longa}Get a clean start and survive turn one.{atras}"
+  - "{nome_}let's go, the race is about to start! Formation lap: get heat into the tyres and brakes for turn one. {longa}Clean start, no contact, don't overdo it early on.{atras}"
+  - "This is it, the race is about to start! On the formation lap, weave and brake hard to warm the tyres and brakes. {longa}Get a clean start and bring it through turn one.{atras}"
 
 briefing_largada_movimento:
-  - "Rolling start, no formation lap: tyres and brakes are still cold. {longa}Hold your place in the queue until the green and get a clean start.{atras}"
-  - "Rolling start. There's no formation lap, so cold tyres and brakes into the first braking zone. {longa}Get a clean start and survive turn one.{atras}"
+  - "{nome_}let's go, the race is about to start! Rolling start. Tyres and brakes are cold, so take real care into turn one. {longa}Hold your place in the queue until the green light and get a clean start.{atras}"
+  - "This is it, time to race! Rolling start on cold tyres and brakes: brake earlier into turn one. {longa}Hold your place in the queue until the green light and get a clean start.{atras}"
 
 vai_comecar:
   - "Here we go. Have a good race."
@@ -24,8 +24,8 @@ largada_lancada:
   - "{nome_}here we go. Rolling start coming: stay in line, eyes on the car ahead."
 
 largada_lancada_pole:
-  - "Here we go, clear track ahead. Steady pace until the green, then go hard and keep turn one clean."
-  - "{nome_}here we go. You're leading the pack: wait for the green, get a strong launch and keep it clean. No risks into turn one."
+  - "Here we go, clear track ahead. Steady pace until the green light, then go hard and keep turn one clean."
+  - "{nome_}here we go. You're leading the pack: wait for the green light, get a strong launch and keep it clean. No risks into turn one."
 
 fim_vitoria:
   - "We won! {pos}. Congratulations on the race."

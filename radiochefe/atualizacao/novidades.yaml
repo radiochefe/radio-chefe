@@ -1,3 +1,19 @@
+- versao: 0.3.56
+  data: 2026-12-29
+  pt-BR:
+    - "Economia de combustível: falas mais claras, sempre dizendo o mapa, e o comando novo \"quanto falta economizar\"."
+    - "Previsão da volta do box conta os rivais que também estão no fim do tanque."
+    - "Chuva: o rádio junta a parada do combustível com a troca de pneu e chama para o box antes de a pista ficar impossível."
+    - "Depois de um toque, o rádio confere o dano no painel do próprio jogo: se não houve dano, ele diz que o carro está inteiro."
+    - "Corrida com chuva: volta mais rápida na chuva na Classificação, e ritmo médio, no seco e na chuva de qualquer piloto."
+    - "Histórico: corrida contra a IA abandonada antes de um quarto da prova não aparece mais. Online continua aparecendo sempre."
+  en:
+    - "Fuel saving: clearer calls that always name the map, and the new command \"how much fuel left to save\"."
+    - "Pit exit prediction now counts rivals who are also at the end of their tanks."
+    - "Rain: the radio combines the fuel stop with the tyre change and calls you in before the track becomes undriveable."
+    - "After contact, the radio checks the damage on the game's own display: if there is none, it tells you the car is fine."
+    - "Wet races: fastest lap in the rain in the Classification, and average, dry and wet pace for any driver."
+    - "History: races against the AI abandoned before a quarter of the distance no longer appear. Online races always do."
 - versao: 0.3.55
   data: 2026-12-29
   pt-BR:

@@ -14,6 +14,8 @@ SEM_ESPERAR_PAUSA = ("resposta.", "pit.", "guia.")
 QUIET_FOR_BAIXA_S = 25.0
 RETRY_QUIET_S = 2.0
 NAO_CORTA_PELO_DANO = ("resposta.", "perigo.", "retorno.", "bandeiras.", "multiclasse.", "pit.", "azul.")
+DEPOIS_DA_EMERGENCIA_S = 6.0
+NAO_ESPERA_EMERGENCIA = ("resposta.", "pit.", "bandeiras.")
 START_QUIET_S = 40.0
 
 
@@ -35,6 +37,7 @@ class Scheduler:
         self.fora = fora
         self.queue: list[Message] = []
         self.last_spoken_at: float = -1e9
+        self.emergencia_t: float = -1e9
         self.dropped: list[tuple[Message, str]] = []
         self.n_dropped = 0
 
@@ -72,6 +75,8 @@ class Scheduler:
             if self._can_play(m, ctx):
                 self.queue.remove(m)
                 self.last_spoken_at = ctx.now
+                if m.priority is Priority.EMERGENCIA:
+                    self.emergencia_t = ctx.now
                 return m
         return None
 
@@ -79,6 +84,9 @@ class Scheduler:
         if m.priority is Priority.EMERGENCIA:
             return ctx.por_cima or not ctx.someone_talking
         if ctx.now - self.last_spoken_at < MIN_GAP_S:
+            return False
+        if (m.retried and m.level > 1 and not m.key.startswith(NAO_ESPERA_EMERGENCIA)
+                and ctx.now - self.emergencia_t < DEPOIS_DA_EMERGENCIA_S):
             return False
         if m.retried and not (ctx.por_cima and m.key.startswith(IMPORTANTES)):
             return not ctx.someone_talking and ctx.quiet_for >= RETRY_QUIET_S and (

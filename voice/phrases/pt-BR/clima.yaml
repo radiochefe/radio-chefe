@@ -70,6 +70,10 @@ secando:
 secando_fica:
   - "Pneu de chuva esquentando, a pista está secando. Faltam poucas voltas, não compensa parar: poupa o pneu na saída das curvas."
 
+chuva_vai_apertar:
+  - "A chuva está apertando e o slick não aguenta muito mais: box no fim desta volta. Pneu de chuva e {abastecer}, uma parada só."
+  - "{nome_}é a hora da troca, a chuva só aumenta: box no fim desta volta. Põe pneu de chuva e coloca {abastecer}."
+
 chuva_antecipa_parada:
   - "Chuva forte, e a parada já estava perto: vem para o box nesta volta. Põe pneu de chuva e coloca {abastecer}."
   - "{nome_}não vale outra volta de slick nessa chuva: box nesta volta. Pneu de chuva e {abastecer}, uma parada só."

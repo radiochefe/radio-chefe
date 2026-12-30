@@ -15,6 +15,14 @@ comandos:
              parar quando, quando devo parar, devo parar, eu devo parar, parada,
              paradas, quantas paradas, box, quando é o box, pit, pit stop, plano, qual o plano]
 
+  economizar:
+    descricao: Economizando combustível, quanto já poupamos e quanto falta
+    exemplo: "Já poupamos cinco dos oito litros e meio. Fica no mapa baixo mais três voltas, e depois pode subir para o alto."
+    frases: [quanto falta economizar, quanto falta para economizar, quanto falta poupar, quanto já economizei, quanto eu já economizei, quanto já economizamos,
+             quanto economizei, quantos litros já economizei, quantos litros falta economizar, falta economizar quanto,
+             falta quanto para economizar, falta economizar, quanto preciso economizar, quanto tenho que economizar,
+             preciso economizar, economizar, economia, economia de combustível]
+
   tempo:
     descricao: Quanto falta para o fim (voltas ou minutos)
     exemplo: "Faltam trinta e seis minutos, umas vinte voltas."

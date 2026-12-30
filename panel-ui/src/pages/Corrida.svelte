@@ -15,7 +15,7 @@
   import { itensDosPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
-  import { duracaoDaProva, melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, ritmosDaCorrida, CHUVA_VOLTA, distanciaLider, voltasComChuva, voltasEconomizando, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
+  import { duracaoDaProva, lados, ladosDaChuva, maisRapidaNaChuva, sobra, melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, ritmosDaCorrida, CHUVA_VOLTA, distanciaLider, voltasComChuva, voltasEconomizando, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
 
   let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
@@ -67,7 +67,7 @@
   let resumoAberto = $state(localStorage.getItem("rc_resumo_aberto") === "1");
   const guardarResumo = (aberto) => { resumoAberto = aberto; localStorage.setItem("rc_resumo_aberto", aberto ? "1" : "0"); };
   const resumo = $derived(s && s.tipo === "corrida" && !s.compactada ? resumoDoEngenheiro(s, d.voltas || [],
-    { multiclasse: !!s.multiclasse, classificacao: d.classificacao || [], eventos: d.eventos || [], curvas: d.curvas || [] }) : []);
+    { multiclasse: !!s.multiclasse, classificacao: d.classificacao || [], eventos: d.eventos || [], curvas: d.curvas || [], molhadas: d.molhadas }) : []);
   const corrida = $derived(s?.tipo === "corrida");
   const duracao = $derived(s ? duracaoDaProva(s, d.voltas, d.classificacao) : null);
   const chegada = $derived(s && !F.soTempo(s.tipo) ? s.chegada_classe || s.chegada : null);
@@ -101,9 +101,9 @@
   const faixa = (de, ate, cor, opacity) => [{ xAxis: de, itemStyle: { color: cor, opacity } }, { xAxis: ate }];
   const marcar = (chuva, sc) => (chuva.length || sc.length ? { silent: true, data: [
     ...chuva.map(([a, b]) => faixa(a, b, C.muted, 0.16)), ...sc.map(([a, b]) => faixa(a, b, C.safetyCar.cor, C.safetyCar.forca))] } : undefined);
-  const lados = (xs) => xs.map(([a, b]) => [a - 1, b]);
   const noSC = $derived(faixasSC.map((f) => f.voltas));
-  const areas = $derived(marcar(lados(semSobrepor(faixasChuva, noSC)), lados(noSC)));
+  const ladosChuva = $derived(ladosDaChuva(semSobrepor(faixasChuva, noSC), noSC));
+  const areas = $derived(marcar(ladosChuva, lados(noSC)));
 
   const paradas = $derived.by(() => {
     if (!d || !corrida) return [];
@@ -266,15 +266,19 @@
 
   const faixasEco = $derived(semSobrepor(voltasEconomizando(voltasVis), [...noSC, ...faixasChuva]));
   const corEco = $derived(C.series[2]);
+  const corChuva = "#6cb6ff";
   const opRitmo = $derived.by(() => {
     if (!d || validas.length < 2) return null;
     const med = ritmoMedio;
 
     const teto = Math.max(med, ritmos.chuva || 0, ritmos.economia || 0) * 1.08;
     const ini = voltasVis[0].n;
-    const dentro = (faixas, y, color) => (y ? lados(faixas).map(([a, b]) => [
-      { coord: [Math.max(a, ini), y], lineStyle: { color, type: [6, 4], width: 2.5, opacity: 1 } }, { coord: [b, y] }]).filter(([a, b]) => b.coord[0] > a.coord[0]) : []);
+    const dentro = (faixas, y, color, type = [6, 4]) => (y ? faixas.map(([a, b]) => [
+      { coord: [Math.max(a, ini), y], lineStyle: { color, type, width: 2.5, opacity: 1 } }, { coord: [b, y] }]).filter(([a, b]) => b.coord[0] > a.coord[0]) : []);
     const verdes = lados(faixasEco).map(([a, b]) => faixa(a, b, corEco, 0.2));
+
+    const fimEixo = voltasVis[voltasVis.length - 1].n, eco = lados(faixasEco);
+    const fora = sobra(ini, fimEixo, [...(ritmos.chuva ? ladosChuva : []), ...(ritmos.economia ? eco : [])]);
     const pts = validas.map((v) => ({
       value: [v.n, Math.min(v.tempo, teto)],
       real: v.tempo, v,
@@ -298,7 +302,7 @@
       yAxis: eixoY({ type: "value", scale: true, max: teto, axisLabel: { color: C.muted, formatter: (v) => (v === teto ? "" : F.tempo(v)) } }),
       series: [{
         type: "line", data: pts, lineStyle: { width: 2, color: C.series[0] }, symbolSize: 8,
-        markLine: { symbol: "none", silent: true, data: [{ yAxis: med }, ...dentro(semSobrepor(faixasChuva, noSC), ritmos.chuva, C.text2), ...dentro(faixasEco, ritmos.economia, corEco),
+        markLine: { symbol: "none", silent: true, data: [...dentro(fora, ritmos.seco || med, C.text), ...dentro(ladosChuva, ritmos.chuva, corChuva, [2, 4]), ...dentro(eco, ritmos.economia, corEco),
           ...linhasDoBox(paradas, voltasVis[0].n, voltasVis[voltasVis.length - 1].n, "end")], label: { show: false },
           lineStyle: { color: C.text, opacity: 0.75, type: "dashed", width: 1.5 } },
         markArea: verdes.length ? { silent: true, data: [...(areas?.data || []), ...verdes] } : areas,
@@ -425,7 +429,7 @@
   {#if d.classificacao?.length && !F.soTempo(s.tipo)}
     <div class="card" style="margin: 14px 0"><h2>{corrida ? t("cor.classificacao") : t("cor.resultado")}</h2>
       <Classificacao linhas={d.classificacao} punicao={s.punicao_s || 0} multiclasse={!!s.multiclasse} modo={corrida ? "corrida" : "tempo"}
-        selecionado={piloto || null} onescolher={(n) => (piloto = n || "")} /></div>
+        chuva={corrida ? maisRapidaNaChuva(d.classificacao, d.voltas) : null} selecionado={piloto || null} onescolher={(n) => (piloto = n || "")} /></div>
   {/if}
 
   {#if s.compactada}
@@ -523,8 +527,9 @@
           <span style="color:{C.series[0]}">●</span> {t("cor.valida")} &nbsp;
           <span style="color:{C.warning}">●</span> {t("cor.invalida")} &nbsp;
           <span style="color:{C.critical}">●</span> {t("cor.com_box")} &nbsp;
-          {#if ritmoMedio}<span class="tracejado" aria-hidden="true"></span> {t("cor.ritmo", { tempo: F.tempo(ritmoMedio) })}{/if}
-          {#if faixasChuva.length || ritmos.chuva}&nbsp; <span data-teste="ritmo-chuva"><span class="faixa-ritmo" class:traco={ritmos.chuva} aria-hidden="true" style:--f={C.muted} style:--t={C.text2}></span>{ritmos.chuva ? t("cor.ritmo_chuva", { tempo: F.tempo(ritmos.chuva) }) : t("cor.chuva")}</span>{/if}
+          {#if ritmoMedio}{#if !ritmos.geral}<span class="tracejado" aria-hidden="true"></span> {/if}{t("cor.ritmo", { tempo: F.tempo(ritmos.geral ?? ritmoMedio) })}{/if}
+          {#if ritmos.seco}&nbsp; <span data-teste="ritmo-seco"><span class="tracejado" aria-hidden="true"></span> {t("cor.ritmo_seco", { tempo: F.tempo(ritmos.seco) })}</span>{/if}
+          {#if faixasChuva.length || ritmos.chuva}&nbsp; <span data-teste="ritmo-chuva"><span class="faixa-ritmo" class:traco={ritmos.chuva} aria-hidden="true" style:--f={C.muted} style:--t={corChuva}></span>{ritmos.chuva ? t("cor.ritmo_chuva", { tempo: F.tempo(ritmos.chuva) }) : t("cor.chuva")}</span>{/if}
           {#if faixasEco.length}&nbsp; <span data-teste="ritmo-economia" title={t("cor.ritmo_economia_dica")}><span class="faixa-ritmo" class:traco={ritmos.economia} aria-hidden="true" style:--f={corEco} style:--t={corEco}></span>{ritmos.economia ? t("cor.ritmo_economia", { tempo: F.tempo(ritmos.economia) }) : t("cor.economizando")}</span>{/if}
           {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}{/if}
         </div>

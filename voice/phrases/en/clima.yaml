@@ -70,6 +70,10 @@ secando:
 secando_fica:
   - "Wets are heating up, the track is drying. Only a few laps left, not worth stopping: save the tyres on corner exits."
 
+chuva_vai_apertar:
+  - "The rain is building and the slicks won't last much longer: box at the end of this lap. Wets and {abastecer}, one stop only."
+  - "{nome_}this is the moment to switch, the rain keeps building: box at the end of this lap. Fit wets and put in {abastecer}."
+
 chuva_antecipa_parada:
   - "Heavy rain, and the stop was close anyway: box this lap. Fit wets and put in {abastecer}."
   - "{nome_}another lap on slicks in this rain isn't worth it: box this lap. Wets and {abastecer}, one stop only."

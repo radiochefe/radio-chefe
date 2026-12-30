@@ -50,6 +50,8 @@ DRY_TANK_LAPS = 0.5
 OVERCUT_NEAR_S = 3.0
 OVERCUT_MAX_WEAR = 0.30
 DECIDIR_S = 12.0
+SAIRAM_JUNTOS_S = 5.0
+TANQUE_NO_FIM_VOLTAS = 0.6
 SAIDA_EXTRA_S = 3.0
 TRANSITO_SAIDA_S = 6.0
 TRANSITO_LENTO_S = 0.4
@@ -114,6 +116,8 @@ class StrategyMonitor(Monitor):
     name = "estrategia"
 
     def __init__(self, phrases, hazards=None, fuel=None, pit_assist=None, damage=None) -> None:
+        self.saiu_dito_t = -1e9
+        self.na_frente_na_saida: list[tuple[int, float]] = []
         self.economia = None
         super().__init__(phrases)
         self.damage = damage
@@ -241,11 +245,62 @@ class StrategyMonitor(Monitor):
             ritmo = (dele - lap) * daqui if dele and abs(dele - lap) <= RITMO_PLAUSIVEL * lap else 0.0
             after.append((gap + loss + SAIDA_EXTRA_S - ritmo, c))
         ahead = [x for x in after if x[0] > 0]
+        self.na_frente_na_saida = [(c.index, s) for s, c in ahead]
         behind = [x for x in after if x[0] <= 0]
         pos = 1 + len(ahead)
         front = min(ahead, key=lambda x: x[0]) if ahead else None
         back = max(behind, key=lambda x: x[0]) if behind else None
         return pos, front, (back[1], -back[0]) if back else None
+
+    def _vao_parar_logo(self, ctx: RaceContext, daqui: float) -> set[int]:
+        use, cap = self._gasto_dos_outros(ctx), ctx.frame.car.fuel_capacity_l
+        if not use or not cap or not self.todos_param(ctx):
+            return set()
+        out = set()
+        for c in field.class_cars(ctx.frame, ctx.player.car_class):
+            onde, voltas = ctx.progress(c), ctx.rival_stops.get(c.index)
+            if c.is_player or onde is None or not self.stops_left(ctx, c):
+                continue
+            if onde + daqui - (voltas[-1] if voltas else 0) >= cap / use - TANQUE_NO_FIM_VOLTAS:
+                out.add(c.index)
+        return out
+
+    def _saida_com_paradas(self, ctx: RaceContext, loss: float) -> str:
+        pred, lap = self.exit_prediction(ctx, loss), ctx.my_pace() or ctx.fastest_lap_time()
+        if pred is None or not lap:
+            return ""
+        logo = self._vao_parar_logo(ctx, (ctx.laps_to_next_pit_entry() or 0.0) + loss / lap)
+        n = sum(1 for c, s in self.na_frente_na_saida if c in logo and s < self.rival_loss(ctx))
+        if not n:
+            return ""
+        pos, classe = pred[0], L(" da classe", " in class") if ctx.multiclass() else ""
+        if n == 1:
+            return L(f"contando a parada dos rivais, você volta em pê {N.extenso(pos - 1)}{classe}. Por uns instantes pode ser pê"
+                     f" {N.extenso(pos)}: um dos que ficam na frente está no fim do tanque",
+                     f"counting the rivals' stops, you rejoin P {N.extenso(pos - 1)}{classe}. For a moment it may be P"
+                     f" {N.extenso(pos)}: one of the cars ahead is at the end of his tank")
+        return L(f"contando a parada dos rivais, você volta em pê {N.extenso(pos - n)}{classe}. Por uns instantes pode ser mais"
+                 f" atrás: {N.extenso(n)} dos que ficam na frente estão no fim do tanque",
+                 f"counting the rivals' stops, you rejoin P {N.extenso(pos - n)}{classe}. For a moment it may be further"
+                 f" back: {N.extenso(n)} of the cars ahead are at the end of their tanks")
+
+    def posicoes_de_mais_uma_parada(self, ctx: RaceContext) -> int:
+        f, p = ctx.frame, ctx.player
+        mine, lap = ctx.progress(p), ctx.my_pace() or ctx.fastest_lap_time()
+        if mine is None or not lap:
+            return 0
+        minha, deles, quantas = self.stop_loss(ctx)[0], self.rival_loss(ctx), self.stops_left(ctx, p)
+        atras = [(mine - ctx.progress(c)) * lap + self.stops_left(ctx, c) * deles - quantas * minha
+                 for c in field.class_cars(f, p.car_class)
+                 if not c.is_player and field.running(c) and ctx.progress(c) is not None]
+        return sum(1 for g in atras if 0 <= g < minha)
+
+    def rivais_param(self, ctx: RaceContext) -> int | None:
+        if not self.todos_param(ctx):
+            return None
+        total = [self.paradas_feitas(ctx, c) + self.stops_left(ctx, c) for c in field.class_cars(ctx.frame, ctx.player.car_class)
+                 if not c.is_player and field.running(c)]
+        return statistics.mode(total) if total else None
 
     def transito_na_saida(self, ctx: RaceContext, loss: float) -> list[tuple[float, float, object]]:
         f, p = ctx.frame, ctx.player
@@ -290,6 +345,8 @@ class StrategyMonitor(Monitor):
         pred = self.exit_prediction(ctx, loss)
         if pred is None:
             return ""
+        if com_paradas := self._saida_com_paradas(ctx, loss):
+            return com_paradas
         pos, front, back = pred
         classe = L(" da classe", " in class") if ctx.multiclass() else ""
         partes = [L(f"você volta em pê {N.extenso(pos)}{classe}", f"you rejoin in P {N.extenso(pos)}{classe}")]
@@ -363,6 +420,32 @@ class StrategyMonitor(Monitor):
         if w.chegando or w.level == "garoa":
             return "chegando"
         return "pode" if ctx.session_rules.weather_progression and weather_plan.vem_chuva(ctx) is not False else None
+
+    def parada_na_chuva(self, ctx: RaceContext) -> str:
+        ultima, chuva, atual = self._latest_box_lap(ctx), self.chuva_na_parada(ctx), ctx.laps_completed + 1
+        if chuva is None:
+            return ""
+        ja = self.fuel.antecipada if self.fuel is not None else None
+        if ja is not None and ja >= atual:
+            return L(f"box {N.na_volta(ja, atual)}, põe pneu de chuva, ", f"box {N.na_volta(ja, atual)}, fit wets, ")
+        chega = ""
+        if chuva == "pode":
+            vem = next((x for x in weather_plan.faltam(ctx) if x.clima in weather_plan.MOLHA), None)
+            ritmo = ctx.my_pace() or ctx.fastest_lap_time()
+            if vem is None or ultima is None or not ritmo:
+                return ""
+            if (vem.volta or ctx.laps_completed + (vem.em_s or 0.0) / ritmo) > ultima:
+                return ""
+            if vem.em_s is not None and (m := round(vem.em_s / 60)) >= 2:
+                chega = L(f"ela deve chegar em uns {N.extenso(m)} minutos. S",
+                          f"it should arrive in about {N.extenso(m)} minutes. H")
+        teto = (L(f", no máximo {N.na_volta(ultima, atual)}", f", {N.na_volta(ultima, atual)} at the latest")
+                if ultima is not None and ultima > atual else "")
+        if chuva == "chovendo":
+            return L(f"para quando o slick começar a escorregar{teto}, põe pneu de chuva, ",
+                     f"stop when the slicks start to slide{teto}, fit wets, ")
+        return chega + L(f"{'' if chega else 's'}egura de slick até a pista molhar{teto}. Aí para, põe pneu de chuva, ",
+                         f"{'' if chega else 'h'}old on with slicks until the track gets wet{teto}. Then stop, fit wets, ")
 
     def _chuva_texto(self, ctx: RaceContext) -> str:
         return {
@@ -866,12 +949,14 @@ class StrategyMonitor(Monitor):
     def _rival_exit(self, ctx: RaceContext, c) -> Message | None:
         f, p = ctx.frame, ctx.player
         if (c.race_class != p.race_class or p.pit_mode is not PitMode.NONE or c.lap_distance is None
-                or self.exit_report_t is not None):
+                or self.exit_report_t is not None or 0 <= f.t - self.saiu_dito_t < SAIRAM_JUNTOS_S):
             return None
         length, speed = f.session.track_length, max(f.car.speed, 20.0)
         ahead_m = (c.lap_distance - p.lap_distance) % length
         behind_m = (p.lap_distance - c.lap_distance) % length
         nome = ctx.nome_de(c) or L("um rival da sua classe", "a rival from your class")
+        if min(ahead_m, behind_m) / speed <= RIVAL_EXIT_NEAR_S:
+            self.saiu_dito_t = f.t
         if ahead_m / speed <= RIVAL_EXIT_NEAR_S:
             return self.msg(ctx, f"saida.{c.index}", "rival_saiu_box_frente", Priority.NORMAL, level=3, ttl=10,
                             piloto=nome, gap=N.segundos(ahead_m / speed))
