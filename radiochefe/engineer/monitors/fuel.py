@@ -31,6 +31,9 @@ ANTECIPA_TEMPO_S = 12.0
 SC_ASSENTA_S = 3.0
 LEMBRETE_BOX_S = 20.0
 MUDOU_VOLTAS, MUDOU_L = 1.3, 4.0
+MENU_VOLTAS = 2
+MENU_IGUAL_L = 2.0
+MENU_GAP_S = 45.0
 MUDOU_FIRME_S, MUDOU_GAP_S, DEPOIS_DO_SC_S = 5.0, 45.0, 150.0
 QUIET_AFTER_BOX_CALL_S = 90.0
 MAP_HOLD_S = 8.0
@@ -137,6 +140,9 @@ class FuelMonitor(Monitor):
         self._map_pr_ref: float | None = None
         self._map_change_t: float | None = None
         self._map_msg: Message | None = None
+        self.encheu = False
+        self.menu_volta = -1
+        self.menu_dito = 0
         self.box_anunciado: int | None = None
         self._voltas_no_mapa: list[tuple[int, str, float, float]] = []
         self._mapa_invalidas: set[int] = set()
@@ -644,6 +650,7 @@ class FuelMonitor(Monitor):
             out.append(aviso_mapa)
         if refueled:
             self.pending_refuel_review = True
+            self.encheu = bool(f.car.fuel_capacity_l) and fuel >= 0.97 * f.car.fuel_capacity_l
         if not on_track:
             return [m for m in out if m]
         if self.acabou:
@@ -670,8 +677,44 @@ class FuelMonitor(Monitor):
             return [m for m in out if m]
         self._plan(ctx, events, use, provisional, is_race, refuel_allowed, refueled, out)
         if is_race and refuel_allowed and not any(out):
-            out.append(self._litros_mudaram(ctx, use))
+            out.append(self._litros_mudaram(ctx, use) or self._menu_do_box(ctx, use))
         return [m for m in out if m]
+
+    def _menu_do_box(self, ctx: RaceContext, use: float) -> Message | None:
+        f, paradas = ctx.frame, ctx.minhas_paradas
+        if (not paradas or self.menu_dito >= len(paradas) or ctx.laps_completed < paradas[-1] + MENU_VOLTAS
+                or ctx.laps_completed <= self.menu_volta or f.car.pit_requested or f.flags.full_course_yellow
+                or ctx.drive_through_pending()
+                or f.t - self.litros_ditos_t < MENU_GAP_S or self.economia is not None and self.economia.ativa
+                or self.reaches_end(ctx, use) or self.reaches_line(ctx, use)):
+            return None
+        litros, volta, fuel = self.litres_short(ctx, use), self.planned_box_lap(ctx, use), f.car.fuel_l
+        if litros is None or litros <= 1.0 or volta is None or fuel is None:
+            return None
+        if volta <= ctx.laps_completed + 1:
+            return None
+        cap, n = f.car.fuel_capacity_l, len(paradas)
+        no_box = max(fuel - use * (volta - ctx.laps_completed - ctx.lap_fraction()), 0.0)
+        cheio = bool(cap) and litros > cap - no_box + 0.5
+        if cheio and self.encheu:
+            return None
+        litros = math.ceil(litros)
+        if self.litros_ditos is not None and 0 < self.litros_ditos - litros <= MENU_IGUAL_L:
+            litros = math.ceil(self.litros_ditos)
+        self.menu_volta, falta = ctx.laps_completed, self.real_short(ctx, use)
+        m = self.msg(ctx, "menu", "menu_do_box", Priority.NORMAL, level=2, ttl=150, volta=N.extenso(volta, True),
+                     litros=L("o tanque cheio", "a full tank") if cheio else N.litros(litros))
+        if m is None:
+            return None
+
+        def falou() -> None:
+            self.menu_dito = n
+            self.litros_ditos, self.litros_ditos_t = litros, ctx.frame.t
+            self.said_half_distance = True
+            self.warned_short_at_lap, self.last_short_litres = ctx.laps_completed, falta
+        m.ao_falar = falou
+        m.still_valid = lambda: not ctx.frame.car.pit_requested and len(ctx.minhas_paradas) == n
+        return m
 
     def _litros_mudaram(self, ctx: RaceContext, use: float) -> Message | None:
         t = ctx.frame.t

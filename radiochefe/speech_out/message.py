@@ -36,6 +36,8 @@ class Message:
     fura_fila: bool = False
     na_disputa: bool = False
 
+    ao_falar: Callable[[], None] | None = None
+
     def __post_init__(self) -> None:
         self.text = singular(self.text)
 

@@ -668,6 +668,8 @@ class Engine:
             if curto != msg.text:
                 msg.text = curto
             por_cima = {"por_cima_de": self._quem_fala()} if talking else {}
+            if msg.ao_falar is not None:
+                msg.ao_falar()
             self.live.write("falou", msg.text, chave=msg.key, prioridade=msg.priority.name, **por_cima)
             self.speaker.speak(msg, now)
             self.last_spoken_at = now

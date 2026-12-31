@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.59 (2026-12-30)
+
+- Se ainda falta outra parada, duas voltas depois do box o rádio lembra de deixar os litros dela prontos no menu do box.
+- *If there's another stop to come, two laps after the pits the radio reminds you to set its fuel in the pit menu.*
+
 ## 0.3.58 (2026-12-30)
 
 - Economizando combustível: em duas voltas no mapa baixo o rádio diz se desse jeito dá até o fim ou se é melhor acelerar e parar.

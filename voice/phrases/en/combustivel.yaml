@@ -136,6 +136,10 @@ acabando:
   - "Fuel running out! Box this lap."
   - "{nome_}fuel's nearly gone, box now!"
 
+menu_do_box:
+  - "Set {litros} in the pit menu now, for the stop on lap {volta}."
+  - "{nome_}when you can, get the pit menu ready: {litros}, for the stop on lap {volta}."
+
 litros_mudaram:
   - "{nome_}the fuel for the stop has changed. Now it's {abastecer}."
   - "{nome_}new fuel number. At the stop, put in {abastecer}."

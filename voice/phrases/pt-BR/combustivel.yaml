@@ -136,6 +136,10 @@ acabando:
   - "Combustível acabando! Box nessa volta."
   - "{nome_}combustível no fim, entra no box!"
 
+menu_do_box:
+  - "Já deixa {litros} no menu do box, para a parada da volta {volta}."
+  - "{nome_}quando der, deixa o menu do box pronto: {litros}, para a parada da volta {volta}."
+
 litros_mudaram:
   - "{nome_}o combustível da parada mudou. Agora são {abastecer}."
   - "{nome_}mudou a conta do combustível. Na parada, coloca {abastecer}."
