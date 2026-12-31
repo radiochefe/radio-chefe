@@ -166,9 +166,7 @@ class PitAssistMonitor(Monitor):
                 return L(f" É a parada obrigatória: pela regra, você tem que trocar {self._rule_tyres(need)}.",
                          f" It's the mandatory stop: by the rules, you have to change {self._rule_tyres(need)}."
                          ) + self._tipo_part(ctx)
-            done = (L(" A troca obrigatória já foi feita.", " The mandatory tyre change is done.") if need
-                    else L(" A parada obrigatória já foi feita.", " The mandatory stop is done."))
-            return done + self._tyre_advice(ctx)
+            return self._tyre_advice(ctx)
         if need and rules.mandatory_pit is None and not ctx.mandatory_tyres_done(need):
             return L(f" Pela regra, você tem que trocar {self._rule_tyres(need)}.",
                      f" By the rules, you have to change {self._rule_tyres(need)}.")
@@ -305,8 +303,16 @@ class PitAssistMonitor(Monitor):
             pneus = L(f" Pneus com {N.extenso(round(wear * 100))} por cento de desgaste.",
                       f" Tyres at {N.extenso(round(wear * 100))} percent wear.") if wear and wear >= 0.05 else ""
             return L("Box confirmado. ", "Box confirmed. ") + self._limiter_part(ctx) + pneus
-        return (L("Box confirmado. ", "Box confirmed. ") + self._limiter_part(ctx) + self._fuel_part(ctx) + self._tyre_part(ctx)
-                + self._box_part(ctx) + self._exit_part(ctx))
+        if self.strategy is not None and self.strategy.indo_consertar(ctx):
+            nada = not self._refill(ctx) and self._troca_pneus(ctx) in (None, L("não troca os pneus", "leave the tyres"))
+            servico = L(" Só para consertar.", " Repair only.") if nada else self._servico_curto(ctx)
+            return L("Box confirmado. ", "Box confirmed. ") + self._limiter_part(ctx) + servico
+        sem = ""
+        if self.fuel is not None and ctx.sem_consumo():
+            self.fuel.sem_consumo_dito = True
+            sem = L(" Combustível não precisa: esta sala está sem consumo.", " No fuel needed: this room has no fuel use.")
+        return (L("Box confirmado. ", "Box confirmed. ") + self._limiter_part(ctx) + (sem or self._fuel_part(ctx))
+                + self._tyre_part(ctx) + self._box_part(ctx) + self._exit_part(ctx))
 
     def _exit_part(self, ctx: RaceContext) -> str:
         st = self.strategy

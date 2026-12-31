@@ -558,7 +558,9 @@ class TyresBrakesMonitor(Monitor):
         if self.temp_state(ctx) != "frios":
             return None
         self.frio_said_lap = ctx.laps_completed
-        return self.msg(ctx, "temp", "relargada_pneus_frios", Priority.ALTA, level=2, ttl=10)
+        parou = bool(ctx.minhas_paradas) and ctx.laps_completed - ctx.minhas_paradas[-1] <= 2
+        return self.msg(ctx, "temp", "relargada_pneus_frios_parou" if parou else "relargada_pneus_frios", Priority.ALTA,
+                        level=2, ttl=10)
 
     def esquentando_aos_poucos(self) -> bool:
         m = self._medias

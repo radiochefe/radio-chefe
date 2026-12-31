@@ -413,7 +413,9 @@ class FuelMonitor(Monitor):
         if self.economia is not None and self.economia.ja(ctx) and restam is not None and restam < 5:
             return None
         return self.msg(ctx, "mapa_verde", "mapa_baixo_antes_do_verde", Priority.ALTA, level=2, ttl=20,
-                        largada=L("relargada", "restart") if relarga else L("largada", "start"))
+                        largada=L("relargada", "restart") if relarga else L("largada", "start"),
+                        depois=L(". Depois a gente economiza", ". We'll save later")
+                        if self.economia is not None and self.economia.ativa and not self.economia.resolvida else "")
 
     def _refine_map(self, ctx: RaceContext) -> None:
         if self._map_change_t is None or self._map_pr_ref is None or ctx.frame.t - self._map_change_t < 40:
@@ -618,7 +620,8 @@ class FuelMonitor(Monitor):
             return []
         if ctx.sem_consumo():
             self.plano_contado = None
-            if self.sem_consumo_dito or ctx.player.pit_mode is not PitMode.NONE:
+            entrou = f.session.kind is SessionKind.RACE and any(isinstance(e, ev.PitEntered) for e in events)
+            if self.sem_consumo_dito or not entrou:
                 return []
             self.sem_consumo_dito = True
             m = self.msg(ctx, "fim", "sem_consumo", Priority.ALTA, level=2, ttl=60)
@@ -685,6 +688,7 @@ class FuelMonitor(Monitor):
         if (not paradas or self.menu_dito >= len(paradas) or ctx.laps_completed < paradas[-1] + MENU_VOLTAS
                 or ctx.laps_completed <= self.menu_volta or f.car.pit_requested or f.flags.full_course_yellow
                 or ctx.drive_through_pending()
+                or ctx.choveu or (f.weather.rain or 0.0) > 0.0
                 or f.t - self.litros_ditos_t < MENU_GAP_S or self.economia is not None and self.economia.ativa
                 or self.reaches_end(ctx, use) or self.reaches_line(ctx, use)):
             return None
@@ -721,7 +725,8 @@ class FuelMonitor(Monitor):
         if ctx.frame.flags.full_course_yellow:
             self.sc_visto_t = t
         litros = self.litres_short(ctx, use)
-        if (t - self.sc_visto_t > DEPOIS_DO_SC_S or self.litros_ditos is None or litros is None or litros <= 0
+        poupando = self.economia is not None and self.economia.ativa and not self.economia.falhou
+        if (t - self.sc_visto_t > DEPOIS_DO_SC_S or poupando or self.litros_ditos is None or litros is None or litros <= 0
                 or t - self.litros_ditos_t < MUDOU_GAP_S
                 or not (self.obrigatoria_pendente(ctx) or not self.reaches_line(ctx, use))
                 or abs(litros - self.litros_ditos) < max(MUDOU_L, MUDOU_VOLTAS * use)):

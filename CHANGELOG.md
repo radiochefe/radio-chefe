@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.60 (2026-12-31)
+
+- O botão do rádio ouve melhor sem headset: ele cala para te ouvir e não depende mais de silêncio em volta.
+- Com o carro quebrado a caminho do box, o rádio fala só o necessário.
+- *The radio button hears you better without a headset: the radio stops to listen and no longer needs silence around you.*
+- *With a broken car on the way to the pits, the radio only says what matters.*
+
 ## 0.3.59 (2026-12-30)
 
 - Se ainda falta outra parada, duas voltas depois do box o rádio lembra de deixar os litros dela prontos no menu do box.

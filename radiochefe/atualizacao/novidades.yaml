@@ -1,3 +1,11 @@
+- versao: 0.3.60
+  data: 2026-12-31
+  pt-BR:
+    - "O botão do rádio ouve melhor sem headset: ele cala para te ouvir e não depende mais de silêncio em volta."
+    - "Com o carro quebrado a caminho do box, o rádio fala só o necessário."
+  en:
+    - "The radio button hears you better without a headset: the radio stops to listen and no longer needs silence around you."
+    - "With a broken car on the way to the pits, the radio only says what matters."
 - versao: 0.3.59
   data: 2026-12-30
   pt-BR:

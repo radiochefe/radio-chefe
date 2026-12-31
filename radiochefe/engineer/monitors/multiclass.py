@@ -334,7 +334,9 @@ class MulticlassMonitor(Monitor):
         return out + [self._faster(ctx, found[0], prev[0], t), self._slower(ctx, found[1], prev[1], t)]
 
     def _early(self, ctx: RaceContext, t: float) -> Message | None:
-        cands = [a for a in self.approaches if a.catch_s <= EARLY_CATCH_S
+        restam, ritmo = ctx.laps_remaining(), ctx.my_pace() or ctx.fastest_lap_time()
+        acaba = restam * ritmo if restam is not None and ritmo else float("inf")
+        cands = [a for a in self.approaches if a.catch_s <= min(EARLY_CATCH_S, acaba)
                  and t - self.early_t.get((a.side, a.car_class), -1e9) > EARLY_COOLDOWN_S
                  and t - max(self.last_t.get((a.side, 1), -1e9), self.last_t.get((a.side, 2), -1e9)) > RECHECK_S]
         if not cands:

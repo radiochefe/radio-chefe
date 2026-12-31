@@ -35,6 +35,7 @@ DISPUTA_VOLTAS = 2
 MAIS_LENTO_S = 0.3
 LEMBRA_RELATOS = 2
 MEDIA_VELHA_VOLTAS = 5
+CHUVA_POUPA = 0.4
 RELARGADA_VOLTAS = 2
 SC_CONFERE_S = 10.0
 PERTO_DO_FIM = 3.5
@@ -94,6 +95,7 @@ class EconomiaMonitor(Monitor):
         self.acabou_volta: int | None = None
         self.curta: bool | None = None
         self.desde = 0
+        self.relargou: int | None = None
         self.sc_desde: float | None = None
         self.total = 0.0
         self.poupou = 0.0
@@ -271,6 +273,10 @@ class EconomiaMonitor(Monitor):
         self._liga(ctx, 0, use, tira=False)
         falta = max(self._falta(ctx, use, 0) or falta, falta)
         self.comeca, voltas = self._quando_comecar(ctx, falta, use)
+        restam = self._restam(ctx) or 0.0
+        if (self.comeca is None and self.relargou is not None and ctx.laps_completed - self.relargou <= 1
+                and falta / max(restam - RELARGADA_VOLTAS - 0.5, 1.0) <= 1.25 * self._poupa(ctx) * use):
+            self.comeca, voltas = ctx.laps_completed + 1 + RELARGADA_VOLTAS, min(voltas, math.ceil(restam) - RELARGADA_VOLTAS)
         atras = ctx.gaps()[1]
         if ctx.class_position() == 1 and atras is not None and atras >= LIDER_FOLGADO_S:
             self.comeca = None
@@ -430,11 +436,12 @@ class EconomiaMonitor(Monitor):
             ctx.economizou = True
         out: list[Message | None] = []
         poupando = self.ja(ctx)
-        if self.ativa and (ctx.choveu or (dano := self._dano_manda_parar(ctx))):
+        chuva = ctx.choveu and (f.weather.rain or 0.0) >= CHUVA_POUPA
+        if self.ativa and (chuva or (dano := self._dano_manda_parar(ctx))):
             era = not self.resolvida
             self.desliga()
             self.normal = 0.0
-            if era and not ctx.choveu and dano:
+            if era and not chuva and dano:
                 self.esquece_t = f.t
             elif era:
                 out.append(self.msg(ctx, "fim", "economia_chuva", Priority.ALTA, level=2, ttl=60))
@@ -461,6 +468,8 @@ class EconomiaMonitor(Monitor):
             if self.sc_desde is not None and self.ativa and not self.resolvida:
                 self.comeca = max(self.comeca or 0, ctx.laps_completed + 1 + RELARGADA_VOLTAS)
                 self.dito_volta = ctx.laps_completed
+            if self.sc_desde is not None:
+                self.relargou = ctx.laps_completed
             self.sc_desde = None
             return None
         self.sc_desde = t if self.sc_desde is None else self.sc_desde
@@ -592,7 +601,7 @@ class EconomiaMonitor(Monitor):
                 return self._nao_tira(ctx, "economia_nao_compensa")
         bom = por_volta >= 0.9 * c.por_volta
         faltam = N.quantidade(self._voltas_no_baixo(ctx, c), *L(("volta", "voltas"), ("more lap", "more laps")), True)
-        mapa = (L("Continua aliviando no fim das retas.", "Keep lifting at the end of the straights.") if self.fuel.no_alto() else
+        mapa = (L(f"Mapa no baixo por mais umas {faltam}.", f"Map on low for about {faltam}.") if self.fuel.no_alto() else
                 L(f"Continua com o mapa no baixo, mais umas {faltam}.", f"Keep the map on low for about {faltam}."))
         if bom and not self.veredito:
             self.veredito = True

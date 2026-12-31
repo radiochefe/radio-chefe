@@ -49,8 +49,8 @@ nao_chega_mapa:
   - "Fuel is {litros} short, {por_volta} a lap. Switch the map to low: that gets us there, no stop needed."
 
 nao_chega_mapa_e_aliviar:
-  - "{nome_}we're {litros} short of the finish: we need to save {por_volta} a lap. Fuel map on low and lift at the end of the straights, and we make it without stopping."
-  - "Fuel is {litros} short, {por_volta} a lap. Map on low and lift a bit before the braking zones: that gets us there without stopping."
+  - "{nome_}we're {litros} short of the finish: we need to save {por_volta} a lap. Fuel map on low and we make it without stopping."
+  - "Fuel is {litros} short, {por_volta} a lap. Map on low: that gets us there without stopping."
 
 economia_nao_deu:
   - "{nome_}the saving isn't working: still {litros} short of the finish. Better to stop for {abastecer} and get back to full pace."
@@ -60,13 +60,13 @@ economia_poupa_pouco:
   - "{nome_}like this we won't make it: the low map saves very little on this car. Back to the high map and push. We stop {quando} and put in {abastecer}."
 
 no_limite_no_sc:
-  - "Fuel is right on the limit: we'll have to save a little. Restart on the high map, and I'll tell you when things settle."
+  - "Fuel is right on the limit: we'll have to save a little. That comes after the restart."
 
 mapa_baixo_antes_do_verde:
-  - "You're on the low map. Go to the high one for the {largada}."
+  - "{nome_}you're on the low map. Go to the high one for the {largada}{depois}."
 
 no_limite:
-  - "Fuel is on the limit: we make the flag, but no margin. Lift a little at the end of the straights."
+  - "Fuel is on the limit: we make the flag, but no margin."
   - "{nome_}we can finish, but it's tight. Save a bit and we get there."
 
 agora_chega:
@@ -156,10 +156,10 @@ na_obrigatoria:
   - "{nome_}the missing fuel goes in at the mandatory stop: {quando}, put in {abastecer}, with margin."
 
 economia_tira_parada:
-  - "{nome_}new strategy option: {paradas} instead of {antes}. We need to save {litros}, {por_volta} a lap. Start now and keep going until I tell you, about {voltas}. Map on low and lift at the end of the straights. That way we finish about {ganho} earlier."
+  - "{nome_}new strategy option: {paradas} instead of {antes}. We need to save {litros}, {por_volta} a lap. Start now and keep going until I tell you, about {voltas}. Map on low. That way we finish about {ganho} earlier."
 
 economia_tira_parada_ja_baixo:
-  - "{nome_}new strategy option: {paradas} instead of {antes}. We need to save {litros}, {por_volta} a lap, from now until I tell you, about {voltas}. Keep the map on low and lift at the end of the straights. That way we finish about {ganho} earlier."
+  - "{nome_}new strategy option: {paradas} instead of {antes}. We need to save {litros}, {por_volta} a lap, from now until I tell you, about {voltas}. Keep the map on low. That way we finish about {ganho} earlier."
 
 economia_tira_parada_depois:
   - "{nome_}new strategy option: {paradas} instead of {antes}. We need to save {litros}, but not now, everyone is bunched up: high map. After the stop we save {por_volta} a lap for about {voltas}, and I'll tell you when. That way we finish about {ganho} earlier."
@@ -199,18 +199,18 @@ economia_dano:
   - "{nome_}forget about saving: we have to stop for repairs, and the fuel we need goes in at that stop. High map and push to the end."
 
 economia_chuva:
-  - "The rain changes the numbers: no need to save fuel any more."
+  - "In this rain the car burns less: no need to save fuel for now."
 
 economia_mais_tarde:
   - "{nome_}we're {litros} short of the finish, but no need to save now. High map, and {quando} we go to low for about {voltas}."
   - "We'll be {litros} short of the finish. High map for now: {quando} I'll tell you to save for about {voltas}."
 
 economia_agora:
-  - "{nome_}now's the time: map on low and lift at the end of the straights. We're {litros} short, about {voltas} like that will do it."
+  - "{nome_}now's the time: map on low. We're {litros} short, about {voltas} like that will do it."
   - "Time to save: we're {litros} short. Map on low for about {voltas}, then back to high."
 
 economia_agora_ja_baixo:
-  - "Time to save: we're {litros} short. Keep the map on low and lift at the end of the straights for about {voltas}."
+  - "Time to save: we're {litros} short. Keep the map on low for about {voltas}."
 
 economia_no_caminho:
   - "We've saved {dos}. {mapa}"
@@ -218,7 +218,7 @@ economia_no_caminho:
 
 economia_pouca:
   - "We've saved {dos}, but it's not enough. We need {por_volta} a lap."
-  - "We've saved {dos}. Lift a little more: {por_volta} a lap."
+  - "We've saved {dos}. We need a bit more: {por_volta} a lap."
 
 economia_nao_comecou:
   - "{nome_}we're not saving yet, and we're {litros} short of the finish. Map on low, {por_volta} a lap."

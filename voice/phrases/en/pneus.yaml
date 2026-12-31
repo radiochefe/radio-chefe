@@ -31,6 +31,9 @@ relargada_pneus_frios:
   - "Cold tyres after the safety car: careful on the first braking zones."
   - "{nome_}tyres and brakes cooled down behind the safety car, take it easy on the restart."
 
+relargada_pneus_frios_parou:
+  - "Tyres and brakes are still cold, careful on the restart."
+
 pneu_quente:
   - "{pneu} tyre getting too hot. Careful in the corners and on the throttle."
   - "{nome_}the {pneu} tyre is too hot. Take it easy on corner exits."

@@ -151,6 +151,9 @@ def ligar_escuta(settings,engine: Engine, speaker: Speaker, live: LiveLog, activ
 
         listener.on_problema = problema_no_microfone
         listener.reabrir_som = speaker.reabrir
+        listener.on_botao = engine.botao_apertado
+        listener.tocando = lambda: speaker.playing is not None and speaker.busy(time.perf_counter())
+        listener.soando = lambda: engine.soando(time.perf_counter())
         if activity is not None:
             listener.piloto_falou = lambda: activity.piloto_falou(PILOTO_FALOU_S)
         limpar_microfone(listener)

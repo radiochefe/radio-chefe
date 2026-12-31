@@ -40,7 +40,7 @@ UNDERCUT_NEAR_PACE = 1.004
 STUCK_LAPS = 1.5
 STUCK_TOLERANCE_LAPS = 0.1
 SLOW_TRAFFIC_CARS, SLOW_TRAFFIC_S = 2, 6.0
-COMBOIO_CARROS, COMBOIO_VOLTAS = 4, 1.4
+COMBOIO_CARROS, COMBOIO_VOLTAS = 4, 2.4
 PRESOS_MAX = 2
 PISTA_LIVRE_VOLTAS = 2.0
 UNDERCUT_MIN_LEFT = 5.0
@@ -89,6 +89,7 @@ SC_SOBRA_VOLTAS = 0.3
 PARADA_DUPLA_S = 3.0
 SC_FIRME_S = 10.0
 SC_OLHA_S = 5.0
+CONSERTA_CALADO_S = 200.0
 CONSERTO_S = 15.0
 SUSPENSAO_TORTA = 0.02
 UNDERCUT_TANQUE, UNDERCUT_DESGASTE = 0.4, 0.25
@@ -152,6 +153,7 @@ class StrategyMonitor(Monitor):
         self.perto: tuple[int, float, float] | None = None
         self.preso: tuple[int, float, float] | None = None
         self.damage_stop_said = False
+        self.conserta_t: float | None = None
         self._short: str | None = None
         self.overcut_said: set[int] = set()
         self.dizer_saida = False
@@ -337,12 +339,19 @@ class StrategyMonitor(Monitor):
                  " tempo", f"{quem} about {N.segundos(d1)} a lap slower: you'll catch up fast, but passing on cold tyres could"
                  " cost time")
 
+    def indo_consertar(self, ctx: RaceContext) -> bool:
+        f, p = ctx.frame, ctx.player
+        return (self.conserta_t is not None and f is not None and p is not None
+                and (f.car.pit_requested or p.pit_mode is not PitMode.NONE or f.t - self.conserta_t < CONSERTA_CALADO_S))
+
     @staticmethod
     def _conserto_demora(ctx: RaceContext) -> bool:
         d = ctx.frame.car.damage
         return any((x or 0.0) >= 0.03 for x in d.suspension) or (d.engine or 0.0) >= 0.05 or (d.aero or 0.0) >= 0.3
 
     def exit_text(self, ctx: RaceContext, loss: float, curto: bool = False, so_perto: bool = False) -> str:
+        if self._conserto_s(ctx) or self._conserto_demora(ctx):
+            return ""
         pred = self.exit_prediction(ctx, loss)
         if pred is None:
             return ""
@@ -373,11 +382,7 @@ class StrategyMonitor(Monitor):
         if curto:
             return texto
         transito = self._transito_texto(ctx, loss, front[1] if front is not None and front[0] < longe else None)
-        seg = N.extenso(round(CONSERTO_S))
-        conserto = (L(f"já contando uns {seg} segundos de conserto", f"including about {seg} seconds of repairs")
-                    if self._conserto_s(ctx) else
-                    L("sem contar o tempo de conserto", "not counting repair time") if self._conserto_demora(ctx) else "")
-        return texto + (f", {conserto}" if conserto else "") + (f". {transito}" if transito else "")
+        return texto + (f". {transito}" if transito else "")
 
     def exit_traffic(self, ctx: RaceContext, loss: float) -> str:
         f, p = ctx.frame, ctx.player
@@ -508,6 +513,7 @@ class StrategyMonitor(Monitor):
                 self.sc_off_t = None
             elif isinstance(e, ev.PitExited):
                 self.exit_report_t = t
+                self.conserta_t = None
                 self.my_exit_t = t
                 self.contagem = self.marcada = None
                 self.desistiu_da_parada = False
@@ -609,11 +615,11 @@ class StrategyMonitor(Monitor):
                            f" Chama o box {quando}{poe}.",
                            f"Safety car! Worth stopping now: with a full tank we can get to the end by saving a little, and the"
                            f" stop costs about {N.extenso(round(sc_loss))} seconds instead of {N.extenso(round(loss))}."
-                           f" Call the box {quando}{poe}.") + self._como_economizar(fuel) + self._de_slick(ctx))
+                           f" Call the box {quando}{poe}.") + self._de_slick(ctx))
                 return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=45, texto=texto)
             texto = (L("Safety car! Vale parar agora: ", "Safety car! Worth stopping now: ") + "; ".join(motivos) + ". "
                      + custo + L(f" Chama o box {quando}{poe}.", f" Call the box {quando}{poe}.")
-                     + self._como_economizar(fuel) + self._de_slick(ctx))
+                     + self._de_slick(ctx))
             return self.msg(ctx, "sc", "sc_estrategia", Priority.ALTA, level=2, ttl=45, texto=texto)
         if fuel is None and not tyres[1]:
             return None
@@ -641,13 +647,6 @@ class StrategyMonitor(Monitor):
     def _da_tempo_no_sc(ctx: RaceContext, ate: float | None) -> bool:
         sobra = SC_SOBRA_VOLTAS if ctx.frame.flags.safety_car_phase else 0.0
         return (ate or 0.0) + sobra <= ctx.voltas_de_sc()
-
-    @staticmethod
-    def _como_economizar(fuel: str | None) -> str:
-        if fuel != "enche_e_economiza":
-            return ""
-        return L(" Relarga no mapa alto, e depois eu aviso a hora de economizar.",
-                 " Restart on the high map, and I'll tell you later when to save.")
 
     def sc_esperado(self, ctx: RaceContext) -> tuple[int, int | None] | None:
         r, f = ctx.session_rules, ctx.frame
@@ -707,7 +706,7 @@ class StrategyMonitor(Monitor):
         entrada = self._entrada_no_sc(ctx)[0] or ctx.laps_completed + 1
         quando, poe = N.na_volta(entrada, ctx.laps_completed + 1), self._litros_no_sc(ctx, entrada)
         return L(f"Aproveita o safety car: chama o box {quando}{poe}.", f"Use the safety car: call the box {quando}{poe}.") \
-            + self._por_que_no_sc(visao := self._fuel_view(ctx, left)) + self._como_economizar(visao)
+            + self._por_que_no_sc(self._fuel_view(ctx, left))
 
     @staticmethod
     def _por_que_no_sc(visao: str | None) -> str:
@@ -1391,6 +1390,9 @@ class StrategyMonitor(Monitor):
         agora, last, w = self.fuel.next_entry_lap(ctx) if self.fuel else None, self._latest_box_lap(ctx), self.stop_window(ctx)
         if agora is None or last is None or last - agora < 2 or w is None or w[0] > agora:
             return None
+        use = self.fuel.per_lap(ctx)
+        if not use or w[3] > (total := self.fuel.paradas_ate_o_fim(ctx, use)):
+            return None
         loss = self.stop_loss(ctx)[0]
         if self.exit_traffic(ctx, loss):
             return None
@@ -1410,11 +1412,15 @@ class StrategyMonitor(Monitor):
         mais = ("" if not presos else L(", com um da sua classe mais lento logo à frente", ", with a slower car of your class"
                 " just ahead") if presos == 1 else L(f", com {N.extenso(presos)} da sua classe mais lentos logo à frente",
                                                     f", with {N.extenso(presos)} slower cars of your class just ahead"))
-        texto = L(f"Vamos alcançar {N.extenso(n)} {nome} na próxima volta. Parando agora, antes desse trânsito, seriam umas"
-                  f" {N.extenso(k, True)} voltas sem {nome} pela frente. Em troca, {saida}{mais}. É uma possibilidade, você"
-                  " decide.",
-                  f"We'll catch {N.extenso(n)} {nome} cars next lap. Stopping now, before that traffic, would give about"
-                  f" {N.extenso(k)} laps clear of {nome} cars. In exchange, {saida}{mais}. It's an option, it's up to you.")
+        quando = (L("na próxima volta", "next lap") if min(x[0] / x[1] for x in chegam) <= 1.4
+                  else L("em umas duas voltas", "in about two laps"))
+        fecha = (L("Não cria parada a mais, e o combustível dá até o fim.", "It doesn't add a stop, and the fuel makes the end.")
+                 if total <= 1 else L("Não cria parada a mais: a próxima continua normal, e o combustível dá até o fim.",
+                                      "It doesn't add a stop: the next one stays as planned, and the fuel makes the end."))
+        texto = L(f"Vamos alcançar {N.extenso(n)} {nome} {quando}. Parando nesta volta, antes desse trânsito, seriam umas"
+                  f" {N.extenso(k, True)} voltas sem {nome} pela frente. Em troca, {saida}{mais}. {fecha} A escolha é sua.",
+                  f"We'll catch {N.extenso(n)} {nome} cars {quando}. Stopping this lap, before that traffic, would give about"
+                  f" {N.extenso(k)} laps clear of {nome} cars. In exchange, {saida}{mais}. {fecha} It's up to you.")
         m = self.msg(ctx, "antes_do_transito", "sc_estrategia", Priority.ALTA, level=3, ttl=45, texto=texto)
         if m is not None:
             m.short_text = curto
@@ -1685,7 +1691,7 @@ class StrategyMonitor(Monitor):
         left = ctx.laps_remaining()
         if left is not None and left <= 1.0:
             return None
-        self.damage_stop_said = True
+        self.damage_stop_said, self.conserta_t = True, ctx.frame.t
         w = self.stop_window(ctx)
         now = self.fuel.next_entry_lap(ctx) if self.fuel else None
         rules = ctx.session_rules
@@ -1763,10 +1769,7 @@ class StrategyMonitor(Monitor):
             if self.fuel is not None and not (self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx)):
                 return L("Ainda estou medindo o consumo. Na próxima volta te passo as opções.",
                          "Still measuring the consumption. Next lap I'll give you the options.")
-            if ctx.session_rules.mandatory_pit:
-                return L("Não precisamos mais parar: o combustível dá até o fim e a obrigatória já foi feita.",
-                         "We don't need to stop again: the fuel makes the end and the mandatory stop is done.")
-            if p.index in ctx.cars_stopped:
+            if ctx.session_rules.mandatory_pit or p.index in ctx.cars_stopped:
                 return L("Não precisamos mais parar: o combustível dá até o fim.",
                          "We don't need to stop again: the fuel makes the end.")
             return L("Não precisamos parar: o combustível dá até o fim.", "No stop needed: the fuel makes the end.")

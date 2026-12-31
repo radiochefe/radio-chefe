@@ -2007,7 +2007,8 @@ class RaceContext:
     def _learn_fuel_distance(self, f: TelemetryFrame) -> None:
         p = self.player
         key = self._fuel_key()
-        ok = (p is not None and key and f.in_car and p.pit_mode is PitMode.NONE and f.car.fuel_l is not None
+        ok = (p is not None and key and f.session.kind is not SessionKind.TIME_ATTACK
+              and f.in_car and p.pit_mode is PitMode.NONE and f.car.fuel_l is not None
               and p.lap_distance is not None and f.session.phase is SessionPhase.GREEN and f.car.speed > 10
               and not f.flags.full_course_yellow and f.session.track_length)
         if not ok:

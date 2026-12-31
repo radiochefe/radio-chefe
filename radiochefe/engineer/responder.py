@@ -320,13 +320,11 @@ class Responder:
             return None
         previsto = weather_plan.texto_do_que_vem(ctx)
         previsto = f" {previsto}" if previsto else ""
-        feita = L("Parada obrigatória cumprida e c", "Mandatory stop done and f") if ctx.session_rules.mandatory_pit \
-            else L("C", "F")
         if wet and weather_plan.chove_ate_o_fim(ctx):
             previsto = L(" Previsão: chuva até o fim.", " Forecast: rain to the end.")
             return Message(key="resposta.estrategia", text=L(
-                f"{feita}ombustível até o fim, sobrando {N.litros(sobra)}.{previsto} O pneu é esse mesmo: vamos assim até a"
-                " bandeirada.", f"{feita}uel to the end, with {N.litros(sobra)} to spare.{previsto} These are the right tyres:"
+                f"Combustível até o fim, sobrando {N.litros(sobra)}.{previsto} O pneu é esse mesmo: vamos assim até a"
+                " bandeirada.", f"Fuel to the end, with {N.litros(sobra)} to spare.{previsto} These are the right tyres:"
                 " we stay like this to the flag."), priority=Priority.ALTA, level=1, created=f.t, ttl=25, post_race_ok=True)
         if wet:
             depois = L(" Quando a pista secar e o pneu de chuva começar a cair, vale parar para o slick.",
@@ -334,9 +332,9 @@ class Responder:
         else:
             depois = L(" Se a chuva apertar e o slick não segurar, vale parar para o pneu de chuva.",
                        " If the rain gets heavier and the slick can't hold on, it's worth stopping for wets.")
-        texto = L(f"{feita}ombustível até o fim, sobrando {N.litros(sobra)}. Agora a estratégia depende do clima."
+        texto = L(f"Combustível até o fim, sobrando {N.litros(sobra)}. Agora a estratégia depende do clima."
                   f"{previsto}{depois}",
-                  f"{feita}uel to the end, with {N.litros(sobra)} to spare. Now the strategy depends on the weather."
+                  f"Fuel to the end, with {N.litros(sobra)} to spare. Now the strategy depends on the weather."
                   f"{previsto}{depois}")
         return Message(key="resposta.estrategia", text=texto, priority=Priority.ALTA, level=1, created=f.t, ttl=25,
                        post_race_ok=True)

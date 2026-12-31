@@ -23,7 +23,8 @@ MUTE_MAX_S = 15.0
 UNMUTE_AFTER_S = 0.8
 
 
-_CALA = re.compile(r"\b(cala a boca|cala boca|para de falar|parar de falar|stop talking)\b")
+FIRME_S = 1.2
+_CALA = re.compile(r"\b(cala a boca|cala a cala|cala a calado|cala boca|para de falar|parar de falar|stop talking)\b")
 
 
 def pedidos_de_calar(texto: str) -> int:
@@ -62,6 +63,7 @@ class VoiceListener:
         self.on_problema: Callable[[str], None] = lambda tipo: None
         self.reabrir_som: Callable[[], object] = lambda: None
         self.piloto_falou: Callable[[], bool] | None = None
+        self.on_botao: Callable[[], None] = lambda: None
         self._q: queue.Queue[bytes] = queue.Queue(maxsize=50)
         self._stop = threading.Event()
         self._rec = Recognizer(["[unk]"])
@@ -163,14 +165,50 @@ class VoiceListener:
         self._papo_na_janela = 0
         self.on_listen_start()
 
+    botao_ate = 0.0
+    soando: Callable[[], bool] | None = None
+    tocando: Callable[[], bool] | None = None
+    _firme_texto, _firme_t = "", 0.0
+
+    def aperta(self, now: float) -> None:
+        rec = getattr(self, "_rec", None)
+        if rec is not None:
+            rec.flush()
+        self._firme_texto = ""
+        self.botao_ate = now + LISTEN_WINDOW_S
+        getattr(self, "on_botao", lambda: None)()
+        self.wake(now)
+
+    def _eco(self, text: str, now: float) -> bool:
+        piloto_falou = getattr(self, "piloto_falou", None)
+        if piloto_falou is None or pedidos_de_calar(text) or not (self.soando or self.is_speaking)():
+            return False
+        if now < self.botao_ate and not (self.tocando is not None and self.tocando()):
+            return False
+        return not piloto_falou()
+
+    def sem_pausa(self, now: float) -> str | None:
+        parcial = self._rec.parcial()
+        if parcial != self._firme_texto:
+            self._firme_texto, self._firme_t = parcial, now
+        botao = now < self.botao_ate
+        acabou = botao and self.botao_ate - now < 0.3
+        if not parcial:
+            return None
+        if not acabou:
+            if now - self._firme_t < FIRME_S:
+                return None
+            chamou = re.match(r"(rádio chefe|radio chef)\b", parcial) is not None
+            if not (botao or chamou or now < self.awake_until) or self.commands.match(parcial, janela=not chamou) is None:
+                return None
+        self._firme_texto = ""
+        return self._rec.flush()
+
     _calou = 0
 
     def calar_no_meio(self, parcial: str) -> bool:
         n = pedidos_de_calar(parcial)
         if n <= self._calou or not self.is_speaking():
-            return False
-        piloto_falou = getattr(self, "piloto_falou", None)
-        if piloto_falou is not None and not piloto_falou():
             return False
         self._calou = n
         intent = Intent("parar_fala", parcial)
@@ -199,14 +237,16 @@ class VoiceListener:
         ja_calou, self._calou = self._calou, 0
         if ja_calou and pedidos_de_calar(text) <= ja_calou:
             return None
-        piloto_falou = getattr(self, "piloto_falou", None)
-        if piloto_falou is not None and self.is_speaking() and not piloto_falou():
+        if self._eco(text, now):
             log.info("Ignorado (era o eco do próprio rádio no microfone): %s", text)
             return None
         de_quem, self._de_quem_ate = now < self._de_quem_ate, 0.0
         parcial = False
         if de_quem and (intent := cs.resposta_de_quem(text)) is not None:
             pass
+        elif now < self.botao_ate:
+            if (intent := self._procurar_piloto(text, cs.match(text, janela=True))) is not None:
+                self.botao_ate = 0.0
         elif cs.has_wake(text) and not self._chefe_e_papo(text, now):
             conversa = self.em_conversa(now)
             intent = self._na_conversa(text) if conversa else self._procurar_piloto(text, cs.match(text))
@@ -251,7 +291,7 @@ class VoiceListener:
         self.mute_until = now + MUTE_MAX_S
         self.answered_at = None
         self.on_mute_change(True)
-        self.wake(now)
+        self.aperta(now)
 
     def unmute_call(self) -> None:
         if self.call_mute is not None and self.call_mute.muted:
@@ -330,7 +370,7 @@ class VoiceListener:
         silencio = Silencio()
         while not self._stop.is_set():
             if self.wheel is not None and self.wheel.pressed():
-                self.wake(time.monotonic())
+                self.aperta(time.monotonic())
             if self.mute_button is not None and self.mute_button.pressed():
                 self.press_mute(time.monotonic())
             self.check_mute(time.monotonic())
@@ -353,7 +393,7 @@ class VoiceListener:
                 continue
             if self.on_audio is not None:
                 self.on_audio(block)
-            text = self._rec.feed(block)
+            text = self._rec.feed(block) or self.sem_pausa(time.monotonic())
             if text:
                 self.handle_text(text, time.monotonic())
             elif self.is_speaking():

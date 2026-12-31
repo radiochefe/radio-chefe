@@ -31,6 +31,9 @@ relargada_pneus_frios:
   - "Pneus frios depois do safety car: cuidado nas primeiras freadas."
   - "{nome_}pneus e freios esfriaram atrás do safety car, vai com cuidado na relargada."
 
+relargada_pneus_frios_parou:
+  - "Pneus e freios ainda estão frios, cuidado na relargada."
+
 pneu_quente:
   - "Pneu {pneu} esquentando demais. Cuidado nas curvas e na aceleração."
   - "{nome_}o pneu {pneu} está quente demais. Vai com calma nas saídas de curva."

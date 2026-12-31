@@ -76,6 +76,10 @@ ESPERA_NA_CALL_S = {"tempos.volta": 60, "tempos.recorde": 60, "tempos.donos": 80
                     "sessao.fim": 45, "ritmo.": 60}
 CURTA_NA_CALL, CURTA_DE_NOVO = 110, 70
 TERMINA_SE_FALTA_S = 1.2
+OUVIR_BOTAO_S = 4.0
+ECO_ATRASO_S = 2.0
+SO_CONSERTANDO = ("pit.", "dano.", "resposta.", "bandeiras.", "perigo.", "retorno.", "azul.", "multiclasse.", "motor.",
+                  "estrategia.dano_box", "combustivel.box", "sessao.fim", "sistema.")
 STOP_WINDOW_S = 4.0
 EMERGENCY_WAITS_S = 1.5
 
@@ -180,6 +184,7 @@ class Engine:
         self.last_spoken_at = -1e9
         self._spoke_over_voice = False
         self._was_busy = False
+        self.ouvir_ate = 0.0
         self.calado_ate = -1e9
         self.last_speech_end = -1e9
         self._call_t = -1e9
@@ -269,7 +274,14 @@ class Engine:
             if self.rules_watcher is not None:
                 self.rules_watcher.rules = SessionRules()
 
+    def botao_apertado(self) -> None:
+        self.ouvir_ate = time.perf_counter() + OUVIR_BOTAO_S
+
+    def soando(self, now: float) -> bool:
+        return (self.speaker.playing is not None and self.speaker.busy(now)) or now - self.last_speech_end < ECO_ATRASO_S
+
     def submit_intent(self, intent: Intent) -> None:
+        self.ouvir_ate = 0.0
         self._intents.put(intent)
 
     def _process_intents(self, now: float) -> None:
@@ -585,7 +597,7 @@ class Engine:
 
     def _maybe_speak(self, now: float) -> Message | None:
         ctx = self.ctx
-        talking = self._talking()
+        talking = self._talking() or time.perf_counter() < self.ouvir_ate
         amigos = getattr(self.voice_activity, "friends_talking", None)
         if amigos is not None and amigos():
             self._call_t = now
@@ -651,6 +663,12 @@ class Engine:
             def allow(m: Message) -> bool:
                 passa = m.priority is Priority.EMERGENCIA or m.key.startswith(("pit.", "resposta."))
                 return passa and (sem_contagem is None or sem_contagem(m))
+        if self.strategy.indo_consertar(ctx):
+            sem_conserto = allow
+
+            def allow(m: Message) -> bool:
+                passa = m.priority is Priority.EMERGENCIA or m.key.startswith(SO_CONSERTANDO)
+                return passa and (sem_conserto is None or sem_conserto(m))
         if now < self.calado_ate:
             sem_silencio = allow
 
