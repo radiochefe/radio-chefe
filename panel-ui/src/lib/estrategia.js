@@ -36,6 +36,20 @@ export function semPunicao(sessao, classificacao = [], multiclasse = false) {
   return pos - passaria.length;
 }
 
+const LOGO_ANTES = 3;
+function paradaAntesDoSC(d) {
+  for (const [a, b] of d.sc) {
+    const minhas = d.eu.paradas || [], n = minhas.filter((x) => x < a && a - x <= LOGO_ANTES).pop();
+    if (n == null || minhas.some((x) => x >= a && x <= b)) continue;
+    if (!d.rivais.some((l) => (l.paradas || []).some((x) => x >= a && x <= b))) continue;
+    return { n, a, batida: consertos(d.eventos).some((v) => Math.abs(v - n) <= 1) };
+  }
+  return null;
+}
+const consertos = (eventos) => eventos.filter((e) => {
+  try { return e.tipo === "box_saida" && JSON.parse(e.detalhe).consertou?.length; } catch { return false; }
+}).map((e) => e.volta);
+
 function paradas(sessao, voltas, d, multiclasse, classificacao) {
   const { eu, rivais, minha, eventos } = d;
   if (rivais.length < 3 || rivais.some((l) => !l.paradas)) return "";
@@ -60,11 +74,11 @@ function paradas(sessao, voltas, d, multiclasse, classificacao) {
   if (!antes || !depois) return texto;
   const fim = t(sessao.punicao_s > 0 && depois !== d.final.get(eu) ? "res.e.terminaria" : antes === depois ? "res.e.igual" : "res.e.terminou",
     { a: F.pos(antes), c: F.pos(depois) });
-  const consertou = eventos.some((e) => {
-    try { return e.tipo === "box_saida" && JSON.parse(e.detalhe).consertou?.length; } catch { return false; }
-  });
+  const consertou = consertos(eventos).length > 0;
   const diferente = mais >= rivais.length * 0.6 ? "menos" : menos >= rivais.length * 0.6 ? "mais" : null;
   if (!diferente) {
+    const antesDoSC = paradaAntesDoSC(d);
+    if (antesDoSC) return `${texto} ${t(antesDoSC.batida ? "res.e.sc_batida" : "res.e.sc_logo", { n: antesDoSC.n })}`;
     const dif = meu === 1 && moda === 1 && primeiras.length ? eu.paradas[0] - mediana(primeiras) : 0;
     if (Math.abs(dif) >= 3) texto += ` ${t(dif < 0 ? "res.e.antes" : "res.e.depois", { n: Math.abs(dif) })}`;
     return `${texto} ${fim}`;
@@ -80,6 +94,7 @@ function safetyCar(d) {
   let parei = false;
   for (const [a, b] of d.sc) {
     const parou = (l) => (l.paradas || []).some((n) => n >= a && n <= b);
+    if (paradaAntesDoSC(d)?.a === a) continue;
     const com = rivais.filter(parou), sem = rivais.filter((l) => !parou(l)), eu_parei = parou(eu);
     if (!com.length && !eu_parei) continue;
     parei ||= eu_parei;
@@ -110,6 +125,8 @@ function pneuEChuva(voltas, d) {
   const paradasDeles = d.rivais.filter((l) => l.paradas).map((l) => l.paradas.length);
   const aMais = paradasDeles.length >= 3 && (d.eu.paradas || []).length > mediana(paradasDeles);
   const frases = [];
+
+  const dita = (x) => ((d.eu.paradas || []).includes(x.saida) ? x.saida : x.n);
   const chuva = new Map(voltas.map((v) => [v.n, v.chuva || 0]));
   if (!voltas.some((v) => v.chuva >= CHUVA_VOLTA)) return "";
   const trocas = [];
@@ -117,7 +134,7 @@ function pneuEChuva(voltas, d) {
   for (const e of d.eventos) {
     if (e.tipo === "box_entrada") entrou = e.volta;
     if (e.tipo !== "box_saida") continue;
-    try { const x = JSON.parse(e.detalhe); if (x.composto?.[0]) trocas.push({ n: entrou != null && e.volta - entrou === 1 ? entrou : e.volta, de: deChuva(x.composto[0]), para: deChuva(x.composto[1]) }); } catch {  }
+    try { const x = JSON.parse(e.detalhe); if (x.composto?.[0]) trocas.push({ saida: e.volta, n: entrou != null && e.volta - entrou === 1 ? entrou : e.volta, de: deChuva(x.composto[0]), para: deChuva(x.composto[1]) }); } catch {  }
   }
   const rel = contraOPelotao(voltas, d);
   const pneu = (n) => { const antes = trocas.filter((x) => x.n <= n); return antes.length ? antes[antes.length - 1].para : trocas[0]?.de; };
@@ -135,11 +152,11 @@ function pneuEChuva(voltas, d) {
       const fim = trocas[k + 1]?.n ?? Infinity;
       const q = perda([...rel.keys()].filter((n) => n > x.n && n < fim).slice(0, 4));
       const tipo = x.para ? "chuva" : "slick";
-      if (q != null && q >= 1.5) frases.push(t(`res.c.${tipo}_errado`, { v: x.n, d: s1(q) }));
+      if (q != null && q >= 1.5) frases.push(t(`res.c.${tipo}_errado`, { v: dita(x), d: s1(q) }));
 
-      else if (q != null && !x.para && aMais && q > -1.5) frases.push(t("res.c.slick_sem_ganho", { v: x.n }));
-      else if (q != null && !x.para && aMais && d.minha(x.n - 2) < d.final.get(d.eu)) frases.push(t("res.c.slick_tarde", { v: x.n }));
-      else if (q != null && q <= 0.5) frases.push(t(`res.c.${tipo}_certo`, { v: x.n }));
+      else if (q != null && !x.para && aMais && q > -1.5) frases.push(t("res.c.slick_sem_ganho", { v: dita(x) }));
+      else if (q != null && !x.para && aMais && d.minha(x.n - 2) < d.final.get(d.eu)) frases.push(t("res.c.slick_tarde", { v: dita(x) }));
+      else if (q != null && q <= 0.5) frases.push(t(`res.c.${tipo}_certo`, { v: dita(x) }));
     });
   }
 

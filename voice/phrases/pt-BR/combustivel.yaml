@@ -155,6 +155,36 @@ na_obrigatoria:
   - "O combustível do fim entra na parada obrigatória: {quando}, coloca {abastecer}, já com margem."
   - "{nome_}o que falta de combustível entra na obrigatória: {quando}, coloca {abastecer}, com margem."
 
+espera_sc_agora:
+  - "{nome_}agora sim: mapa no baixo por umas {voltas}. Assim o tanque chega até o safety car, lá pela volta {sai}, e a gente para com ele na pista."
+
+espera_sc_agora_ja_baixo:
+  - "{nome_}continua com o mapa no baixo por umas {voltas}. Assim o tanque chega até o safety car, lá pela volta {sai}, e a gente para com ele na pista."
+
+espera_sc_andamento:
+  - "Está dando para chegar no safety car, lá pela volta {sai}. Continua com o mapa no baixo, mais umas {voltas}."
+
+espera_sc_volta_baixo:
+  - "{nome_}ainda falta um pouco para o tanque chegar no safety car, lá pela volta {sai}. Mapa no baixo por umas {voltas}."
+
+espera_sc_pronto:
+  - "Pronto, o tanque já chega no safety car, lá pela volta {sai}. Pode voltar para o mapa alto."
+
+espera_sc_pronto_ja_alto:
+  - "Pronto, o tanque já chega no safety car, lá pela volta {sai}. Continua no mapa alto."
+
+espera_sc_nao_da:
+  - "{nome_}não vai dar para esperar o safety car. A gente para {quando} e coloca {abastecer}. Pode ficar no mapa alto."
+
+nao_chega_espera_sc:
+  - "O combustível não dá até o fim, precisamos de uma parada. {plano}"
+
+nao_chega_mas_tem_sc:
+  - "O combustível está justo para o fim, mas ainda vem o safety car, lá pela volta {sai}, e ele deve poupar o que falta. Por enquanto, mapa no alto. Depois dele eu confirmo."
+
+economia_no_box_saida:
+  - "{nome_}estamos no mapa baixo. Coloca no alto agora, para a saída."
+
 economia_tira_parada:
   - "{nome_}nova possibilidade de estratégia: {paradas}, em vez de {antes}. Precisamos poupar {litros}, {por_volta} por volta. Começa agora e vai até eu avisar, umas {voltas}. Mapa no baixo. Assim terminamos uns {ganho} antes."
 

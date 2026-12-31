@@ -248,6 +248,7 @@ class RaceContext:
         self.prev: TelemetryFrame | None = None
         self.laps: list[LapRecord] = []
         self.race_start_t: float | None = None
+        self.sc_previsto = 0.0
         self.start_position: int | None = None
         self.finished = False
         self.retired = False
@@ -682,6 +683,8 @@ class RaceContext:
 
     def economia_do_sc(self) -> float:
         lentas, lider, p = self.voltas_de_sc(), self.leader(), self.player
+        if not lentas and self.frame is not None and not self.frame.flags.full_course_yellow:
+            return self.sc_previsto
         if lentas and lider is not None and self.frame is not None and self.frame.flags.safety_car_phase == "pending":
             lentas = max(lentas - (self.sc_abre_em() or 0.0) / (self._ritmo_ate_o_fim(lider) or 90.0), 0.0)
         parte = self.economia_sc_por_carro.get(self._car_base(p.car_name or ""), SC_ECONOMIA) if p is not None else SC_ECONOMIA

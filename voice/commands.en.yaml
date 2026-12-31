@@ -10,7 +10,7 @@ comandos:
 
   estrategia:
     descricao: Whether you need to stop, when and how much to put in
-    exemplo: "Twenty laps to go counting this one and the fuel won't make it: one more stop, box at the end of lap eighteen, put in twenty litres, with margin. But the safety car should come out around lap eight: if it does, the idea is to stop under it, which costs less time, and fill the tank to go to the end. I'll confirm then."
+    exemplo: "Twenty laps to go counting this one and the fuel won't make it: one more stop, box at the end of lap eighteen, put in twenty litres, with margin. But the safety car should come out around lap eight: if it does, the idea is to stop under it, which costs less time, and put in about forty litres to go to the end. I'll confirm then."
     frases: [strategy, do i need to stop, do i need to pit, when do i stop, when do i pit, when should i pit,
              when should i stop, should i pit, should i stop, pit stop, pit stops, how many stops, box, when is the box, pit, plan,
              what's the plan, what is the plan, pit window, stop plan]

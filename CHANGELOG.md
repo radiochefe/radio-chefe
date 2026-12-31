@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.63 (2026-12-31)
+
+- Com safety car programado, o rádio agora segura a parada para ele, e avisa se for preciso economizar para chegar lá.
+- Em corrida com várias classes, a volta ideal e a mais rápida na chuva abrem na sua classe.
+- *With a scheduled safety car, the radio now holds your stop for it, and tells you if you need to save fuel to get there.*
+- *In multiclass races, the ideal lap and the fastest lap in the rain now open on your own class.*
+
 ## 0.3.62 (2026-12-31)
 
 - Tempo de cada volta mais limpo, e a volta mais rápida na chuva com os três setores.

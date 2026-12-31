@@ -46,6 +46,9 @@ COUNT_WORDS_EN = {5: "five", 4: "four", 3: "three", 2: "two", 1: "one", 0: "now!
 
 SLICK_POUCAS_VOLTAS = 6.0
 
+PNEU_USADO = 0.03
+TROCA_NO_SC_S = 12.0
+VOLTAS_DEPOIS_DO_SC = 4.0
 DITO_VALE_S, DITO_DIF_L = 120.0, 5.0
 
 
@@ -234,9 +237,17 @@ class PitAssistMonitor(Monitor):
             return True
         if after < 3:
             return False
+        if self._relarga_com_pneu_novo(ctx, wear):
+            return True
         extra = self._troca_custa(ctx)
         fim = wear + (ctx.tyre_wear_per_lap() or 0.0) * after
         return fim > self.tyre_limit or extra <= 0.5 or self._new_tyre_gain(ctx, wear, after) > extra
+
+    def _relarga_com_pneu_novo(self, ctx: RaceContext, wear: float) -> bool:
+        esperado, restam = self.strategy.sc_esperado(ctx) if self.strategy is not None else None, ctx.laps_remaining()
+        if esperado is None or restam is None or wear < PNEU_USADO or self._troca_custa(ctx) > TROCA_NO_SC_S:
+            return False
+        return ctx.laps_completed + ctx.lap_fraction() + restam - (esperado[0] + 1) >= VOLTAS_DEPOIS_DO_SC
 
     def deixa_os_pneus(self, ctx: RaceContext) -> bool:
         return self._troca_pneus(ctx) == L("não troca os pneus", "leave the tyres")
@@ -257,6 +268,9 @@ class PitAssistMonitor(Monitor):
         if litros and extra <= 1.0:
             return L(f" Troca os quatro pneus: enquanto entram os {N.litros(litros)} dá tempo, não perde nada.",
                      f" Change all four tyres: there's time while the {N.litros(litros)} go in, you lose nothing.")
+        if self._relarga_com_pneu_novo(ctx, wear):
+            return L(" Troca os pneus: o safety car ainda vai juntar todo mundo, e na relargada pneu novo ajuda.",
+                     " Change the tyres: the safety car will still bunch everyone up, and new tyres help at the restart.")
         gain = self._new_tyre_gain(ctx, wear, after or 0.0)
         rate = ctx.tyre_wear_per_lap() or 0.0
         end_wear = wear + rate * (after or 0.0)

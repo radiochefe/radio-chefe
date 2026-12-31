@@ -14,7 +14,7 @@ from radiochefe.speech_out import numeros as N
 from radiochefe.speech_out.message import Message, Priority
 from radiochefe.state import events as ev
 from radiochefe.state import field, weather_plan
-from radiochefe.state.race_context import GAP_MINIMO_S, RACE_PACE_FACTOR, SC_MS, RaceContext
+from radiochefe.state.race_context import GAP_MINIMO_S, RACE_PACE_FACTOR, SC_ECONOMIA, SC_MS, RaceContext
 from radiochefe.telemetry.model import PitMode, SessionKind, SessionPhase
 
 LANE_LOSS_RANGE = (3.0, 60.0)
@@ -28,6 +28,8 @@ SC_LOSS_FACTOR = 0.5
 PERTO_NA_SAIDA_S = 2.0
 POR_POUCO_S = 1.5
 SC_MIN_LAPS_LEFT = 2.0
+VOLTA_CHEGOU_S, VOLTA_PERTO_S, VOLTA_REARMA_S = 5.0, 30.0, 60.0
+SC_ATRASA_S = 60.0
 SC_REPEAT_S = 60.0
 SC_NEW_AFTER_S = 30.0
 SC_BAD_LUCK_LAPS = 1.5
@@ -142,6 +144,7 @@ class StrategyMonitor(Monitor):
         self.sc_olhou_t = -1e9
         self.sc_vale_desde: float | None = None
         self.sc_disse_nao = False
+        self.volta_dita = False
         self.sc_saiu = False
         self.sc_chamou = False
         self.desistiu_da_parada = False
@@ -499,6 +502,7 @@ class StrategyMonitor(Monitor):
                 out.append(self._rival_exit(ctx, c))
         if f.session.kind is not SessionKind.RACE or ctx.over:
             return out
+        ctx.sc_previsto = self._sc_deve_poupar(ctx)
         self._acompanha_preso(ctx)
         vale_no_sc = self._segue_valendo_no_sc(ctx)
         if f.flags.full_course_yellow:
@@ -528,8 +532,10 @@ class StrategyMonitor(Monitor):
                     self.sc_olhou_t = t
                 elif self.sc_chamou:
                     out.append(self._ainda_no_sc(ctx))
-                out.append(self._undercut(ctx, e))
-                if self.undercut_lap != e.number:
+                espera = self.fuel is not None and self.fuel.esperando_o_sc(ctx)
+                if not espera:
+                    out.append(self._undercut(ctx, e))
+                if not espera and self.undercut_lap != e.number:
                     out.append(self._antes_do_transito(ctx, e))
                 if self.economia is not None and self.economia.ativa and self.economia.paradas == 0:
                     return [m for m in out if m]
@@ -541,6 +547,7 @@ class StrategyMonitor(Monitor):
             self.sc_olhou_t = t
             if self._da_tempo_no_sc(ctx, self._entrada_no_sc(ctx)[1]):
                 out.append(self._safety_car(ctx))
+        out.append(self._quase_uma_volta(ctx))
         if not self.damage_stop_said and p.pit_mode is PitMode.NONE:
             out.append(self._damage_stop(ctx))
         if self.exit_report_t is not None and t - self.exit_report_t >= MY_EXIT_REPORT_S:
@@ -575,8 +582,8 @@ class StrategyMonitor(Monitor):
             parar = True
         fuel = self._fuel_view(ctx, left)
         if fuel == "enche_e_chega":
-            motivos.append(L("o combustível não chega, e enchendo o tanque agora chegamos até o fim sem parar de novo",
-                             "the fuel won't make it, and filling up now gets us to the end without stopping again"))
+            motivos.append(L("o combustível não chega, e parando agora vamos até o fim sem parar de novo",
+                             "the fuel won't make it, and stopping now gets us to the end without stopping again"))
             parar = True
         elif fuel == "enche_e_economiza":
             motivos.append(L("o combustível não chega, mas enchendo o tanque agora dá para ir até o fim economizando um pouco",
@@ -665,9 +672,68 @@ class StrategyMonitor(Monitor):
             return None
         na_hora = s.time_total * r.sc_momento / 100
         falta = na_hora - (s.time_total - s.time_remaining)
-        if falta <= 0:
+        if falta <= -SC_ATRASA_S:
             return None
+        falta = max(falta, 0.0)
         return ctx.laps_completed + 1 + int((ctx.lap_fraction() or 0.0) + falta / ritmo), round(na_hora / 60)
+
+    def _lider_da_classe(self, ctx: RaceContext) -> float | None:
+        p, meu = ctx.player, ctx.progress(ctx.player) if ctx.player else None
+        carros = [c for c in field.class_cars(ctx.frame, p.car_class) if c.position and field.running(c)] if p else []
+        lider = min(carros, key=lambda c: c.position or 999, default=None)
+        dele = ctx.progress(lider) if lider is not None else None
+        if lider is None or lider.is_player or lider.pit_mode is not PitMode.NONE or dele is None or meu is None:
+            return None
+        return dele - meu if 0.0 < dele - meu < 1.0 else None
+
+    def _volta_nao_volta(self, ctx: RaceContext) -> bool:
+        r = ctx.session_rules
+        return bool(r.scheduled_sc) and not self.sc_saiu and not ctx.frame.flags.full_course_yellow
+
+    def _quase_uma_volta(self, ctx: RaceContext) -> Message | None:
+        p, ritmo, restam = ctx.player, ctx.my_pace(), ctx.laps_remaining()
+        if (not ritmo or restam is None or restam < 2.0 or ctx.laps_completed < 3 or p is None or p.pit_mode is not PitMode.NONE
+                or not self._volta_nao_volta(ctx) or (na_frente := self._lider_da_classe(ctx)) is None):
+            return None
+        atras = (1.0 - na_frente) * ritmo
+        if atras > VOLTA_REARMA_S:
+            self.volta_dita = False
+        if self.volta_dita or not VOLTA_CHEGOU_S <= atras <= VOLTA_PERTO_S:
+            return None
+        self.volta_dita = True
+        return self.msg(ctx, "volta", "quase_uma_volta", Priority.ALTA, level=2, ttl=30, segundos=N.segundos(round(atras)))
+
+    def toma_volta(self, ctx: RaceContext, loss: float) -> str:
+        na_frente, ritmo = self._lider_da_classe(ctx), ctx.my_pace() or ctx.fastest_lap_time()
+        if na_frente is None or not ritmo or not self._volta_nao_volta(ctx) or na_frente + loss / ritmo < 1.0:
+            return ""
+        return L(" Cuidado: parando agora, o líder da classe te dá uma volta, e aqui ela não se recupera.",
+                 " Careful: stopping now, the class leader laps you, and here you don't get that lap back.")
+
+    def _sc_deve_poupar(self, ctx: RaceContext) -> float:
+        lider, esperado = ctx.leader(), self.sc_esperado(ctx)
+        restam = ctx.laps_remaining()
+        if esperado is None or lider is None or restam is None or ctx.choveu or ctx.frame.flags.full_course_yellow:
+            return 0.0
+        if esperado[0] + 1 >= ctx.laps_completed + ctx.lap_fraction() + restam:
+            return 0.0
+        ritmo = ctx.car_pace(lider) or ctx.fastest_lap_time()
+        tempo = ctx._tempo_do_sc(ritmo) if ritmo and not ctx.frame.session.laps_total else 0.0
+        parte = ctx.economia_sc_por_carro.get(ctx._car_base(ctx.player.car_name or ""), SC_ECONOMIA) if ctx.player else 0.0
+        return min(tempo, 1.0) + parte
+
+    def poe_no_sc(self, ctx: RaceContext, entra: int, use: float) -> str:
+        cap, litros, restam = ctx.frame.car.fuel_capacity_l, self.fuel.litres_short(ctx, use), ctx.laps_remaining()
+        if litros is None or restam is None or litros < 1.0:
+            return L("cumprir a parada", "make the stop")
+        ate = entra - ctx.laps_completed - ctx.lap_fraction()
+        return self._poe_uns(litros, cap, use, (ctx.frame.car.fuel_l or 0.0) - use * ate)
+
+    @staticmethod
+    def _poe_uns(litros: float, cap: float | None, use: float, no_box: float) -> str:
+        if cap and litros > cap - max(no_box, 0.0) + 0.5:
+            return L("encher o tanque", "fill the tank")
+        return L("colocar ", "put in ") + uns_litros(max(math.ceil(litros), 1))
 
     def plano_no_sc(self, ctx: RaceContext) -> str:
         esperado, restam = self.sc_esperado(ctx), ctx.laps_remaining()
@@ -684,10 +750,11 @@ class StrategyMonitor(Monitor):
             return L(f" O safety car programado deve sair lá pela volta {v}: na hora eu digo se vale parar nele.",
                      f" The scheduled safety car should come out around lap {N.extenso(volta)}: I'll tell you then if it's worth"
                      " stopping under it.")
-        return L(f" Mas o safety car deve sair lá pela volta {v}: saindo, a ideia é parar nele, que custa menos tempo, e encher o"
-                 f" tanque para ir até o fim{faz}. Na hora eu confirmo.",
+        poe = self.poe_no_sc(ctx, volta + 1, use or 0.0)
+        return L(f" Mas o safety car deve sair lá pela volta {v}: saindo, a ideia é parar nele, que custa menos tempo, e {poe}"
+                 f" para ir até o fim{faz}. Na hora eu confirmo.",
                  f" But the safety car should come out around lap {N.extenso(volta)}: if it does, the idea is to stop under it,"
-                 f" which costs less time, and fill the tank to go to the end{faz}. I'll confirm then.")
+                 f" which costs less time, and {poe} to go to the end{faz}. I'll confirm then.")
 
     def _no_tanque_cheio(self, cap: float | None, use: float | None, voltas: float) -> str | None:
         if not cap or not use or self.fuel is None or voltas <= 0:
@@ -1038,6 +1105,8 @@ class StrategyMonitor(Monitor):
 
     def _gasto_dos_outros(self, ctx: RaceContext) -> float | None:
         use = self.fuel.per_lap(ctx, media=True) if self.fuel else None
+        if use:
+            use = max(use, self.fuel.consumo_no_alto(ctx) or 0.0)
         if use and self.economia is not None and self.economia.ativa:
             use = max(use, self.economia.normal)
         return use
@@ -1115,7 +1184,7 @@ class StrategyMonitor(Monitor):
         return agora is not None and last is not None and last <= agora and self.needs_stop(ctx) == "combustivel"
 
     def todos_param(self, ctx: RaceContext) -> bool:
-        f, use, falta = ctx.frame, self.fuel.per_lap(ctx, media=True) if self.fuel else None, ctx.laps_remaining()
+        f, use, falta = ctx.frame, self._gasto_dos_outros(ctx), ctx.laps_remaining()
         if (f is None or f.session.kind is not SessionKind.RACE or ctx.joined_late or not use or falta is None
                 or not f.car.fuel_capacity_l or ctx.session_rules.refuel_allowed is False):
             return False
@@ -1584,7 +1653,7 @@ class StrategyMonitor(Monitor):
         f, p = ctx.frame, ctx.player
         if (e.pit or p.pit_mode is not PitMode.NONE or f.flags.full_course_yellow or f.car.pit_requested or ctx.joined_late
                 or f.session.phase is not SessionPhase.GREEN or self.fuel is None or not self.needs_stop(ctx)
-                or self.chuva_na_parada(ctx) in ("chegando", "chovendo")):
+                or self.fuel.esperando_o_sc(ctx) or self.chuva_na_parada(ctx) in ("chegando", "chovendo")):
             return None
         use, atual = self.fuel.per_lap(ctx), ctx.laps_completed + 1
         plano = self.fuel.planned_box_lap(ctx, use) if use else None
@@ -1635,6 +1704,7 @@ class StrategyMonitor(Monitor):
         forcar, self.dizer_saida = self.dizer_saida, False
         if (e.pit or ctx.laps_completed < 2 or p.pit_mode is not PitMode.NONE or f.flags.full_course_yellow or ctx.joined_late
                 or f.session.phase is not SessionPhase.GREEN or f.car.pit_requested or self.damage_stop_said
+                or self.fuel is not None and self.fuel.esperando_o_sc(ctx)
                 or self.undercut_lap == e.number or self.avisos_parada >= AVISOS_PARADA_MAX or not self.needs_stop(ctx)
                 or self.chuva_na_parada(ctx) in ("chegando", "chovendo")):
             return None
@@ -1671,7 +1741,7 @@ class StrategyMonitor(Monitor):
         decide = L(" A escolha é sua.", " It's up to you.")
         if certa and agora >= last:
             abre, decide = L("Na saída do box, ", "At the pit exit, "), ""
-        texto = abre + saida + "." + (f" {cls}" if cls else "") + decide
+        texto = abre + saida + "." + (f" {cls}" if cls else "") + (self.toma_volta(ctx, loss) if decide else "") + decide
         m = self.msg(ctx, "saida_prevista", "sc_estrategia", Priority.ALTA, level=2 if certa else 3, ttl=45, texto=texto)
         if m is not None:
             m.short_text = abre + self.exit_text(ctx, loss, curto=True, so_perto=True) + "."
@@ -1886,11 +1956,12 @@ class StrategyMonitor(Monitor):
         tyre_s = self.pit_assist.tyre_change_s(ctx) if self.pit_assist else 15.0
         free = max(tyre_s - REFUEL_MARGIN_S, 0.0) * rate
         if stops == 1:
-            alvo, evento = self._ate_onde(ctx, laps, pace, cap, use, reserve)
+            alvo, evento = self._ate_onde(ctx, laps, pace, cap, use, reserve, formation, mins)
             if evento == "sc_aleatorio":
                 minimo = math.ceil(need)
             elif alvo is not None:
-                minimo = max(math.ceil(use * (alvo + formation + 1)), 0 if evento == "sc" else minimo_meio(use, laps, formation))
+                minimo = (math.ceil(use * (alvo + 1 + formation + folga(use))) if evento == "sc" else
+                          max(math.ceil(use * (alvo + formation + 1)), minimo_meio(use, laps, formation)))
             else:
                 minimo = minimo_meio(use, laps, formation)
             start = int(min(math.floor(cap), max(math.ceil(need - free), minimo)))
@@ -1913,11 +1984,12 @@ class StrategyMonitor(Monitor):
             self._short = L(f"Estratégia: larga com {N.extenso(start)} litros; {janela}{poe}{pneus} e chega até o fim.",
                             f"Strategy: start with {N.extenso(start)} litres; {janela}{poe}{pneus} and make it to the end.")
             if evento:
-                corpo = self._plano_do_evento(ctx, evento, alvo, laps, start, add, last, mandatory)
+                corpo = self._plano_do_evento(ctx, evento, alvo, laps, start, add, last, mandatory,
+                                              start < use * ((alvo or 0) + 1 + formation + folga(use)) - 0.5)
                 texto, self._short = f" {corpo}", L("Estratégia: ", "Strategy: ") + corpo[0].lower() + corpo[1:]
                 self._com_clima = evento == "chuva"
             elif rules.scheduled_sc:
-                sc = self._sc_no_plano(rules.sc_momento, laps, cap, use)
+                sc = self._sc_no_plano(rules.sc_momento, laps, cap, use, start, reserve, formation, pace, mins)
                 texto, self._short = texto + sc, self._short + sc
             if mandatory and rules.min_tyres and not evento:
                 if add <= free + 1:
@@ -1963,22 +2035,28 @@ class StrategyMonitor(Monitor):
                         f" volta {N.extenso(first_stop)}.", f" It's {N.extenso(stops)} stops: start with a full tank"
                         f" and the first stop is around lap {N.extenso(first_stop)}.") + enche
 
-    def _sc_no_plano(self, momento: int | None, laps: int, cap: float, use: float) -> str:
+    @staticmethod
+    def _volta_do_sc(momento: int, laps: int, pace: float, mins: int | None) -> int:
+        return int(mins * 60 * momento / 100 / pace) + 1 if mins else max(math.ceil(laps * momento / 100), 1)
+
+    def _sc_no_plano(self, momento: int | None, laps: int, cap: float, use: float, start: int, reserve: float,
+                     formation: float, pace: float, mins: int | None) -> str:
         if not momento or momento < 0:
             return L(" Tem safety car programado: se ele sair perto disso, para nele.",
                      " There's a scheduled safety car: if it comes out around then, stop under it.")
-        volta = max(math.ceil(laps * momento / 100), 1)
+        volta = self._volta_do_sc(momento, laps, pace, mins)
         faz = self._no_tanque_cheio(cap, use, laps - volta - 1)
         if faz is None:
             return L(f" O safety car deve sair lá pela volta {N.extenso(volta, True)}: na hora eu digo se vale parar nele.",
                      f" The safety car should come out around lap {N.extenso(volta)}: I'll tell you then if it's worth stopping.")
+        poe = self._poe_uns(use * (laps + formation + reserve) - start, cap, use, start - use * (volta + 1 + formation))
         return L(f" Mas o safety car deve sair lá pela volta {N.extenso(volta, True)}: saindo, a ideia é parar nele, que custa"
-                 f" menos tempo, e encher o tanque para ir até o fim{faz}. Na hora eu confirmo.",
+                 f" menos tempo, e {poe} para ir até o fim{faz}. Na hora eu confirmo.",
                  f" But the safety car should come out around lap {N.extenso(volta)}: if it does, the idea is to stop under it,"
-                 f" which costs less time, and fill the tank to go to the end{faz}. I'll confirm then.")
+                 f" which costs less time, and {poe} to go to the end{faz}. I'll confirm then.")
 
     def _ate_onde(self, ctx: RaceContext, laps: int, pace: float, cap: float, use: float,
-                  reserve: float) -> tuple[int | None, str]:
+                  reserve: float, formation: float = 0.0, mins: int | None = None) -> tuple[int | None, str]:
         chuva, _ = weather_plan.trocas(ctx)
         momento = ctx.session_rules.sc_momento if ctx.session_rules.scheduled_sc else None
         cedo = math.ceil(laps + reserve - cap / use)
@@ -1990,14 +2068,16 @@ class StrategyMonitor(Monitor):
         if momento == -1:
             return None, "sc_aleatorio"
         if momento:
-            volta = max(math.ceil(laps * momento / 100), 1)
-            if cedo <= volta < laps and use * (volta + 2) <= cap:
+            volta = self._volta_do_sc(momento, laps, pace, mins)
+            falta = use * (volta + 1 + formation + folga(use)) - cap
+            poupa = self.economia._poupa(ctx) if self.economia is not None else 0.0
+            if cedo <= volta + 1 < laps - 1 and falta <= 0.5 * poupa * use * volta:
                 return volta, "sc"
         return None, ""
 
     @staticmethod
     def _plano_do_evento(ctx: RaceContext, evento: str, alvo: int | None, laps: int, start: int, add: int, last: int,
-                         mandatory: bool) -> str:
+                         mandatory: bool, justo: bool = False) -> str:
         larga, volta = N.extenso(start), N.extenso(min(last, laps), True)
         mais = L(f" e {uns_litros(add)}", f" and {uns_litros(add)}") if add else ""
         cumpre = L(", e já cumpre a obrigatória", ", and that's the mandatory stop done") if mandatory else ""
@@ -2017,10 +2097,12 @@ class StrategyMonitor(Monitor):
         if evento == "sc":
             v = N.extenso(alvo or 0, True)
             coloca = L(f", coloca {uns_litros(add)}", f", put in {uns_litros(add)}") if add else ""
+            poupa = (L(" Talvez a gente precise economizar um pouco no caminho: na hora eu te aviso.",
+                       " We may need to save a little on the way: I'll let you know.") if justo else "")
             return L(f"Larga com {larga} litros. O safety car programado deve sair lá pela volta {v}: segura até lá, para com"
-                     f" ele na pista{coloca} e troca os pneus{cumpre}.", f"Start with {larga} litres. The scheduled safety car"
-                     f" should come out around lap {N.extenso(alvo or 0)}: hold on until then, stop under it{coloca} and"
-                     f" change tyres{cumpre}.")
+                     f" ele na pista{coloca} e troca os pneus{cumpre}.{poupa}", f"Start with {larga} litres. The scheduled safety"
+                     f" car should come out around lap {N.extenso(alvo or 0)}: hold on until then, stop under it{coloca} and"
+                     f" change tyres{cumpre}.{poupa}")
         faz = (L(f"põe pneus{mais}", f"fit tyres{mais}") if add
                else L("só troca os pneus", "just change tyres"))
         return L(f"O safety car programado é aleatório: larga com {larga} litros, {ate}, e segura a parada o quanto der para"
@@ -2059,4 +2141,4 @@ class StrategyMonitor(Monitor):
             custo = L(f"Estimativa, ainda sem medir o box desta pista: a parada custa uns {N.extenso(round(loss))} "
                       "segundos.", f"Estimate, without measuring this track's pit lane yet: the stop costs about"
                       f" {N.extenso(round(loss))} seconds.")
-        return custo + L(f" Se parar agora, {texto}.", f" If you stop now, {texto}.")
+        return custo + L(f" Se parar agora, {texto}.", f" If you stop now, {texto}.") + self.toma_volta(ctx, loss)

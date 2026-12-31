@@ -9,6 +9,7 @@ from radiochefe.config.rules import FuelRule
 from radiochefe.engineer.monitor_base import Monitor
 from radiochefe.engineer.monitors.damage import LIGHT_AERO, LIGHT_SUSP
 from radiochefe.engineer.monitors.economia import EconomiaMonitor
+from radiochefe.engineer.monitors.espera_sc import EsperaSCMonitor
 from radiochefe.engineer.retas import Volta, VoltaGravada, custo_nas_retas
 from radiochefe.idioma import L
 from radiochefe.speech_out import numeros as N
@@ -101,6 +102,7 @@ class FuelMonitor(Monitor):
         self.chuva_vai_chamar: Callable[[RaceContext], bool] = lambda _ctx: False
         self.sem_consumo_dito = False
         self.economia: EconomiaMonitor | None = None
+        self.espera: EsperaSCMonitor | None = None
         self.reset()
 
     def reset(self) -> None:
@@ -130,6 +132,7 @@ class FuelMonitor(Monitor):
         self.chega_dito_volta: int | None = None
         self.said_tight = False
         self.disse_do_sc = False
+        self.tem_sc_dito = False
         self.plano_dito = False
         self.economizando = False
         self.map_change_lap: int | None = None
@@ -187,12 +190,27 @@ class FuelMonitor(Monitor):
         return [x for _, nivel, x, m in self._consumos if abs(nivel - self._cap_level) < 0.04 and m == molhado][-5:]
 
     def consumo_no_alto(self, ctx: RaceContext) -> float | None:
+        topo, litros = self._no_mais_forte(ctx)
+        if self._cap_level is None or topo < self._cap_level + 0.04:
+            return None
+        return litros
+
+    def _no_mais_forte(self, ctx: RaceContext) -> tuple[float, float | None]:
         molhado = bool(ctx.laps and ctx.laps[-1].wet)
         voltas = [(nivel, x) for _, nivel, x, m in self._consumos if m == molhado]
         topo = max((nivel for nivel, _ in voltas), default=0.0)
-        if self._cap_level is None or topo < self._cap_level + 0.04:
-            return None
-        return median([x for nivel, x in voltas if topo - nivel < 0.04][-5:])
+        return topo, median([x for nivel, x in voltas if topo - nivel < 0.04][-5:]) if voltas else None
+
+    def consumo_de_agora(self, ctx: RaceContext) -> float | None:
+        use = self.per_lap(ctx) or self.provisional_per_lap(ctx)
+        return self.consumo_cheio(ctx) if use and (not self.mapa_baixo() or ctx.lap_pit) and self.per_lap(ctx) else use
+
+    def consumo_cheio(self, ctx: RaceContext) -> float | None:
+        use = self.per_lap(ctx)
+        return max(use, self._no_mais_forte(ctx)[1] or 0.0) if use else use
+
+    def esperando_o_sc(self, ctx: RaceContext) -> bool:
+        return self.espera is not None and self.espera.espera(ctx) is not None
 
     def no_alto(self) -> bool:
         return self._cap_level is not None and self._cap_level >= MAPA_ALTO
@@ -308,6 +326,8 @@ class FuelMonitor(Monitor):
         if normal is None or not agora:
             return None
         self._poupou_no_mapa = max(sum(normal - x for x in agora), 0.0)
+        if self.espera is not None and self.espera.mandou:
+            return None
         eco = self.economia
         self._eco_contou = self._eco_contou or self.economizando or eco is not None and (eco.ativa or eco.resolvida)
         if self._mapa_calado or self.economizando or eco is not None and (eco.ativa or eco.resolvida):
@@ -336,6 +356,10 @@ class FuelMonitor(Monitor):
         falta = self.real_short(ctx, normal)
         if falta is None:
             return ""
+        if self.espera is not None and (e := self.espera.espera(ctx)) is not None and not self.espera.precisa(e):
+            self._mapa_calado = True
+            return L(f" O tanque já chega no safety car, lá pela volta {N.extenso(e.sai, True)}: pode voltar para o mapa alto.",
+                     f" The tank gets us to the safety car, around lap {N.extenso(e.sai)}: you can go back to the high map.")
         if falta <= 0:
             self._mapa_calado = True
             if self.economia is not None:
@@ -455,6 +479,8 @@ class FuelMonitor(Monitor):
             return None
         good = [lap.fuel_used for lap in ctx.laps if lap.fuel_used and not lap.pit and lap.green and not lap.first]
         use_refill = max([use, good[-1]] if good else [use])
+        if (self.real_short(ctx, use) or 0.0) > 0:
+            use_refill = max(use_refill, self.consumo_cheio(ctx) or 0.0)
         seco = not (ctx.laps and ctx.laps[-1].wet)
         desconto = ctx.chuva_na_conta() * (1 - ctx.na_chuva()[0]) if seco else 0.0
         voltas = (remaining - ctx.economia_do_sc()) * (1 - desconto)
@@ -595,6 +621,8 @@ class FuelMonitor(Monitor):
             return latest
         total = math.ceil(ctx.laps_completed + ctx.lap_fraction() + remaining - 0.05)
         latest = max(min(latest, total - 1), first)
+        if self.espera is not None and (e := self.espera.espera(ctx)) is not None:
+            return max(min(e.entra, latest), first)
         if not cap or p.index in ctx.cars_stopped or ctx.joined_late or weather_plan.clima_mudando(ctx):
             return latest
         reserve = self.reserve_laps(ctx)
@@ -691,7 +719,8 @@ class FuelMonitor(Monitor):
                 or ctx.laps_completed <= self.menu_volta or f.car.pit_requested or f.flags.full_course_yellow
                 or ctx.drive_through_pending()
                 or ctx.choveu or (f.weather.rain or 0.0) > 0.0
-                or f.t - self.litros_ditos_t < MENU_GAP_S or self.economia is not None and self.economia.ativa
+                or self.esperando_o_sc(ctx) or f.t - self.litros_ditos_t < MENU_GAP_S
+                or self.economia is not None and self.economia.ativa
                 or self.reaches_end(ctx, use) or self.reaches_line(ctx, use)):
             return None
         litros, volta, fuel = self.litres_short(ctx, use), self.planned_box_lap(ctx, use), f.car.fuel_l
@@ -774,6 +803,8 @@ class FuelMonitor(Monitor):
             if self.antecipada is not None and lap > self.antecipada:
                 self.antecipada = self.last_box_until = None
             if self._contagem_fala(ctx, use, lap, box_lap):
+                return False
+            if box_lap is not None and box_lap > lap and self.esperando_o_sc(ctx):
                 return False
             if box_lap is not None:
                 until = box_lap - lap
@@ -875,6 +906,8 @@ class FuelMonitor(Monitor):
                 if not recent_box_call:
                     self._milestones(ctx, use, short, refill, remaining, lap, lap_done, refuel_allowed, out)
                 return
+        if self._conta_com_o_sc(ctx, use, out):
+            return
         if short > 0.0 and self.reaches_line(ctx, use_m) and not pendente:
             if refueled and ctx.choveu:
                 return
@@ -924,6 +957,13 @@ class FuelMonitor(Monitor):
                     else:
                         chave = "economia_poupa_pouco" if nao_deu and eco is not None and eco.poupa_pouco else \
                             "economia_nao_deu" if nao_deu else "na_obrigatoria" if pendente else "nao_chega_precisa_parar"
+                        if not pendente and self.esperando_o_sc(ctx):
+                            if not self.disse_do_sc and self.espera is not None and (plano := self.espera.texto(ctx)):
+                                out.append(self.msg(ctx, "fim", "nao_chega_espera_sc", Priority.ALTA, level=2, ttl=60,
+                                                    plano=plano))
+                            self.disse_do_sc = self.plano_dito = self.said_half_distance = self.said_half_tank = True
+                            self.economizando, self.warned_short_at_lap, self.last_short_litres = False, lap, short
+                            return
                         no_sc = eco.strategy.plano_no_sc(ctx) if eco is not None and eco.strategy is not None else ""
                         if no_sc and self.disse_do_sc:
                             self.plano_dito, self.warned_short_at_lap, self.last_short_litres = True, lap, short
@@ -958,7 +998,7 @@ class FuelMonitor(Monitor):
                 if -refill > REFUEL_EXTRA_LAPS * use:
                     out.append(self.msg(ctx, "fim", "reabastecido_sobra", Priority.ALTA, level=2, ttl=60,
                                         litros=N.litros(math.floor(-refill))))
-                else:
+                elif not self._conta_com_o_sc(ctx, self.consumo_cheio(ctx) or use, out):
                     out.append(self.msg(ctx, "fim", "reabastecido_chega", Priority.ALTA, level=2, ttl=60))
             else:
                 out.append(self.msg(ctx, "fim", "agora_chega", Priority.NORMAL, level=3, ttl=60))
@@ -970,6 +1010,23 @@ class FuelMonitor(Monitor):
             return
 
         self._milestones(ctx, use, short, refill, remaining, lap, lap_done, refuel_allowed, out)
+
+    def so_com_o_sc(self, ctx: RaceContext, use: float) -> bool:
+        short = self.real_short(ctx, use)
+        return (ctx.sc_previsto > 0 and not ctx.frame.flags.full_course_yellow and short is not None
+                and short <= 0 < short + use * ctx.sc_previsto)
+
+    def _conta_com_o_sc(self, ctx: RaceContext, use: float, out: list[Message | None]) -> bool:
+        if not self.so_com_o_sc(ctx, use) or self.obrigatoria_pendente(ctx) or self.economia is not None and self.economia.ativa:
+            return False
+        esperado = self.espera.strategy.sc_esperado(ctx) if self.espera is not None else None
+        if esperado is None:
+            return False
+        if not self.tem_sc_dito:
+            self.tem_sc_dito = self.said_half_distance = True
+            out.append(self.msg(ctx, "fim", "nao_chega_mas_tem_sc", Priority.ALTA, level=2, ttl=60,
+                                sai=N.extenso(esperado[0], True)))
+        return True
 
     def _economia_nao_da(self, ctx: RaceContext, use_m: float, remaining: float) -> bool:
         falta = max(use_m * remaining - (ctx.frame.car.fuel_l or 0.0), 0.1)

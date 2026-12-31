@@ -14,6 +14,7 @@ from radiochefe.engineer.monitors.campeonato import CampeonatoMonitor
 from radiochefe.engineer.monitors.corners import CornersMonitor
 from radiochefe.engineer.monitors.damage import DamageMonitor
 from radiochefe.engineer.monitors.economia import EconomiaMonitor
+from radiochefe.engineer.monitors.espera_sc import EsperaSCMonitor
 from radiochefe.engineer.monitors.flags import FlagsMonitor
 from radiochefe.engineer.monitors.formation_speed import FormationSpeedMonitor
 from radiochefe.engineer.monitors.fuel import FuelMonitor
@@ -131,6 +132,7 @@ class Engine:
         self.economia.strategy, self.economia.pit_assist = self.strategy, self.pit_assist
         self.strategy.economia = self.corners.economia = self.economia
         self.economia.damage = self.damage
+        self.espera = self.fuel.espera = EsperaSCMonitor(self.phrases, self.fuel, self.strategy)
         self.multiclass = MulticlassMonitor(self.phrases, rules.multiclasse, rules.nomes_de_classe)
         self.flags = FlagsMonitor(self.phrases, rules.drive_through_voltas_para_cumprir)
         self.flags.hazards = self.hazards
@@ -148,6 +150,7 @@ class Engine:
         self.monitors: list[Monitor] = [
             self.economia,
             self.fuel,
+            self.espera,
             self.damage,
             StallMonitor(self.phrases),
             FormationSpeedMonitor(self.phrases, rules.apresentacao_limite_kmh, rules.apresentacao_limite_s),

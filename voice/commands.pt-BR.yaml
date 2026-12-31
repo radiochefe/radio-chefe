@@ -10,7 +10,7 @@ comandos:
 
   estrategia:
     descricao: Se precisa parar, quando e quanto colocar
-    exemplo: "Faltam vinte voltas contando esta e o combustível não chega: mais uma parada, box no fim da volta dezoito, coloca vinte litros, já com margem. Mas o safety car deve sair lá pela volta oito: saindo, a ideia é parar nele, que custa menos tempo, e encher o tanque para ir até o fim. Na hora eu confirmo."
+    exemplo: "Faltam vinte voltas contando esta e o combustível não chega: mais uma parada, box no fim da volta dezoito, coloca vinte litros, já com margem. Mas o safety car deve sair lá pela volta oito: saindo, a ideia é parar nele, que custa menos tempo, e colocar uns quarenta litros para ir até o fim. Na hora eu confirmo."
     frases: [estratégia, preciso parar, vou parar, tenho que parar, quando paro, quando eu paro, quando parar,
              parar quando, quando devo parar, devo parar, eu devo parar, parada,
              paradas, quantas paradas, box, quando é o box, pit, pit stop, plano, qual o plano]

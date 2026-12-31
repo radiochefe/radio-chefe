@@ -110,7 +110,7 @@
   });
   const combPct = $derived(st && st.combustivel != null && st.tanque ? Math.min(100, (100 * st.combustivel) / st.tanque) : null);
   const combAlerta = $derived(st && st.voltas_combustivel != null && st.voltas_restantes != null && st.voltas_combustivel < st.voltas_restantes);
-  const gap = (s) => (s == null ? "—" : `${s.toFixed(1)}s`);
+  const gap = (s) => (s == null ? "—" : `${F.casas(s)}s`);
 </script>
 
 <div class="tela">
@@ -155,9 +155,9 @@
       </div>
       <div class="bloco">
         <div class="rot"><Icon nome="combustivel" tamanho={13} />{t("av.combustivel")}</div>
-        <div class="numero digitos" class:alerta={combAlerta}>{st.combustivel != null ? st.combustivel.toFixed(1) : "—"}<small>L</small></div>
+        <div class="numero digitos" class:alerta={combAlerta}>{st.combustivel != null ? F.casas(st.combustivel) : "—"}<small>L</small></div>
         {#if combPct != null}<div class="barra"><span style="width:{combPct}%" class:alerta={combAlerta}></span></div>{/if}
-        <div class="pe">{st.voltas_combustivel != null ? t("av.da_voltas", { n: st.voltas_combustivel.toFixed(1) }) : t("av.medindo")}</div>
+        <div class="pe">{st.voltas_combustivel != null ? t("av.da_voltas", { n: F.casas(st.voltas_combustivel) }) : t("av.medindo")}</div>
       </div>
       <div class="bloco">
         <div class="rot"><Icon nome="pneu" tamanho={13} />{t("av.pneu")}</div>

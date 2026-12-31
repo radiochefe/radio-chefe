@@ -34,7 +34,7 @@
         <div class="rot">{t("tab.pista")}</div>
         <h1>{F.pista(p.pista)}</h1>
         <div class="linha-dados">
-          <span><span class="muted">{t("pis.extensao")}</span> <b class="digitos">{p.comprimento ? `${(p.comprimento / 1000).toFixed(2)} km` : "—"}</b></span>
+          <span><span class="muted">{t("pis.extensao")}</span> <b class="digitos">{p.comprimento ? `${F.casas(p.comprimento / 1000, 2)} km` : "—"}</b></span>
           <span><span class="muted">{t("pis.total_voltas")}</span> <b class="digitos">{p.voltas}</b></span>
           {#if p.km}<span><span class="muted">{t("pis.km")}</span> <b class="digitos">{F.numero(p.km)} km</b></span>{/if}
           <span><span class="muted">{t("ini.resultado")}</span> <b class="digitos">{p.media_chegada == null ? "—" : "P" + Math.round(p.media_chegada)}</b></span>

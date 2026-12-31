@@ -155,6 +155,36 @@ na_obrigatoria:
   - "The fuel to the end goes in at the mandatory stop: {quando}, put in {abastecer}, with margin."
   - "{nome_}the missing fuel goes in at the mandatory stop: {quando}, put in {abastecer}, with margin."
 
+espera_sc_agora:
+  - "{nome_}now's the time: map on low for about {voltas}. That gets the tank to the safety car, around lap {sai}, and we stop while it's out."
+
+espera_sc_agora_ja_baixo:
+  - "{nome_}keep the map on low for about {voltas}. That gets the tank to the safety car, around lap {sai}, and we stop while it's out."
+
+espera_sc_andamento:
+  - "We're on course to reach the safety car, around lap {sai}. Keep the map on low for about {voltas} more."
+
+espera_sc_volta_baixo:
+  - "{nome_}the tank is still a little short of the safety car, around lap {sai}. Map on low for about {voltas}."
+
+espera_sc_pronto:
+  - "Done, the tank now gets us to the safety car, around lap {sai}. You can go back to the high map."
+
+espera_sc_pronto_ja_alto:
+  - "Done, the tank now gets us to the safety car, around lap {sai}. Stay on the high map."
+
+espera_sc_nao_da:
+  - "{nome_}we won't make it to the safety car. We stop {quando} and put in {abastecer}. You can stay on the high map."
+
+nao_chega_espera_sc:
+  - "The fuel won't make the end, we need one stop. {plano}"
+
+nao_chega_mas_tem_sc:
+  - "Fuel is tight to the end, but the safety car is still to come, around lap {sai}, and it should save what's missing. High map for now. I'll confirm after it."
+
+economia_no_box_saida:
+  - "{nome_}we're on the low map. Put it on high now, for the pit exit."
+
 economia_tira_parada:
   - "{nome_}new strategy option: {paradas} instead of {antes}. We need to save {litros}, {por_volta} a lap. Start now and keep going until I tell you, about {voltas}. Map on low. That way we finish about {ganho} earlier."
 

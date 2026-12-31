@@ -56,8 +56,10 @@ export function ordinal(n) {
   return n + (["th", "st", "nd", "rd"][d] || "th");
 }
 
+export const casas = (v, n = 1) => numero(v, { minimumFractionDigits: n, maximumFractionDigits: n });
+
 export function litros(l) {
-  return l == null ? "—" : `${l.toFixed(1)} L`;
+  return l == null ? "—" : `${casas(l)} L`;
 }
 
 export function mes(ym) {

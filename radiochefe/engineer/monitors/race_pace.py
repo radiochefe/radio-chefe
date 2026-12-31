@@ -29,6 +29,8 @@ QUEDA_PCT, QUEDA_S = 0.006, 0.5
 ALERTA_DE_NOVO_VOLTAS = 5
 ATRAS_LENTO_S = 2.5
 TRANSITO_POR_VOLTA_S = 20.0
+VOLTANDO = 0.6
+RELARGADA_VOLTAS = 3
 PISTA_FRIA_C = 5.0
 PISTA_FRIA_SOZINHA_C = 8.0
 PRESO_S = 1.2
@@ -55,6 +57,8 @@ class RacePaceMonitor(Monitor):
         self.reset()
 
     def reset(self) -> None:
+        self.relargou: int | None = None
+        self.no_sc = False
         self.dist: dict[int, dict[int, float]] = {}
         self.dito_t = -1e9
         self.alerta_volta = self.elogio_volta = self.previsao_volta = self.ritmo_vale_volta = -99
@@ -244,6 +248,9 @@ class RacePaceMonitor(Monitor):
         f, p = ctx.frame, ctx.player
         if f is None or p is None or self.strategy is None or f.session.kind is not SessionKind.RACE:
             return
+        if self.no_sc and not f.flags.full_course_yellow:
+            self.relargou = ctx.laps_completed
+        self.no_sc = f.flags.full_course_yellow
         if self.olhou_t is not None and f.t - self.olhou_t < 1.0:
             return
         dt, self.olhou_t = min(f.t - self.olhou_t, 2.0) if self.olhou_t is not None else 0.0, f.t
@@ -253,6 +260,8 @@ class RacePaceMonitor(Monitor):
             self.transito[n] = self.transito.get(n, 0.0) + dt
 
     def _motivo(self, ctx: RaceContext, ultimas: list, melhores: list) -> str | None:
+        if self.relargou is not None and ultimas[0].number - self.relargou <= RELARGADA_VOLTAS:
+            return L("o trânsito depois da relargada", "the traffic after the restart")
         partes = []
         if all(self.transito.get(r.number, 0.0) >= TRANSITO_POR_VOLTA_S for r in ultimas):
             lento = next(iter(self.strategy.lentos_a_frente(ctx)), None)
@@ -273,6 +282,9 @@ class RacePaceMonitor(Monitor):
             return None
         if any(r.wet for r in ctx.laps[-3:]) or (ctx.player is not None and pneu_de_chuva(ctx.player.tyre_compound)):
             return None
+        restam = ctx.laps_remaining()
+        if any(r.stopped for r in ctx.laps[-3:]) or restam is not None and restam <= 1.05:
+            return None
         voltas = [r for r in ctx.laps if r.time and not r.first and not r.pit and r.green and not r.wet and not r.eco]
         if len(voltas) < 4:
             return None
@@ -281,7 +293,7 @@ class RacePaceMonitor(Monitor):
             return None
         ruins = [r for r in voltas[-3:] if not r.valid or r.time - base > max(ERRO_PCT * base, ERRO_S)]
         perda = [r.time - base for r in voltas[-2:]]
-        caiu = min(perda) > max(QUEDA_PCT * base, QUEDA_S)
+        caiu = min(perda) > max(QUEDA_PCT * base, QUEDA_S) and perda[1] > VOLTANDO * perda[0]
         if caiu and all(r.valid for r in voltas[-2:]):
             motivo = self._motivo(ctx, voltas[-2:], sorted(voltas[:-2], key=lambda r: r.time)[:3])
             if motivo:

@@ -1,3 +1,11 @@
+- versao: 0.3.63
+  data: 2026-12-31
+  pt-BR:
+    - "Com safety car programado, o rádio agora segura a parada para ele, e avisa se for preciso economizar para chegar lá."
+    - "Em corrida com várias classes, a volta ideal e a mais rápida na chuva abrem na sua classe."
+  en:
+    - "With a scheduled safety car, the radio now holds your stop for it, and tells you if you need to save fuel to get there."
+    - "In multiclass races, the ideal lap and the fastest lap in the rain now open on your own class."
 - versao: 0.3.62
   data: 2026-12-31
   pt-BR:

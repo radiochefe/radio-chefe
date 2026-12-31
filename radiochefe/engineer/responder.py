@@ -211,7 +211,7 @@ class Responder:
         f = ctx.frame
         if f is None or f.car.fuel_l is None:
             return None
-        use = fuel_mon.per_lap(ctx) or fuel_mon.provisional_per_lap(ctx)
+        use = fuel_mon.consumo_de_agora(ctx)
         is_race = f.session.kind is SessionKind.RACE and ctx.race_start_t is not None
         return f.car.fuel_l, use, is_race
 
@@ -270,10 +270,26 @@ class Responder:
         fora = self._fuel_outlook()
         if fora is not None and self._plano_do_combustivel() == "chega":
             return self._say("economizar", "economizar_nao_precisa", sobra=N.litros(fora[0]))
+        mon = self.e.fuel
+        if mon.espera is not None and (mon.espera.mandou or mon.mapa_baixo()) and (plano := mon.espera.texto(ctx)):
+            return self._say("economizar", "estrategia_plano", texto=self._ja_poupa(ctx) + plano)
         m = self._combustivel(i)
-        if m is not None:
+        if m is not None and mon.mapa_baixo():
+            m.text = self._ja_poupa(ctx) + m.text
+        elif m is not None:
             m.text = L("Agora não estamos economizando. ", "We're not saving fuel right now. ") + m.text
         return m
+
+    def _ja_poupa(self, ctx) -> str:
+        mon = self.e.fuel
+        if not mon.mapa_baixo():
+            return ""
+        normal, agora = mon._no_mapa(ctx)
+        if normal is None or not agora or sum(normal - x for x in agora) < 0.4:
+            return L("O mapa está no baixo, estamos economizando. Quanto já poupamos eu digo daqui a pouco. ",
+                     "The map is on low, we're saving. I'll tell you how much shortly. ")
+        return L(f"O mapa está no baixo, e já poupamos {N.litros(sum(normal - x for x in agora))}. ",
+                 f"The map is on low, and we've saved {N.litros(sum(normal - x for x in agora))}. ")
 
     def _com_economia(self, m):
         eco, ctx = self.e.economia, self.e.ctx
@@ -292,12 +308,13 @@ class Responder:
 
     def _fuel_outlook(self):
         ctx, mon = self.e.ctx, self.e.fuel
-        use = mon.per_lap(ctx) or mon.provisional_per_lap(ctx)
+        use = mon.consumo_de_agora(ctx)
         remaining = ctx.laps_remaining()
         fuel = ctx.frame.car.fuel_l
         if not use or remaining is None or fuel is None:
             return None
-        return fuel - use * remaining, mon.real_short(ctx, use), remaining, use
+        previsto = ctx.sc_previsto if not ctx.frame.flags.full_course_yellow else 0.0
+        return fuel - use * (remaining - previsto), mon.real_short(ctx, use), remaining, use
 
     def plano_do_clima(self) -> str:
         out = self._fuel_outlook() if self.e.ctx.frame is not None else None
@@ -444,6 +461,12 @@ class Responder:
                 " is lighter with no shine, I'd stop for slicks. The laps left pay for the stop."))
         if sem_consumo:
             return self._say("estrategia", self._sem_consumo_frase(), clima="")
+        if self.e.fuel.espera is not None and (plano := self.e.fuel.espera.texto(self.e.ctx)):
+            faltam = N.faltam_voltas(self.e.ctx.laps_remaining() or 0.0)
+            obrig = self.e.fuel.obrigatoria_pendente(self.e.ctx)
+            return self._say("estrategia", "estrategia_plano", texto=faltam[0].upper() + faltam[1:] + (
+                L(" contando esta, e ainda precisamos parar uma vez", " counting this one, and we still need to stop once"))
+                + (L(", que já é a obrigatória. ", ", which is also the mandatory one. ") if obrig else ". ") + plano)
         texto = self._estrategia_daqui(use)
         sc = self.e.strategy.plano_no_sc(self.e.ctx)
         if texto:

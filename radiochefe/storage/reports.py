@@ -516,7 +516,7 @@ class ReportWriter:
         s.meta_t = f.t
         mine = [c for c in f.cars if c.race_class == p.race_class and c.name]
         cls_pos = sorted(c.position for c in mine if c.position)
-        others = [c.best_lap for c in f.cars if c.best_lap]
+        others = [c.best_lap for c in mine if c.best_lap]
         antes = s.meta or {}
         s.meta = {
             "jogo": f.game, "pista_id": f.session.track_id, "pista": f.session.track_name,

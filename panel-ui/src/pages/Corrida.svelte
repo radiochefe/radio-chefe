@@ -15,7 +15,7 @@
   import { itensDosPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
-  import { duracaoDaProva, lados, ladosDaChuva, maisRapidaNaChuva, sobra, melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, ritmosDaCorrida, CHUVA_VOLTA, distanciaLider, voltasComChuva, voltasEconomizando, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
+  import { duracaoDaProva, lados, ladosDaChuva, sobra, melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, ritmosDaCorrida, CHUVA_VOLTA, distanciaLider, voltasComChuva, voltasEconomizando, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
 
   let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
@@ -317,7 +317,7 @@
     try {
       if (e.tipo === "box_saida") {
         const x = JSON.parse(e.detalhe);
-        return [x.parado_s ? t("cor.ev.parado", { s: x.parado_s.toFixed(1) }) : "", x.litros ? `+${x.litros} L` : "",
+        return [x.parado_s ? t("cor.ev.parado", { s: F.casas(x.parado_s) }) : "", x.litros ? `+${F.casas(x.litros)} L` : "",
           t("cor.ev.pit_lane", { s: x.pit_lane_s })].filter(Boolean).join(" · ");
       }
       if (e.tipo === "dano") {
@@ -395,13 +395,13 @@
   <div class="tiles">
     <div class="tile"><div class="label">{t("cor.sua_melhor")}</div><div class="value">{F.tempo(s.melhor_volta)}</div>
       {#if s.melhor_sessao && s.melhor_volta}
-        <div class="sub">{s.melhor_volta <= s.melhor_sessao + 0.0005 ? t("cor.mais_rapida") : t("cor.da_mais_rapida", { delta: F.delta(s.melhor_volta - s.melhor_sessao) })}</div>
+        <div class="sub">{s.melhor_volta <= s.melhor_sessao + 0.0005 ? t(s.multiclasse ? "cor.mais_rapida_classe" : "cor.mais_rapida") : t(s.multiclasse ? "cor.da_mais_rapida_classe" : "cor.da_mais_rapida", { delta: F.delta(s.melhor_volta - s.melhor_sessao) })}</div>
       {/if}
     </div>
     <div class="tile"><div class="label">{t("cor.recorde")}</div><div class="value">{F.tempo(d.recorde)}</div>
       <div class="sub">{t("cor.recorde_sub")}</div></div>
     <div class="tile"><div class="label">{t("cor.aba.voltas")}</div><div class="value">{s.voltas}</div>
-      <div class="sub">{s.comprimento ? `${(s.comprimento * s.voltas / 1000).toFixed(1)} km` : ""}</div></div>
+      <div class="sub">{s.comprimento ? `${F.casas(s.comprimento * s.voltas / 1000)} km` : ""}</div></div>
     {#if duracao}
       <div class="tile" data-teste="duracao"><div class="label">{t(corrida ? "cor.duracao" : "cor.duracao_tempo")}</div><div class="value">{F.duracao(duracao.s)}</div>
         <div class="sub">{t(`cor.duracao_${duracao.ate}`)}</div></div>
@@ -429,7 +429,7 @@
   {#if d.classificacao?.length && !F.soTempo(s.tipo)}
     <div class="card" style="margin: 14px 0"><h2>{corrida ? t("cor.classificacao") : t("cor.resultado")}</h2>
       <Classificacao linhas={d.classificacao} punicao={s.punicao_s || 0} multiclasse={!!s.multiclasse} modo={corrida ? "corrida" : "tempo"}
-        chuva={corrida ? maisRapidaNaChuva(d.classificacao, d.voltas) : null} selecionado={piloto || null} onescolher={(n) => (piloto = n || "")} /></div>
+        voltas={corrida ? d.voltas : null} selecionado={piloto || null} onescolher={(n) => (piloto = n || "")} /></div>
   {/if}
 
   {#if s.compactada}

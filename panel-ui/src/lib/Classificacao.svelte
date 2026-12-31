@@ -2,9 +2,9 @@
 
   import * as F from "./fmt.js";
   import { t } from "./i18n.svelte.js";
-  import { ganho, melhoresSetores as calcMelhoresSetores, voltaIdeal as calcVoltaIdeal } from "./calculos.js";
+  import { ganho, maisRapidaNaChuva, melhoresSetores as calcMelhoresSetores, voltaIdeal as calcVoltaIdeal } from "./calculos.js";
 
-  let { linhas = [], multiclasse = false, modo = "corrida", selecionado = null, onescolher = null, punicao = 0, chuva = null } = $props();
+  let { linhas = [], multiclasse = false, modo = "corrida", selecionado = null, onescolher = null, punicao = 0, voltas = null } = $props();
 
   const punicaoDe = (l) => Math.round((l.voce ? punicao : l.punicao_s) || 0);
 
@@ -15,8 +15,23 @@
   $effect(() => { aberto = false; });
   const linhasMostradas = $derived(aberto || linhas.length <= LIMITE ? linhas : linhas.slice(0, LIMITE));
 
-  const melhoresSetores = $derived(calcMelhoresSetores(linhas));
-  const voltaIdeal = $derived(calcVoltaIdeal(melhoresSetores));
+  let escolha = $state({});
+  $effect(() => { linhas; escolha = {}; });
+  const classes = $derived(multiclasse ? Object.keys(corDaClasse).filter((c) => c && c !== "null" && c !== "undefined") : []);
+
+  function quadro(nome, conta) {
+    const opcoes = classes.filter((c) => conta(linhas.filter((l) => l.classe === c)));
+    const minha = linhas.find((l) => l.voce)?.classe;
+    const quer = escolha[nome] === undefined ? minha : escolha[nome];
+    const qual = opcoes.includes(quer) ? quer : null;
+    return { nome, opcoes: classes.length > 1 && opcoes.length ? [...opcoes, null] : [], qual,
+      valor: conta(qual ? linhas.filter((l) => l.classe === qual) : linhas) };
+  }
+  const ideal = $derived(quadro("ideal", (ls) => { const s = calcMelhoresSetores(ls), total = calcVoltaIdeal(s); return total ? { total, setores: s } : null; }));
+  const naChuva = $derived(quadro("chuva", (ls) => (voltas ? maisRapidaNaChuva(ls, voltas) : null)));
+  const voltaIdeal = $derived(ideal.valor?.total);
+  const melhoresSetores = $derived(ideal.valor?.setores || []);
+  const chuva = $derived(naChuva.valor);
 
   const CORES = ["var(--critical)", "#4da3ff", "#3ddc97", "#ffb547", "#c08cff", "#2fd4c4", "#ff8fd1", "#b4e34a", "#ff9a52",
     "#9fb8ff"];
@@ -60,10 +75,19 @@
   const pct = (v) => `${(100 * v) / total}%`;
 </script>
 
+{#snippet filtro(q)}
+  {#if q.opcoes.length}
+    <div class="filtro" role="group" aria-label={t("cl.classe")} data-teste="filtro-{q.nome}">
+      {#each q.opcoes as c (c)}
+        <button class:ativo={q.qual === c} aria-pressed={q.qual === c} onclick={() => (escolha = { ...escolha, [q.nome]: c })}>{c ?? t("cor.todas")}</button>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
 {#if voltaIdeal}
 
   <div class="ideal">
-    <div class="ideal-topo"><span class="ideal-rotulo">{t("cl.ideal")}</span> <span class="ideal-total">{F.tempo(voltaIdeal)}</span></div>
+    <div class="ideal-topo"><span class="ideal-rotulo">{t("cl.ideal")}</span> <span class="ideal-total">{F.tempo(voltaIdeal)}</span>{@render filtro(ideal)}</div>
     <div class="ideal-setores">
       {#each melhoresSetores as s, i}
         <span class="ideal-setor"><span class="s-roxo">S{i + 1}</span> <span class="ideal-piloto">{s.nome}</span> {F.tempo(s.tempo)}</span>
@@ -74,7 +98,7 @@
 {#if chuva}
 
   <div class="ideal na-chuva" data-teste="mais-rapida-chuva">
-    <div class="ideal-topo"><span class="ideal-rotulo">{t("cl.na_chuva")}</span> <span class="ideal-total">{F.tempo(chuva.tempo)}</span></div>
+    <div class="ideal-topo"><span class="ideal-rotulo">{t("cl.na_chuva")}</span> <span class="ideal-total">{F.tempo(chuva.tempo)}</span>{@render filtro(naChuva)}</div>
 
     <div class="ideal-setores">
       <span class="ideal-setor"><span class="ideal-piloto">{chuva.nome}</span> {t("cor.volta_n", { n: chuva.n })}</span>
@@ -161,13 +185,19 @@
 
   .ideal { display: inline-flex; flex-direction: column; gap: 6px; font-size: 12px; padding: 8px 12px;
            margin-bottom: 10px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
-  .na-chuva { margin-left: 10px; vertical-align: top; }
+  .na-chuva { vertical-align: top; }
+  .ideal + .na-chuva { margin-left: 10px; }
+  .filtro { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; padding-left: 18px; }
+  .filtro button { padding: 3px 8px 2px; border: 1px solid var(--border-strong); border-radius: 6px; background: none; cursor: pointer;
+                   color: var(--text-secondary); font: inherit; font-size: 11px; font-weight: 600; }
+  .filtro button:hover { color: var(--text-primary); }
+  .filtro button.ativo { background: var(--brand); border-color: var(--brand); color: #fff; }
   .ideal-rotulo { font-weight: 700; color: var(--text-secondary); }
   .ideal-setor { font-family: var(--num); font-variant-numeric: tabular-nums; }
   .s-roxo { display: inline-block; background: var(--best); color: #fff; font-weight: 700; border-radius: 4px;
             line-height: 1; padding: 4px 5px 2px; margin-right: 4px; font-size: 13px; }
   @supports (text-box: trim-both cap alphabetic) { .s-roxo { text-box: trim-both cap alphabetic; padding: 4px 5px; } }
-  .ideal-topo { font-size: 13px; }
+  .ideal-topo { font-size: 13px; display: flex; align-items: baseline; gap: 5px; }
   .ideal-total { font-weight: 700; font-family: var(--num); }
   .ideal-setores { display: flex; flex-wrap: wrap; gap: 16px; }
   .ideal-piloto { font-weight: 600; margin-right: 2px; }

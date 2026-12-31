@@ -1,7 +1,7 @@
 
 
 import { acertoDoCarro } from "./acerto.js";
-import { CHUVA_VOLTA, parouNaChuva, porCondicao, ritmosDaCorrida, voltasSafetyCar } from "./calculos.js";
+import { CHUVA_VOLTA, parouNaChuva, porCondicao, ritmoMedio, ritmosDaCorrida, voltasSafetyCar } from "./calculos.js";
 import { oQueDecidiu } from "./estrategia.js";
 import * as F from "./fmt.js";
 import { t } from "./i18n.svelte.js";
@@ -50,23 +50,27 @@ export function resumoDoEngenheiro(sessao, voltas, { multiclasse = false, classi
         : t(`res.ritmo_${k}_so`, { media: F.tempo(r) }));
       texto = [t("res.ritmo_geral", { media: F.tempo(ritmos.geral) }), parte("seco", ritmos.seco, partes.seco), parte("chuva", ritmos.chuva, partes.chuva)].join(" ");
     } else {
-      const media = boas.reduce((a, v) => a + v.tempo, 0) / boas.length;
-      texto = t("res.ritmo", { media: F.tempo(media), dif: s1(media - melhor(boas)), melhor: F.tempo(melhor(boas)), n: boas.length });
+
+      const media = ritmoMedio(voltas.filter((v) => v.tempo > 0)), dif = media - melhor(boas);
+      texto = dif >= 0.05 ? t("res.ritmo", { media: F.tempo(media), dif: s1(dif), melhor: F.tempo(melhor(boas)) }) : t("res.ritmo_geral", { media: F.tempo(media) });
     }
     if (sessao.melhor_sessao && sessao.melhor_volta) {
       const d = sessao.melhor_volta - sessao.melhor_sessao;
-      texto += " " + (d <= 0.0005 ? t("res.vmr") : t("res.da_vmr", { d: s1(d) }));
+      texto += " " + t(d <= 0.0005 ? (multiclasse ? "res.vmr_classe" : "res.vmr") : multiclasse ? "res.da_vmr_classe" : "res.da_vmr", { d: s1(d) });
     }
     pontos.push({ chave: "ritmo", texto });
   }
 
+  const sc = voltasSafetyCar(eventos, voltas).map((x) => x.voltas);
+  const normal = (v) => !v.acerto?.rodou && !v.tanque?.poupou && !sc.some(([a, b]) => v.n >= a && v.n <= b);
+  const meio = (xs) => { const o = [...xs].sort((a, b) => a - b), k = o.length >> 1; return o.length % 2 ? o[k] : (o[k - 1] + o[k]) / 2; };
   const lugares = grupos.map(([k, vs]) => {
-    const comSetores = vs.filter((v) => (v.setores || []).length === 3 && v.setores.every((x) => x > 0));
+    const todas = vs.filter((v) => (v.setores || []).length === 3 && v.setores.every((x) => x > 0)), comSetores = todas.filter(normal);
     if (comSetores.length < 3) return null;
     const setor = [0, 1, 2].map((i) => {
       const xs = comSetores.map((v) => v.setores[i]);
-      const melhor = Math.min(...xs);
-      return { n: i + 1, melhor, perda: xs.reduce((a, x) => a + x, 0) / xs.length - melhor };
+      const melhor = Math.min(...todas.map((v) => v.setores[i]));
+      return { n: i + 1, melhor, perda: meio(xs) - melhor };
     });
     const pior = setor.reduce((a, b) => (b.perda > a.perda ? b : a));
     const ideal = setor.reduce((a, x) => a + x.melhor, 0);

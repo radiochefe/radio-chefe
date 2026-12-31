@@ -41,6 +41,7 @@ SC_CONFERE_S = 10.0
 PERTO_DO_FIM = 3.5
 LEMBRA_ALTO_VOLTAS = 1.0
 LEMBRA_ALTO_RESTAM = 0.8
+PEDIDO_VALE_S = 240.0
 NADA_POUPADO = 0.35
 ESQUECE_ESPERA_S = 12.0
 VEREDITO_VOLTAS = 2
@@ -105,6 +106,7 @@ class EconomiaMonitor(Monitor):
         self.antes_da_parada = 0.0
         self.box_volta: int | None = None
         self.falou_no_box = False
+        self.tanque_na_entrada: float | None = None
         self.disse_no_box = False
         self.fim_previsto: float | None = None
 
@@ -371,13 +373,17 @@ class EconomiaMonitor(Monitor):
     def _parado_no_box(self, ctx: RaceContext) -> Message | None:
         f = ctx.frame
         cap, restam = f.car.fuel_capacity_l, self._restam(ctx)
+        poupava = ctx.economizou or bool(ctx.laps and ctx.laps[-1].eco)
         if (self.falou_no_box or self.fuel is None or not self.fuel.fora_do_alto() or not cap or restam is None or restam < 2.0
-                or f.flags.full_course_yellow or not (self.ativa or ctx.economizou) or ctx.choveu):
+                or f.flags.full_course_yellow or not (self.ativa or poupava) or ctx.choveu):
             return None
         self.falou_no_box, self.disse_no_box = True, False
-        normal = self.normal or self.fuel.per_lap(ctx) or 0.0
+        normal = self.normal or self.fuel.consumo_cheio(ctx) or 0.0
+        tanque, certo = self._tanque_na_saida(ctx, cap)
         depois = max((self.paradas or 1) - 1, 0)
-        falta = normal * (restam + folga_no_fim(f.session.track_length)) - cap - depois * self._util(ctx, normal)
+        from radiochefe.engineer.monitors.fuel import folga
+        sobra = folga(normal) if certo else folga_no_fim(f.session.track_length)
+        falta = normal * (restam + sobra) - tanque - depois * self._util(ctx, normal)
         if not normal:
             return None
         self.pede_alto(ctx)
@@ -387,9 +393,15 @@ class EconomiaMonitor(Monitor):
             return self._no_box(ctx, "economia_no_box_alto")
         if falta / max(restam - SAIDA_VOLTAS - 0.5, 1.0) > self._poupa(ctx) * normal or depois:
             self.pediu_alto = None
-            return None
+            return self._no_box(ctx, "economia_no_box_saida")
         self.box_volta = ctx.laps_completed + 1 + SAIDA_VOLTAS
         return self._no_box(ctx, "economia_no_box_depois_baixo", volta=N.extenso(self.box_volta, feminino=True))
+
+    def _tanque_na_saida(self, ctx: RaceContext, cap: float) -> tuple[float, bool]:
+        agora, fuel = ctx.frame.car.fuel_l or 0.0, self.fuel
+        if self.tanque_na_entrada is None or fuel.litros_ditos is None or ctx.frame.t - fuel.litros_ditos_t > PEDIDO_VALE_S:
+            return cap, False
+        return min(cap, max(agora, self.tanque_na_entrada + fuel.litros_ditos)), True
 
     def _no_box(self, ctx: RaceContext, frase: str, **valores: str) -> Message | None:
         m = self.msg(ctx, "mapa", frase, Priority.ALTA, level=2, ttl=25, **valores)
@@ -426,6 +438,8 @@ class EconomiaMonitor(Monitor):
         if any(isinstance(e, ev.PitExited) and e.fuel_added for e in events):
             self.falhou = False
             self.paradas = self.paradas - 1 if self.paradas else self.paradas
+        if p.pit_mode is PitMode.NONE:
+            self.tanque_na_entrada = f.car.fuel_l
         if p.pit_mode is PitMode.STOPPED:
             m = self._parado_no_box(ctx)
             return [m] if m else []

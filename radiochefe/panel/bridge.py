@@ -35,6 +35,15 @@ PARADO_KMH = 5.0
 ANDANDO_KMH = 50.0
 
 
+def melhor_da_classe(sessao: dict, classificacao: list[dict]) -> float | None:
+    if not sessao.get("multiclasse"):
+        return sessao.get("melhor_sessao")
+    da_classe = [r["melhor"] for r in classificacao if r.get("classe") == sessao.get("classe") and r.get("melhor")]
+    if not da_classe:
+        return sessao.get("melhor_sessao")
+    return min(da_classe + ([sessao["melhor_volta"]] if sessao.get("melhor_volta") else []))
+
+
 def sem_sobra_da_sessao(tr: dict) -> dict:
     out = dict(tr)
     for chaves, vel in ((("d", "v", "a", "f", "m", "x", "z"), "v"), (("fd", "fv", "fa", "ff", "fm", "ft", "fs"), "fv")):
@@ -1163,6 +1172,7 @@ class Bridge:
             classificacao = json.loads(cl[0]["dados"]) if cl else []
         except Exception:  # noqa: BLE001 - banco antigo sem a tabela
             classificacao = []
+        s[0]["melhor_sessao"] = melhor_da_classe(s[0], classificacao)
         grupo = next((g["grupo"] for g in agrupar(self.corridas({"pista_id": s[0]["pista_id"]}))
                       if any(x["id"] == sid for x in g["grupo"])), [])
         fr = self._q("SELECT dados FROM freadas WHERE sessao = ?", (sid,))
@@ -1495,6 +1505,10 @@ class Bridge:
         camp = str(f.pop("camp", "") or "")
         a_mao, oficiais = self._sem_radio(f, camp), self._camps().oficiais(camp)
         gravadas = [c for c in self.corridas(f) if not camp or c["id"] in oficiais]
+        for c in gravadas:
+            if c.get("multiclasse"):
+                cl = self._q("SELECT dados FROM classificacao WHERE sessao = ?", (c["id"],))
+                c["melhor_sessao"] = melhor_da_classe(c, json.loads(cl[0]["dados"]) or [] if cl else [])
         for c in gravadas:
             if o := oficiais.get(c["id"]):
                 c.update(chegada=o["chegada"], chegada_classe=o["chegada"], abandono=o["abandono"], rapida=o["rapida"])

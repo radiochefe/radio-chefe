@@ -88,7 +88,7 @@
           <div class="info">
             <h3>{F.pista(p.pista)}</h3>
             {#if c}<div class="pais"><Bandeira pais={c} tamanho={18} />{nomePais(c, ingles)}</div>{/if}
-            <div class="km digitos">{p.comprimento ? `${(p.comprimento / 1000).toFixed(2)} km` : "—"}</div>
+            <div class="km digitos">{p.comprimento ? `${F.casas(p.comprimento / 1000, 2)} km` : "—"}</div>
             <div class="rodados">{t("pis.rodados", { km: F.numero(p.km, { maximumFractionDigits: 0 }) })}</div>
             <div class="muted ultima">{t("pis.ultima", { dia: F.dia(p.ultima) })}</div>
             <button class="btn" onclick={() => ir("pista", { id: p.pista_id })}>{t("pis.detalhes")} <Icon nome="voltar" tamanho={14} /></button>
