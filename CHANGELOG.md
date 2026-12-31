@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.62 (2026-12-31)
+
+- Tempo de cada volta mais limpo, e a volta mais rápida na chuva com os três setores.
+- *A cleaner lap time chart, and the fastest lap in the rain now shows its three sectors.*
+
 ## 0.3.61 (2026-12-31)
 
 - Chuva: o rádio avisa que ela vai engrossar, e só chama para o box com a pista molhada, perto do fim da volta.

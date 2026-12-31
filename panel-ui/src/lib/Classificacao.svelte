@@ -75,7 +75,11 @@
 
   <div class="ideal na-chuva" data-teste="mais-rapida-chuva">
     <div class="ideal-topo"><span class="ideal-rotulo">{t("cl.na_chuva")}</span> <span class="ideal-total">{F.tempo(chuva.tempo)}</span></div>
-    <div class="ideal-setores"><span class="ideal-setor"><span class="ideal-piloto">{chuva.nome}</span> {t("cor.volta_n", { n: chuva.n })}</span></div>
+
+    <div class="ideal-setores">
+      <span class="ideal-setor"><span class="ideal-piloto">{chuva.nome}</span> {t("cor.volta_n", { n: chuva.n })}</span>
+      {#each chuva.setores || [] as s, i}<span class="ideal-setor" data-teste="chuva-setor"><span class="s-roxo">S{i + 1}</span> {F.tempo(s)}</span>{/each}
+    </div>
   </div>
 {/if}
 

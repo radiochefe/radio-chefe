@@ -112,13 +112,14 @@
   });
 
   const tracoBox = () => ({ color: C.text, type: [5, 5], width: 1.5, opacity: 0.45 });
-  const linhasDoBox = (voltas, iniX, fimX, position) => {
+
+  const linhasDoBox = (voltas, iniX, fimX, position, so = false) => {
     let ultimo = -Infinity;
     return voltas.filter((n) => n >= iniX && n <= fimX).map((n) => {
       const cabe = (n - ultimo) / (fimX - iniX) > 0.05;
       if (cabe) ultimo = n;
-      return { xAxis: n, lineStyle: tracoBox(),
-        label: { show: cabe, formatter: t("cor.box"), color: C.text2, fontWeight: 600, position } };
+      return { xAxis: n, lineStyle: so ? { opacity: 0 } : tracoBox(),
+        label: { show: cabe, formatter: t("cor.box"), color: C.text, opacity: 1, fontWeight: 700, position } };
     });
   };
 
@@ -266,15 +267,15 @@
 
   const faixasEco = $derived(semSobrepor(voltasEconomizando(voltasVis), [...noSC, ...faixasChuva]));
   const corEco = $derived(C.series[2]);
-  const corChuva = "#6cb6ff";
   const opRitmo = $derived.by(() => {
     if (!d || validas.length < 2) return null;
     const med = ritmoMedio;
 
     const teto = Math.max(med, ritmos.chuva || 0, ritmos.economia || 0) * 1.08;
     const ini = voltasVis[0].n;
-    const dentro = (faixas, y, color, type = [6, 4]) => (y ? faixas.map(([a, b]) => [
-      { coord: [Math.max(a, ini), y], lineStyle: { color, type, width: 2.5, opacity: 1 } }, { coord: [b, y] }]).filter(([a, b]) => b.coord[0] > a.coord[0]) : []);
+
+    const dentro = (faixas, y) => (y ? faixas.map(([a, b]) => [
+      { coord: [Math.max(a, ini), y], lineStyle: tracoBox() }, { coord: [b, y] }]).filter(([a, b]) => b.coord[0] > a.coord[0]) : []);
     const verdes = lados(faixasEco).map(([a, b]) => faixa(a, b, corEco, 0.2));
 
     const fimEixo = voltasVis[voltasVis.length - 1].n, eco = lados(faixasEco);
@@ -302,9 +303,8 @@
       yAxis: eixoY({ type: "value", scale: true, max: teto, axisLabel: { color: C.muted, formatter: (v) => (v === teto ? "" : F.tempo(v)) } }),
       series: [{
         type: "line", data: pts, lineStyle: { width: 2, color: C.series[0] }, symbolSize: 8,
-        markLine: { symbol: "none", silent: true, data: [...dentro(fora, ritmos.seco || med, C.text), ...dentro(ladosChuva, ritmos.chuva, corChuva, [2, 4]), ...dentro(eco, ritmos.economia, corEco),
-          ...linhasDoBox(paradas, voltasVis[0].n, voltasVis[voltasVis.length - 1].n, "end")], label: { show: false },
-          lineStyle: { color: C.text, opacity: 0.75, type: "dashed", width: 1.5 } },
+        markLine: { symbol: "none", silent: true, data: [...dentro(fora, ritmos.seco || med), ...dentro(ladosChuva, ritmos.chuva), ...dentro(eco, ritmos.economia),
+          ...linhasDoBox(paradas, voltasVis[0].n, voltasVis[voltasVis.length - 1].n, "end", true)], label: { show: false }, lineStyle: tracoBox() },
         markArea: verdes.length ? { silent: true, data: [...(areas?.data || []), ...verdes] } : areas,
       }],
     };
@@ -529,8 +529,8 @@
           <span style="color:{C.critical}">●</span> {t("cor.com_box")} &nbsp;
           {#if ritmoMedio}{#if !ritmos.geral}<span class="tracejado" aria-hidden="true"></span> {/if}{t("cor.ritmo", { tempo: F.tempo(ritmos.geral ?? ritmoMedio) })}{/if}
           {#if ritmos.seco}&nbsp; <span data-teste="ritmo-seco"><span class="tracejado" aria-hidden="true"></span> {t("cor.ritmo_seco", { tempo: F.tempo(ritmos.seco) })}</span>{/if}
-          {#if faixasChuva.length || ritmos.chuva}&nbsp; <span data-teste="ritmo-chuva"><span class="faixa-ritmo" class:traco={ritmos.chuva} aria-hidden="true" style:--f={C.muted} style:--t={corChuva}></span>{ritmos.chuva ? t("cor.ritmo_chuva", { tempo: F.tempo(ritmos.chuva) }) : t("cor.chuva")}</span>{/if}
-          {#if faixasEco.length}&nbsp; <span data-teste="ritmo-economia" title={t("cor.ritmo_economia_dica")}><span class="faixa-ritmo" class:traco={ritmos.economia} aria-hidden="true" style:--f={corEco} style:--t={corEco}></span>{ritmos.economia ? t("cor.ritmo_economia", { tempo: F.tempo(ritmos.economia) }) : t("cor.economizando")}</span>{/if}
+          {#if faixasChuva.length || ritmos.chuva}&nbsp; <span data-teste="ritmo-chuva"><span class="faixa-ritmo" class:traco={ritmos.chuva} aria-hidden="true" style:--f={C.muted}></span>{ritmos.chuva ? t("cor.ritmo_chuva", { tempo: F.tempo(ritmos.chuva) }) : t("cor.chuva")}</span>{/if}
+          {#if faixasEco.length}&nbsp; <span data-teste="ritmo-economia" title={t("cor.ritmo_economia_dica")}><span class="faixa-ritmo" class:traco={ritmos.economia} aria-hidden="true" style:--f={corEco}></span>{ritmos.economia ? t("cor.ritmo_economia", { tempo: F.tempo(ritmos.economia) }) : t("cor.economizando")}</span>{/if}
           {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}{/if}
         </div>
       {:else if aba === "pneus"}
@@ -684,10 +684,10 @@
     background: var(--text-secondary, #8a8f98); opacity: .35; }
   .faixa-ritmo { display: inline-block; position: relative; width: 22px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -2px;
     background: color-mix(in srgb, var(--f) 30%, transparent); }
-  .faixa-ritmo.traco::after { content: ""; position: absolute; inset: 5px 2px auto; border-top: 2px dashed var(--t); }
+  .faixa-ritmo.traco::after { content: ""; position: absolute; inset: 5px 2px auto; border-top: 2px dashed var(--text-primary); opacity: .45; }
   .compactada { margin-top: 14px; font-size: 13px; }
   .tracejado { display: inline-block; width: 18px; vertical-align: middle; border-top: 2px dashed var(--text-primary);
-               opacity: .75; margin-right: 2px; }
+               opacity: .45; margin-right: 2px; }
   .filtro-piloto { margin-left: auto; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-secondary); }
   .filtro-piloto select { max-width: 200px; }
   .vazio-piloto { padding: 16px 0; }

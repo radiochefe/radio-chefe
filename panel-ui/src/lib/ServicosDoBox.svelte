@@ -18,12 +18,12 @@
   ]);
   const x = $derived(Object.fromEntries(lista.map((l) => [l.k, l.x])));
   const juntos = $derived(x.combustivel && x.pneus && x.pneus[0] < x.combustivel[1] - 1);
-  const tempos = $derived([["pit.t_parado", passou ? null : box.parado], ["pit.na_pista", box.pista], ["pit.perdido", box.perdido]].filter(([, v]) => v));
+  const tempos = $derived([["pit.t_parado", passou ? null : box.parado], ["pit.na_pista", box.pista]].filter(([, v]) => v));
   const nome = { combustivel: "pit.combustivel", pneus: "pit.troca", conserto: "pit.conserto" };
 </script>
 
 <div class="serv" data-teste="pit-servicos">
-  {#if !saiu}<div class="tempos" data-teste="pit-tempos">{#each tempos as [k, v] (k)}<div title={k === "pit.perdido" ? t("pit.perdido_dica") : undefined}><span>{t(k)}</span><b>{t("pit.seg", { s: n1(v) })}</b></div>{/each}</div>{/if}
+  {#if !saiu}<div class="tempos" data-teste="pit-tempos">{#each tempos as [k, v] (k)}<div><span>{t(k)}</span><b>{t("pit.seg", { s: n1(v) })}</b></div>{/each}</div>{/if}
   {#if saiu || box.pagou}
     <div class="linha punicao" class:primeira={saiu} data-teste={saiu ? "pit-abandonou" : "pit-pagou"}>
       <span class="nome"><i style:background="#e5484d" style:border-color="#e5484d"></i>{t(saiu ? "pit.abandonou" : "pit.pagou")}</span>

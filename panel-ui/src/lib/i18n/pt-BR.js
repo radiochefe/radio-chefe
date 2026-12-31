@@ -292,8 +292,6 @@ export default {
   "cor.aba.pneus": "Pneus",
   "pit.parou": "Parou {s} s",
   "pit.t_parado": "Parado na vaga",
-  "pit.perdido": "Tempo perdido",
-  "pit.perdido_dica": "Quanto a parada custou perto do ritmo das voltas ao redor dela",
   "pit.juntos": "Combustível e pneus andam ao mesmo tempo: os dois não se somam.",
   "pit.conserto_dica": "o que sobrou depois do resto (estimado)",
   "pit.na_pista": "Da entrada à saída do box",

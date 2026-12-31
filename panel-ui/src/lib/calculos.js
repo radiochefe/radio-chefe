@@ -67,10 +67,10 @@ export function maisRapidaNaChuva(linhas, voltas) {
   const vale = (n) => chovia.has(n) && chovia.has(n - 1);
   let melhor = null;
   for (const l of linhas || []) {
-    const dele = l.voce ? (voltas || []).map((v) => [v.n, v.tempo, v.pit, v.valida]) : l.voltas_det || [];
+    const dele = l.voce ? (voltas || []).map((v) => [v.n, v.tempo, v.pit, v.valida, 0, 0, v.setores]) : l.voltas_det || [];
     const trocou = parouNaChuva(l.paradas, voltas);
-    for (const [n, tempo, pit, valida] of dele)
-      if (n > trocou && vale(n) && tempo > 0 && !pit && valida && (!melhor || tempo < melhor.tempo)) melhor = { nome: l.nome, tempo, n };
+    for (const [n, tempo, pit, valida, , , setores] of dele)
+      if (n > trocou && vale(n) && tempo > 0 && !pit && valida && (!melhor || tempo < melhor.tempo)) melhor = { nome: l.nome, tempo, n, setores: setores?.length === 3 && setores.every((x) => x > 0) ? setores : null };
   }
   return melhor;
 }

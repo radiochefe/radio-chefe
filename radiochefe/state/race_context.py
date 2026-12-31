@@ -862,13 +862,15 @@ class RaceContext:
             out[c.index] = prog + (driving / pace if pace else 0.0)
         return out
 
-    def tyre_wear_max(self) -> float | None:
-        tyres = self.frame.car.tyres if self.frame else ()
+    def tyre_wear_max(self, f: TelemetryFrame | None = None) -> float | None:
+        f = f or self.frame
+        tyres = f.car.tyres if f else ()
         vals = [t.wear for t in tyres if t.wear is not None]
         return max(vals) if vals else None
 
-    def tyre_wear_avg(self) -> float | None:
-        tyres = self.frame.car.tyres if self.frame else ()
+    def tyre_wear_avg(self, f: TelemetryFrame | None = None) -> float | None:
+        f = f or self.frame
+        tyres = f.car.tyres if f else ()
         vals = [t.wear for t in tyres if t.wear is not None]
         return sum(vals) / len(vals) if len(vals) == 4 else None
 
@@ -1220,6 +1222,7 @@ class RaceContext:
                                              else self._grid_parado_classe) or field.class_position(f, p)
                 self.fuel_at_race_start = f.car.fuel_l
                 self.fuel_at_lap_start, self._lap_fuel_added = f.car.fuel_l, 0.0
+                self._pela_metade = False
                 self.track_temp_at_start = f.weather.track_c
                 self.grid_positions = {c.index: grid.get(c.index, c.position) for c in f.cars if c.position}
                 out.append(ev.RaceStarted(t, p.position))
@@ -1397,8 +1400,8 @@ class RaceContext:
             self._pending_laps.append(LapRecord(
                 p.laps_completed, t, None, used, not self.lap_invalid, self.lap_pit, self.lap_green, first,
                 top_speed=self._lap_top or None, sectors=tuple(self._sector_times),
-                damaged=self.damaged_since_lap is not None, wear=self.tyre_wear_max(),
-                wear_avg=self.tyre_wear_avg(),
+                damaged=self.damaged_since_lap is not None,
+                wear=self.tyre_wear_max(prev), wear_avg=self.tyre_wear_avg(prev),
                 full_throttle=self._lap_ft[0] / self._lap_ft[1] if self._lap_ft[1] >= 50 else None,
                 stopped=self._lap_stopped, rain=self._lap_rain, eco=self.economizou,
                 wot_per_rev=self._lap_wot[0] / self._lap_wot[1] if self._lap_wot[2] >= WOT_MIN_S else None,

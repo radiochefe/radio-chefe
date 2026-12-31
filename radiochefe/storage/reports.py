@@ -21,7 +21,7 @@ from radiochefe.storage.rastros import Rastros
 from radiochefe.storage.tanque import Tanque
 from radiochefe.storage.transito import Transito
 from radiochefe.storage.trechos import MIN_M, Trecho, Trechos
-from radiochefe.telemetry.model import DIA_TESTE, MODOS_DE_TEMPO, PitMode, SessionKind
+from radiochefe.telemetry.model import DIA_TESTE, MODOS_DE_TEMPO, PitMode, SessionKind, SessionPhase
 
 log = logging.getLogger(__name__)
 _JA_FALHOU: set[str] = set()
@@ -498,7 +498,8 @@ class ReportWriter:
             self._pneus(ctx, s, trecho)
             s.tanque.observe(ctx, trecho)
             s.danos.observe(ctx, trecho)
-            _sem_derrubar(s.freadas.observe, f, p, lap_now)
+            if modo != "corrida" or f.session.phase is not SessionPhase.COUNTDOWN:
+                _sem_derrubar(s.freadas.observe, f, p, lap_now)
             if modo == "corrida":
                 _sem_derrubar(s.transito.observe, f, p, lap_now)
         if modo not in MODOS_DE_TEMPO:

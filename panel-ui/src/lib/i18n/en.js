@@ -291,8 +291,6 @@ export default {
   "cor.aba.pneus": "Tyres",
   "pit.parou": "Stopped {s} s",
   "pit.t_parado": "Stopped in the box",
-  "pit.perdido": "Time lost",
-  "pit.perdido_dica": "What the stop cost against the pace of the laps around it",
   "pit.juntos": "Fuel and tyres run at the same time: they do not add up.",
   "pit.conserto_dica": "what was left after the rest (estimate)",
   "pit.na_pista": "Pit entry to exit",
