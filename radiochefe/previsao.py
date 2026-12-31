@@ -10,8 +10,9 @@ RIVAIS = 5
 
 class _Contas:
     def __init__(self, camp: dict, classe: str | None) -> None:
-        self.regras = K.limpar_regras(camp.get("regras"))
-        self.ultima = max(len(self.regras["pontos"]), len(self.regras["pontos_2"]))
+        self.regras = K.regras_da_classe(camp, K.limpar_regras(camp.get("regras")), classe)
+        outras = [x["pontos"] for x in self.regras["tabelas"]]
+        self.ultima = max(map(len, (self.regras["pontos"], self.regras["pontos_2"], *outras)))
         self.etapas, self.quais = K._corridas(camp, self.regras, classe)
         self.faltam = K.que_faltam(self.regras, self.quais)
         self.todas = [*(r[0] for r in self.quais), *(n for n, _ in self.faltam)]
@@ -24,8 +25,8 @@ class _Contas:
         a, b = self.final(eu, self.em(1, extra=True)), self.final(rival, self.em(0))
         return a > b or (a == b and self.vitorias[eu] + len(self.faltam) >= self.vitorias[rival])
 
-    def base(self, pos: int, corrida: int = 1) -> float:
-        p = K.pontos_da(self.regras, corrida)
+    def base(self, pos: int, corrida: int = 1, etapa: int = 0) -> float:
+        p = K.pontos_da(self.regras, corrida, etapa)
         return p[pos - 1] if 0 < pos <= len(p) else 0.0
 
     def final(self, nome: str, futuras: list[float], faltou: float | None = None) -> float:
@@ -45,7 +46,7 @@ class _Contas:
         return K._na_agenda(self.regras, rodada)["pontos"]
 
     def em(self, pos: int, extra: bool = False) -> list[float]:
-        return [self.base(pos, k) * self.peso(n) + (K.bonus_da(self.regras, n, k) if extra else 0.0) for n, k in self.faltam]
+        return [self.base(pos, k, n) * self.peso(n) + (K.bonus_da(self.regras, n, k) if extra else 0.0) for n, k in self.faltam]
 
     def ritmo(self, nome: str) -> tuple[float, int]:
         ult = [(x, r[1]) for x, r in zip(self.piloto[nome], self.quais, strict=True) if x][-ULTIMAS:]
@@ -56,7 +57,8 @@ class _Contas:
         return self.base(x["pos"], corrida) if not x["dsq"] and (self.regras["abandono_pontua"] or not x["fora"]) else 0.0
 
     def no_ritmo(self, nome: str) -> list[float]:
-        return [self.ritmo(nome)[0] * self.peso(n) for n, _ in self.faltam]
+        media, pos = self.ritmo(nome)
+        return [(self.base(pos, k, n) if K.tabela_da(self.regras, n) else media) * self.peso(n) for n, k in self.faltam]
 
     def precisa(self, nome: str, alvo: float) -> int | None:
         if self.final(nome, self.em(0)) > alvo:

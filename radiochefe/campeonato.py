@@ -4,14 +4,17 @@ import re
 import unicodedata
 from functools import lru_cache
 
+from radiochefe.pista_pelo_nome import e_pista, mesma_pista
 from radiochefe.telemetry.model import class_family
 
 VOCE = "::voce::"
 MAX_POSICOES = 60
 MAX_TEXTO = 60_000
+MAX_TABELAS = 12
 PONTOS_F1 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 CORES = ("vermelho", "azul", "verde", "laranja", "roxo", "grafite")
 REGRAS = {"pontos": PONTOS_F1, "pole": 0.0, "melhor_volta": 0.0, "treino": 0.0, "descartes": 0, "abandono_pontua": False,
+          "percentual": 0,
           "etapas_previstas": 0, "corridas_por_etapa": 1,
           "descarte_corrida": False,
           "dsq_descarta": False,
@@ -23,6 +26,8 @@ REGRAS = {"pontos": PONTOS_F1, "pole": 0.0, "melhor_volta": 0.0, "treino": 0.0, 
           "equipes": True,
           "pontos_2": [],
           "sprint": 0,
+          "tabelas": [],
+          "descartes_classe": {},
           "texto": "",
           "calendario": []}
 
@@ -42,6 +47,7 @@ def limpar_regras(r: dict | None) -> dict:
             "melhor_volta": max(0.0, _num(r.get("melhor_volta"))),
             "treino": max(0.0, _num(r.get("treino"))),
             "descartes": int(max(0, _num(r.get("descartes"), 50))), "abandono_pontua": bool(r.get("abandono_pontua")),
+            "percentual": int(max(0, _num(r.get("percentual"), 100))),
             "etapas_previstas": int(max(0, _num(r.get("etapas_previstas"), 100))),
             "corridas_por_etapa": int(max(1, _num(r.get("corridas_por_etapa", 1), 5))),
             "descarte_corrida": bool(r.get("descarte_corrida")), "dsq_descarta": bool(r.get("dsq_descarta")),
@@ -49,6 +55,12 @@ def limpar_regras(r: dict | None) -> dict:
             "pole_primeira": bool(r.get("pole_primeira", True)), "presenca": int(max(0, _num(r.get("presenca"), 100))),
             "equipe_carros": int(max(0, _num(r.get("equipe_carros"), 20))),
             "sprint": (2 if r.get("sprint") == 2 else 1) if r.get("sprint") in (1, 2) and outra and outra != pontos else 0,
+            "tabelas": [{"nome": " ".join(str(x.get("nome") or "").split())[:40], "pontos": _limpar_pontos(x.get("pontos"))}
+                        for x in (r.get("tabelas") if isinstance(r.get("tabelas"), list) else [])[:MAX_TABELAS]
+                        if isinstance(x, dict)],
+            "descartes_classe": {c: int(max(0, _num(n, 50))) for k, n in list(
+                (r.get("descartes_classe") if isinstance(r.get("descartes_classe"), dict) else {}).items())[:20]
+                if (c := classe_certa(str(k))[:30])},
             "texto": str(r.get("texto") or "")[:MAX_TEXTO],
             "calendario": [_da_agenda(x) for x in (r.get("calendario") if isinstance(r.get("calendario"), list) else [])[:100]]}
 
@@ -60,7 +72,14 @@ def _limpar_pontos(x: object) -> list[float]:
     return pontos
 
 
-def pontos_da(regras: dict, corrida: int) -> list[float]:
+def tabela_da(regras: dict, etapa: int) -> int:
+    n = _na_agenda(regras, etapa).get("tabela", 0)
+    return n if 0 < n <= len(regras["tabelas"]) and regras["tabelas"][n - 1]["pontos"] else 0
+
+
+def pontos_da(regras: dict, corrida: int, etapa: int = 0) -> list[float]:
+    if n := tabela_da(regras, etapa):
+        return regras["tabelas"][n - 1]["pontos"]
     return regras["pontos_2"] if corrida > 1 and regras["pontos_2"] else regras["pontos"]
 
 
@@ -71,7 +90,8 @@ def _da_agenda(x: object) -> dict:
     x = {k: v for k, v in x.items() if k not in auto}
     return {"nome": " ".join(str(x.get("nome") or "").split())[:60], "data": str(x.get("data") or "")[:12],
             "corridas": int(max(0, _num(x.get("corridas"), 5))), **{k: v if v > 0 else 1.0 for k, v in vezes.items()},
-            "descarta": bool(x.get("descarta", True))}
+            "descarta": bool(x.get("descarta", True)),
+            **({"tabela": n} if (n := int(max(0, _num(x.get("tabela"), MAX_TABELAS)))) else {})}
 
 
 def _na_agenda(regras: dict, etapa: int) -> dict:
@@ -141,8 +161,9 @@ def resultado_da_corrida(classificacao: list[dict]) -> list[dict]:
         if not nome:
             continue
         vistos = sum(1 for x in out if x["nome"] == nome or x["nome"].startswith(nome + " ("))
-        out.append({"nome": f"{nome} ({vistos + 1})" if vistos else nome, "classe": class_family(r.get("classe")),
-                    "pos": len(out) + 1, "largada": r.get("largada"), "melhor": r.get("melhor"), "fora": bool(r.get("fora")),
+        out.append({"nome": f"{nome} ({vistos + 1})" if vistos else nome, "classe": classe_certa(r.get("classe")),
+                    "pos": len(out) + 1, "voltas": r.get("voltas"),
+                    "largada": r.get("largada"), "melhor": r.get("melhor"), "fora": bool(r.get("fora")),
                     "dsq": bool(r.get("desclassificado"))})
     return out
 
@@ -157,7 +178,8 @@ def resultado_a_mao(linhas: object, conhecidos: dict[str, str], meus: str | list
         nome = VOCE if nome.casefold() in eu else conhecidos.get(nome.casefold(), nome)
         if not nome or any(x["nome"] == nome for x in out) or len(out) >= MAX_POSICOES:
             continue
-        linha = {"nome": nome, "classe": str(r.get("classe") or "")[:60], "pos": len(out) + 1, "largada": None, "melhor": None,
+        linha = {"nome": nome, "classe": classe_certa(str(r.get("classe") or "")[:60]), "pos": len(out) + 1,
+                 "largada": None, "melhor": None,
                  "fora": bool(r.get("fora")), "dsq": bool(r.get("dsq"))}
         if r.get("equipe"):
             linha["equipe"] = " ".join(str(r["equipe"]).split())[:40]
@@ -177,7 +199,7 @@ def resultado_a_mao(linhas: object, conhecidos: dict[str, str], meus: str | list
 def pelos_pontos(resultado: list[dict], oficiais: dict[str, float], regras: dict) -> dict[str, float]:
     tabela_p = regras["pontos"]
     ajustes: dict[str, float] = {}
-    if regras["pontos_2"]:
+    if regras["pontos_2"] or regras["tabelas"]:
         return ajustes
 
     def da(pos: int) -> float:
@@ -186,7 +208,7 @@ def pelos_pontos(resultado: list[dict], oficiais: dict[str, float], regras: dict
     quem, pos = [], 0
     for r in resultado:
         pos += 1 + r.get("vagas", 0)
-        if r["nome"] in oficiais and not r["dsq"] and (regras["abandono_pontua"] or not r["fora"]):
+        if r["nome"] in oficiais and not r["dsq"] and (not r["fora"] or regras["abandono_pontua"] and not regras["percentual"]):
             quem.append((r, pos, oficiais[r["nome"]]))
     pula = 0
     for i, (r, pos, p) in enumerate(quem):
@@ -214,7 +236,7 @@ def pelo_documento(camp: dict, etapas: list[dict], mudou_regra: bool = False) ->
             for e, x, r in zip(camp["etapas"], corridas, quais, strict=True):
                 if id(e) in minhas:
                     b = _na_agenda(regras, r[0])["bonus"] * _num(e.get("peso", 1) or 1, 10)
-                    yield (e, {v["original"]: v for v in x.values()}, min(r[1], 2),
+                    yield (e, {v["original"]: v for v in x.values()}, (min(r[1], 2), r[0] if tabela_da(regras, r[0]) else 0),
                            *(regras[k] * b for k in ("pole", "melhor_volta", "treino")))
 
     def base(x: dict, nome: str) -> float:
@@ -230,7 +252,7 @@ def pelo_documento(camp: dict, etapas: list[dict], mudou_regra: bool = False) ->
         return any(d.get("mais_rapida") for d in e["doc"].values())
 
     def vale(v: dict) -> bool:
-        return not v["dsq"] and (regras["abandono_pontua"] or not v["fora"])
+        return not v["dsq"] and (not v["fora"] or v["abandono_vale"])
 
     for e, x, _, vp, vv, _ in list(contas()):
         if vv and not any(x[n]["volta"] for n in x):
@@ -239,16 +261,16 @@ def pelo_documento(camp: dict, etapas: list[dict], mudou_regra: bool = False) ->
             if len(quem) == 1:
                 next(r for r in e["resultado"] if r["nome"] == quem[0])["volta"] = True
     linhas = list(contas())
-    dadas: dict[tuple[int, int], list[float]] = {}
+    dadas: dict[tuple[tuple[int, int], int], list[float]] = {}
     for e, x, k, *_ in linhas:
         for n in com_pontos(e, x):
             if not (x[n]["volta"] or x[n]["pole"] or x[n]["fora"] or x[n]["dsq"]):
                 dadas.setdefault((k, x[n]["pos"]), []).append(e["doc"][n]["pontos"])
     comum = {q: max(sorted(set(v)), key=v.count) for q, v in dadas.items()}
-    outra = {k: 2 * sum(v != (pontos_da(regras, k)[q[1] - 1:q[1]] or [0.0])[0] for q, v in comum.items() if q[0] == k)
-             > sum(1 for q in comum if q[0] == k) for k in (1, 2)}
+    outra = {k: 2 * sum(v != (pontos_da(regras, *k)[q[1] - 1:q[1]] or [0.0])[0] for q, v in comum.items() if q[0] == k)
+             > sum(1 for q in comum if q[0] == k) for k in {linha[2] for linha in linhas}}
 
-    def sobra(e: dict, x: dict, k: int, nome: str) -> float | None:
+    def sobra(e: dict, x: dict, k: tuple[int, int], nome: str) -> float | None:
         da = comum.get((k, x[nome]["pos"])) if outra[k] else base(x, nome)
         return None if da is None else round(e["doc"][nome]["pontos"] - da, 2)
 
@@ -300,10 +322,25 @@ def regra_do_treino(camp: dict, etapas: list[dict]) -> None:
             agenda[r[0] - 1]["bonus"] = 2.0
 
 
+_CLASSES = {"lmdh": "LMDh", "lmh": "LMDh", "hypercar": "LMDh", "hypercars": "LMDh", "gtp": "LMDh", "gt3gen2": "GT3_Gen2",
+            "gt3g2": "GT3_Gen2", "gt3gen1": "GT3", "gt3g1": "GT3", "gt3": "GT3", "lmp2": "LMP2", "gte": "GTE", "gt1": "GT1"}
+
+
+def classe_certa(classe: str | None) -> str:
+    familia = class_family(classe)
+    return _CLASSES.get(re.sub(r"[^a-z0-9]", "", familia.lower()), familia)
+
+
 def _com_classe(etapas: list[dict]) -> list[dict]:
-    de = {r["nome"]: class_family(r["classe"]) for e in etapas for r in e.get("resultado") or [] if r["classe"]}
-    return [{**e, "resultado": [{**r, "classe": class_family(r["classe"]) or de.get(r["nome"], "")}
-                                for r in e.get("resultado") or []]}
+    do_jogo = {classe_certa(r["classe"]) for e in etapas if not e.get("manual") for r in e.get("resultado") or []}
+    so_gen2 = "GT3_Gen2" in do_jogo and "GT3" not in do_jogo
+
+    def certa(classe: str) -> str:
+        c = classe_certa(classe)
+        return "GT3_Gen2" if so_gen2 and c == "GT3" else c
+
+    de = {r["nome"]: certa(r["classe"]) for e in etapas for r in e.get("resultado") or [] if r["classe"]}
+    return [{**e, "resultado": [{**r, "classe": certa(r["classe"]) or de.get(r["nome"], "")} for r in e.get("resultado") or []]}
             for e in etapas]
 
 
@@ -339,12 +376,19 @@ def _pelo_calendario(etapa: dict, agenda: list[dict]) -> int:
         dia = (datetime.fromisoformat(quando) - timedelta(hours=6 if madrugada else 0)).date().isoformat()
     except ValueError:
         dia = ""
-    nome = _limpo_nome(etapa.get("nome") or "")
-    mesma = [i for i, e in enumerate(agenda, 1) if nome and (x := _limpo_nome(e.get("nome") or "")) and (
-        nome == x or nome.startswith(x + " ") or x.startswith(nome + " "))]
+    nome = etapa.get("nome") or ""
+    mesma = [i for i, e in enumerate(agenda, 1) if _mesmo_nome(nome, e.get("nome") or "")]
     if dia and (hoje := [i for i, e in enumerate(agenda, 1) if e.get("data") == dia]):
-        return next((i for i in hoje if i in mesma), hoje[0])
+        if na_pista := [i for i in hoje if i in mesma]:
+            return na_pista[0]
+        return mesma[0] if len(mesma) == 1 and e_pista(agenda[hoje[0] - 1].get("nome") or "") else hoje[0]
     return mesma[0] if len(mesma) == 1 else 0
+
+
+@lru_cache(maxsize=8192)
+def _mesmo_nome(a: str, b: str) -> bool:
+    x, y = _limpo_nome(a), _limpo_nome(b)
+    return bool(x and y) and (x == y or x.startswith(y + " ") or y.startswith(x + " ") or bool(mesma_pista(b, [("esta", a)])))
 
 
 @lru_cache(maxsize=8192)
@@ -382,6 +426,21 @@ def rodadas(camp: dict) -> list[list[int]]:
     return out
 
 
+def _do_vencedor(linhas: list[dict]) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for r in linhas:
+        if not r.get("dsq") and r.get("voltas"):
+            out.setdefault(r["classe"], r["voltas"])
+    return out
+
+
+def _abandono_vale(regras: dict, r: dict, voltas: dict[str, int]) -> bool:
+    if not regras["abandono_pontua"] or not regras["percentual"]:
+        return regras["abandono_pontua"]
+    total = voltas.get(r["classe"])
+    return bool(total) and 100 * (r.get("voltas") or 0) >= regras["percentual"] * (total or 0)
+
+
 def pontos_da_etapa(etapa: dict, regras: dict, classe: str | None, iguais: dict[str, str],
                     rodada: tuple[int, int] = (1, 1)) -> dict[str, dict]:
     dia = _na_agenda(regras, rodada[0])
@@ -396,11 +455,12 @@ def pontos_da_etapa(etapa: dict, regras: dict, classe: str | None, iguais: dict[
     volta = min(tempos, key=lambda r: r["melhor"])["nome"] if tempos else None
     volta = next((r["nome"] for r in linhas if r.get("volta")), volta)
     out: dict[str, dict] = {}
-    tabela_p = pontos_da(regras, rodada[1])
+    tabela_p = pontos_da(regras, rodada[1], rodada[0])
+    voltas = _do_vencedor(linhas)
     for r in linhas:
         if r["nome"] in out:
             continue
-        vale = not r.get("dsq") and (regras["abandono_pontua"] or not r.get("fora"))
+        vale = not r.get("dsq") and (not r.get("fora") or _abandono_vale(regras, r, voltas))
         p = tabela_p[r["pos"] - 1] if vale and r["pos"] <= len(tabela_p) else 0.0
         p *= dia["pontos"]
         bonus = dia["bonus"] * ((regras["pole"] if r["nome"] == pole else 0)
@@ -410,7 +470,7 @@ def pontos_da_etapa(etapa: dict, regras: dict, classe: str | None, iguais: dict[
         out[r["nome"]] = {"pos": r["pos"], "pontos": round((p + bonus) * peso + ajuste, 2),
                           "bonus": round(bonus * peso, 2), "largada": r.get("largada"),
                           "pole": r["nome"] == pole, "volta": r["nome"] == volta, "treino": bool(r.get("treino")),
-                          "fora": bool(r.get("fora")),
+                          "fora": bool(r.get("fora")), "abandono_vale": bool(r.get("fora")) and vale,
                           "dsq": bool(r.get("dsq")), "ajuste": ajuste, "equipe": r.get("equipe") or "", "original": r["original"]}
     return out
 
@@ -420,6 +480,14 @@ def _corridas(camp: dict, regras: dict, classe: str | None) -> tuple[list[dict[s
     quais = rodadas(camp)
     return [pontos_da_etapa(e, regras, classe, iguais, (r[0], r[1]))
             for e, r in zip(_com_classe(camp.get("etapas") or []), quais, strict=True)], quais
+
+
+def regras_da_classe(camp: dict, regras: dict, classe: str | None) -> dict:
+    por = regras["descartes_classe"]
+    if por and classe is None and len(todas := classes(camp)) == 1:
+        classe = todas[0]
+    n = por.get(classe, por.get("GT3") if classe == "GT3_Gen2" else None) if classe else None
+    return regras if n is None else {**regras, "descartes": n}
 
 
 def grupos_de_descarte(regras: dict, etapas: list[int]) -> tuple[dict[int, list[int]], int]:
@@ -495,7 +563,7 @@ def nomes_parecidos(camp: dict) -> list[list[str]]:
 
 
 def tabela(camp: dict, classe: str | None = None) -> dict:
-    regras = limpar_regras(camp.get("regras"))
+    regras = regras_da_classe(camp, limpar_regras(camp.get("regras")), classe)
     etapas, quais = _corridas(camp, regras, classe)
     nomes = dict.fromkeys(n for e in etapas for n in e)
     grupos, descarta = grupos_de_descarte(regras, [r[0] for r in quais])
@@ -516,12 +584,12 @@ def tabela(camp: dict, classe: str | None = None) -> dict:
                        "vitorias": posicoes.count(1), "podios": sum(1 for p in posicoes if p <= 3), "_pos": posicoes})
     vem = que_faltam(regras, quais)
     faltam = len(vem)
-    em_jogo = sum((pontos_da(regras, k) or [0])[0] * _na_agenda(regras, n)["pontos"] + bonus_da(regras, n, k) for n, k in vem)
+    em_jogo = sum((pontos_da(regras, k, n) or [0])[0] * _na_agenda(regras, n)["pontos"] + bonus_da(regras, n, k) for n, k in vem)
     acabou = bool(regras["etapas_previstas"]) and not faltam
     for x in linhas:
         x["fora_final"] = acabou and x["faltou"]
     _ordenar(linhas)
-    return {"linhas": linhas, "faltam": faltam, "em_jogo": round(em_jogo, 2),
+    return {"linhas": linhas, "faltam": faltam, "em_jogo": round(em_jogo, 2), "descartes": regras["descartes"],
             "equipes": equipes(regras, etapas) if regras["equipes"] else []}
 
 
@@ -561,9 +629,8 @@ def equipes(regras: dict, etapas: list[dict[str, dict]]) -> list[dict]:
 
 
 def classes(camp: dict) -> list[str]:
-    minha = [r["classe"] for e in camp.get("etapas") or [] for r in e.get("resultado") or [] if r["nome"] == VOCE]
-    todas = [r["classe"] for e in camp.get("etapas") or [] for r in e.get("resultado") or []]
-    return [c for c in dict.fromkeys(class_family(x) for x in [*minha, *todas]) if c]
+    linhas = [r for e in _com_classe(camp.get("etapas") or []) for r in e["resultado"]]
+    return [c for c in dict.fromkeys([*(r["classe"] for r in linhas if r["nome"] == VOCE), *(r["classe"] for r in linhas)]) if c]
 
 
 def evolucao(linhas: list[dict]) -> dict[str, list[float]]:

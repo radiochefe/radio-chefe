@@ -104,3 +104,8 @@ export function pistaPeloNome(pistas, nome, limpo) {
   return pistas.find((p) => limpo(p.pista) === n)
     || pistas.find((p) => limpo(p.pista).startsWith(`${n} `) && !VARIANTE.test(limpo(p.pista).slice(n.length))) || null;
 }
+
+export function semTabela(regras, i) {
+  const nova = (n = 0) => (n === i + 1 ? 0 : n > i + 1 ? n - 1 : n);
+  return { tabelas: regras.tabelas.filter((_, j) => j !== i), calendario: regras.calendario.map((e) => ({ ...e, tabela: nova(e.tabela) })) };
+}

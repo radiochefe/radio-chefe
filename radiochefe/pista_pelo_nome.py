@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from difflib import SequenceMatcher
+from functools import lru_cache
 
 _OUTRO = re.compile(r"extern|outer|intern[ao]$|inner|histor|classic|alternat|curt[ao]|short|long[ao]?$|bugatti|nascar|moto"
                     r"|club|national|nacional|kart|bend|junior|indy$|oval|nordschleife|horas|semchicane|chicane|loop|revers|stadium|rally"
@@ -13,6 +14,7 @@ _SOBRA = re.compile(r"201[6-9]|202\d|\d{1,2}|\d+(?:km|h|a|o|st|nd|rd|th)|1000|50
                     r"|final|sprint|stock|rolex|speedway|motorsports?|racetrack|street|rua|urbano|pista|oficial|de|do|da|dos|das|of|the|at|no|na|sem|without|em|com|with")
 _APELIDOS = tuple((re.compile(rf"\b(?:{de})\b"), para) for de, para in (
     (r"(?:sem|no|without) (?:a |the )?chicanes?|nc", "semchicane"), (r"chicanes", "chicane"),
+    (r"(?<=indianapolis) road course", ""),
     (r"(?:ayrton )?senna", "ayrtonsenna"), (r"(?:nelson )?piquet", "nelsonpiquet"),
     (r"rio grande do sul", "gauchas"), (r"porto alegre", "portoalegre"), (r"minas gerais", "minasgerais"),
     (r"mato grosso do sul", "campogrande"), (r"estados unidos|united states", "eua"),
@@ -118,11 +120,18 @@ def _candidatas(resto: list[str]) -> list[str]:
     return [p for p in listas[0] if all(p in x for x in listas)] if listas else []
 
 
+@lru_cache(maxsize=4096)
 def _lugar(base: str) -> str:
     if base in _LUGARES or len(base) < 5:
         return base if base in _LUGARES else ""
-    nota, perto = max((SequenceMatcher(None, base, x, autojunk=False).ratio(), x) for x in _LUGARES)
-    return perto if nota >= 0.88 else ""
+    s = SequenceMatcher(None, "", base, autojunk=False)
+    nota, perto = 0.0, ""
+    for x in _LUGARES:
+        s.set_seq1(x)
+        if s.real_quick_ratio() >= 0.88 and s.quick_ratio() >= 0.88 and (n := SequenceMatcher(
+                None, base, x, autojunk=False).ratio()) >= 0.88 and (n, x) > (nota, perto):
+            nota, perto = n, x
+    return perto
 
 
 _NOMES = {

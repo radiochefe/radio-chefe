@@ -166,6 +166,23 @@ class Campeonatos:
     def _um(self, cid: str) -> dict | None:
         return next((c for c in self._todos() if c["id"] == cid), None)
 
+    def _por_voltas(self, c: dict) -> None:
+        faltam = [e for e in c["etapas"] if e.get("sessao") and any("voltas" not in r for r in e["resultado"])]
+        if not c["regras"].get("percentual") or not faltam:
+            return
+        con = open_db(self.db)
+        try:
+            for e in faltam:
+                for (dados,) in con.execute("SELECT dados FROM classificacao WHERE sessao = ?", (e["sessao"],)):
+                    voltas = {r["nome"]: r["voltas"] for r in K.resultado_da_corrida(json.loads(dados))}
+                    for r in e["resultado"]:
+                        if r["nome"] in voltas:
+                            r.setdefault("voltas", voltas[r["nome"]])
+        except (sqlite3.Error, ValueError, TypeError):
+            log.exception("voltas da corrida ilegíveis")
+        finally:
+            con.close()
+
     def _guardar(self, c: dict, tabela: str = "campeonatos") -> dict:
         try:
             con = open_db(self.db)
@@ -561,6 +578,7 @@ class Campeonatos:
             c["liga"] = self._liga(m["liga"])
         if "regras" in m:
             c["regras"] = K.limpar_regras(m["regras"])
+            self._por_voltas(c)
             K.pelo_documento(c, c["etapas"], mudou_regra=True)
         if isinstance(m.get("equipe"), dict):
             self._mudar_equipe(c, m["equipe"])

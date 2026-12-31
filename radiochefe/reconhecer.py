@@ -15,6 +15,7 @@ NOITE = timedelta(hours=6)
 CONHECIDOS = 2
 METADE, QUASE_TODOS = 0.5, 0.6
 PARADO = timedelta(days=45)
+ADIADA = timedelta(days=35)
 SEMPRE_O_MESMO = 3
 NO_NOME = tuple((re.compile(rf"\b(?:{n})\b"), re.compile(c), nome) for n, c, nome in (
     (r"porsche cup|carrera cup", r"Carrera Cup", "Carrera Cup"),
@@ -129,6 +130,11 @@ def pelo_nome(camp: dict, classe: str) -> bool | None:
     return any(c.match(classe) for c in ditos) if ditos and classe else None
 
 
+def _no_texto(texto: str, classe: str) -> bool:
+    limpo = K._limpo_nome(texto)
+    return bool(classe) and any(c.match(classe) and n.search(limpo) for n, c, _ in NO_NOME)
+
+
 def classe_escrita(camp: dict) -> str | None:
     if len(carros := set(camp.get("classes_dos_carros") or [])) == 1:
         return class_family(next(iter(carros)))
@@ -200,7 +206,10 @@ def nota(camp: dict, sala: Sala, modos: dict[str, str] | None = None) -> float:
     dito = pelo_nome(camp, sala.classe)
     if not h.datas and not h.pilotos:
         outro = dito is False or bool(h.classes) and class_family(sala.classe) not in h.classes
-        return 1.0 if na_pista and not outro else 0.0
+        if na_pista and not outro:
+            return 1.0
+        certo = dito or class_family(sala.classe) in h.classes or _no_texto(regras["texto"], sala.classe)
+        return 1.0 if not outro and certo and sala.online and adiada(camp, regras, sala, dia) else 0.0
     if acabou(camp, regras, dia):
         return 0.0
     if h.pais and sala.online is not None and sala.online != (sum(h.pais) * 2 >= len(h.pais)):
@@ -231,7 +240,21 @@ def nota(camp: dict, sala: Sala, modos: dict[str, str] | None = None) -> float:
         return 2 + parte + carro if vale else 0.0
     if ritmo is None or sala.online is False:
         return 1 + parte if carro and (parte >= QUASE_TODOS or local == "proxima" and sala.online is False) else 0.0
-    return 0.0
+    return 1 + parte if adiada(camp, regras, sala, dia) and carro and parte >= METADE else 0.0
+
+
+def adiada(camp: dict, regras: dict, sala: Sala, dia: str) -> bool:
+    if na_agenda(regras, quais := K.rodadas(camp), sala.pista) != "proxima":
+        return False
+    feitas = {r[0] for r in quais}
+    marcado = next((e["data"] for n, e in enumerate(regras["calendario"], 1)
+                    if n not in feitas and _e_aqui(e["nome"], sala.pista)), "")
+    if len(marcado) == 7:
+        return marcado == dia[:7]
+    try:
+        return timedelta(0) < datetime.fromisoformat(dia) - datetime.fromisoformat(marcado) <= ADIADA
+    except ValueError:
+        return False
 
 
 def etapas_cheias(camp: dict, regras: dict, h: _Habito, dia: str, online: bool | None) -> bool:

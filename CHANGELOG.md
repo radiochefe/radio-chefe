@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.64 (2026-12-31)
+
+- Campeonatos: regulamentos oficiais, de muitas páginas, agora são lidos direito, e o calendário pode vir copiado do site da liga.
+- Se o regulamento pedir uma parte das voltas para quem abandona pontuar, a tabela já faz essa conta.
+- Print de regulamento lido como o PDF, etapa com pontuação própria (como Le Mans) e descarte diferente por classe.
+- *Championships: long official rulebooks are now read properly, and you can paste the calendar straight from your league's site.*
+- *If the rules ask for a share of the laps before a retired driver scores, the table now works it out.*
+- *Rulebook screenshots now read as well as PDFs, rounds can have their own points table (like Le Mans), and classes can drop different numbers of rounds.*
+
 ## 0.3.63 (2026-12-31)
 
 - Com safety car programado, o rádio agora segura a parada para ele, e avisa se for preciso economizar para chegar lá.

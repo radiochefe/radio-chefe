@@ -196,7 +196,7 @@
         </div>
       </div>
       {#if op}<div class="card" style="margin-top:14px"><h2>{t("camp.evolucao")}</h2><Chart option={op} height={300} />
-        <div class="legenda">{#each noGrafico(tab.linhas) as l, i}<span><i style:background={cor(l, i)}></i>{nome(l.nome)}</span>{/each}{#if c.regras.descartes}<span class="muted">{t("camp.sem_descarte")}</span>{/if}</div></div>{/if}
+        <div class="legenda">{#each noGrafico(tab.linhas) as l, i}<span><i style:background={cor(l, i)}></i>{nome(l.nome)}</span>{/each}{#if tab.descartes}<span class="muted">{t("camp.sem_descarte")}</span>{/if}</div></div>{/if}
 
     {:else if aba === "previsao"}<PrevisaoCampeonato camp={c} pronta={previsao} classe={qual} {tab} {nome} cor={CORES[c.cor]} />
     {:else if aba === "equipes"}<div style:--cor={CORES[c.cor]}><EquipesCampeonato camp={c} {tab} {nome} {mudar} /></div>
@@ -233,7 +233,7 @@
             <tr class:voce={l.voce}><td class="num">{l.pos}</td><td class="quem">{nome(l.nome)}</td>
               {#each l.etapas as e, i}<td class="num etapa" class:abre={varias && c.rodadas[i][1] === 1} class:descartada={e && l.descartadas.includes(i)} title={e ? `${cel(e)}${e.pole ? ` · ${t("camp.pole")}` : ""}${e.volta ? ` · ${t("camp.volta")}` : ""}${e.treino ? ` · ${t("camp.man_treino")}` : ""}` : t("camp.faltou")}>{e ? pts(e.pontos) : "—"}</td>{/each}<td class="num total">{pts(l.pontos)}</td></tr>
           {/each}</tbody></table></div>{@render mais()}
-          {#if c.regras.descartes}<div class="muted dica">{t(c.regras.descartes === 1 ? "camp.descarte1" : "camp.descarte", { n: c.regras.descartes })} {t(c.regras.dsq_descarta ? "camp.descarte_dsq_sim" : "camp.descarte_dsq_nao")}</div>{/if}</div>
+          {#if tab.descartes}<div class="muted dica">{t(tab.descartes === 1 ? "camp.descarte1" : "camp.descarte", { n: tab.descartes })} {t(c.regras.dsq_descarta ? "camp.descarte_dsq_sim" : "camp.descarte_dsq_nao")}</div>{/if}</div>
       {/if}
 
     {:else if aba === "confronto"}

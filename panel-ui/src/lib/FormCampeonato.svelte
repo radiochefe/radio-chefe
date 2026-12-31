@@ -8,6 +8,7 @@
   import MaisMenos from "./MaisMenos.svelte";
   import EtapasEspeciais from "./EtapasEspeciais.svelte";
   import LerRegulamento from "./LerRegulamento.svelte";
+  import OutrasTabelas from "./OutrasTabelas.svelte";
 
   let { dados, ligas = [], botao, salvar, regulamento = true, contornos = {}, aviso = null, rascunho = null, mexeu = () => {} } = $props();
 
@@ -15,7 +16,7 @@
 
   let lido = $state.raw(rascunho?.lido || null);
 
-  let r = $state({ pole: 0, melhor_volta: 0, treino: 0, descartes: 0, etapas_previstas: 8, corridas_por_etapa: 1, abandono_pontua: false, descarte_corrida: false, dsq_descarta: false, pole_primeira: true, falta_descarta: true, descarte_bonus: true, equipes: false, presenca: 0, equipe_carros: 0, calendario: [], sprint: 0, texto: "", ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)], pontos_2: [...(dados.regras?.pontos_2 || [])], ...(rascunho && $state.snapshot(rascunho.r)) });
+  let r = $state({ pole: 0, melhor_volta: 0, treino: 0, descartes: 0, etapas_previstas: 8, corridas_por_etapa: 1, abandono_pontua: false, percentual: 0, descarte_corrida: false, dsq_descarta: false, pole_primeira: true, falta_descarta: true, descarte_bonus: true, equipes: false, presenca: 0, equipe_carros: 0, calendario: [], sprint: 0, tabelas: [], descartes_classe: {}, texto: "", ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)], pontos_2: [...(dados.regras?.pontos_2 || [])], ...(rascunho && $state.snapshot(rascunho.r)) });
 
   $effect(() => {
     const novas = dados.regras?.calendario || [];
@@ -36,7 +37,7 @@
     r.descartes && t(r.descartes === 1 ? "camp.n_descarte1" : "camp.n_descartes", { n: r.descartes }), t("camp.ate_pontos", { n: num(maximo) })].filter(Boolean).join(" · "));
 
   const temOutra = $derived(r.corridas_por_etapa > 1 || r.pontos_2.length > 0 || r.calendario.some((e) => e.corridas > 1));
-  function usar(lido) { Object.assign(r, lido.pontos ? { pontos_2: [], sprint: 0, equipes: "equipe_carros" in lido } : {}, lido); livre = !modeloDe(r.pontos); }
+  function usar(lido) { Object.assign(r, lido.pontos ? { pontos_2: [], sprint: 0, tabelas: [], descartes_classe: {}, percentual: 0, equipes: "equipe_carros" in lido } : {}, lido); livre = !modeloDe(r.pontos); }
 
   const nomeDa = (n) => (r.sprint && r.pontos_2.length ? t(r.sprint === n ? "camp.sprint" : "camp.principal") : t("camp.corrida_n", { n }));
   const dica = (n) => (r.sprint && r.pontos_2.length ? t("camp.corrida_n", { n }) : "");
@@ -98,14 +99,18 @@
           {/each}</div>
         <div class="fim" class:duas><span>{t(duas ? "camp.pontuam_curto" : "camp.pontuam")}</span>{#each duas ? LISTAS : ["pontos"] as k, n (k)}<MaisMenos valor={r[k].length} min={1} max={60} nome={`${t("camp.pontuam")}${duas ? ` (${nomeDa(n + 1)})` : ""}`} teste={n ? "camp-ate-2" : "camp-ate"} mudar={(v) => quantas(k, v)} />{/each}</div>
         </div>
+        <OutrasTabelas bind:regras={r} />
       </div>
     </div>
     <div class="col"><div class="card"><h3>{t("camp.regras")}</h3>
       {#each REGRAS as [k, max, min = 0] (k)}
         <div class="regua"><div>{t(`camp.r.${k}`)}<small>{t(`camp.r.${k}_dica`)}</small></div>
           <MaisMenos valor={r[k]} {min} {max} nome={t(`camp.r.${k}`)} vazio={k === "etapas_previstas" ? "—" : ""} teste="camp-r-{k}" mudar={(v) => (r[k] = v)} /></div>
+        {#if k === "descartes"}{#each Object.keys(r.descartes_classe) as c (c)}<div class="regua"><div>{t("camp.descartes_da", { c })}<small><button type="button" class="tira" onclick={() => delete r.descartes_classe[c]}>{t("camp.igual_as_outras")}</button></small></div>
+          <MaisMenos valor={r.descartes_classe[c]} max={20} nome={t("camp.descartes_da", { c })} teste="camp-descarte-{c}" mudar={(v) => (r.descartes_classe[c] = v)} /></div>{/each}{/if}
       {/each}
       <label class="regua marca"><div>{t("camp.abandono_pontua")}<small>{t("camp.abandono_dica")}</small></div><input type="checkbox" bind:checked={r.abandono_pontua} /></label>
+      {#if r.abandono_pontua}<div class="regua"><div>{t("camp.r.percentual")}<small>{t("camp.r.percentual_dica")}</small></div><MaisMenos valor={r.percentual} max={100} sufixo="%" nome={t("camp.r.percentual")} vazio={t("camp.nenhuma")} teste="camp-r-percentual" mudar={(v) => (r.percentual = Math.round(v))} /></div>{/if}
       {#each MARCAS as [k] (k)}<label class="regua marca"><div>{t(`camp.${k}`)}<small>{t(`camp.${k}_dica`)}</small></div><input type="checkbox" bind:checked={r[k]} data-teste="camp-{k}" /></label>{/each}
       <label class="regua marca"><div>{t("camp.tem_equipes")}<small>{t("camp.tem_equipes_dica")}</small></div><input type="checkbox" bind:checked={r.equipes} data-teste="camp-equipes" /></label>
       {#each [["presenca", 100, "%"], ...(r.equipes ? [["equipe_carros", 20, ""]] : [])] as [k, max, sufixo] (k)}<div class="regua"><div>{t(`camp.r.${k}`)}<small>{t(`camp.r.${k}_dica`)}</small></div>
@@ -144,6 +149,7 @@
   h3 + .regua { border-top: 0; padding-top: 0; }
   .regua small { display: block; color: var(--text-muted); font-size: 12px; line-height: 1.35; }
   input[type="checkbox"] { accent-color: var(--cor); flex: none; }
+  .tira { border: 0; padding: 0; background: none; color: var(--link, var(--text-secondary)); font: inherit; text-decoration: underline; cursor: pointer; }
   summary { cursor: pointer; } summary h3 { display: inline; margin: 0; } summary small { display: block; color: var(--text-muted); font-size: 12.5px; margin: 4px 0 8px; }
   .marca { cursor: pointer; }
   .previa { margin: 12px -18px -16px; border-top: 1px solid var(--border); container-type: inline-size; }

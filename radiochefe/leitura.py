@@ -13,10 +13,12 @@ import zipfile
 from typing import Any
 
 from radiochefe.campeonato import PONTOS_F1, ler_pontos
+from radiochefe.quadro_de_pontos import COMPRIDO, escrita_com_pontos, pontuacao, sem_quebra
+from radiochefe.quadro_no_print import tabelas_do_print
 
 log = logging.getLogger(__name__)
 MAX_ARQUIVO = 25_000_000
-MAX_TEXTO = 200_000
+MAX_TEXTO = 600_000
 MAX_PAGINAS = 80
 
 
@@ -421,7 +423,8 @@ def _frases(t: str) -> list[str]:
     return [x.strip() for x in re.split(r"\n|;|(?<!\d)\.(?=\s|$)|(?<=\d)\.(?=\s+[a-z])", t) if x.strip()]
 
 
-_BONUS = {"pole": r"pole(?:[ -]position)?", "melhor_volta": r"(?:volta mais rapida|melhor volta|vmr|"
+_BONUS = {"pole": r"(?:pole(?:[ -]position)?|(?:melhor tempo|mais rapido) (?:n[oa]|d[oa]) (?:treino )?classificat?\w*)",
+          "melhor_volta": r"(?:volta mais rapida|melhor volta|vmr|"
                                                                 r"fastest (?:race )?lap|best (?:race )?lap)",
           "treino": r"(?:(?:mais rapido|melhor tempo|melhor volta|volta mais rapida|vencedor|lider|primeiro|1º|"
                     r"fastest(?: driver| lap)?|best (?:time|lap)) (?:d[oe]|n[oa]|in|of)(?: the)? )?"
@@ -433,8 +436,10 @@ def _bonus(frases: list[str]) -> dict[str, float]:
     out: dict[str, float] = {}
     tok = re.compile(rf"(?P<treino>\b{_BONUS['treino']}\b)|(?P<pole>\b{_BONUS['pole']}\b)|"
                      rf"(?P<melhor_volta>\b{_BONUS['melhor_volta']}\b)|"
+                     r"(?<!artigo)(?<!artigo )(?<!article)(?<!article )"
                      r"(?<![\d.,])(?<!\d[:h])\+?\s?(?<!\btop )(?<!\btop-)(?P<n>\d{1,2}(?:[.,]\d)?|um|one)"
-                     r"(?![\d]|\s*(?:%|:|º|°|h(?:\b|\d)|o\b|min|seg|sec|voltas|laps|etapas|races|rounds|corridas|tentativas|carros|dias|primeir|melhores|descart|pior|drop|worst))")
+                     r"(?![\d]|\s*(?:%|:|º|°|a (?:prova|corrida|etapa|bateria)|h(?:\b|\d)|o\b|min|seg|sec|"
+                     r"voltas|laps|etapas|races|rounds|corridas|tentativas|carros|dias|primeir|melhores|descart|pior|drop|worst))")
     for f in frases:
         ms = list(tok.finditer(f))
         chaves = [m for m in ms if m.lastgroup != "n"]
@@ -456,6 +461,8 @@ def _bonus(frases: list[str]) -> dict[str, float]:
             antes = [x for x in nums if x.end() <= m.start()]
             depois = [x for x in nums if x.start() >= m.end()]
             v = (antes[-1] if antes else None) if nums[0].start() < chaves[0].start() else (depois[0] if depois else None)
+            if v is None and antes and not _NAO.search(f):
+                v = antes[-1]
             if v is not None:
                 g = v.group("n")
                 out.setdefault(str(m.lastgroup), 1.0 if not g[0].isdigit() else float(g.replace(",", ".")))
@@ -463,6 +470,11 @@ def _bonus(frases: list[str]) -> dict[str, float]:
 
 
 def _descartes(frases: list[str]) -> int | None:
+    for f in frases:
+        if re.search(r"descart|discard|\bdrop", f) and (m := re.search(r"\(\s?n\s?-\s?(\d)\s?\)", f)):
+            return int(m[1])
+        if re.search(r"\bnenhum\w* (?:\w+ ){1,4}(?:ser )?descart", f):
+            return 0
     fs = [f for f in frases if re.search(r"descart|\bpior(es)?\b|\bdrop(s|ped)?\b|\b(?:worst|lowest)\b|\bdiscard", f)]
     for f in fs:
         for r in (r"(?<![\w.])" + _N + r"\s+(?:[^\W\d]+\s+){0,2}?(?:pior(?:es)?|descartes?|worst|drop|dropped|descartad[oa]s?)\b",
@@ -484,11 +496,86 @@ def _descartes(frases: list[str]) -> int | None:
     return None
 
 
+_NOME_CLASSE = (r"(?:lmp[123]|lmdh|lmh|gtp|gtd(?: pro)?|gt[1-5](?: ?gen ?\d)?|gte|hypercars?|tcr|p[1-4]|"
+                r"(?<=classe )(?:pro|am|light|super)|(?<=categoria )(?:pro|am|light|super))\b")
+
+
+def _descartes_por_classe(frases: list[str]) -> tuple[int, dict[str, int]]:
+    from radiochefe.campeonato import classe_certa
+
+    por: dict[str, int] = {}
+    soltos: list[int] = []
+    for f in frases:
+        if not re.search(r"descart|\bdrop|discard|\bpior|\bworst", f) \
+                or re.search(r"\bequipes?\b|\bteams?\b|construt|constructor|manufact", f):
+            continue
+        ditas = [re.sub(r"s$", "", m[0]) if m[0].startswith("hyper") else m[0] for m in re.finditer(rf"\b{_NOME_CLASSE}", f)]
+        if len(pares := re.findall(rf"\b(\d) (?:descartes? |drops? |dropped rounds? )?(?:na|no|da|em|para|in|for)(?: a| o)?"
+                                   rf"(?: classe| categoria| class)? ({_NOME_CLASSE})", f)) >= 2:
+            por.update({classe_certa(c.upper()): int(n) for n, c in pares})
+            continue
+        onde = [m.start() for m in re.finditer(rf"\b{_NOME_CLASSE}", f)]
+        partes = [(c, _descartes([f[a:b]])) for c, a, b in zip(ditas, onde, [*onde[1:], len(f)], strict=False)]
+        com = [(c, n) for c, n in partes if n is not None]
+        if len(com) >= 2:
+            por.update({classe_certa(c.upper()): n for c, n in com})
+        elif (n := _descartes([f])) is not None:
+            if ditas:
+                por.update({classe_certa(c.upper()): n for c in ditas})
+            else:
+                soltos.append(n)
+    if len({*por.values(), *soltos}) < 2 or len(set(soltos)) > 1 or not por:
+        return 0, {}
+    geral = soltos[0] if soltos else min(por.values())
+    return geral, {c: n for c, n in por.items() if n != geral}
+
+
+def _melhor_a_tabela(tabela_p: dict, lido: dict, cada: bool) -> bool:
+    if len(tabela_p["pontos"]) < len([x for x in lido.get("pontos") or [] if x]):
+        return False
+    if not cada:
+        return True
+    outras = [tabela_p.get("pontos_2"), *(x["pontos"] for x in tabela_p.get("tabelas", []))]
+    return any(x and len(x) >= len(lido.get("pontos_2") or []) for x in outras)
+
+
+def _tabela_de_cada_etapa(out: dict) -> None:
+    vale = dict(out.pop("etapas_da_tabela", {}))
+    tabelas = out.get("tabelas") or []
+    agenda = out.get("calendario") or []
+    vezes = {e["pontos"] for e in agenda if e["pontos"] != 1}
+    if not vale and tabelas and all(x["pontos"] in [[p * v for p in out["pontos"]] for v in vezes] for x in tabelas):
+        tabelas = []
+        out.pop("tabelas")
+    if vale and (not agenda or len(agenda) >= max(vale)):
+        vazia = {"nome": "", "data": "", "corridas": 0, "pontos": 1, "bonus": 1, "descarta": True}
+        agenda = agenda or [dict(vazia) for _ in range(max(max(vale), out.get("etapas_previstas", 0)))]
+        out["calendario"], out["etapas_previstas"] = agenda, len(agenda)
+    elif agenda:
+        from radiochefe.pista_pelo_nome import mesmo_lugar
+
+        vale = {}
+        for i, x in enumerate(tabelas, 1):
+            nome = re.sub(r"\b\d+ ?(?:h|hs|horas?|hours?|min|km)\b|\brace\b|\bde\b|\bof\b|\bprova\b", " ", _sem_acento(x["nome"]))
+            nome = " ".join(nome.split())
+            if re.search(r"\bultima etapa|etapa final|grande final|last round|final round|season finale", nome):
+                vale[len(agenda)] = i
+            elif len(nome) >= 3:
+                quais = [n for n, e in enumerate(agenda, 1) if e["nome"] and mesmo_lugar(nome, e["nome"])]
+                vale.update({n: i for n in quais})
+    else:
+        vale = {}
+    for n, i in vale.items():
+        agenda[n - 1] = {**agenda[n - 1], "tabela": i, "pontos": 1}
+
+
 def _abandono(frases: list[str]) -> bool | None:
-    quem = r"abandon|\bdnf\b|nao (?:complet|termin|cruz)|retire|(?:did|do|does|who) not finish"
+    quem = r"abandon(?!n)|\bdnf\b|nao (?:complet|termin|cruz)|(?<!seront )\bretire[ds]\b" \
+           r"|\b(?:who|that|cars?|drivers?|you) retire\b" \
+           r"|retirement|(?:did|do|does|who) not finish"
     for f in frases:
         m = re.search(r"pontu|ponto|\bscore|\bpoints?\b", f)
-        if m and re.search(quem, f):
+        if m and re.search(quem, f) and not re.search(r"\bqualifying\b|sessao de classificacao|treino classificatorio", f):
             resto = re.sub(r"nao (?:complet|termin|cruz)\w*|(?:did|do|does) not finish", "", f[:m.end()])
             return not (_NAO.search(resto) or re.search(r"\b0 ponto|\bperde|(?:ponto|points?)\w*\s*[:=]?\s*(?:0|zero|nenhum)\b"
                                                             r"|(?:score|pontua|recebe|marca)\w*\s+(?:no|nenhum|zero)\b"
@@ -506,15 +593,21 @@ def _etapas(frases: list[str], texto: str) -> int | None:
         int(x) for x in re.findall(r"\b(\d{1,2})\s?[ªa]\s+etapa\b", texto)}, 0
     while n + 1 in seguidas:
         n += 1
-    ditas = [(int(m.group(1)), bool(re.search(r"campeonato|temporada|calendario|total|compost|season|championship|consist", f)))
-             for f in frases for m in re.finditer(r"\b(\d{1,2})\s+(?:etapas|rounds|provas)\b", f)
-             if not re.search(r"pior|descart|worst|drop|apos|after|minimo|least", _pedaco(f, m.start()))]
+    do_campeonato = re.compile(r"campeonato|temporada|calendario|total|compost|season|championship|consist")
+    outra_coisa = re.compile(r"\bminim|\bmaxim|at least|up to|menos de|\bproximas|mesmo final de semana|convidar|participad")
+    ditas = [(int(m.group(1) or m.group(2)), bool(do_campeonato.search(f)))
+             for f in frases if not outra_coisa.search(f)
+             for m in re.finditer(r"\b(\d{1,2})\s+(?:etapas|rounds|provas)\b|(?<=compost[oa] por )(\d{1,2})\s+eventos\b", f)
+             if not (m[0].endswith("provas") and re.search(r"\d+ etapas|etapas? (?:com|de) ", f))
+             and not re.search(r"pior|descart|worst|drop|apos|after|minimo|least", _pedaco(f, m.start()))]
     ditas += [(int(m.group(1)), True) for f in frases
               if (m := re.search(r"^(?:numero de |total de )?(?:etapas|rounds)\s*[:=|]\s*(\d{1,2})\b", f))]
     certas = {v for v, c in ditas if c} or {v for v, _ in ditas}
+    if len(texto) > COMPRIDO:
+        certas = {v for v, c in ditas if c}
     if len(certas) == 1:
         return certas.pop()
-    return n if n >= 3 else None
+    return n if n >= 3 and len(texto) <= 60_000 else None
 
 
 _QUADRO = re.compile(r"\d+(?:\.\d+)?(?: - \d+(?:\.\d+)?){2,}(?=\n)")
@@ -634,17 +727,29 @@ def sem_marcas(t: str) -> str:
     return re.sub(r"(?m)^[ \t]*\|[ \t]*|[ \t]*\|[ \t]*$", "", t)
 
 
+_ARTIGO = re.compile(r"^\s*(?:art(?:igo)?\.?\s*)?[a-z]?\d{1,2}(?:\.\d{1,2})+(?:\.\s|\s*[-–—):]|\s+(?=[a-z]))\s*")
+_DE_PONTO = re.compile(rf"\bpont(?:o|os|uacao)\b|\bpoints?\b|"
+                       rf"^\W*(?:{_BONUS['pole']}|{_BONUS['melhor_volta']})[\s:=+-]*\d{{1,2}}$")
+_INTERROMPIDA = re.compile(r"\blider\b|\bleader\b|\bmetade\b|\bhalf\b|"
+                           r"(?:distancia|distance|tempo|duracao)[^.]{0,20}(?:previst|original|planejad|programad)"
+                           r"|(?:scheduled|original|planned) (?:race |sprint )?(?:session )?(?:distance|duration)|"
+                           r"interromp|suspens|suspend|presenca|participa|red.?flag|bandeira vermelha|\bstopped\b|"
+                           r"\bcall the race|originally scheduled")
+
+
 def regras(texto: str) -> dict:
-    from radiochefe.regulamento import extras, sem_repetir
+    from radiochefe.regulamento import do_que_se_descarta, extras, sem_repetir
 
     texto = sem_marcas((texto or "")[:MAX_TEXTO])
-    limpo = sem_repetir(_sem_acento(texto))
-    fr = _frases(limpo)
+    comprido = len(texto) > COMPRIDO
+    limpo = sem_repetir(_sem_acento(sem_quebra(texto) if comprido else texto))
+    fr = [_ARTIGO.sub("", f) for f in _frases(limpo)]
     out: dict[str, Any] = {}
     quadro = _QUADRO.match(texto)
     if pontos := [float(x) for x in quadro.group(0).split(" - ")] if quadro else ler_pontos(texto):
         out["pontos"] = pontos
-    elif re.search(r"\bpont(?:os|uacao|uam)\b|\bpoints?\b|\bscor", limpo) and re.search(r"\b(?:formula 1|f1)\b", limpo):
+    elif re.search(r"\bpont(?:os|uacao|uam)\b|\bpoints?\b|\bscor", limpo) and not comprido \
+            and re.search(r"\b(?:formula 1|f1)\b", limpo):
         out["pontos"] = [float(x) for x in PONTOS_F1]
     if cada := _pontos_de_cada(texto):
         out["pontos"], out["pontos_2"] = cada
@@ -655,22 +760,53 @@ def regras(texto: str) -> dict:
                 out.update(_sprint(texto) or {"sprint": 2})
     elif cada := _sprint(texto):                                # type: ignore[assignment]
         out.update(cada)
-    out.update(_bonus(fr))
+    tabela_p = {} if quadro else pontuacao(texto)
+    if tabela_p and (comprido or _melhor_a_tabela(tabela_p, out, bool(cada))):
+        if not (cada and out.get("pontos") == tabela_p["pontos"]
+                and tabela_p.get("pontos_2", out.get("pontos_2")) == out.get("pontos_2")) \
+                or "tabelas" in tabela_p:
+            cada = tabela_p.get("pontos_2") or []
+            for k in ("pontos", "pontos_2", "sprint"):
+                out.pop(k, None)
+            out.update(tabela_p)
+    if comprido and not tabela_p:
+        if "pontos" in out and not quadro and not escrita_com_pontos(texto, out["pontos"]):
+            cada = []
+            for k in ("pontos", "pontos_2", "sprint"):
+                out.pop(k, None)
+    out.update(_bonus([f for f in fr if _DE_PONTO.search(f)] if comprido else fr))
+    if comprido and not out.get("treino"):
+        out.pop("treino", None)
     for k, v in (("descartes", _descartes(fr)), ("abandono_pontua", _abandono(fr)), ("etapas_previstas", _etapas(fr, limpo))):
         if v is not None:
             out[k] = v
+    geral, por_classe = _descartes_por_classe(fr)
+    if por_classe:
+        out["descartes"], out["descartes_classe"] = geral, por_classe
     out.update(extras(texto, fr, out.get("etapas_previstas", 0)))
+    _tabela_de_cada_etapa(out)
+    simples = _sem_acento(texto)
+    for x in out.get("tabelas", []):
+        i = simples.find(x["nome"]) if len(simples) == len(texto) else -1
+        x["nome"] = texto[i:i + len(x["nome"])] if x["nome"] and i >= 0 else x["nome"][:1].upper() + x["nome"][1:]
+        x["nome"] = x["nome"].strip(" •·*:;.,-–")
+    uma = r"[^\n]{0,25}\b(?:corrida|race|bateria) ?"
+    if "sprint" in out and re.search(rf"\bsprint\b{uma}1\b{uma}2\b", limpo):
+        out.pop("sprint")
     if cada:
         out.setdefault("corridas_por_etapa", 2)
     elif re.search(r"\b(?:corrida|race|bateria) (?:1|um|one)\b[^.\n]{0,25}\b(?:corrida|race|bateria) (?:2|dois|two)\b", limpo):
         out.setdefault("corridas_por_etapa", 2)
     elif re.search(rf"\b(?:ter|tem|tera|teremos|havera|com|mais|e|has|have|with|plus|and)(?: uma?| a)? {_SPRINT}\b", limpo):
         out.setdefault("corridas_por_etapa", 2)
+    do_que_se_descarta(fr, out)
     for f in fr:
         m = re.search(r"(\d{2})\s?%", f)
-        if m and re.search(r"pontu|pontos|\bscore|\bpoints", f) and re.search(
-                r"complet|percorr|distanc|finish|race|prova|corrida", f):
+        if m and re.search(r"pontu|pontos|\bscore|\bpoints|serao classificad", f) and re.search(
+                r"complet|percorr|distanc|finish|race|prova|corrida", f) and not _INTERROMPIDA.search(f):
             out["percentual"] = int(m.group(1))
+            if "abandono_pontua" not in out or re.search(r"abandon|\bdnf\b|retire", f):
+                out["abandono_pontua"] = True
             break
     return out
 
@@ -715,16 +851,21 @@ def _da_imagem(img) -> str:
     if not linhas:
         return ""
     fs = filas(linhas)
+    if quadros := tabelas_do_print(img, linhas, fs, ocr):
+        resto = [(statistics.mean(ln.y + ln.h / 2 for ln in f), " ".join(ln.text for ln in f)) for f in fs]
+        juntas = [(y, x) for y, x in resto if not any(a <= y <= b for a, b, _ in quadros)]
+        juntas += [(a, "\n".join(t)) for a, _, t in quadros]
+        return "\n".join(x for _, x in sorted(juntas, key=lambda z: z[0]))
     texto = "\n".join(_pontos_na_linha(img, f) or " ".join(ln.text for ln in f) for f in fs)
     if len(linhas) < 3:
         return texto
     folha, quantas, passo = _remontar(img, linhas)
     lidas: list[list[str]] = [[] for _ in range(quantas)]
     for vezes in (0.45, 0.6, 0.8, 1.0):
-        juntas: dict[int, list] = {}
+        da_folha: dict[int, list] = {}
         for ln in ocr(folha, upscale=vezes):
-            juntas.setdefault(round((ln.y + ln.h / 2 - 50) / passo), []).append(ln)
-        for k, ls in juntas.items():
+            da_folha.setdefault(round((ln.y + ln.h / 2 - 50) / passo), []).append(ln)
+        for k, ls in da_folha.items():
             if 0 <= k < len(lidas):
                 junto = " ".join(ln.text for ln in sorted(ls, key=lambda z: z.x))
                 lidas[k].append(" ".join(re.sub(r"\S{0,2}[aá][l1I][o0]r", " ", junto, flags=re.I).split()))
