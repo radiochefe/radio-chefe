@@ -666,6 +666,8 @@ class StrategyMonitor(Monitor):
             return None
         if s.laps_total:
             volta = max(math.ceil(s.laps_total * r.sc_momento / 100), 1)
+            if (minha := ctx.quando_o_lider(volta - 1)) is not None:
+                volta = min(volta, math.floor(minha) + 1)
             return (volta, None) if volta > ctx.laps_completed else None
         ritmo = ctx.my_pace() or ctx.fastest_lap_time()
         if not s.time_total or s.time_remaining is None or not ritmo:

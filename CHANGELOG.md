@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.65 (2026-12-31)
+
+- Corrida por voltas com várias classes: o rádio conta as voltas que a sua classe vai andar de verdade, sem combustível de sobra.
+- Regulamento copiado do WhatsApp ou do Discord: calendário, pontos e bônus lidos em mais formatos.
+- *Multiclass races set by laps: the radio now counts the laps your class will really do, with no extra fuel on board.*
+- *Rules pasted from WhatsApp or Discord: calendar, points and bonuses are now read in more formats.*
+
 ## 0.3.64 (2026-12-31)
 
 - Campeonatos: regulamentos oficiais, de muitas páginas, agora são lidos direito, e o calendário pode vir copiado do site da liga.

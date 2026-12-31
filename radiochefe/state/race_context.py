@@ -785,6 +785,39 @@ class RaceContext:
             return fim[1] if fim is not None else None
         return max(target - prog, 0.0) * lap
 
+    def quando_o_lider(self, volta: float, exato: bool = False) -> float | None:
+        p, lider = self.player, self.leader()
+        if p is None or lider is None or lider.is_player:
+            return None
+        meu, dele = self.progress(p), self.progress(lider)
+        ritmo_dele, ritmo = self._ritmo_ate_o_fim(lider), self._ritmo_ate_o_fim(p)
+        if meu is None or dele is None or not ritmo_dele or not ritmo or dele <= meu:
+            return None
+        faltam = max(volta - dele, 0.0)
+        lentas = min(self.voltas_de_sc(), faltam)
+        tempo = (faltam - lentas) * ritmo_dele
+        if not exato:
+            if lider.race_class == p.race_class:
+                ritmo = min(ritmo, ritmo_dele * RITMO_PIOR_MAX)
+            if faltam > 2 and not self.rival_stops.get(lider.index) and lider.index not in self.cars_stopped:
+                tempo += (self.pit_lane_loss() or PIT_LANE_MINIMO_S) + TROCA_MINIMA_S
+        return meu + lentas + tempo / ritmo
+
+    def _minha_volta_final(self, total: int, mine: float, exato: bool) -> float:
+        lider = self.leader()
+        dele = self.progress(lider) if lider is not None else None
+        if (self.frame is None or self.frame.session.kind is not SessionKind.RACE or self.race_start_t is None
+                or lider is None or lider.is_player or dele is None or mine >= total):
+            return total
+        if dele >= total:
+            return min(math.ceil(mine), total)
+        if (fim := self.quando_o_lider(total, exato)) is None:
+            return total
+        fim += self._lap_margin(total - dele)
+        if not exato and self.session_rules.scheduled_sc and all(x.green for x in self.laps):
+            fim += (dele - mine) % 1.0
+        return min(max(math.ceil(fim), math.ceil(mine)), total)
+
     def laps_remaining(self, exato: bool = False) -> float | None:
         f, p = self.frame, self.player
         if not f or not p:
@@ -792,7 +825,7 @@ class RaceContext:
         s = f.session
         mine = self.laps_completed + self.lap_fraction()
         if s.laps_total:
-            return max(s.laps_total - mine, 0.0)
+            return max(self._minha_volta_final(s.laps_total, mine, exato) - mine, 0.0)
         if exato and s.kind is not SessionKind.RACE and s.time_remaining:
             meu = p.best_lap or self._ritmo_ate_o_fim(p)
             return max(math.ceil(mine + s.time_remaining / meu) - mine, 0.0) if meu else None

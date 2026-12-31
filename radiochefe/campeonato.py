@@ -117,8 +117,15 @@ def ler_pontos(texto: str) -> list[float]:
         if len(texto) < 300:
             return []
     if len(texto) >= 300 and (lista := _no_meio(texto)):
+        for m in re.finditer(r"(?:pontua[cç][aã]o|pontos|points|scoring)\s*[:=]\s*(\d{1,3}(?:\s*[-,;/]\s*\d{1,3}){3,})",
+                             texto, re.I):
+            escrita = [float(x) for x in re.findall(r"\d+", m[1])]
+            if len(escrita) > len(lista) and _desce(escrita) and escrita[0] > escrita[-1]:
+                return escrita
         return lista
-    for m in re.finditer(r"\d{1,3}(?:\s*[-,;/ ]\s*\d{1,3}){2,}", texto):
+    sem_datas = re.sub(r"\b20\d\d-\d\d-\d\d\b|\b\d{1,2}[/.-]\d{1,2}[/.-]20\d\d\b"
+                       r"|(?<![\d/])(?<!/ )\d{1,2}/\d{1,2}(?!\s*/|\d)", "|", texto)
+    for m in re.finditer(r"\d{1,3}(?:[^\S\n]*[-,;/ ][^\S\n]*\d{1,3}){2,}", sem_datas):
         lista = [float(x) for x in re.findall(r"\d{1,3}", m.group(0))]
         if _desce(lista) and lista[0] > lista[-1]:
             return lista
@@ -132,7 +139,7 @@ def ler_pontos(texto: str) -> list[float]:
 def _no_meio(texto: str) -> list[float]:
     achadas: list[list[float]] = []
     pares = [(int(m.group(1)), _num(m.group(2))) for m in re.finditer(
-        r"(?:^|(?<=[\s,;(|]))P?(\d{1,2})(?:\s?(?:º|°|ª|o\b|st\b|nd\b|rd\b|th\b))?(?:\s*(?:lugar|colocad[oa]|posi[cç][aã]o|place|position))?"
+        r"(?:^|(?<=[\s,;(|]))P?(\d{1,2})(?!\d)(?:\s?(?:º|°|ª|o\b|st\b|nd\b|rd\b|th\b))?(?:\s*(?:lugar|colocad[oa]|posi[cç][aã]o|place|position))?"
         r"[^\S\n]*[:=\-.|>]*[^\S\n]*\n?[^\S\n]*(\d{1,3}(?:[.,]\d)?)(?=$|[\s,;|).]|p)", texto, re.I)]
     atual: list[float] = []
     for pos, v in pares:

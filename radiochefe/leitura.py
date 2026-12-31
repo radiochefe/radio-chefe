@@ -412,6 +412,7 @@ def ler_imagem(img) -> list[dict]:
 
 _NUM = {"um": 1, "uma": 1, "one": 1, "a": 1, "dois": 2, "duas": 2, "two": 2, "tres": 3, "three": 3, "quatro": 4, "four": 4,
         "cinco": 5, "five": 5, "seis": 6, "six": 6}
+_POR_EXTENSO = "|".join(k for k in _NUM if k not in ("a", "um", "one", "uma"))
 _N = r"(\d{1,2}|" + "|".join(k for k in _NUM if len(k) > 1) + r")"
 
 
@@ -437,7 +438,7 @@ def _bonus(frases: list[str]) -> dict[str, float]:
     tok = re.compile(rf"(?P<treino>\b{_BONUS['treino']}\b)|(?P<pole>\b{_BONUS['pole']}\b)|"
                      rf"(?P<melhor_volta>\b{_BONUS['melhor_volta']}\b)|"
                      r"(?<!artigo)(?<!artigo )(?<!article)(?<!article )"
-                     r"(?<![\d.,])(?<!\d[:h])\+?\s?(?<!\btop )(?<!\btop-)(?P<n>\d{1,2}(?:[.,]\d)?|um|one)"
+                     r"(?<![\d.,])(?<!\d[:h])\+?\s?(?<!\btop )(?<!\btop-)(?P<n>\d{1,2}(?:[.,]\d)?|um|one|" + _POR_EXTENSO + r")"
                      r"(?![\d]|\s*(?:%|:|º|°|a (?:prova|corrida|etapa|bateria)|h(?:\b|\d)|o\b|min|seg|sec|"
                      r"voltas|laps|etapas|races|rounds|corridas|tentativas|carros|dias|primeir|melhores|descart|pior|drop|worst))")
     for f in frases:
@@ -465,7 +466,7 @@ def _bonus(frases: list[str]) -> dict[str, float]:
                 v = antes[-1]
             if v is not None:
                 g = v.group("n")
-                out.setdefault(str(m.lastgroup), 1.0 if not g[0].isdigit() else float(g.replace(",", ".")))
+                out.setdefault(str(m.lastgroup), float(_NUM.get(g, 1)) if not g[0].isdigit() else float(g.replace(",", ".")))
     return out
 
 
@@ -482,9 +483,10 @@ def _descartes(frases: list[str]) -> int | None:
                   r"\b(?:lowest|worst|piores|menores)\s+" + _N + r"\s+"
                   r"(?:scores?|rounds?|results?|races?|resultados|etapas|corridas)\b",
                   r"(?:drop|discard|descart\w*)\D{0,30}?\b" + _N + r"\b(?!\s*%)"):
-            if m := re.search(r, f):
-                return min(_n(m.group(1)), 20)
+            if (m := re.search(r, f)) and _n(m.group(1)) <= 10:
+                return _n(m.group(1))
         if re.search(r"\bo pior|\ba pior|the worst|seu pior|sua pior|(?:their|his|her) worst|"
+                     r"\bworst (?:round|result|race|score|finish)\b[^.]*\b(?:drop|discard)|"
                      r"(?:drop|discard)\w* (?:the|their) (?:worst|lowest) (?:round|result|race|score)\b|"
                      r"pior resultado|pior etapa|um descarte", f) \
                 and not _NAO.search(f):
@@ -742,8 +744,12 @@ def regras(texto: str) -> dict:
 
     texto = sem_marcas((texto or "")[:MAX_TEXTO])
     comprido = len(texto) > COMPRIDO
-    limpo = sem_repetir(_sem_acento(sem_quebra(texto) if comprido else texto))
-    fr = [_ARTIGO.sub("", f) for f in _frases(limpo)]
+    grudado = len(texto) > 300 and texto.count("\n") < 3
+    aberto = re.sub(r"(?<=[a-zà-ÿ0-9.)%]) (?=(?:\d{1,2}\. )?[A-ZÀ-Ý][a-zà-ÿ])", "\n", texto) if grudado else texto
+    limpo = sem_repetir(_sem_acento(sem_quebra(texto) if comprido else aberto))
+    fr = [_ARTIGO.sub("", re.sub(r"[ \t]{2,}", " ", f)) for f in _frases(limpo)]
+    if grudado:
+        fr = [f for f in fr if len(f) <= 120]
     out: dict[str, Any] = {}
     quadro = _QUADRO.match(texto)
     if pontos := [float(x) for x in quadro.group(0).split(" - ")] if quadro else ler_pontos(texto):
@@ -805,7 +811,9 @@ def regras(texto: str) -> dict:
         if m and re.search(r"pontu|pontos|\bscore|\bpoints|serao classificad", f) and re.search(
                 r"complet|percorr|distanc|finish|race|prova|corrida", f) and not _INTERROMPIDA.search(f):
             out["percentual"] = int(m.group(1))
-            if "abandono_pontua" not in out or re.search(r"abandon|\bdnf\b|retire", f):
+            contrario = re.search(r"nao (?:complet|percorr|termin)\w*|(?:not|fail\w* to) (?:complete|finish)", f) \
+                and _abandono([x for x in fr if x is not f]) is None
+            if "abandono_pontua" not in out or contrario or re.search(r"abandon|\bdnf\b|retire", f):
                 out["abandono_pontua"] = True
             break
     return out

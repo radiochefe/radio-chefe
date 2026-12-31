@@ -37,6 +37,8 @@ MENU_VOLTAS = 2
 MENU_IGUAL_L = 2.0
 MENU_GAP_S = 45.0
 MUDOU_FIRME_S, MUDOU_GAP_S, DEPOIS_DO_SC_S = 5.0, 45.0, 150.0
+LINHA_ASSENTA = 0.05
+GASTO_POR_UM_FIO = 1.10
 QUIET_AFTER_BOX_CALL_S = 90.0
 MAP_HOLD_S = 8.0
 MAP_EFFECT = 0.7
@@ -811,6 +813,11 @@ class FuelMonitor(Monitor):
                 if until > 0 and (f.t - self.sc_mudou_t < SC_ASSENTA_S or f.flags.safety_car_phase == "resume"):
                     return False
                 if until <= 2 and (self.last_box_until is None or until < self.last_box_until):
+                    if until > 0 and ctx.lap_fraction() > 1 - LINHA_ASSENTA:
+                        return True
+                    if (until > 0 and ctx.lap_fraction() < LINHA_ASSENTA
+                            and (self.box_lap(ctx, use * GASTO_POR_UM_FIO) or 0) < box_lap):
+                        return True
                     recent = f.t - self.last_box_call_t < 60.0
                     self.last_box_until = until
                     if until == 1 and self.box_warned and recent:
@@ -1045,7 +1052,7 @@ class FuelMonitor(Monitor):
         fuel = f.car.fuel_l or 0.0
         vai_parar = short > 0.3 and refill > 0 and refuel_allowed and not self.economizando and not self.said_tight
 
-        total = (f.session.laps_total or 0) or (lap + remaining)
+        total = min(f.session.laps_total or 1e9, math.ceil(lap + remaining) if f.session.laps_total else lap + remaining)
         if (not self.said_half_distance and lap_done and total / 2 <= lap < total / 2 + 1
                 and total >= 4 and remaining >= 1.5):
             self.said_half_distance = True

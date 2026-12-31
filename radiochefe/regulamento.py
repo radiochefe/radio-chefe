@@ -91,7 +91,9 @@ def _nome_da_etapa(t: str) -> str:
     t = re.sub(r"(?i)^[\s|•·–—-]*(?:\d{1,2}\s?[ªº°a]\s*(?:etapa|rodada)|(?:etapa|round|rodada)\s+\d{1,2})\s*[|:–—-]\s*", "", t)
     t = re.sub(r"(?i)^[\s|•·–—-]*etapa (?=gp\b)", "", t)
     t = re.sub(r"(?i)\b(?:a definir|a confirmar|tb[acd])\b", "", t)
+    t = re.sub(r"\(\s*\|?\s*\)", "|", t)
     t = re.sub(r"^[\s|:.,)•·–—-]+|[\s|:.,(•·–—-]+$", "", re.sub(r"\s*\|[\s|]*", " | ", t))
+    t = re.sub(r"^[^\w(\[\"'“#]+", "", t)
     return " ".join(t.split())[:60]
 
 
@@ -151,17 +153,35 @@ def _data_na_linha_de_cima(texto: str) -> str:
     return "\n".join(out)
 
 
+def _ano_do_texto(texto: str) -> str:
+    ano = r"\b(20\d\d)\b(?!\s*[/.-]\s*\d)"
+    linhas = [re.sub(r"\b\d{1,2}[/.-]\d{1,2}[/.-]20\d\d\b|\b20\d\d-\d\d-\d\d\b", " ", _limpo(x)) for x in texto.splitlines()]
+    da_temporada = [m[1] for x in linhas if re.search(
+        r"campeonat|temporada|calend|season|championship|\bcopa\b|\bcup\b|\btaca\b|\bserie", x)
+        and not re.search(r"fundad|criad|desde|since|founded|campeao de|atualizad", x) for m in [re.search(ano, x)] if m]
+    if da_temporada:
+        return da_temporada[0]
+    outros = [m[1] for x in linhas if not re.search(r"fundad|criad|desde|since|founded|atualizad|updated", x)
+              for m in [re.search(ano, x)] if m]
+    if outros:
+        return outros[0]
+    m = re.search(r"\b(20\d\d)\b", texto)
+    return m[1] if m else ""
+
+
 def calendario(texto: str) -> list[dict]:
     from radiochefe.pista_pelo_nome import mesmo_lugar
 
     texto = _data_na_linha_de_cima(texto)
-    ano = re.search(r"\b(20\d\d)\b", texto)
+    ano = _ano_do_texto(texto)
     escritas = {n: _limpo(x).strip() for n, x in enumerate(texto.splitlines())}
     pistas_em: list[int] = []
-    listas: dict[str, list[tuple[str, re.Match | None]]] = {"numerada": [], "datada": [], "nomeada": [], "pistas": []}
+    listas: dict[str, list[tuple[str, re.Match | None]]] = {
+        "numerada": [], "datada": [], "data_depois": [], "nomeada": [], "pistas": []}
     for n_linha, linha in enumerate(texto.splitlines()):
         limpa = "".join((_limpo(c) or " ")[0] if c not in "ªº°" else c for c in linha)
-        if m := _ATE_O_DIA.search(limpa):
+        rotulo = _NUMERO.match(limpa)
+        if m := _ATE_O_DIA.search(limpa, rotulo.end("n") if rotulo and rotulo["palavra"] else 0):
             limpa, linha = (x[:m.start()] + " " * (m.end() - m.start()) + x[m.end():] for x in (limpa, linha))
         juntas = [p for p in re.split(r"\s*(?:[,;>→]|\be\b|\band\b)\s*", linha.split(":")[-1].strip(" .")) if p]
         uma_so = len(juntas) == 2 and mesmo_lugar(*juntas)
@@ -177,7 +197,12 @@ def calendario(texto: str) -> list[dict]:
                 and _so_pista(_nome_da_etapa(linha[i:m.start()] + " | " + linha[m.end():])):
             q = m
         com_palavra = bool(num and (num["palavra"] or num["depois"]))
-        if q and not num and not re.fullmatch(rf"[\s|*•·–—-]*(?:{_SEMANA}[\s,|–—-]*)?", limpa[:q.start()]):
+        if q and not num and not re.fullmatch(rf"[^\w]*(?:{_SEMANA}[\s,|–—-]*)?", limpa[:q.start()]):
+            antes = re.fullmatch(rf"\W*([^\W\d].*?)\s*(?:[|,:(–—-]\s*)+(?:{_SEMANA}[\s,|–—-]*)?", limpa[:q.start()])
+            if not antes or re.search(r"\w", re.sub(rf"\b{_SEMANA}|\d{{1,2}}[:h]\d*", "", limpa[q.end():])) \
+                    or not _so_pista(linha[antes.start(1):antes.end(1)]):
+                continue
+            listas["data_depois"].append((_nome_da_etapa(linha[antes.start(1):antes.end(1)]), q))
             continue
         if q:
             entre = re.sub(rf"\b{_SEMANA}[\s,|–—-]*$", "", limpa[i:q.start()])
@@ -213,8 +238,10 @@ def calendario(texto: str) -> list[dict]:
         vistas = em_blocos
     if any(q for _, q in vistas) and not all(q for _, q in vistas):
         vistas = [(n, None) for n, _ in vistas]
+    if not all(re.search(r"[^\W\d]", n) for n, _ in vistas):
+        return []
     ms = [q for _, q in vistas if q]
-    datas = _datas(ms, ano[1] if ano else "") if ms else [""] * len(vistas)
+    datas = _datas(ms, ano) if ms else [""] * len(vistas)
     return [{"nome": nome, "data": d} for (nome, _), d in zip(vistas, datas, strict=True)]
 
 

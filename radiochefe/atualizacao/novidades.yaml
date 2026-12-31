@@ -1,3 +1,11 @@
+- versao: 0.3.65
+  data: 2026-12-31
+  pt-BR:
+    - "Corrida por voltas com várias classes: o rádio conta as voltas que a sua classe vai andar de verdade, sem combustível de sobra."
+    - "Regulamento copiado do WhatsApp ou do Discord: calendário, pontos e bônus lidos em mais formatos."
+  en:
+    - "Multiclass races set by laps: the radio now counts the laps your class will really do, with no extra fuel on board."
+    - "Rules pasted from WhatsApp or Discord: calendar, points and bonuses are now read in more formats."
 - versao: 0.3.64
   data: 2026-12-31
   pt-BR:

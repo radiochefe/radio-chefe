@@ -173,6 +173,7 @@ def _palavras(nome: str) -> tuple[list[str], set[str]]:
     return resto, outro
 
 
+@lru_cache(maxsize=4096)
 def _partes(nome: str) -> tuple[str, frozenset[str]]:
     resto, outro = _palavras(nome)
     base = "".join(p for p in resto if p not in _PAISES and p not in _VARIAS)

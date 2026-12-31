@@ -560,7 +560,7 @@ class Responder:
         s = f.session
         remaining = ctx.laps_remaining(exato=True)
         if s.laps_total:
-            left = s.laps_total - ctx.laps_completed
+            left = math.ceil(ctx.laps_completed + ctx.lap_fraction() + (remaining or 0.0) - 0.01) - ctx.laps_completed
             if left <= 1:
                 return self._say("tempo", "tempo_ultima")
             return self._say("tempo", "tempo_voltas", voltas=N.quantidade(left, L("volta", "lap"), L("voltas", "laps"), True))
