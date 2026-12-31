@@ -149,6 +149,16 @@ GRUPO_HORAS = 3.0
 MODO_DO_TIPO = {"time_attack": "online", "dia_teste": "offline"}
 
 
+REABRIU_S = 120.0
+
+
+def _mesmo_treino(ult: dict, s: dict, comecou, acabou) -> bool:
+    return (s["tipo"] == ult["tipo"] and s["tipo"] in ("treino", "classificacao") and s["pista_id"] == ult["pista_id"]
+            and s.get("carro") == ult.get("carro") and comecou is not None and acabou is not None
+            and 0 <= (comecou - acabou).total_seconds() <= REABRIU_S
+            and bool(ult.get("melhor_volta")) and (s.get("melhor_volta") or 1e9) <= ult["melhor_volta"])
+
+
 def agrupar(sessoes: list[dict]) -> list[dict]:
     from datetime import datetime
 
@@ -172,17 +182,22 @@ def agrupar(sessoes: list[dict]) -> list[dict]:
                 if s.get("voltas"):
                     g[-1] = s
                 continue
+            if _mesmo_treino(ult, s, t1, quando({"inicio": ult.get("fim")})):
+                g.append({**s, "parte": sum(1 for x in g if x["tipo"] == s["tipo"]) + 1})
+                continue
             if s["pista_id"] == ult["pista_id"] and perto and ordem and not sozinho and not s.get("outra_sala"):
                 g.append(s)
                 continue
         grupos.append([s])
     out = []
     for g in grupos:
-        principal = next((s for s in reversed(g) if s["tipo"] == "corrida"), g[-1])
+        principal = next((s for s in reversed(g) if s["tipo"] == "corrida"),
+                         next(s for s in g if s["tipo"] == g[-1]["tipo"]))
         melhores = [s["melhor_volta"] for s in g if s.get("melhor_volta")]
         out.append({**principal, "grupo": [{"id": s["id"], "tipo": s["tipo"], "inicio": s["inicio"],
                                             "chegada": s.get("chegada_classe") or s.get("chegada"),
-                                            "melhor_volta": s.get("melhor_volta"), "voltas": s.get("voltas")} for s in g],
+                                            "melhor_volta": s.get("melhor_volta"), "voltas": s.get("voltas"),
+                                            **({"parte": s["parte"]} if s.get("parte") else {})} for s in g],
                     "melhor_grupo": min(melhores) if melhores else None, "inicio_grupo": g[0]["inicio"]})
     out.sort(key=lambda x: x["inicio_grupo"] or "", reverse=True)
     return out

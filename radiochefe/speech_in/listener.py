@@ -224,8 +224,9 @@ class VoiceListener:
         return sum(1 for t in self._soltas if now - t <= CONVERSA_S) >= CONVERSA_FRASES
 
     def _chefe_e_papo(self, text: str, now: float) -> bool:
+        soltas = [now - t for t in self._soltas]
         return (self.commands.chamada_parcial(text)
-                and sum(1 for t in self._soltas if now - t <= PAPO_S) >= CONVERSA_FRASES)
+                and (sum(1 for x in soltas if x <= PAPO_S) >= CONVERSA_FRASES or sum(1 for x in soltas if x <= CONVERSA_S) >= 2))
 
     def _na_conversa(self, text: str) -> Intent | None:
         achou = self.commands.match(text, estrito=True)

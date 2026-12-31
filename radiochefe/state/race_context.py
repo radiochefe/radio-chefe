@@ -1837,6 +1837,10 @@ class RaceContext:
     def _secas(self) -> list[LapRecord]:
         return [x for x in self.laps if x.time and x.fuel_used and not (x.wet or x.pit or x.first or x.stopped) and x.green]
 
+    def volta_inteira_na_chuva(self) -> bool:
+        return any(b.wet and a.wet and a.number == b.number - 1 and not b.pit and b.time
+                   for a, b in zip(self.laps, self.laps[1:], strict=False))
+
     def _volta_molhada(self, rec: LapRecord) -> bool:
         if rec.rain >= MOLHADA_ACIMA:
             return True

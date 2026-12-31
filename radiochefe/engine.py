@@ -138,6 +138,7 @@ class Engine:
         self.on_pit_entered = None
         self.weather = WeatherMonitor(self.phrases)
         self.pit_assist.weather = self.weather
+        self.fuel.chuva_vai_chamar = self.weather.vai_chamar
         self.strategy.weather, self.weather.strategy = self.weather, self.strategy
         self.strategy.multiclass = self.multiclass
         self.race_pace = RacePaceMonitor(self.phrases, self.strategy, self.corners)

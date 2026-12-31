@@ -202,8 +202,8 @@ economia_chuva:
   - "In this rain the car burns less: no need to save fuel for now."
 
 economia_mais_tarde:
-  - "{nome_}we're {litros} short of the finish, but no need to save now. High map, and {quando} we go to low for about {voltas}."
-  - "We'll be {litros} short of the finish. High map for now: {quando} I'll tell you to save for about {voltas}."
+  - "{nome_}we're {litros} short of the finish, but no need to save now. High map, and {quando} we go to low."
+  - "We'll be {litros} short of the finish. High map for now: {quando} I'll tell you when to go to low."
 
 economia_agora:
   - "{nome_}now's the time: map on low. We're {litros} short, about {voltas} like that will do it."

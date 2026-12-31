@@ -202,8 +202,8 @@ economia_chuva:
   - "Com essa chuva o carro gasta menos: por enquanto não precisa economizar combustível."
 
 economia_mais_tarde:
-  - "{nome_}faltam {litros} para o fim, mas não precisa economizar agora. Mapa no alto, e {quando} a gente põe no baixo por umas {voltas}."
-  - "Pelo consumo, faltam {litros} para o fim. Por enquanto, mapa no alto: {quando} eu te aviso para economizar por umas {voltas}."
+  - "{nome_}faltam {litros} para o fim, mas não precisa economizar agora. Mapa no alto, e {quando} a gente põe no baixo."
+  - "Pelo consumo, faltam {litros} para o fim. Por enquanto, mapa no alto: {quando} eu te aviso a hora de baixar."
 
 economia_agora:
   - "{nome_}agora sim: mapa no baixo. Faltam {litros}, umas {voltas} assim resolvem."

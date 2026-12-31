@@ -366,7 +366,7 @@
     <div class="abas-sessao" role="tablist">
       {#each d.grupo as g}
         <button role="tab" aria-selected={g.id === id} class:ativa={g.id === id} onclick={() => g.id !== id && trocar(g.id)}>
-          {F.tipo(g.tipo)}
+          {F.tipo(g.tipo)}{g.parte ? ` ${g.parte}` : ""}
           <span class="muted">{g.chegada ? `P${g.chegada}` : g.melhor_volta ? F.tempo(g.melhor_volta) : g.tipo === "classificacao" ? t("sl.sem_tempo") : "—"}</span>
         </button>
       {/each}

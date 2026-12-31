@@ -25,7 +25,7 @@ REFUEL_MARGIN_S = 0.0
 BIN_M = 20.0
 DEFAULT_LANE_LOSS_S = 22.0
 SC_LOSS_FACTOR = 0.5
-NEAR_EXIT_S = 60.0
+PERTO_NA_SAIDA_S = 2.0
 POR_POUCO_S = 1.5
 SC_MIN_LAPS_LEFT = 2.0
 SC_REPEAT_S = 60.0
@@ -355,6 +355,9 @@ class StrategyMonitor(Monitor):
         pred = self.exit_prediction(ctx, loss)
         if pred is None:
             return ""
+        if self.weather is not None and self.weather.todos_vao_parar(ctx):
+            return L("a sua posição depende de quem mais parar por causa da chuva",
+                     "your position depends on who else stops because of the rain")
         if com_paradas := self._saida_com_paradas(ctx, loss):
             return com_paradas
         pos, front, back = pred
@@ -363,25 +366,24 @@ class StrategyMonitor(Monitor):
         if back is not None and back[1] < POR_POUCO_S:
             qual += L(" ou ", " or ") + N.extenso(pos + 1)
         partes = [L(f"você volta em pê {qual}{classe}", f"you rejoin in P {qual}{classe}")]
-        longe = 20.0 if so_perto else NEAR_EXIT_S
-        if front is not None and front[0] < longe:
+        if front is not None and front[0] < PERTO_NA_SAIDA_S:
             nome = ctx.nome_de(front[1])
             if not nome:
-                partes.append(L(f"{N.segundos(front[0])} atrás do da frente", f"{N.segundos(front[0])} behind the car ahead")
+                partes.append(L("bem perto do da frente", "close behind the car ahead")
                               if front[0] >= LADO_A_LADO_S else L("colado no da frente", "right behind the car ahead"))
             else:
-                partes.append(L(f"atrás de {nome} por {N.segundos(front[0])}", f"behind {nome} by {N.segundos(front[0])}")
+                partes.append(L(f"bem perto de {nome}, atrás dele", f"close behind {nome}")
                               if front[0] >= LADO_A_LADO_S else L(f"colado em {nome}", f"right behind {nome}"))
         elif so_perto and not self.transito_na_saida(ctx, loss):
             partes.append(L("com pista livre", "with clear track"))
-        if back is not None and back[1] < (8.0 if so_perto else NEAR_EXIT_S):
+        if back is not None and back[1] < PERTO_NA_SAIDA_S:
             nome = ctx.nome_de(back[0]) or L("o de trás", "the car behind")
-            partes.append(L(f"com {nome} a {N.segundos(back[1])} atrás", f"with {nome} {N.segundos(back[1])} behind")
+            partes.append(L(f"com {nome} logo atrás", f"with {nome} close behind")
                           if back[1] >= LADO_A_LADO_S else L(f"com {nome} colado atrás", f"with {nome} right behind you"))
         texto = ", ".join(partes)
         if curto:
             return texto
-        transito = self._transito_texto(ctx, loss, front[1] if front is not None and front[0] < longe else None)
+        transito = self._transito_texto(ctx, loss, front[1] if front is not None and front[0] < PERTO_NA_SAIDA_S else None)
         return texto + (f". {transito}" if transito else "")
 
     def exit_traffic(self, ctx: RaceContext, loss: float) -> str:
@@ -1010,7 +1012,8 @@ class StrategyMonitor(Monitor):
         if ctx.joined_late:
             return 0
         obrigatoria = 1 if rules.mandatory_pit and car.index not in ctx.cars_stopped else 0
-        return max(obrigatoria, self._paradas_do_tanque(ctx, car)) if self.todos_param(ctx) else obrigatoria
+        chuva = int(self.weather is not None and (ctx.laps_remaining() or 0.0) > 2 and self.weather.falta_por_chuva(ctx, car))
+        return max(obrigatoria, chuva, self._paradas_do_tanque(ctx, car) if self.todos_param(ctx) else 0)
 
     def _paradas_do_tanque(self, ctx: RaceContext, car) -> int:
         f, use = ctx.frame, self._gasto_dos_outros(ctx)
@@ -1230,8 +1233,11 @@ class StrategyMonitor(Monitor):
                   f"it costs {'them' if len(pend) > 1 else 'him'} {'only ' if sc else ''}about {n} seconds")
         if sc:
             custo = L("com o safety car, ", "with the safety car, ") + custo
-        qual = (L(" a parada obrigatória", " the mandatory stop to make") if ctx.session_rules.mandatory_pit
-                else L(" que parar", " to stop"))
+        ja = [c.index in ctx.cars_stopped for c, _ in pend]
+        qual = (L(" a parada obrigatória", " the mandatory stop to make") if ctx.session_rules.mandatory_pit and not any(ja)
+                else L(" que parar por causa da chuva", " to stop because of the rain")
+                if self.weather is not None and any(self.weather.falta_por_chuva(ctx, c) for c, _ in pend)
+                else L(" que parar por combustível", " to stop for fuel") if all(ja) else L(" que parar", " to stop"))
         partes = [L(f"Na pista, pê {N.extenso(pos)}{classe}. {quem}{qual}: {custo}.",
                     f"On track, P {N.extenso(pos)}{classe}. {quem}{qual}: {custo}.")]
         if v < pos:

@@ -114,7 +114,7 @@ comandos:
     frases: [temperature, track temp, track temperature, air temp, air temperature, weather, asphalt,
              rain, is it going to rain, will it rain, is it raining, how is the track, how's the track,
              track hot, track cold, forecast, weather forecast, rain forecast, is it cooling down,
-             is it warming up]
+             is it warming up, how is the weather, how's the weather, how is the rain, how's the rain]
 
   visao_geral:
     descricao: Quick race update
@@ -150,13 +150,13 @@ comandos:
 
   parar_agora:
     descricao: If you stop now, how much the stop costs and where you rejoin
-    exemplo: "The stop costs about thirty-five seconds: twenty in the pit lane and fifteen stationary. If you stop now, you rejoin in P eight in class, behind Driver Three by four seconds."
+    exemplo: "The stop costs about thirty-five seconds: twenty in the pit lane and fifteen stationary. If you stop now, you rejoin in P eight in class, close behind Driver Three."
     frases: [if i stop now, if i pit now, where do i rejoin, where would i rejoin, position after the stop,
              if i box now, where do i come out, what if i pit now, what if i stop now]
 
   opcoes_estrategia:
     descricao: Race strategy options (stop now/undercut vs. follow the plan) and the virtual position
-    exemplo: "Undercut: we can already stop this lap, putting in about thirty litres: that gets us to the end without an extra stop. You rejoin in P eight, behind Driver Three by four seconds. Overcut: we can stay out and stop on lap twenty-three."
+    exemplo: "Undercut: we can already stop this lap, putting in about thirty litres: that gets us to the end without an extra stop. You rejoin in P eight, close behind Driver Three. Overcut: we can stay out and stop on lap twenty-three."
     frases: [strategy options, strategy option, options, what are the options, give me the options,
              what if i stop earlier, stop earlier, pit earlier, pit early, other strategy, undercut,
              under cut, over cut, stop later, pit later, stay out, stay out longer, extend the stint]

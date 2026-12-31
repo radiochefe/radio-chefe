@@ -125,7 +125,7 @@ comandos:
     frases: [temperatura, temperatura da pista, temperatura do ar, temperatura do asfalto, clima, asfalto,
              chuva, vai chover, está chovendo, tá chovendo, como está a pista, como tá a pista, como está pista, como tá pista, pista quente,
              pista fria, calor, frio, previsão do tempo, previsão de clima, previsão do clima, previsão de chuva,
-             vai esfriar, vai esquentar]
+             vai esfriar, vai esquentar, como está o clima, como tá o clima, como está a chuva, como tá a chuva]
 
   visao_geral:
     descricao: Boletim rápido da corrida
@@ -165,13 +165,13 @@ comandos:
 
   parar_agora:
     descricao: Se parar agora, quanto a parada custa e em que posição você volta
-    exemplo: "A parada custa uns trinta e cinco segundos: vinte no pit lane e quinze parado. Se parar agora, você volta em pê oito da classe, atrás de Piloto Três por quatro segundos."
+    exemplo: "A parada custa uns trinta e cinco segundos: vinte no pit lane e quinze parado. Se parar agora, você volta em pê oito da classe, bem perto de Piloto Três, atrás dele."
     frases: [se eu parar agora, se parar agora, onde eu volto, onde eu volto do box, posição na saída,
              se eu for pro box, se eu for para o box, se eu for para box, onde volto, em que posição eu volto]
 
   opcoes_estrategia:
     descricao: Opções de estratégia na corrida (parar agora/undercut x seguir o plano) e a posição virtual
-    exemplo: "Undercut: já dá para parar nesta volta, colocando uns trinta litros: chega até o fim sem uma parada a mais. Você volta em pê oito, atrás de Piloto Três por quatro segundos. Overcut: dá para ficar na pista e parar na volta vinte e três."
+    exemplo: "Undercut: já dá para parar nesta volta, colocando uns trinta litros: chega até o fim sem uma parada a mais. Você volta em pê oito, bem perto de Piloto Três, atrás dele. Overcut: dá para ficar na pista e parar na volta vinte e três."
     frases: [opções de estratégia, opção de estratégia, opções estratégia, opção estratégia, e se eu parar antes, parar antes, adiantar a parada,
              antecipar a parada, parar mais cedo, quais as opções, me dá as opções, outra estratégia,
              under kate, under cate, under carte, under quete, anda kate, andar kate, anda cate, anda quete,

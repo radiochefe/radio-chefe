@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.61 (2026-12-31)
+
+- Chuva: o rádio avisa que ela vai engrossar, e só chama para o box com a pista molhada, perto do fim da volta.
+- Treino repartido porque o rádio reiniciou aparece numa linha só no Histórico.
+- *Rain: the radio warns you it's about to get heavier, and only calls you in once the track is wet, late in the lap.*
+- *A practice split by a radio restart shows as a single line in History.*
+
 ## 0.3.60 (2026-12-31)
 
 - O botão do rádio ouve melhor sem headset: ele cala para te ouvir e não depende mais de silêncio em volta.

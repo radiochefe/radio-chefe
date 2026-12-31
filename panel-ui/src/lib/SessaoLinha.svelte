@@ -8,7 +8,8 @@
   const p = $derived(s.chegada_classe || s.chegada);
   const largou = $derived(s.largada_classe || s.largada);
   const ganho = $derived(s.tipo === "corrida" && !s.abandono && largou && p ? largou - p : null);
-  const sessoes = $derived(s.grupo || [{ id: s.id, tipo: s.tipo, chegada: p }]);
+
+  const sessoes = $derived(s.grupo?.filter((x) => !x.parte) || [{ id: s.id, tipo: s.tipo, chegada: p }]);
 
   const COL = { treino: 1, classificacao: 2, corrida: 3 };
   const emColunas = $derived(new Set(sessoes.map((x) => COL[x.tipo] || 0)).size === sessoes.length && sessoes.every((x) => COL[x.tipo]));

@@ -70,6 +70,10 @@ secando:
 secando_fica:
   - "Pneu de chuva esquentando, a pista está secando. Faltam poucas voltas, não compensa parar: poupa o pneu na saída das curvas."
 
+chuva_vai_engrossar:
+  - "A chuva vai engrossar. Quando a pista molhar, o que não deve demorar, a gente troca o pneu."
+  - "{nome_}essa chuva vai apertar. Segura de slick mais um pouco: quando a pista molhar, a gente troca o pneu."
+
 chuva_vai_apertar:
   - "A chuva está apertando e o slick não aguenta muito mais: box no fim desta volta. Pneu de chuva e {abastecer}, uma parada só."
   - "{nome_}é a hora da troca, a chuva só aumenta: box no fim desta volta. Põe pneu de chuva e coloca {abastecer}."

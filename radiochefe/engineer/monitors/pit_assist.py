@@ -46,6 +46,8 @@ COUNT_WORDS_EN = {5: "five", 4: "four", 3: "three", 2: "two", 1: "one", 0: "now!
 
 SLICK_POUCAS_VOLTAS = 6.0
 
+DITO_VALE_S, DITO_DIF_L = 120.0, 5.0
+
 
 class PitAssistMonitor(Monitor):
     name = "pit"
@@ -188,6 +190,10 @@ class PitAssistMonitor(Monitor):
         use = self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx)
         refill = self.fuel.litres_short(ctx, use) if use and ctx.laps_remaining() is not None else None
         cap, fuel = ctx.frame.car.fuel_capacity_l, ctx.frame.car.fuel_l
+        ditos, quando = getattr(self.fuel, "litros_ditos", None), getattr(self.fuel, "litros_ditos_t", None)
+        if (refill and ditos and quando is not None and 0 <= ctx.frame.t - quando <= DITO_VALE_S
+                and 0 < ditos - refill <= DITO_DIF_L):
+            refill = float(ditos)
         if refill and cap and fuel is not None:
             refill = min(refill, cap - fuel)
         return math.ceil(refill) if refill and refill > 0.3 else 0.0
@@ -304,9 +310,7 @@ class PitAssistMonitor(Monitor):
                       f" Tyres at {N.extenso(round(wear * 100))} percent wear.") if wear and wear >= 0.05 else ""
             return L("Box confirmado. ", "Box confirmed. ") + self._limiter_part(ctx) + pneus
         if self.strategy is not None and self.strategy.indo_consertar(ctx):
-            nada = not self._refill(ctx) and self._troca_pneus(ctx) in (None, L("não troca os pneus", "leave the tyres"))
-            servico = L(" Só para consertar.", " Repair only.") if nada else self._servico_curto(ctx)
-            return L("Box confirmado. ", "Box confirmed. ") + self._limiter_part(ctx) + servico
+            return L("Box confirmado. ", "Box confirmed. ") + self._limiter_part(ctx) + self._servico_curto(ctx)
         sem = ""
         if self.fuel is not None and ctx.sem_consumo():
             self.fuel.sem_consumo_dito = True
@@ -399,6 +403,9 @@ class PitAssistMonitor(Monitor):
 
     def _servico_curto(self, ctx: RaceContext) -> str:
         litros, troca = self._refill(ctx), self._troca_pneus(ctx)
+        if (not litros and troca in (None, L("não troca os pneus", "leave the tyres")) and self.strategy is not None
+                and self.strategy.indo_consertar(ctx)):
+            return L(" Só para consertar.", " Repair only.")
         cap, fuel = ctx.frame.car.fuel_capacity_l, ctx.frame.car.fuel_l
         coisas = []
         if litros and self.pedido_sem_litros:

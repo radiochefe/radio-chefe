@@ -1,3 +1,11 @@
+- versao: 0.3.61
+  data: 2026-12-31
+  pt-BR:
+    - "Chuva: o rádio avisa que ela vai engrossar, e só chama para o box com a pista molhada, perto do fim da volta."
+    - "Treino repartido porque o rádio reiniciou aparece numa linha só no Histórico."
+  en:
+    - "Rain: the radio warns you it's about to get heavier, and only calls you in once the track is wet, late in the lap."
+    - "A practice split by a radio restart shows as a single line in History."
 - versao: 0.3.60
   data: 2026-12-31
   pt-BR:

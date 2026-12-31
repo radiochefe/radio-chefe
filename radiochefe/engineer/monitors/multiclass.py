@@ -20,6 +20,7 @@ CONFIRM_S = 6.0
 RECHECK_S = 30.0
 COOLDOWN = {("lento", 1): 15.0, ("lento", 2): 15.0, ("rapido", 1): 15.0, ("rapido", 2): 15.0}
 MIN_SPEED = 5.0
+NA_CHUVA = 1.25
 EARLY_MAX_M = 1500.0
 EARLY_CATCH_S = 60.0
 EARLY_COOLDOWN_S = 180.0
@@ -150,6 +151,7 @@ class MulticlassMonitor(Monitor):
             if c.race_class not in bests and meu_tipico and ritmo_tipico(c.race_class):
                 bests[c.race_class] = mine * ritmo_tipico(c.race_class) / meu_tipico
         my_speed = length / mine
+        molhado = NA_CHUVA if (f.weather.rain or 0.0) >= 0.28 else 1.0
         r = self.rule
         faster, slower = Side(), Side()
         far: dict[tuple[str, str], list[tuple[float, float]]] = {}
@@ -176,7 +178,7 @@ class MulticlassMonitor(Monitor):
                 if r.perto_m < sep < zone:
                     faster.cars.append((sep, c))
                 elif zone <= sep <= EARLY_MAX_M and dv > 0:
-                    far.setdefault(("rapido", c.race_class), []).append((sep, sep / dv))
+                    far.setdefault(("rapido", c.race_class), []).append((sep, sep / dv * molhado))
             else:
                 zone = min(-r.zona_minima_m, r.aviso_mais_lento_s * dv - 10.0)
                 passou_ha = f.t - self.me_passou_t.get(c.index, -1e9)
@@ -186,7 +188,7 @@ class MulticlassMonitor(Monitor):
                 if zone < sep < -r.perto_m:
                     (geral if disputa else slower.cars).append((sep, c))
                 elif -EARLY_MAX_M <= sep <= zone and dv < 0 and c.index not in self.me_passou_t:
-                    far.setdefault(("lento", c.race_class), []).append((-sep, sep / dv))
+                    far.setdefault(("lento", c.race_class), []).append((-sep, sep / dv * molhado))
                     if disputa:
                         far_geral.add(c.race_class)
         if len(geral) > GERAL_MAX:

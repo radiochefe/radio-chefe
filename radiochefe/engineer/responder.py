@@ -65,6 +65,7 @@ def _voltas_faltando(restante: float) -> int:
 
 
 FIM_DE_VOLTA = 0.2
+FIM_SEM_PALPITE = 8
 SO_CHUVA = {"chuva", "chover", "chovendo", "previsão", "rain", "raining", "forecast"}
 SO_TEMPERATURA = {"temperatura", "asfalto", "quente", "fria", "calor", "frio", "esfriar", "esquentar",
                   "temperature", "temp", "asphalt", "hot", "cold", "cooling", "warming"}
@@ -326,6 +327,13 @@ class Responder:
                 f"Combustível até o fim, sobrando {N.litros(sobra)}.{previsto} O pneu é esse mesmo: vamos assim até a"
                 " bandeirada.", f"Fuel to the end, with {N.litros(sobra)} to spare.{previsto} These are the right tyres:"
                 " we stay like this to the flag."), priority=Priority.ALTA, level=1, created=f.t, ttl=25, post_race_ok=True)
+        incerto = wet and not previsto and (any(x.clima == "aleatorio" for x in weather_plan.plano(ctx))
+                                            or (ctx.laps_remaining() or 99) <= FIM_SEM_PALPITE)
+        if incerto and chove:
+            return Message(key="resposta.estrategia", text=L(
+                f"Combustível até o fim, sobrando {N.litros(sobra)}. O pneu é esse mesmo. Se o tempo mudar, eu aviso.",
+                f"Fuel to the end, with {N.litros(sobra)} to spare. These are the right tyres. If the weather changes, I'll"
+                " tell you."), priority=Priority.ALTA, level=1, created=f.t, ttl=25, post_race_ok=True)
         if wet:
             depois = L(" Quando a pista secar e o pneu de chuva começar a cair, vale parar para o slick.",
                        " When the track dries and the wet tyre starts to fade, it's worth stopping for slicks.")
@@ -787,9 +795,14 @@ class Responder:
         mine = ctx.my_pace() if f and p else None
         if not mine:
             return self._say("ritmo", "ritmo_sem_dados")
+        corrida = f.session.kind is SessionKind.RACE
         if self.e.weather.level in (None, "seco", "garoa") and (f.weather.rain or 0.0) >= PINGOS:
             partes = [L(f"Seu ritmo na chuva fina, {N.tempo_volta(mine)}.",
                         f"Your pace in the light rain, {N.tempo_volta(mine)}.")]
+        elif self.e.weather.level in ("chuva", "forte") and corrida and not ctx.volta_inteira_na_chuva():
+            return self._say("ritmo", "ritmo", texto=L(
+                f"Ainda não temos uma volta inteira na chuva. No seco, o seu ritmo era {N.tempo_volta(mine)}.",
+                f"We don't have a full lap in the rain yet. In the dry, your pace was {N.tempo_volta(mine)}."))
         elif self.e.weather.level not in (None, "seco"):
             partes = [L(f"Seu ritmo na chuva, {N.tempo_volta(mine)}.", f"Your pace in the rain, {N.tempo_volta(mine)}.")]
         else:
@@ -797,7 +810,6 @@ class Responder:
         classe = field.class_cars(f, p.car_class)
         idx = next((i for i, c in enumerate(classe) if c.is_player), None)
 
-        corrida = f.session.kind is SessionKind.RACE
         contra = self._pace_vs if corrida else (lambda c, _frente, quem: " " + self._melhor_volta_vs(c, quem))
         if idx is not None and idx > 0:
             partes.append(contra(classe[idx - 1], True, L("O da frente", "The car ahead")))

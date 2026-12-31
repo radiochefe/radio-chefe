@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from itertools import pairwise
 from statistics import median
 
@@ -97,6 +98,7 @@ class FuelMonitor(Monitor):
     def __init__(self, phrases: Phrases, rule: FuelRule | None = None) -> None:
         super().__init__(phrases)
         self.rule = rule or FuelRule()
+        self.chuva_vai_chamar: Callable[[RaceContext], bool] = lambda _ctx: False
         self.sem_consumo_dito = False
         self.economia: EconomiaMonitor | None = None
         self.reset()
@@ -896,7 +898,7 @@ class FuelMonitor(Monitor):
             cap = f.car.fuel_capacity_l
             if cedo and refuel_allowed and (not parar or pendente and (not cap or refill <= cap / 2)):
                 return
-            if (changed or due or nao_deu or refueled) and not recent_box_call:
+            if (changed or due or nao_deu or refueled) and not recent_box_call and not self.chuva_vai_chamar(ctx):
                 nao_comecou = eco is not None and eco.ativa and not eco.ja(ctx)
                 nao_deu = nao_deu and not nao_comecou
                 if eco is not None and parar:
