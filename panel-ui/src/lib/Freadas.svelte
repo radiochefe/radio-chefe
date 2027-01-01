@@ -222,7 +222,7 @@
             {:else}<rect x={X(v.de)} y={l.y + 2} width={Math.max(1, X(v.ate) - X(v.de))} height="9" rx="2" fill={C.freio} fill-opacity={ruim ? 0.45 : 0.7} />{/if}
             {#if ruim}
               <rect x={X(v.trava[0])} y={v.perfil ? l.y + BARRA : l.y} width={Math.max(5, X(v.trava[1]) - X(v.trava[0]))} height={v.perfil ? 5 : 13} rx="2" fill={corTrava(v)} class="passa" />
-              <text x={W - R + 124} y={l.y + MEIO} class="peq" style:fill={corTrava(v)}>{rotulo(v)}</text>
+              <text x={W - R + 124} y={l.y + MEIO} class="peq trava-peq" style:fill={corTrava(v)}>{rotulo(v)}</text>
             {/if}
             {#if v.vira != null}<line x1={X(v.vira)} x2={X(v.vira)} y1={l.y + 1} y2={l.y + BARRA + 1} class="virou" />{/if}
             <text x={W - R + 40} y={l.y + MEIO} text-anchor="middle" class="peq" class:cheio={v.freio >= FORTE}>{v.freio == null ? "—" : `${v.freio}%`}</text>
@@ -294,7 +294,10 @@
   .detalhe .pedal { stroke-width: 3; } .detalhe .pedal.acel { stroke-width: 1.6; stroke-opacity: 0.8; }
   .chao { stroke: var(--border); }
   .area-volante { fill: var(--text-muted); fill-opacity: 0.32; } .degrau { stroke: var(--text-muted); stroke-opacity: 0.7; }
-  .barras .degrau-texto { fill: var(--text-primary); font-size: 12px; font-weight: 600; } .barras .trava { font-size: 13px; font-weight: 700; }
+  .barras .degrau-texto { fill: var(--text-primary); font-size: 12px; font-weight: 600;
+                          paint-order: stroke; stroke: var(--surface-1); stroke-width: 4px; stroke-linejoin: round; }
+  .barras .trava { font-size: 13px; font-weight: 700; }
+  :global(:root[data-theme="light"]) .barras .trava, :global(:root[data-theme="light"]) .barras .trava-peq { filter: brightness(0.62); }
   .barras text { pointer-events: none; } .legenda i.cinza { background: var(--text-muted); opacity: 0.6; }
   .quadro { position: relative; }
   .balao { position: absolute; top: 58px; margin-left: 14px; display: grid; grid-template-columns: auto auto; gap: 3px 14px; align-items: center; padding: 9px 13px;

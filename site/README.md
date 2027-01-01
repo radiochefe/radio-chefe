@@ -86,7 +86,8 @@ Os dois pedem Windows 10 ou 11 de 64 bits. No jogo, é só ligar a **Memória co
 
 ### Privacidade do site
 
-- **Sem cookies, sem rastreamento, sem estatística de visitas, sem propaganda** e sem nenhum script de fora.
+- **Sem cookies, sem propaganda** e sem nenhum script de fora. O site só conta quantas pessoas abrem e quantas clicam para baixar,
+  sem guardar quem são ([privacidade](https://radiochefe.github.io/privacidade.html)).
 - A única coisa que o site guarda é a **língua que você escolheu**, no próprio navegador (`localStorage`), para
   lembrar na próxima visita. Nada vai para servidor nenhum.
 - Os links de download levam direto para a Microsoft Store e para o GitHub.
@@ -164,7 +165,8 @@ Both need 64-bit Windows 10 or 11. In the game, turn on **Shared Memory** under 
 
 ### Site privacy
 
-- **No cookies, no tracking, no visit statistics, no ads** and no third-party scripts.
+- **No cookies, no ads** and no third-party scripts. The site only counts how many people open it and how many click to download,
+  without keeping who they are ([privacy](https://radiochefe.github.io/privacidade.html)).
 - The only thing the site keeps is **the language you picked**, in your own browser (`localStorage`), for your next
   visit. Nothing is sent to any server.
 - Download links go straight to the Microsoft Store and to GitHub.

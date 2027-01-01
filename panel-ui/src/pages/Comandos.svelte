@@ -170,7 +170,7 @@
     <div class="frases">
       {#each c.frases as f}
         <span class="frase" class:acesa={c.nome === achado?.nome && dita(f)}>{#each mostrar(f).split(/\{n\}|\{piloto\}/) as parte, i}{#if i}<span class="num-ph">{t(f.includes("{piloto}") ? "cmd.piloto" : "cmd.numero")}</span>{/if}{parte}{/each}
-          <button aria-label={t("cmd.tirar", { frase: f })} onclick={() => tirar(c, f)}>✕</button></span>
+          <button aria-label={t("cmd.tirar", { frase: mostrar(f).replace("{piloto}", t("cmd.piloto")).replace("{n}", t("cmd.numero")) })} onclick={() => tirar(c, f)}>✕</button></span>
       {/each}
     </div>
     <form class="adicionar" onsubmit={(e) => { e.preventDefault(); adicionar(c); }}>
@@ -303,7 +303,7 @@
   .frases { display: flex; flex-wrap: wrap; gap: 6px; }
   .frase { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2); border: 1px solid var(--border);
            border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 13px; }
-  .frase button { background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 11px; padding: 0 4px; }
+  .frase button { background: none; border: 0; color: var(--text-secondary); cursor: pointer; font-size: 11px; padding: 0 4px; }
   .frase button:hover { color: var(--critical); }
   .num-ph { background: var(--series-1); color: #fff; border-radius: 4px; padding: 0 5px; font-size: 11px; margin: 0 3px; }
   .adicionar { display: flex; gap: 8px; margin-top: 10px; }

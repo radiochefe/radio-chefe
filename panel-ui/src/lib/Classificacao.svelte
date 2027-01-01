@@ -34,7 +34,7 @@
   const chuva = $derived(naChuva.valor);
 
   const CORES = ["var(--critical)", "#4da3ff", "#3ddc97", "#ffb547", "#c08cff", "#2fd4c4", "#ff8fd1", "#b4e34a", "#ff9a52",
-    "#9fb8ff"];
+    "#9fb8ff"].map((c) => `color-mix(in srgb, ${c} var(--forca-classe), #0f172a)`);
 
   const melhorDaClasse = $derived.by(() => {
     const m = {};
@@ -194,7 +194,7 @@
   .filtro button.ativo { background: var(--brand); border-color: var(--brand); color: #fff; }
   .ideal-rotulo { font-weight: 700; color: var(--text-secondary); }
   .ideal-setor { font-family: var(--num); font-variant-numeric: tabular-nums; }
-  .s-roxo { display: inline-block; background: var(--best); color: #fff; font-weight: 700; border-radius: 4px;
+  .s-roxo { display: inline-block; background: #7c3aed; color: #fff; font-weight: 700; border-radius: 4px;
             line-height: 1; padding: 4px 5px 2px; margin-right: 4px; font-size: 13px; }
   @supports (text-box: trim-both cap alphabetic) { .s-roxo { text-box: trim-both cap alphabetic; padding: 4px 5px; } }
   .ideal-topo { font-size: 13px; display: flex; align-items: baseline; gap: 5px; }

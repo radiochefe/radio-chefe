@@ -276,7 +276,7 @@ economia_pronta_uma_parada:
   - "Done, we've saved {total}, enough for {paradas}. You can go to the high map. At the stop, fill the tank."
 
 economia_defende:
-  - "{quem} is right behind, at our pace. Defensive line, but keep saving: fuel comes first."
+  - "{quem} is right on us, at our pace. Defensive line, but keep saving: fuel comes first."
 
 economia_sc_resolve:
   - "The safety car saves what we needed. At the restart, normal map and push."

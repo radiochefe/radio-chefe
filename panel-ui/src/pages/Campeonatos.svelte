@@ -131,7 +131,7 @@
   .liga { border: 1px solid var(--border); border-radius: 18px; padding: 12px; background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
   .liga-t { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; position: relative; min-height: var(--topo); box-sizing: border-box; border-radius: 12px; }
   .liga-t > :global(:not(.fundo-foto)) { position: relative; }
-  .com-foto { padding: 10px 14px; } .com-foto h2, .com-foto .muted { color: #fff; }
+  .com-foto { padding: 10px 14px; } .liga-t.com-foto h2, .com-foto .muted { color: #fff; }
   .pe-liga { display: flex; margin-top: auto; padding-top: 12px; }
   .liga-t h2 { overflow-wrap: anywhere; margin: 0; font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
   .liga-t .meio { flex: 1; min-width: 0; } .liga-t .muted { font-size: 13px; }

@@ -1441,7 +1441,7 @@ class Responder:
         estado_txt = {"frios": L(" ainda frios,", " still cold,"), "quentes": L(" quentes demais,", " too hot,"),
                       "esquentando": L(" passando do ponto, esquentando,", " going over the window, heating up,"),
                       "quase": L(" quase no ponto,", " nearly in the window,"),
-                      "no ponto": L(" no ponto,", " in the window,")}.get(mon.temp_state(ctx), "")
+                      "no ponto": L(" no ponto,", " in the window,")}.get(mon.temp_state(ctx), L("", ":"))
         wear = ctx.tyre_wear_max() or 0.0
         vida = ""
         life, remaining = mon.wear_life(ctx), ctx.laps_remaining()
@@ -1457,7 +1457,7 @@ class Responder:
             vida = L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them.")
         vida += self._cambagem_dos_pneus()
         if mon.temp_state(ctx) in ("frios", "quase", "no ponto") and (sozinho := mon.frio_sozinho(ctx)):
-            return self._say("pneus", "pneus", estado="", frente=N.extenso(round((temps[0] + temps[1]) / 2)),
+            return self._say("pneus", "pneus", estado=L("", ":"), frente=N.extenso(round((temps[0] + temps[1]) / 2)),
                              tras=N.extenso(round((temps[2] + temps[3]) / 2)),
                              desgaste=N.extenso(max(0, round((1 - wear) * 100))), vida=" " + sozinho + vida)
         if pista_fria(ctx) and mon.temp_state(ctx) in ("frios", "quase"):

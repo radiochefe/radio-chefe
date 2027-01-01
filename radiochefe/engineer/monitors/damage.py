@@ -364,7 +364,8 @@ class DamageMonitor(Monitor):
             base = {"antes": "", "referencia": L(" em relação ao treino", " compared with practice"),
                     "rivais": L(" em relação aos rivais da classe", " compared with your class rivals")}
             kmh = N.extenso(round(imp.top_drop_kmh))
-            partes.append(L(f"velocidade final {kmh} quilômetros por hora mais baixa", f"top speed {kmh} km/h lower")
+            partes.append(L(f"velocidade final {kmh} quilômetros por hora mais baixa",
+                              f"top speed {kmh} kilometres an hour lower")
                           + base[imp.basis])
         if imp.worst_sector:
             partes.append(L(f"perdendo mais no setor {N.extenso(imp.worst_sector)}",

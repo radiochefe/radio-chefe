@@ -381,7 +381,7 @@ class StrategyMonitor(Monitor):
         elif so_perto and not self.transito_na_saida(ctx, loss):
             partes.append(L("com pista livre", "with clear track"))
         if back is not None and back[1] < PERTO_NA_SAIDA_S:
-            nome = ctx.nome_de(back[0]) or L("o de trás", "the car behind")
+            nome = ctx.nome_de(back[0]) or L("o de trás", "another car")
             partes.append(L(f"com {nome} logo atrás", f"with {nome} close behind")
                           if back[1] >= LADO_A_LADO_S else L(f"com {nome} colado atrás", f"with {nome} right behind you"))
         texto = ", ".join(partes)

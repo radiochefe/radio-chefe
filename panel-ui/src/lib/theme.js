@@ -1,13 +1,13 @@
 
 
 const CLARO = {
-  surface: "#ffffff",
+  surface: "#e6ebf1",
   text: "#0f172a",
-  text2: "#475569",
-  muted: "#64748b",
-  grid: "#eef2f6",
-  axis: "#cbd5e1",
-  carro: { axis: "#475569", muted: "#1e293b", surface: "#ffffff", critical: "#ef4444", formula: "#64748b" },
+  text2: "#3b485a",
+  muted: "#4d5b6f",
+  grid: "#d1d9e3",
+  axis: "#a3b1c2",
+  carro: { axis: "#475569", muted: "#1e293b", surface: "#e6ebf1", critical: "#ef4444", formula: "#64748b" },
   series: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#d55181", "#0ca30c", "#7c6ee0", "#e05252"],
   duelo: ["#2a78d6", "#dc2626", "#d98a00", "#64748b"],
   good: "#10b981",
@@ -17,9 +17,9 @@ const CLARO = {
   critical: "#ef4444",
   freio: "#dc2626",
 
-  seq: ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95"],
-  tipFundo: "#ffffff",
-  tipBorda: "#e2e8f0",
+  seq: ["#a9c8ee", "#86b2ea", "#619ae2", "#3987e5", "#256abf", "#184f95"],
+  tipFundo: "#eef2f6",
+  tipBorda: "#a3b1c2",
 };
 
 const ESCURO = {

@@ -144,7 +144,7 @@
       {#if !comparavel}<div class="muted aviso">{t("cc.outra_pista")}</div>{/if}
       <div class="corpo">
         <div class="card"><h2>{t("cc.lado")}</h2>
-          <table><thead><tr><th></th><th class="num" style:color={cores[0]}>{nomeC(0)}</th><th class="num" style:color={cores[1]}>{nomeC(1)}</th></tr></thead>
+          <table><thead><tr><th></th><th class="num" style:color={`color-mix(in srgb, ${cores[0]} var(--forca-classe), var(--text-primary))`}>{nomeC(0)}</th><th class="num" style:color={`color-mix(in srgb, ${cores[1]} var(--forca-classe), var(--text-primary))`}>{nomeC(1)}</th></tr></thead>
             <tbody>{#each linhas as [nome, x, y, dif] (nome)}
               <tr><td class="secondary">{nome}</td><td class="num" class:melhor={dif < -0.004}>{x}</td><td class="num" class:melhor={dif > 0.004}>{y}</td></tr>
             {/each}</tbody></table>

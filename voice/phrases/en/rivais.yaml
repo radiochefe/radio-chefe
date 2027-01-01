@@ -1,6 +1,6 @@
 rival_abandonou:
   - "Retirement: {quem}.{ganho}"
-  - "{nome_}one less: {quem} has retired.{ganho}"
+  - "{nome_}one less, retired: {quem}.{ganho}"
 
 rival_desclassificado:
   - "Disqualified: {quem}.{ganho}"

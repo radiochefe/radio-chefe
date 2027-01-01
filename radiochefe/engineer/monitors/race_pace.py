@@ -160,7 +160,7 @@ class RacePaceMonitor(Monitor):
         em = N.voltas(max(round(chega), 1)) if chega is not None else ""
         if lado < 0:
             quem = nome or L("O da frente", "The car ahead")
-            curto = L(f"{quem} está a {seg}", f"{quem} is {seg} ahead")
+            curto = L(f"{quem} está a {seg}", f"{quem} is {seg} {'ahead' if nome else 'away'}")
             if muda > IGUAL_S:
                 fim = L(f" e vem abrindo {passo} por volta.", f", pulling away by {passo} a lap.")
             elif chega is None:
@@ -176,7 +176,7 @@ class RacePaceMonitor(Monitor):
         else:
             quem = nome or L("O de trás", "The car behind")
             curto = L(f"Atrás, {quem} está a {seg}" if nome else f"{quem} está a {seg}",
-                      f"Behind, {quem} is at {seg}" if nome else f"{quem} is at {seg}")
+                      f"{quem} is {seg} {'behind' if nome else 'back'}")
             if muda > IGUAL_S:
                 fim = L(f" e estamos abrindo {passo} por volta.", f" and we're pulling away by {passo} a lap.")
             elif chega is None:

@@ -18,6 +18,7 @@ _SENTENCE = re.compile(r"([.!?]\s+)([a-záàâãéêíóôõúç])")
 _FALTAM_UM = re.compile(r"\b([Ff])altam(?= (?:uma?|meia|meio|menos)\b)")
 _UNS_UM = re.compile(r"\buns(?= (?:um|meio)\b)")
 _UMAS_UMA = re.compile(r"\bumas (?=(?:uma|meia)\b)")
+_HYPERCARS = re.compile(r"\bHypercar cars\b")
 
 
 class Phrases:
@@ -72,4 +73,6 @@ class Phrases:
         texto = " ".join(texto.split())
         if not idioma.ingles():
             texto = _UMAS_UMA.sub("", _UNS_UM.sub("cerca de", _FALTAM_UM.sub(r"\1alta", texto)))
+        else:
+            texto = _HYPERCARS.sub("Hypercars", texto)
         return texto[0].upper() + texto[1:] if texto else texto

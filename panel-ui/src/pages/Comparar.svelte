@@ -500,7 +500,7 @@
   .acoes { display: flex; gap: 8px; margin-top: 12px; }
   .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border);
           border-radius: 999px; padding: 4px 6px 4px 10px; }
-  .chip button { background: none; border: 0; color: var(--text-muted); cursor: pointer; }
+  .chip button { background: none; border: 0; color: var(--text-secondary); cursor: pointer; }
   .bolinha { width: 10px; height: 4px; border-radius: 2px; }
   .setores { font-size: 12px; margin-bottom: 6px; }
   .curvas { display: flex; flex-wrap: wrap; gap: 6px; }

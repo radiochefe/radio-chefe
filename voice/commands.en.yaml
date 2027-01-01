@@ -82,7 +82,7 @@ comandos:
   melhorar:
     descricao: Where you can improve - where you lose time to the fastest in class, where you make mistakes and lock up
     exemplo: "Where you make the most mistakes is at Turn 4: your times there vary by six tenths from lap to lap."
-    frases: [where can i improve, where to improve, where do i improve, what can i improve, how can i improve,
+    frases: [where can i improve, where to improve, where do i improve, where do improve, what can i improve, how can i improve,
              where am i losing time, where do i lose time, where am i slow, where am i making mistakes,
              where do i make mistakes, give me a tip, tip, any tips, where can i gain time, where to gain time,
              coaching, help me improve]
@@ -127,14 +127,15 @@ comandos:
     exemplo: "Ahead, three tenths: a Hypercar, faster than us, driven by Driver One."
     frases: [class ahead, car ahead, which car is ahead, what car is ahead, what car is that ahead,
              who is ahead, who's ahead, who is in front, who's in front, car in front, what car is in front,
-             which class is ahead, in front of me, car in front of me, who is in front of me]
+             which class is ahead, in front of me, car in front of me, who is in front of me,
+             which cars ahead, what cars ahead]
 
   classe_tras:
     descricao: Which class the car just behind is (multiclass)
     exemplo: "Behind, one second: a Hypercar, faster than us, driven by Driver Two."
     frases: [class behind, car behind, which car is behind, what car is behind, what car is that behind,
              who is behind, who's behind, car behind me, what car is behind me, who is behind me,
-             which class is behind, behind me]
+             which class is behind, behind me, which cars behind, what cars behind]
 
   rival_frente:
     descricao: Your class's position rival ahead (skips other classes and backmarkers), pace and prediction
@@ -170,7 +171,8 @@ comandos:
     descricao: Who in your class has pitted, ahead and behind, how many times and whether they still have to stop
     exemplo: "Of the nine ahead of you, eight have stopped and most likely won't stop again. Driver One, P three, has stopped once, on lap twelve, and will have to stop again. All five behind you have stopped and should stop again. We've stopped once, on lap twelve."
     frases: [have the rivals stopped, have the rivals pitted, who has pitted, who has stopped, who still has to stop,
-             who hasn't stopped, who hasn't pitted, who's pitted, have they stopped, have they pitted, has everyone stopped]
+             who hasn't stopped, who hasn't pitted, who's pitted, have they stopped, have they pitted, has everyone stopped,
+             who stopped, who is stopped, who is pitted]
 
   rivais_pararam_frente:
     descricao: Only the cars ahead of you - who has pitted, how many times and whether they still have to stop

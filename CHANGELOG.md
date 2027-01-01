@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.69 (2027-01-01)
+
+- Tema claro mais suave: fundo menos branco, que não cansa a vista, e cores mais fáceis de ler.
+- *Softer light theme: a less white background that is easier on the eyes, and colours that are easier to read.*
+
 ## 0.3.68 (2027-01-01)
 
 - Para saber quantos computadores usam o Rádio Chefe, o programa envia uma vez por dia um número sorteado, a versão e se veio da Store ou do site. Nada sobre você nem suas corridas. Dá para desativar em Configurações, Sistema.
