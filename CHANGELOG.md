@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.67 (2027-01-01)
+
+- Depois que o rádio diz em que volta é o box, a resposta de "combustível" passa a dizer a mesma volta.
+- Previsão do campeonato: com pontos iguais, vale o critério de desempate.
+- *Once the radio has told you which lap to box, the "fuel" answer now gives the same lap.*
+- *Championship forecast: when points are level, the tie-break rule now decides.*
+
 ## 0.3.66 (2026-12-31)
 
 - Campeonatos com mais regras: só os melhores resultados contam, pontos da classificação, participação, melhor volta só no top 10, pilotos convidados e a ordem do desempate.

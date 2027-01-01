@@ -625,6 +625,8 @@ class FuelMonitor(Monitor):
         latest = max(min(latest, total - 1), first)
         if self.espera is not None and (e := self.espera.espera(ctx)) is not None:
             return max(min(e.entra, latest), first)
+        if self.box_warned and self.last_box_until:
+            return latest
         if not cap or p.index in ctx.cars_stopped or ctx.joined_late or weather_plan.clima_mudando(ctx):
             return latest
         reserve = self.reserve_laps(ctx)

@@ -84,14 +84,22 @@ def _rival(c: _Contas, eu: str, r: dict, meu: float) -> dict[str, Any]:
             "se": [[p, c.precisa(eu, c.final(nome, c.em(p)))] for p in alvos] + [[0, c.precisa(eu, c.final(nome, zero))]]}
 
 
-def _lugar(finais: dict[str, float], nome: str) -> int:
-    return 1 + sum(1 for n, v in finais.items() if n != nome and v > finais[nome])
+def _lugar(finais: dict[str, float], nome: str, forca: dict[str, tuple[int, int]] | None = None) -> int:
+    return 1 + sum(1 for n, v in finais.items() if n != nome and (
+        v > finais[nome] or (forca is not None and v == finais[nome] and forca[n] > forca[nome])))
 
 
-def _escada(c: _Contas, nome: str, ritmo: dict[str, float]) -> list[list[int]]:
+def _forca(c: _Contas, nome: str, lugar: dict[str, int], pos: int) -> tuple[int, int]:
+    vence = c.vitorias[nome] + (len(c.faltam) if pos == 1 else 0)
+    return (vence if c.regras["desempate"][0] in ("posicoes", "vitorias") else 0), -lugar[nome]
+
+
+def _escada(c: _Contas, nome: str, ritmo: dict[str, float], lugares: dict[str, int],
+            forca: dict[str, tuple[int, int]]) -> list[list[int]]:
     out: list[list[int]] = []
     for p in range(1, c.ultima + 1):
-        lugar = _lugar({**ritmo, nome: c.final(nome, c.em(p))}, nome)
+        lugar = _lugar({**ritmo, nome: c.final(nome, c.em(p))}, nome,
+                       {**forca, nome: _forca(c, nome, lugares, p)})
         if out and out[-1][1] == lugar:
             out[-1][0] = p
         else:
@@ -128,8 +136,11 @@ def prever(camp: dict, classe: str | None = None, piloto: str | None = None) -> 
         "caminho": _caminho(camp, classe, c.quais, [nome, *(r["nome"] for r in [*frente, *atras])])}
     if c.faltam:
         ritmo = {n: c.final(n, c.no_ritmo(n)) for n in c.piloto}
+        lugares = {x["nome"]: x["pos"] for x in linhas}
+        forca = {n: _forca(c, n, lugares, c.ritmo(n)[1]) for n in ritmo}
         out |= {"melhor": 1 + sum(1 for n in c.piloto if n != nome and not c.da_para(nome, n)),
-                "projecao": _lugar(ritmo, nome), "projecao_pontos": round(ritmo[nome]), "escada": _escada(c, nome, ritmo),
+                "projecao": _lugar(ritmo, nome, forca), "projecao_pontos": round(ritmo[nome]),
+                "escada": _escada(c, nome, ritmo, lugares, forca),
                 "frente": [_rival(c, nome, r, eu["pontos"]) for r in frente],
                 "atras": [_rival(c, nome, r, eu["pontos"]) for r in atras]}
         return out

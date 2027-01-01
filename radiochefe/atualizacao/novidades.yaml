@@ -1,3 +1,12 @@
+- versao: 0.3.67
+  data: 2027-01-01
+  pt-BR:
+    - "Depois que o rádio diz em que volta é o box, a resposta de \"combustível\" passa a dizer a mesma volta."
+    - "Previsão do campeonato: com pontos iguais, vale o critério de desempate."
+  en:
+    - "Once the radio has told you which lap to box, the \"fuel\" answer now gives the same lap."
+    - "Championship forecast: when points are level, the tie-break rule now decides."
+
 - versao: 0.3.66
   data: 2026-12-31
   pt-BR:

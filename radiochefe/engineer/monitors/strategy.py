@@ -31,6 +31,7 @@ SC_MIN_LAPS_LEFT = 2.0
 VOLTA_CHEGOU_S, VOLTA_PERTO_S, VOLTA_REARMA_S = 5.0, 30.0, 60.0
 SC_ATRASA_S = 60.0
 SC_REPEAT_S = 60.0
+SC_JA_ENTRANDO_S = 12.0
 SC_NEW_AFTER_S = 30.0
 SC_BAD_LUCK_LAPS = 1.5
 RIVAL_EXIT_NEAR_S = 4.0
@@ -567,6 +568,10 @@ class StrategyMonitor(Monitor):
         if left < SC_MIN_LAPS_LEFT:
             return self._desiste_da_parada(ctx)
         self.sc_said_t = ctx.frame.t
+        falta, ritmo = ctx.laps_to_next_pit_entry(), ctx.my_pace() or ctx.fastest_lap_time()
+        ordem = self.fuel is not None and self.fuel.box_warned and self.fuel.last_box_until == 0
+        if (ordem or ctx.frame.car.pit_requested) and falta is not None and ritmo and falta * ritmo < SC_JA_ENTRANDO_S:
+            return None
         loss, _measured = self.stop_loss(ctx)
         sc_loss = self.sc_loss(ctx, loss)
         ganho = round(loss) - round(sc_loss)
