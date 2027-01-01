@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from radiochefe import idioma
+from radiochefe import idioma, uso
 from radiochefe.config.settings import ARQUIVO, MODELO, Settings, so_validas
 from radiochefe.core.arquivo import gravar_inteiro
 
@@ -90,6 +90,8 @@ CAMPOS: list[tuple[str, str, str, str, str, dict]] = [
      "desligado.", "booleano", {}),
     ("Sistema", "canal_beta", "Receber versões de teste", "Versões novas antes de todo mundo, para testar.",
      "booleano", {}),
+    ("Sistema", "contar_uso", "Contar este computador", "Uma vez por dia, envia um número sorteado, a versão e se veio da Store "
+     "ou do site.", "booleano", {}),
     ("Sistema", "telemetria_hz", "Frequência de leitura do jogo", "Leituras por segundo. O recomendado é 15.", "slider",
      {"min": 10, "max": 20, "passo": 1}),
 ]
@@ -139,6 +141,8 @@ DICAS: dict[str, str] = {
     "atualizar_automatico": "O programa pergunta ao GitHub, uma vez por dia, se há versão mais recente, e baixa fora das "
                             "sessões. Nenhum dado seu é enviado. Instala só com o rádio desligado, e o sininho mostra "
                             "o que mudou. Desativado: o sininho apenas avisa que há versão mais recente.",
+    "contar_uso": "Serve para saber quantos computadores usam o Rádio Chefe. O número é sorteado neste computador e não "
+                  "identifica você. Nome, e-mail, corridas e configurações nunca são enviados. Desativado: nada é enviado.",
     "canal_beta": "As versões de teste podem ter problemas. Use se quiser ajudar a testar antes do lançamento.",
     "bandeja": "Com a janela fechada, o rádio continua disponível ao lado do relógio para alterar a quantidade de "
                "avisos, abrir a janela ou encerrar.",
@@ -204,6 +208,8 @@ CAMPOS_EN: dict[str, tuple[str, str]] = {
     "bandeja": ("Notification area icon", "Quick access to the radio next to the Windows clock."),
     "atualizar_automatico": ("Update automatically", "Installs the latest version while the radio is off."),
     "canal_beta": ("Get test versions", "New versions before everyone else, for testing."),
+    "contar_uso": ("Count this computer", "Once a day, sends a random number, the version and whether it came from the Store or "
+                   "the website."),
     "telemetria_hz": ("Game reading rate", "Readings per second. 15 is recommended."),
 }
 DICAS_EN: dict[str, str] = {
@@ -251,6 +257,8 @@ DICAS_EN: dict[str, str] = {
     "atualizar_automatico": "Once a day the program asks GitHub whether there is a more recent version, and downloads it "
                             "outside sessions. None of your data is sent. It installs only with the radio off, and "
                             "the bell shows what changed. Off: the bell only tells you a more recent version is out.",
+    "contar_uso": "It tells us how many computers use Radio Chef. The number is drawn at random on this computer and doesn't "
+                  "identify you. Your name, e-mail, races and settings are never sent. Off: nothing is sent.",
     "canal_beta": "Test versions may have problems. Turn on if you want to help test before release.",
     "bandeja": "With the window closed, the radio stays available next to the clock to change the amount of messages, "
                "open the window or quit.",
@@ -326,6 +334,8 @@ class Configuracoes:
                 grupo, (rotulo, ajuda), dica = GRUPOS_EN[grupo], CAMPOS_EN[chave], DICAS_EN.get(chave, "")
                 if "opcoes" in extra:
                     extra = {**extra, "opcoes": NIVEIS_EN if chave == "nivel_fala" else MODOS_EN}
+            if chave == "contar_uso" and (c := uso.codigo()):
+                ajuda += f" Code of this computer: {c}." if en else f" Código deste computador: {c}."
             valor, val_padrao = getattr(atual, chave), getattr(padrao, chave)
             if chave == "voz" and en:
                 valor, val_padrao = atual.voz_en, padrao.voz_en

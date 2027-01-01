@@ -46,6 +46,7 @@ fechar_com_o_jogo: false      # true = fecha o Rádio Chefe quando o jogo fecha 
 bandeja: true                 # ícone perto do relógio: mudo, nível de fala, pastas, sair
 atualizar_automatico: true    # baixa a versão nova do GitHub e instala com o rádio desligado (false = só avisa)
 canal_beta: false             # true = recebe as versões de teste antes (testers da liga)
+contar_uso: true              # uma vez por dia manda um número sorteado, a versão e Store/site (false = não manda nada)
 
 # Calls com amigos: espera ninguém estar falando e se cala se alguém começar (nunca mexe no volume deles)
 calls: true
@@ -92,6 +93,7 @@ class Settings(BaseModel):
     bandeja: bool = True
     atualizar_automatico: bool = True
     canal_beta: bool = False
+    contar_uso: bool = True
     calls: bool = True
     apps_de_voz: list[str] | None = None
     esperar_call: bool = True

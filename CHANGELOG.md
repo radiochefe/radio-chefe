@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.68 (2027-01-01)
+
+- Para saber quantos computadores usam o Rádio Chefe, o programa envia uma vez por dia um número sorteado, a versão e se veio da Store ou do site. Nada sobre você nem suas corridas. Dá para desativar em Configurações, Sistema.
+- *To know how many computers use Radio Chef, the program sends a random number, the version and whether it came from the Store or the website, once a day. Nothing about you or your races. You can turn it off in Settings, System.*
+
 ## 0.3.67 (2027-01-01)
 
 - Depois que o rádio diz em que volta é o box, a resposta de "combustível" passa a dizer a mesma volta.

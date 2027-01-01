@@ -21,7 +21,7 @@ o que ele nunca faz e como isso é conferido. O código está todo neste reposit
 
 ### O que sai pela internet
 
-Só três coisas, e nenhuma leva seus dados de corrida:
+Só quatro coisas, e nenhuma leva seus dados de corrida:
 
 1. **Atualização.** O programa consulta o GitHub para saber se tem versão nova e baixa o instalador de lá. Não manda
    nada sobre você. O instalador só roda se tiver a **assinatura digital** do Rádio Chefe (Ed25519) e se o SHA-256 e o
@@ -35,7 +35,12 @@ Só três coisas, e nenhuma leva seus dados de corrida:
 3. **Mapa de uma pista nova**, só quando você clica em **Enviar esta pista**. Vai o desenho da pista, as curvas e os
    nomes que você escrever. Não vai nome, contato, tempo de volta, carro nem corrida.
 
-Não tem rastreamento, propaganda, estatística de uso nem conta.
+4. **Contagem de computadores**, no máximo uma vez por dia, com o programa instalado. Vão três coisas: um número sorteado no
+   seu computador, a versão e se veio da Microsoft Store ou do site. Ficam guardados o primeiro e o último dia de uso de cada
+   número. Não vai nome, e-mail, corrida nem configuração, e o IP não é guardado. Para desligar: Configurações, Sistema,
+   "Contar este computador". O código está em `radiochefe/uso.py`.
+
+Não tem propaganda nem conta.
 
 ### O que ele nunca faz
 
@@ -53,7 +58,7 @@ Cada versão passa por testes automáticos de segurança antes de sair, junto co
 - **pip-audit** e **npm audit**: procuram falhas conhecidas nas bibliotecas usadas.
 - **Gitleaks**: procura senhas, tokens e chaves no histórico.
 - Testes próprios que falham se o programa passar a abrir porta, gravar áudio, salvar imagem da tela, simular tecla,
-  pedir administrador ou acessar a internet fora das três exceções acima.
+  pedir administrador ou acessar a internet fora das quatro exceções acima.
 
 A última auditoria completa de segurança e privacidade foi em novembro de 2026. Os problemas encontrados foram
 corrigidos antes de o programa ser publicado.
@@ -98,7 +103,7 @@ internet, what it never does and how that is checked. All the code is in this re
 
 ### What goes over the internet
 
-Only three things, and none of them carries your race data:
+Only four things, and none of them carries your race data:
 
 1. **Updates.** The program asks GitHub whether there is a new version and downloads the installer from there. It sends
    nothing about you. The installer only runs if it carries Radio Chef's **digital signature** (Ed25519) and its
@@ -112,7 +117,12 @@ Only three things, and none of them carries your race data:
 3. **A new track map**, only when you click **Send this track**. It sends the track outline, the corners and the names
    you type. No name, contact, lap time, car or race.
 
-No tracking, no ads, no usage statistics, no account.
+4. **Counting computers**, at most once a day, with the program installed. It sends three things: a random number drawn on
+   your computer, the version and whether it came from the Microsoft Store or the website. The first and last day of use of
+   each number are kept. No name, e-mail, race or setting is sent, and the IP is not stored. To turn it off: Settings,
+   System, "Count this computer". The code is in `radiochefe/uso.py`.
+
+No ads and no account.
 
 ### What it never does
 
@@ -130,7 +140,7 @@ Every version goes through automatic security tests before release, alongside th
 - **pip-audit** and **npm audit**: look for known flaws in the libraries used.
 - **Gitleaks**: looks for passwords, tokens and keys in the history.
 - Our own tests that fail if the program starts opening ports, recording audio, saving screen images, simulating keys,
-  asking for administrator rights or going online outside the three exceptions above.
+  asking for administrator rights or going online outside the four exceptions above.
 
 The last full security and privacy audit was in November 2026. The issues found were fixed before the program was
 published.

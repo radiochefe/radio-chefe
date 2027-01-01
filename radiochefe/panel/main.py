@@ -79,6 +79,13 @@ def main() -> int:
         return c.atualizar_automatico, c.canal_beta
 
     bridge._atualizador().iniciar(_config, bridge._em_sessao)
+    from radiochefe import uso
+
+    def _pode_contar() -> bool:
+        c = bridge._cfg().atuais()
+        return c.contar_uso and c.boas_vindas_feita
+
+    uso.iniciar(_pode_contar, bridge._em_sessao)
     janela.events.shown += lambda: ajustar(janela, tema)
     webview.start(http_server=False, private_mode=True)
     return 0

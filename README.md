@@ -73,11 +73,12 @@ Cada corrida fica guardada no seu PC, com classificação, gráficos, setores e 
 
 ### Segurança e privacidade
 
-- **Nada sai do seu PC**: sem conta, sem nuvem, sem propaganda, sem rastreamento.
+- **Suas corridas não saem do seu PC**: sem conta, sem cadastro, sem propaganda.
+- **Contagem**: uma vez por dia o programa avisa que está em uso, com um número sorteado, a versão e se veio da Store ou do site. Nada sobre você. Dá para desligar.
 - **Microfone**: os comandos de voz são entendidos no seu PC, sem internet. O áudio **nunca é gravado** nem enviado.
 - **Tela do jogo**: só o texto das regras e dos avisos é lido, pelo OCR do próprio Windows. A **imagem nunca é salva**.
 - **Jogo**: só lê a telemetria. Não mexe no jogo, não simula tecla, não clica por você.
-- **Internet**, só para três coisas: buscar a atualização (assinada digitalmente e conferida antes de instalar) e mandar um feedback ou o mapa de uma pista nova, **só quando você clica em Enviar**.
+- **Internet**, só para isso, para buscar a atualização (assinada digitalmente e conferida antes de instalar) e para mandar um feedback ou o mapa de uma pista nova, **só quando você clica em Enviar**.
 - **Não pede administrador** e **não abre porta de rede**.
 - Cada versão passa por testes automáticos de segurança, e o código está todo aqui para quem quiser conferir.
 
@@ -137,11 +138,12 @@ Say **"Radio Chef"** or press a wheel button and ask: *"Fuel"*, *"How many laps 
 
 **Security and privacy:**
 
-- **Nothing leaves your PC**: no account, no cloud, no ads, no tracking.
+- **Your races never leave your PC**: no account, no sign-up, no ads.
+- **Counting**: once a day the program says it is in use, with a random number, the version and whether it came from the Store or the website. Nothing about you. You can turn it off.
 - **Microphone**: voice commands are understood on your PC, offline. Audio is **never recorded** or sent.
 - **Game screen**: only the text of the rules and warnings is read, with Windows' own OCR. The **image is never saved**.
 - **Game**: it only reads the telemetry. It doesn't change the game, press keys or click for you.
-- **Internet**, for three things only: checking for updates (digitally signed and verified before installing), and sending feedback or a new track map, **only when you click Send**.
+- **Internet**, only for that, for checking for updates (digitally signed and verified before installing), and for sending feedback or a new track map, **only when you click Send**.
 - **No administrator rights** and **no network ports opened**.
 - Every version goes through automated security tests, and all the code is here for anyone to check.
 

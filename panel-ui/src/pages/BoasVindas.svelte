@@ -222,6 +222,7 @@
               <button class="btn fantasma" disabled={salvando} onclick={() => concluir(false)}>{t("bv.pronto.pular")}</button>
             </div>
             <div class="muted pequeno">{t("bv.pronto.onde")}</div>
+            <div class="muted pequeno" data-teste="bv-uso">{t("bv.pronto.uso")}</div>
           </div>
         {/if}
       </div>
