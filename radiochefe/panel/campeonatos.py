@@ -586,6 +586,9 @@ class Campeonatos:
             c["por_classe"] = bool(m["por_classe"])
         if isinstance(m.get("diferentes"), list):
             c["diferentes"] = [[_texto(n) for n in p] for p in m["diferentes"][:200] if isinstance(p, list) and len(p) == 2]
+        if isinstance(m.get("convidados"), list):
+            nomes = {r["nome"] for e in c["etapas"] for r in e["resultado"]} - {K.VOCE}
+            c["convidados"] = [n for n in dict.fromkeys(str(x) for x in m["convidados"][:200]) if n in nomes]
         if isinstance(m.get("iguais"), dict):
             nomes = {r["nome"] for e in c["etapas"] for r in e["resultado"]}
             limpo = {k: v for k, v in m["iguais"].items() if k in nomes and v in nomes and k != v and k != K.VOCE}

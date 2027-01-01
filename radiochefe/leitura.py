@@ -740,10 +740,12 @@ _INTERROMPIDA = re.compile(r"\blider\b|\bleader\b|\bmetade\b|\bhalf\b|"
 
 
 def regras(texto: str) -> dict:
+    from radiochefe.regras_da_liga import extras_da_liga, quali, sem_bonus_triplo, sem_os_melhores
     from radiochefe.regulamento import do_que_se_descarta, extras, sem_repetir
 
     texto = sem_marcas((texto or "")[:MAX_TEXTO])
     comprido = len(texto) > COMPRIDO
+    da_quali, texto = ([], texto) if comprido or _QUADRO.match(texto) else quali(texto, _sem_acento(texto))
     grudado = len(texto) > 300 and texto.count("\n") < 3
     aberto = re.sub(r"(?<=[a-zà-ÿ0-9.)%]) (?=(?:\d{1,2}\. )?[A-ZÀ-Ý][a-zà-ÿ])", "\n", texto) if grudado else texto
     limpo = sem_repetir(_sem_acento(sem_quebra(texto) if comprido else aberto))
@@ -780,10 +782,14 @@ def regras(texto: str) -> dict:
             cada = []
             for k in ("pontos", "pontos_2", "sprint"):
                 out.pop(k, None)
-    out.update(_bonus([f for f in fr if _DE_PONTO.search(f)] if comprido else fr))
+    de_ponto = sem_bonus_triplo(fr)
+    out.update(_bonus([f for f in de_ponto if _DE_PONTO.search(f)] if comprido else de_ponto))
+    if da_quali:
+        out["pole"], out["quali_mais"] = da_quali[0], da_quali[1:]
     if comprido and not out.get("treino"):
         out.pop("treino", None)
-    for k, v in (("descartes", _descartes(fr)), ("abandono_pontua", _abandono(fr)), ("etapas_previstas", _etapas(fr, limpo))):
+    for k, v in (("descartes", _descartes(sem_os_melhores(fr))),
+                 ("abandono_pontua", _abandono(fr)), ("etapas_previstas", _etapas(fr, limpo))):
         if v is not None:
             out[k] = v
     geral, por_classe = _descartes_por_classe(fr)
@@ -816,6 +822,7 @@ def regras(texto: str) -> dict:
             if "abandono_pontua" not in out or contrario or re.search(r"abandon|\bdnf\b|retire", f):
                 out["abandono_pontua"] = True
             break
+    extras_da_liga(limpo, fr, out, comprido)
     return out
 
 

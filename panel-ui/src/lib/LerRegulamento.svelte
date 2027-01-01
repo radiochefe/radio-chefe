@@ -18,6 +18,12 @@
   const mais = $derived(!lido ? [] : [
     ...(lido.tabelas || []).map((x, i) => [nomeTabela(x, i), x.pontos.map(num).join(" - ")]),
     lido.tabelas?.length && !lido.calendario?.some((e) => e.tabela) && [t("camp.r.pontos_variam"), t("camp.r.pontos_variam_dica")],
+    lido.contam && [t("camp.r.contam"), num(lido.contam)],
+    lido.quali_mais && [t("camp.r.quali"), [lido.pole, ...lido.quali_mais].map(num).join(" - ")],
+    lido.volta_top && [t("camp.r.volta_top"), t("camp.top_n", { n: lido.volta_top })],
+    lido.participacao && [t("camp.r.participacao"), `${num(lido.participacao)} (${t(`camp.participa.${lido.participacao_quem}`).toLowerCase()})`],
+    "convidado_passa" in lido && [t("camp.convidados"), t(lido.convidado_passa ? "camp.convidado_sim" : "camp.convidado_nao")],
+    lido.desempate && [t("camp.desempate"), lido.desempate.map((k) => t(`camp.emp.${k}`).toLowerCase()).join(", ")],
     ...Object.entries(lido.descartes_classe || {}).map(([c, n]) => [t("camp.descartes_da", { c }), num(n)]),
     lido.corridas_por_etapa && [t("camp.r.corridas_por_etapa"), lido.corridas_por_etapa],
     lido.percentual && lido.abandono_pontua && [t("camp.r.percentual"), `${lido.percentual}%`],
@@ -55,18 +61,21 @@
 
 <SoltarArquivo aceita={`${IMAGENS},.pdf,.docx,.xlsx,.csv,.txt,.md,.jpg,.jpeg,.png,.webp,.bmp`} texto={t("camp.reg_arquivo")} dica={t("camp.reg_dica")} {receber} {ocupado} teste="reg-arquivo" />
 <textarea bind:value={texto} oninput={mudou} rows={texto ? 9 : 3} placeholder={t("camp.colar_exemplo")} aria-label={t("camp.colar")} class:cheio={!!texto} data-teste="camp-colar"></textarea>
+{#if inicial && texto.trim() && !lido && !ocupado}<button type="button" class="btn mini denovo" onclick={() => ler(texto)} data-teste="reg-de-novo">{t("camp.ler_de_novo")}</button>{/if}
 {#if ocupado && !lido}<div class="muted" role="status">{t("camp.lendo")}</div>
 {:else if erro}<div class="erro" role="alert">{t("camp.reg_erro")}</div>
 {:else if lido}<div class="lido" data-teste="reg-lido" role="status">
     {#if achou.length || mais.length}<h4>{t("camp.reg_achei")}{#if arquivo}<small>{arquivo}</small>{/if}</h4>{/if}
     {#each achou as k (k)}<div><span class="ok">✓</span><span>{nome(k)}</span><b>{valor(k)}</b></div>{#if k === "pontos" && lido.pontos_2}<div data-teste="reg-pontos-2"><span class="ok">✓</span><span>{t(lido.sprint === 2 ? "camp.pontos_sprint" : lido.sprint ? "camp.pontos_principal" : "camp.pontos_2")}</span><b>{lido.pontos_2.map(num).join(" - ")}</b></div>{/if}{:else}<div class={mais.length ? "falta" : "erro"}>{t("camp.nao_achei")}</div>{/each}
     {#each mais as [k, v], i (i)}<div><span class="ok">✓</span><span>{k}</span><b>{v}</b></div>{/each}
-    {#if achou.length && achou.length < CHAVES.length}<div class="falta">{t("camp.reg_falta", { lista: CHAVES.filter((k) => !achou.includes(k)).map((k) => nome(k).toLowerCase()).join(", ") })}</div>{/if}
+    {#each lido.avisos || [] as k (k)}<div class="falta aviso" data-teste="reg-aviso">{t(`camp.aviso.${k}`)}</div>{/each}
+    {#if achou.length && achou.length < CHAVES.length}<div class="falta">{t("camp.reg_falta", { lista: CHAVES.filter((k) => !achou.includes(k) && !(k === "descartes" && lido.contam)).map((k) => nome(k).toLowerCase()).join(", ") })}</div>{/if}
   </div>{/if}
 
 <style>
   textarea { width: 100%; box-sizing: border-box; margin: 10px 0 0; min-height: 66px; height: 66px; resize: vertical; font: inherit; font-size: 13.5px; }
   textarea.cheio { height: 190px; }
+  .denovo { margin-top: 8px; } .aviso { border-left: 3px solid var(--warning, #c99410); padding-left: 9px; }
   .muted { margin-top: 10px; font-size: 13px; }
   .lido { display: grid; gap: 7px; margin-top: 12px; font-size: 13.5px; }
   .lido h4 { margin: 0 0 2px; font-size: 14px; } .lido small { margin-left: 8px; font-weight: 400; color: var(--text-secondary); }

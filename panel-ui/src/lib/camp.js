@@ -1,5 +1,15 @@
 
 
+export const MAIS_REGRAS = { contam: 0, quali_mais: [], volta_top: 0, participacao: 0, participacao_quem: "todos", convidado_passa: false, desempate: ["posicoes"] };
+
+export const maisRegras = (r) => [r.contam, r.quali_mais.length, r.volta_top, r.participacao, r.convidado_passa, r.desempate.join() !== "posicoes"].filter(Boolean).length;
+
+export function trocaDesempate(ordem, i, k) {
+  const nova = [...ordem];
+  if (k) nova[i] = k; else nova.splice(i, 1);
+  return nova.length ? nova : ["posicoes"];
+}
+
 export function confronto(tabela, a, b) {
   const x = tabela.linhas.find((l) => l.nome === a), y = tabela.linhas.find((l) => l.nome === b);
   if (!x || !y) return null;

@@ -129,6 +129,8 @@ def empate_total(a: dict, b: dict) -> bool:
     def posicoes(x: dict) -> list[int]:
         return sorted(e["pos"] for e in x["etapas"] if e and not e["dsq"] and not e["fora"])
 
+    if "criterios" in a and "criterios" in b:
+        return a["pontos"] == b["pontos"] and a["criterios"] == b["criterios"]
     return a["pontos"] == b["pontos"] and posicoes(a) == posicoes(b)
 
 

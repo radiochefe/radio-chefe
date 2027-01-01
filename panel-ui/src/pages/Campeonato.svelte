@@ -196,7 +196,7 @@
         </div>
       </div>
       {#if op}<div class="card" style="margin-top:14px"><h2>{t("camp.evolucao")}</h2><Chart option={op} height={300} />
-        <div class="legenda">{#each noGrafico(tab.linhas) as l, i}<span><i style:background={cor(l, i)}></i>{nome(l.nome)}</span>{/each}{#if tab.descartes}<span class="muted">{t("camp.sem_descarte")}</span>{/if}</div></div>{/if}
+        <div class="legenda">{#each noGrafico(tab.linhas) as l, i}<span><i style:background={cor(l, i)}></i>{nome(l.nome)}</span>{/each}{#if tab.descartes || tab.contam}<span class="muted">{t("camp.sem_descarte")}</span>{/if}</div></div>{/if}
 
     {:else if aba === "previsao"}<PrevisaoCampeonato camp={c} pronta={previsao} classe={qual} {tab} {nome} cor={CORES[c.cor]} />
     {:else if aba === "equipes"}<div style:--cor={CORES[c.cor]}><EquipesCampeonato camp={c} {tab} {nome} {mudar} /></div>
@@ -233,7 +233,7 @@
             <tr class:voce={l.voce}><td class="num">{l.pos}</td><td class="quem">{nome(l.nome)}</td>
               {#each l.etapas as e, i}<td class="num etapa" class:abre={varias && c.rodadas[i][1] === 1} class:descartada={e && l.descartadas.includes(i)} title={e ? `${cel(e)}${e.pole ? ` · ${t("camp.pole")}` : ""}${e.volta ? ` · ${t("camp.volta")}` : ""}${e.treino ? ` · ${t("camp.man_treino")}` : ""}` : t("camp.faltou")}>{e ? pts(e.pontos) : "—"}</td>{/each}<td class="num total">{pts(l.pontos)}</td></tr>
           {/each}</tbody></table></div>{@render mais()}
-          {#if tab.descartes}<div class="muted dica">{t(tab.descartes === 1 ? "camp.descarte1" : "camp.descarte", { n: tab.descartes })} {t(c.regras.dsq_descarta ? "camp.descarte_dsq_sim" : "camp.descarte_dsq_nao")}</div>{/if}</div>
+          {#if tab.descartes}<div class="muted dica">{t(tab.descartes === 1 ? "camp.descarte1" : "camp.descarte", { n: tab.descartes })} {t(c.regras.dsq_descarta ? "camp.descarte_dsq_sim" : "camp.descarte_dsq_nao")}</div>{:else if tab.contam}<div class="muted dica">{t("camp.contam_dica", { n: tab.contam })}</div>{/if}</div>
       {/if}
 
     {:else if aba === "confronto"}
@@ -264,7 +264,10 @@
           <button class="btn mini" onclick={() => { const m = { ...c.iguais }; delete m[x]; mudar({ iguais: m }); }}>{t("camp.separar")}</button></div>{/each}
         <div class="campos"><select bind:value={de} aria-label={t("camp.iguais_de")}><option value="">{t("camp.iguais_de")}</option>{#each todos.filter((n) => n !== c.chave_eu) as n}<option value={n}>{nome(n)}</option>{/each}</select>
           <span>=</span><select bind:value={para} aria-label={t("camp.iguais_para")}><option value="">{t("camp.iguais_para")}</option>{#each todos.filter((n) => n !== de) as n}<option value={n}>{nome(n)}</option>{/each}</select>
-          <button class="btn" disabled={!de || !para || de === para} onclick={() => { mudar({ iguais: { ...c.iguais, [de]: para } }); de = para = ""; }}>{t("camp.juntar")}</button></div></div>{/if}
+          <button class="btn" disabled={!de || !para || de === para} onclick={() => { mudar({ iguais: { ...c.iguais, [de]: para } }); de = para = ""; }}>{t("camp.juntar")}</button></div></div>
+      <div class="card regras" style="margin-top:14px" data-teste="camp-convidados"><h2>{t("camp.convidados")}</h2><div class="muted dica" style="margin:0">{t("camp.convidados_dica")}</div>
+        {#each c.convidados || [] as x (x)}<div class="campos">{nome(x)} <button class="btn mini" onclick={() => mudar({ convidados: c.convidados.filter((n) => n !== x) })} aria-label={`${t("camp.nao_convidado")}: ${nome(x)}`}>{t("camp.nao_convidado")}</button></div>{/each}
+        <div class="campos"><select value="" aria-label={t("camp.convidado_novo")} onchange={(e) => { const n = e.target.value; e.target.value = ""; if (n) mudar({ convidados: [...(c.convidados || []), n] }); }} data-teste="camp-convidado-novo"><option value="">{t("camp.convidado_novo")}</option>{#each todos.filter((n) => n !== c.chave_eu && !(c.convidados || []).includes(n)) as n}<option value={n}>{nome(n)}</option>{/each}</select></div></div>{/if}
     </div>{/if}
     {/if}
   {/if}

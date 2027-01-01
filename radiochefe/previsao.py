@@ -17,17 +17,19 @@ class _Contas:
         self.faltam = K.que_faltam(self.regras, self.quais)
         self.todas = [*(r[0] for r in self.quais), *(n for n, _ in self.faltam)]
         self.grupos, self.descarta = K.grupos_de_descarte(self.regras, self.todas)
+        if self.regras["participacao"]:
+            self.ultima = max(self.ultima, *(len(e) for e in self.etapas), 1)
         self.piloto = {n: [e.get(n) for e in self.etapas] for n in dict.fromkeys(n for e in self.etapas for n in e)}
         self.descarte = {n: K.do_descarte(camp, self.regras, n, xs) for n, xs in self.piloto.items()}
         self.vitorias = {n: sum(1 for x in xs if x and x["pos"] == 1 and not x["dsq"]) for n, xs in self.piloto.items()}
 
     def da_para(self, eu: str, rival: str) -> bool:
         a, b = self.final(eu, self.em(1, extra=True)), self.final(rival, self.em(0))
-        return a > b or (a == b and self.vitorias[eu] + len(self.faltam) >= self.vitorias[rival])
+        outra = self.regras["desempate"][0] not in ("posicoes", "vitorias") and bool(self.faltam)
+        return a > b or (a == b and (outra or self.vitorias[eu] + len(self.faltam) >= self.vitorias[rival]))
 
     def base(self, pos: int, corrida: int = 1, etapa: int = 0) -> float:
-        p = K.pontos_da(self.regras, corrida, etapa)
-        return p[pos - 1] if 0 < pos <= len(p) else 0.0
+        return K.da_posicao(self.regras, K.pontos_da(self.regras, corrida, etapa), pos) if pos > 0 else 0.0
 
     def final(self, nome: str, futuras: list[float], faltou: float | None = None) -> float:
         notas, dsq = [], set()
@@ -54,7 +56,10 @@ class _Contas:
         return sum(vale) / len(vale), round(sum(x["pos"] for x, _ in ult) / len(ult))
 
     def chegada(self, x: dict, corrida: int) -> float:
-        return self.base(x["pos"], corrida) if not x["dsq"] and (self.regras["abandono_pontua"] or not x["fora"]) else 0.0
+        if x["dsq"]:
+            return 0.0
+        vale = self.regras["abandono_pontua"] or not x["fora"]
+        return self.base(x["pos"], corrida) if vale else K.da_posicao(self.regras, [], x["pos"], completou=False)
 
     def no_ritmo(self, nome: str) -> list[float]:
         media, pos = self.ritmo(nome)

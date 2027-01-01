@@ -1,6 +1,6 @@
 <script>
 
-  import { CORES, MODELOS, modeloDe, pontuamAte } from "./camp.js";
+  import { CORES, MAIS_REGRAS, MODELOS, modeloDe, pontuamAte } from "./camp.js";
   import { untrack } from "svelte";
   import { t } from "./i18n.svelte.js";
   import EscolheFoto from "./EscolheFoto.svelte";
@@ -8,6 +8,7 @@
   import MaisMenos from "./MaisMenos.svelte";
   import EtapasEspeciais from "./EtapasEspeciais.svelte";
   import LerRegulamento from "./LerRegulamento.svelte";
+  import MaisRegras from "./MaisRegras.svelte";
   import OutrasTabelas from "./OutrasTabelas.svelte";
 
   let { dados, ligas = [], botao, salvar, regulamento = true, contornos = {}, aviso = null, rascunho = null, mexeu = () => {} } = $props();
@@ -16,7 +17,7 @@
 
   let lido = $state.raw(rascunho?.lido || null);
 
-  let r = $state({ pole: 0, melhor_volta: 0, treino: 0, descartes: 0, etapas_previstas: 8, corridas_por_etapa: 1, abandono_pontua: false, percentual: 0, descarte_corrida: false, dsq_descarta: false, pole_primeira: true, falta_descarta: true, descarte_bonus: true, equipes: false, presenca: 0, equipe_carros: 0, calendario: [], sprint: 0, tabelas: [], descartes_classe: {}, texto: "", ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)], pontos_2: [...(dados.regras?.pontos_2 || [])], ...(rascunho && $state.snapshot(rascunho.r)) });
+  let r = $state({ pole: 0, melhor_volta: 0, treino: 0, descartes: 0, etapas_previstas: 8, corridas_por_etapa: 1, abandono_pontua: false, percentual: 0, descarte_corrida: false, dsq_descarta: false, pole_primeira: true, falta_descarta: true, descarte_bonus: true, equipes: false, presenca: 0, equipe_carros: 0, calendario: [], sprint: 0, tabelas: [], descartes_classe: {}, texto: "", ...MAIS_REGRAS, ...dados.regras, pontos: [...(dados.regras?.pontos || MODELOS.f1)], pontos_2: [...(dados.regras?.pontos_2 || [])], ...(rascunho && $state.snapshot(rascunho.r)) });
 
   $effect(() => {
     const novas = dados.regras?.calendario || [];
@@ -31,13 +32,13 @@
 
   let livre = $state(rascunho?.livre || !modeloDe(r.pontos)), ocupado = $state(false);
   const modelo = $derived(livre ? null : modeloDe(r.pontos));
-  const maximo = $derived((r.pontos[0] || 0) + r.pole + r.melhor_volta + r.treino);
+  const maximo = $derived((r.pontos[0] || 0) + r.pole + r.melhor_volta + r.treino + (r.participacao_quem === "resto" ? 0 : r.participacao));
   const num = (x) => String(x).replace(".", ",");
   const resumo = $derived([r.etapas_previstas && t(r.etapas_previstas === 1 ? "camp.etapa1" : "camp.etapas", { n: r.etapas_previstas }),
-    r.descartes && t(r.descartes === 1 ? "camp.n_descarte1" : "camp.n_descartes", { n: r.descartes }), t("camp.ate_pontos", { n: num(maximo) })].filter(Boolean).join(" · "));
+    r.contam ? t("camp.n_contam", { n: r.contam }) : r.descartes && t(r.descartes === 1 ? "camp.n_descarte1" : "camp.n_descartes", { n: r.descartes }), t("camp.ate_pontos", { n: num(maximo) })].filter(Boolean).join(" · "));
 
   const temOutra = $derived(r.corridas_por_etapa > 1 || r.pontos_2.length > 0 || r.calendario.some((e) => e.corridas > 1));
-  function usar(lido) { Object.assign(r, lido.pontos ? { pontos_2: [], sprint: 0, tabelas: [], descartes_classe: {}, percentual: 0, equipes: "equipe_carros" in lido } : {}, lido); livre = !modeloDe(r.pontos); }
+  function usar(lido) { Object.assign(r, lido.pontos ? { pontos_2: [], sprint: 0, tabelas: [], descartes_classe: {}, percentual: 0, ...MAIS_REGRAS, ...(lido.contam ? { descartes: 0 } : {}), equipes: "equipe_carros" in lido } : {}, lido); delete r.avisos; livre = !modeloDe(r.pontos); }
 
   const nomeDa = (n) => (r.sprint && r.pontos_2.length ? t(r.sprint === n ? "camp.sprint" : "camp.principal") : t("camp.corrida_n", { n }));
   const dica = (n) => (r.sprint && r.pontos_2.length ? t("camp.corrida_n", { n }) : "");
@@ -60,7 +61,8 @@
     (campos[campos.indexOf(e.target) + 1] || e.currentTarget.querySelector("[data-teste=camp-salvar]")).focus();
   }
   const REGRAS = [["etapas_previstas", 100], ["corridas_por_etapa", 5, 1], ["pole", 99], ["melhor_volta", 99], ["treino", 99], ["descartes", 20]];
-  const MARCAS = $derived([["falta_descarta", !!r.descartes], ["dsq_descarta", !!r.descartes], ["descarte_bonus", !!r.descartes && !!(r.pole || r.melhor_volta || r.treino)], ["descarte_corrida", !!r.descartes && r.corridas_por_etapa > 1], ["pole_primeira", r.corridas_por_etapa > 1 && !!r.pole]].filter(([, sim]) => sim));
+  const cai = $derived(!!(r.descartes || r.contam));
+  const MARCAS = $derived([["falta_descarta", cai], ["dsq_descarta", cai], ["descarte_bonus", cai && !!(r.pole || r.melhor_volta || r.treino)], ["descarte_corrida", cai && r.corridas_por_etapa > 1], ["pole_primeira", r.corridas_por_etapa > 1 && !!r.pole]].filter(([, sim]) => sim));
 </script>
 
 <form class="cria" style:--cor={CORES[d.cor]} onsubmit={enviar} onkeydown={enter}>
@@ -105,7 +107,7 @@
     <div class="col"><div class="card"><h3>{t("camp.regras")}</h3>
       {#each REGRAS as [k, max, min = 0] (k)}
         <div class="regua"><div>{t(`camp.r.${k}`)}<small>{t(`camp.r.${k}_dica`)}</small></div>
-          <MaisMenos valor={r[k]} {min} {max} nome={t(`camp.r.${k}`)} vazio={k === "etapas_previstas" ? "—" : ""} teste="camp-r-{k}" mudar={(v) => (r[k] = v)} /></div>
+          <MaisMenos valor={r[k]} {min} {max} nome={t(`camp.r.${k}`)} vazio={k === "etapas_previstas" ? "—" : ""} teste="camp-r-{k}" mudar={(v) => { r[k] = v; if (k === "descartes" && v) r.contam = 0; }} /></div>
         {#if k === "descartes"}{#each Object.keys(r.descartes_classe) as c (c)}<div class="regua"><div>{t("camp.descartes_da", { c })}<small><button type="button" class="tira" onclick={() => delete r.descartes_classe[c]}>{t("camp.igual_as_outras")}</button></small></div>
           <MaisMenos valor={r.descartes_classe[c]} max={20} nome={t("camp.descartes_da", { c })} teste="camp-descarte-{c}" mudar={(v) => (r.descartes_classe[c] = v)} /></div>{/each}{/if}
       {/each}
@@ -115,6 +117,7 @@
       <label class="regua marca"><div>{t("camp.tem_equipes")}<small>{t("camp.tem_equipes_dica")}</small></div><input type="checkbox" bind:checked={r.equipes} data-teste="camp-equipes" /></label>
       {#each [["presenca", 100, "%"], ...(r.equipes ? [["equipe_carros", 20, ""]] : [])] as [k, max, sufixo] (k)}<div class="regua"><div>{t(`camp.r.${k}`)}<small>{t(`camp.r.${k}_dica`)}</small></div>
         <MaisMenos valor={r[k]} {max} {sufixo} nome={t(`camp.r.${k}`)} vazio={t(k === "presenca" ? "camp.nenhuma" : "camp.todos")} teste="camp-r-{k}" mudar={(v) => (r[k] = Math.round(v))} /></div>{/each}
+      <MaisRegras bind:regras={r} />
     </div></div>
   </div>
   {#if r.etapas_previstas}<details class="card" open><summary><h3>{t("camp.calendario")}</h3><small>{t("camp.calendario_dica")}</small></summary>

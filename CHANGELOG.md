@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.66 (2026-12-31)
+
+- Campeonatos com mais regras: só os melhores resultados contam, pontos da classificação, participação, melhor volta só no top 10, pilotos convidados e a ordem do desempate.
+- O regulamento preenche essas regras sozinho e avisa o que o programa ainda não conta.
+- *More championship rules: only the best results count, qualifying points, participation, fastest lap only in the top 10, guest drivers and the tie-break order.*
+- *The rulebook fills them in by itself and warns about anything the program doesn't count yet.*
+
 ## 0.3.65 (2026-12-31)
 
 - Corrida por voltas com várias classes: o rádio conta as voltas que a sua classe vai andar de verdade, sem combustível de sobra.
