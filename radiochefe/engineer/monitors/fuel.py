@@ -219,8 +219,9 @@ class FuelMonitor(Monitor):
 
     @staticmethod
     def _good_laps(ctx: RaceContext) -> list:
-        return [lap for lap in ctx.laps if lap.fuel_used and lap.fuel_used > CONSUMO_MINIMO_L and not lap.pit and lap.green
+        boas = [lap for lap in ctx.laps if lap.fuel_used and lap.fuel_used > CONSUMO_MINIMO_L and not lap.pit and lap.green
                 and not lap.first and not lap.stopped]
+        return [lap for lap in boas if not ctx.volta_calma(lap)] or boas
 
     def _p75(self, ctx: RaceContext, laps: list, media: bool = False) -> float:
         n = window_size(ctx.frame.session.track_length)

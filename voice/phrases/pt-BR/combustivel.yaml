@@ -41,16 +41,16 @@ mapa_nao_poupa:
   - "O mapa no {mapa} quase não mudou o consumo. Pode voltar para o alto, que não compensa."
 
 no_limite_mapa:
-  - "Combustível no limite: chega na bandeirada, mas sem folga. Põe o mapa de combustível no baixo e a gente chega tranquilo."
-  - "{nome_}combustível bem no limite. Coloca o mapa no baixo, que dá para chegar sem parar."
+  - "Estamos no limite do combustível. Põe o mapa no baixo agora, por uma ou duas voltas, e depois pode voltar para o alto."
+  - "{nome_}combustível bem no limite. Mapa no baixo agora, só por uma ou duas voltas: é para chegar com folga."
 
 nao_chega_mapa:
-  - "{nome_}no ritmo atual faltam {litros} para o fim: precisa economizar {por_volta} por volta. Põe o mapa de combustível no baixo, que dá para chegar sem parar."
-  - "Combustível não fecha por {litros}, {por_volta} por volta. Coloca o mapa no baixo: assim chega, sem precisar de parada."
+  - "{nome_}no ritmo atual faltam {litros} para o fim: precisa economizar {por_volta} por volta. Põe o mapa no baixo agora e fica nele até eu avisar: assim dá para chegar sem parar."
+  - "Combustível não fecha por {litros}, {por_volta} por volta. Coloca o mapa no baixo agora, até eu avisar: assim chega, sem precisar de parada."
 
 nao_chega_mapa_e_aliviar:
-  - "{nome_}faltam {litros} para o fim: precisa economizar {por_volta} por volta. Põe o mapa de combustível no baixo, que dá para chegar sem parar."
-  - "Combustível não fecha por {litros}, {por_volta} por volta. Mapa no baixo: assim chega sem parar."
+  - "{nome_}faltam {litros} para o fim: precisa economizar {por_volta} por volta. Põe o mapa no baixo agora e fica nele até eu avisar: assim dá para chegar sem parar."
+  - "Combustível não fecha por {litros}, {por_volta} por volta. Mapa no baixo agora, até eu avisar: assim chega sem parar."
 
 economia_nao_deu:
   - "{nome_}a economia não está dando: ainda faltam {litros} para o fim. Melhor parar e colocar {abastecer}, e pode voltar para o mapa alto."
@@ -66,8 +66,8 @@ mapa_baixo_antes_do_verde:
   - "{nome_}você está no mapa baixo. Passa para o alto para a {largada}{depois}."
 
 no_limite:
-  - "Combustível no limite: chega na bandeirada, mas sem folga."
-  - "{nome_}dá para terminar, mas no limite. Economiza um pouco que a gente chega."
+  - "Combustível no limite: chega na bandeirada, mas sem folga. Fica no mapa baixo por mais uma ou duas voltas."
+  - "{nome_}dá para terminar, mas no limite. Mais uma ou duas voltas no mapa baixo e a gente chega."
 
 agora_chega:
   - "Boa, com esse consumo o combustível agora dá até o fim."

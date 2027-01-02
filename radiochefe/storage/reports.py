@@ -95,6 +95,61 @@ _TIRAR_LUGAR_SEM_TEMPO = ("UPDATE sessoes SET chegada = NULL, chegada_classe = N
                           "AND COALESCE(melhor_volta, 0) <= 0")
 
 
+def _desgaste_na_escala_da_hud(con: sqlite3.Connection) -> None:
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        if con.execute("PRAGMA user_version").fetchone()[0] < 3:
+            novas, antes = [], None
+            for rowid, sessao, desgaste, medio, pneus in con.execute(
+                    "SELECT rowid, sessao, desgaste, desgaste_medio, pneus FROM voltas ORDER BY sessao, n").fetchall():
+                rodas = _rodas(pneus)
+                vidas = [r[4] for r in rodas if r[4] is not None]
+                gasto = (1 - min(vidas) / 100) if vidas else None
+                anterior, antes = antes, (sessao, desgaste, antes[1] if antes and antes[0] == sessao else None)
+                if gasto:
+                    ja = desgaste is not None and desgaste >= 1.7 * gasto and desgaste - gasto > 0.003
+                else:
+                    a, b = (anterior[1], anterior[2]) if anterior and anterior[0] == sessao else (None, None)
+                    ja = bool(desgaste and a and b is not None and desgaste >= 1.9 * a and a > 0.005
+                              and desgaste - a > 3 * max(a - b, 0.0))
+                _dobra_rodas(rodas)
+                novas.append((_dobro(desgaste, ja), _dobro(medio, ja), json.dumps(rodas) if rodas else pneus, rowid))
+            con.executemany("UPDATE voltas SET desgaste = ?, desgaste_medio = ?, pneus = ? WHERE rowid = ?", novas)
+            trechos = []
+            for rowid, detalhe in con.execute("SELECT rowid, detalhe FROM eventos WHERE tipo = 'trecho'").fetchall():
+                try:
+                    dados = json.loads(detalhe)
+                except (TypeError, ValueError):
+                    continue
+                if isinstance(dados, dict) and (rodas := _rodas(json.dumps(dados.get("pneus")))):
+                    trechos.append((json.dumps({**dados, "pneus": _dobra_rodas(rodas)}, ensure_ascii=False), rowid))
+            con.executemany("UPDATE eventos SET detalhe = ? WHERE rowid = ?", trechos)
+            con.execute("PRAGMA user_version = 3")
+        con.commit()
+    except BaseException:
+        con.rollback()
+        raise
+
+
+def _rodas(pneus: str | None) -> list:
+    try:
+        rodas = json.loads(pneus) if pneus else []
+    except ValueError:
+        return []
+    return rodas if isinstance(rodas, list) and len(rodas) == 4 and all(isinstance(r, list) and len(r) > 4 for r in rodas) else []
+
+
+def _dobra_rodas(rodas: list) -> list:
+    for r in rodas:
+        if r[4] is not None:
+            r[4] = round(max(100 - 2 * (100 - r[4]), 0.0), 1)
+    return rodas
+
+
+def _dobro(desgaste: float | None, ja: bool) -> float | None:
+    return desgaste if desgaste is None or ja else min(2 * desgaste, 1.0)
+
+
 def open_db(path: Path, readonly: bool = False) -> sqlite3.Connection:
     if readonly:
         con = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, check_same_thread=False)
@@ -136,6 +191,8 @@ def open_db(path: Path, readonly: bool = False) -> sqlite3.Connection:
         con.execute(_TIRAR_LUGAR_SEM_TEMPO)
         con.execute("PRAGMA user_version = 2")
     con.commit()
+    if con.execute("PRAGMA user_version").fetchone()[0] < 3:
+        _desgaste_na_escala_da_hud(con)
     return con
 
 

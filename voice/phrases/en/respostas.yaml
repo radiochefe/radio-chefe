@@ -115,7 +115,7 @@ tl_conta_ultimo:
   - "{n} out of {limite}, that was the last one. The next is a penalty."
 
 pneus:
-  - "Tyres{estado} fronts at {frente} degrees, rears at {tras}, with {desgaste} percent life.{vida}"
+  - "Tyres{estado} {graus}{desgaste}.{vida}"
 
 freios:
   - "Brakes: fronts {frente} degrees, rears {tras}. {analise}"

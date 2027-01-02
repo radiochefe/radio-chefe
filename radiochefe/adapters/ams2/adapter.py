@@ -87,6 +87,10 @@ _PIT_REQUESTS = {E.PitSchedule.PLAYER_REQUESTED, E.PitSchedule.DAMAGE_REQUESTED,
 _IN_CAR_STATES = {E.GameState.INGAME_PLAYING, E.GameState.INGAME_INMENU_TIME_TICKING}
 
 
+DESGASTE_NA_HUD = 2.0
+IA_PNEU_C = 80.0
+
+
 def text(raw) -> str:
     if not isinstance(raw, bytes):
         raw = raw.value
@@ -145,6 +149,11 @@ def _session_phase(sm: SharedMemory) -> SessionPhase:
     return SessionPhase.UNKNOWN
 
 
+def _desgaste(sm: SharedMemory, i: int) -> float:
+    com_a_ia = all(sm.mTyreTemp[k] == IA_PNEU_C for k in range(4))
+    return min(max(float(sm.mTyreWear[i]) * (1.0 if com_a_ia else DESGASTE_NA_HUD), 0.0), 1.0)
+
+
 def _tyre(sm: SharedMemory, i: int) -> TyreState:
     flags = E.TyreFlags(sm.mTyreFlags[i] & 0x7)
     left_wheel = i in (0, 2)
@@ -158,7 +167,7 @@ def _tyre(sm: SharedMemory, i: int) -> TyreState:
         temp_mid_c=pos_or_none(sm.mTyreTempCenter[i]),
         temp_outer_c=t_left if left_wheel else t_right,
         carcass_c=(carcass_k - 273.15) if carcass_k > 0 else None,
-        wear=float(sm.mTyreWear[i]),
+        wear=_desgaste(sm, i),
         pressure_kpa=pressure_kpa(sm.mAirPressure[i]),
         compound=text(sm.mTyreCompound[i]) or None,
         attached=bool(flags & E.TyreFlags.ATTACHED),

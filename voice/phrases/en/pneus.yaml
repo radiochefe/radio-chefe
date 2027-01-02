@@ -43,12 +43,16 @@ pneus_todos_quentes:
   - "{nome_}all four tyres are too hot. Easy on the throttle on corner exits."
 
 vida_boa:
-  - "Tyres at {vida} percent life, grip still good."
-  - "{nome_}tyres at {vida} percent life, grip is fine."
+  - "Tyres at {vida} percent life: from here the grip drops little by little."
+  - "{nome_}tyres at {vida} percent life, grip is just starting to drop."
+
+vida_destoa:
+  - "{Quais}."
+  - "{nome_}watch the tyres: {quais}."
 
 vida_caindo:
-  - "Tyres at {vida} percent life: starting to lose a bit of performance."
-  - "{nome_}tyre life at {vida} percent, grip starting to drop."
+  - "Tyres at {vida} percent life: they're losing performance, brake a little earlier."
+  - "{nome_}tyre life at {vida} percent, the grip is dropping."
 
 vida_50:
   - "Tyres at half life: well worn now, losing grip."
@@ -58,6 +62,10 @@ vida_baixa:
   - "Tyres at {vida} percent life: grip dropping a lot. Time to think about changing them."
   - "{nome_}only {vida} percent life left in the tyres, they're sliding. Think about pitting."
 
+vida_baixa_fica:
+  - "Tyres at {vida} percent life: grip dropping a lot. Stopping just for them isn't worth it: brake earlier and easy on the throttle."
+  - "{nome_}{vida} percent life in the tyres. We stay out, stopping costs more: brake a little earlier."
+
 pneus_nao_chegam_parada:
   - "Watch the tyres: at this pace they have about {voltas} left, not enough to reach our stop."
   - "{nome_}wear is a worry: the tyres have about {voltas} left, less than what's left to the stop."
@@ -65,6 +73,17 @@ pneus_nao_chegam_parada:
 pneus_nao_chegam:
   - "Tyres won't make the end: at this pace they have about {voltas} left."
   - "{nome_}wear is a worry: the tyres won't make the end, about {voltas} left."
+
+pneus_gastos_no_fim:
+  - "At this pace the tyres reach the end at about {fim} percent life. Stopping just to change them isn't worth it: look after them under braking."
+  - "{nome_}the tyres will make the end, but at about {fim} percent life. Stopping just for that costs more than it gains."
+
+pneus_gastos_vale_parar:
+  - "At this pace the tyres reach the end at about {fim} percent life. Stopping to change them is quicker than staying on them. It's your call."
+
+pneus_gastos_na_parada:
+  - "At this pace the tyres reach our stop at about {fim} percent life. Look after them under braking."
+  - "{nome_}the tyres will last to the stop, but at about {fim} percent life."
 
 pneus_vao_ate_o_fim:
   - "Wear looks fine, {pct} percent: the tyres will go to the end."

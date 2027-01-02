@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.70 (2027-01-01)
+
+- Desgaste do pneu igual ao da tela do jogo, no rádio, no Ao vivo e nos relatórios. Antes aparecia a metade. As corridas guardadas já foram corrigidas.
+- Quando um ou dois pneus estão bem mais gastos ou quentes que os outros, o rádio diz quais são.
+- *Tyre wear now matches the game's screen, on the radio, in Live and in the reports. It used to show half. Your saved races have been corrected.*
+- *When one or two tyres are much more worn or hotter than the others, the radio tells you which ones.*
+
 ## 0.3.69 (2027-01-01)
 
 - Tema claro mais suave: fundo menos branco, que não cansa a vista, e cores mais fáceis de ler.

@@ -43,9 +43,14 @@ COR_MIN_LEITURAS = 8
 FRIO_S = 40.0
 FRIO_CERTEZA = 1.5
 ABAIXO_FRACAO = 0.7
-DIF_SOZINHO_C = 6.0
-PARES = (((0, 2), "os dois da esquerda", "both left tyres"), ((1, 3), "os dois da direita", "both right tyres"),
-         ((0, 1), "os dois dianteiros", "both fronts"), ((2, 3), "os dois traseiros", "both rears"))
+DIF_LADOS_C = 10.0
+PARES = (((0, 2), "os dois da esquerda", "both left tyres"), ((1, 3), "os dois da direita", "both right tyres"))
+EIXOS = (((0, 1), "os dois dianteiros", "both fronts"), ((2, 3), "os dois traseiros", "both rears"))
+DIF_VIDA = 10
+DIF_DIZ_QUAL = 6
+PNEU_FRIO_S = 3.0
+CHEGA_BEM = 55
+GANHO_CLARO = 1.2
 KPA_PER_PSI = 6.89476
 RETA_S, RETA_MS = 3.0, 40.0
 SOLTO, PISOU = 0.03, 0.3
@@ -95,6 +100,7 @@ class TyresBrakesMonitor(Monitor):
     def __init__(self, phrases, rules: GameRules | None = None) -> None:
         super().__init__(phrases)
         self.rules = rules or GameRules(jogo="?")
+        self.pit_assist = None
         self.trechos = None
         self.lap_temps_by_car_track: dict[tuple[str, str], list[list[float]]] = {}
         self.reset()
@@ -114,6 +120,7 @@ class TyresBrakesMonitor(Monitor):
         self.hot_said_lap = -99
         self.brake_hot_laps = [0] * 4
         self.brake_said_lap = -99
+        self.fim_dito: tuple[str, int] | None = None
         self.wear_life_said: float | None = None
         self.wear_ok_said = False
         self.life_said: set[int] = set()
@@ -390,6 +397,7 @@ class TyresBrakesMonitor(Monitor):
         for e in events:
             if isinstance(e, ev.PitExited) and e.tyres_changed:
                 self.wear_life_said, self.wear_ok_said, self.life_said = None, False, set()
+                self.fim_dito = None
             if isinstance(e, ev.LapCompleted):
                 out.extend(self._lap(ctx, e))
             elif isinstance(e, ev.SafetyCarChanged) and not e.active:
@@ -536,23 +544,122 @@ class TyresBrakesMonitor(Monitor):
         temps = [w.temp_c for w in f.car.tyres]
         cores, normal, folga = self.cores(ctx), self.normal(ctx), self.cold_limit(ctx)
         bom = [cores[i] <= COR_NO_PONTO if cores else self.sem_referencia(ctx) or normal[i] - temps[i] <= folga for i in range(4)]
-        frios = [i for i in range(4) if sum(temps[j] for j in range(4) if j != i) / 3 - temps[i] >= DIF_SOZINHO_C]
-        if len(frios) == 1:
-            i = frios[0]
-            if not all(bom[j] for j in range(4) if j != i):
-                return None
-            return L(f"Só o {SP.RODAS_PT[i]} está mais frio, os outros três estão melhores. Deve ser o traçado da pista, "
-                     "que usa menos ele. Não precisa forçar mais por causa disso.",
-                     f"Only the {SP.RODAS_EN[i]} is colder, the other three are better. It's probably the track layout, "
-                     "which works it less. No need to push harder because of that.")
+        dif = [temps[i ^ 1] - temps[i] for i in range(4)]
+        for i in range(4):
+            if (cores[i] <= COR_NO_PONTO if cores else temps[i ^ 1] - normal[i ^ 1] > folga):
+                dif[i] = 0.0
         for par, pt, en in PARES:
-            resto = [j for j in range(4) if j not in par]
-            media = sum(temps[j] for j in resto) / 2 - sum(temps[i] for i in par) / 2
-            folga_par = min(temps[j] for j in resto) - max(temps[i] for i in par)
-            if all(bom[j] for j in resto) and folga_par >= DIF_SOZINHO_C * 0.6 and media >= DIF_SOZINHO_C:
-                return L(f"{pt[0].upper() + pt[1:]} estão mais frios que os outros dois. Deve ser o traçado da pista.",
-                         f"{en[0].upper() + en[1:]} are colder than the other two. It's probably the track layout.")
+            if min(dif[i] for i in par) >= DIF_LADOS_C * 0.6 and sum(dif[i] for i in par) / 2 >= DIF_LADOS_C \
+                    and all(bom[i ^ 1] for i in par):
+                return L(f"{pt[0].upper() + pt[1:]} estão bem mais frios que os do outro lado. Deve ser o traçado da pista.",
+                         f"{en[0].upper() + en[1:]} are a lot colder than the other side. It's probably the track layout.")
+        i = max(range(4), key=lambda k: dif[k])
+        if dif[i] < DIF_LADOS_C or not all(bom[j] for j in range(4) if j != i):
+            return None
+        return L(f"Só o {SP.RODAS_PT[i]} está mais frio, os outros três estão melhores. Deve ser o traçado da pista, "
+                 "que usa menos ele. Não precisa forçar mais por causa disso.",
+                 f"Only the {SP.RODAS_EN[i]} is colder, the other three are better. It's probably the track layout, "
+                 "which works it less. No need to push harder because of that.")
+
+    @staticmethod
+    def vidas(ctx: RaceContext) -> list[int] | None:
+        ty = ctx.frame.car.tyres if ctx.frame else ()
+        if len(ty or ()) != 4 or any(w.wear is None for w in ty):
+            return None
+        return [max(0, round((1 - w.wear) * 100)) for w in ty]
+
+    def quente_sozinho(self, ctx: RaceContext) -> str | None:
+        temps = [w.temp_c for w in ctx.frame.car.tyres] if ctx.frame else []
+        if len(temps) != 4 or any(x is None for x in temps):
+            return None
+        cores = self.cores(ctx)
+        if cores is not None:
+            quentes = [i for i in range(4) if cores[i] < COR_QUENTE]
+        elif self.sem_referencia(ctx) or not self.normal_is_own(ctx):
+            return None
+        else:
+            quentes = [i for i, n in enumerate(self.normal(ctx)) if temps[i] > n + self.rules.pneus.quente_acima_do_normal]
+        if len(quentes) == 1:
+            return L(f"Só o {SP.RODAS_PT[quentes[0]]} está quente demais, os outros três não.",
+                     f"Only the {SP.RODAS_EN[quentes[0]]} is too hot, the other three aren't.")
+        if len(quentes) == 2:
+            pt, en = self._dois(quentes)
+            return L(f"Só {pt} estão quentes demais, os outros dois não.", f"Only {en} are too hot, the other two aren't.")
         return None
+
+    @staticmethod
+    def _dois(rodas: list[int]) -> tuple[str, str]:
+        par = tuple(sorted(rodas))
+        for p, pt, en in (*PARES, *EIXOS):
+            if p == par:
+                return pt, en
+        return (f"o {SP.RODAS_PT[par[0]]} e o {SP.RODAS_PT[par[1]]}", f"the {SP.RODAS_EN[par[0]]} and the {SP.RODAS_EN[par[1]]}")
+
+    def piores(self, ctx: RaceContext) -> tuple[list[int], list[int], int] | None:
+        v = self.vidas(ctx)
+        if v is None:
+            return None
+        ordem = sorted(range(4), key=lambda k: v[k])
+        salto, k = max((v[ordem[k]] - v[ordem[k - 1]], k) for k in (1, 2))
+        return (sorted(ordem[:k]), v, v[ordem[k]]) if salto >= DIF_VIDA else None
+
+    def destoam(self, ctx: RaceContext) -> str | None:
+        p = self.piores(ctx)
+        if p is None:
+            return None
+        rodas, v, outros = p
+        if len(rodas) == 1:
+            i = rodas[0]
+            return L(f"o {SP.RODAS_PT[i]} está bem mais gasto, com {N.extenso(v[i])} por cento de vida; os outros três, com "
+                     f"{N.extenso(outros)}", f"the {SP.RODAS_EN[i]} is much more worn, at {N.extenso(v[i])} percent life; the "
+                     f"other three, at {N.extenso(outros)}")
+        pt, en = self._dois(rodas)
+        a, b = sorted(rodas, key=lambda k: v[k])
+        if v[b] - v[a] < DIF_DIZ_QUAL:
+            quanto = L(f"com {N.extenso(v[a])} por cento de vida", f"at {N.extenso(v[a])} percent life")
+        else:
+            quanto = L(f"o {SP.RODAS_PT[a]} com {N.extenso(v[a])} por cento de vida e o {SP.RODAS_PT[b]} com {N.extenso(v[b])}",
+                       f"the {SP.RODAS_EN[a]} at {N.extenso(v[a])} percent life and the {SP.RODAS_EN[b]} at {N.extenso(v[b])}")
+        return L(f"{pt} estão bem mais gastos, {quanto}; os outros dois, com {N.extenso(outros)}",
+                 f"{en} are much more worn, {quanto}; the other two, at {N.extenso(outros)}")
+
+    def vida_falada(self, ctx: RaceContext) -> str:
+        v = self.vidas(ctx)
+        if v is None:
+            return ""
+        if dif := self.destoam(ctx):
+            return f". {dif[0].upper()}{dif[1:]}"
+        pct = L(f", com {N.extenso(min(v))} por cento de vida", f", with {N.extenso(min(v))} percent life")
+        if max(v) - min(v) < DIF_DIZ_QUAL:
+            return pct
+        i = v.index(min(v))
+        return pct + L(f" no mais gasto, o {SP.RODAS_PT[i]}", f" on the most worn one, the {SP.RODAS_EN[i]}")
+
+    @staticmethod
+    def graus_falados(ctx: RaceContext) -> str:
+        t = [w.temp_c for w in ctx.frame.car.tyres]
+        partes = []
+        for k, (pt, um, en, one) in enumerate((("dianteiros", "dianteiro", "fronts", "front"),
+                                              ("traseiros", "traseiro", "rears", "rear"))):
+            a, b = t[2 * k], t[2 * k + 1]
+            g = L(" graus", " degrees") if k == 0 else ""
+            if abs(a - b) >= DIF_LADOS_C:
+                partes.append(L(f"{um} esquerdo a {N.extenso(round(a))}{g} e direito a {N.extenso(round(b))}",
+                                f"{one} left at {N.extenso(round(a))}{g} and right at {N.extenso(round(b))}"))
+            else:
+                partes.append(L(f"{pt} a {N.extenso(round((a + b) / 2))}{g}", f"{en} at {N.extenso(round((a + b) / 2))}{g}"))
+        return ", ".join(partes)
+
+    def _chegam_com(self, ctx: RaceContext, voltas: float) -> int | None:
+        fim = (ctx.tyre_wear_max() or 0.0) + (ctx.tyre_wear_per_lap() or 0.0) * voltas
+        return round((1 - fim) * 100) if fim <= 0.95 else None
+
+    def parar_so_pelo_pneu(self, ctx: RaceContext, voltas: float) -> bool | None:
+        pa = self.pit_assist
+        if pa is None or pa.strategy is None:
+            return None
+        custo = pa.strategy.stop_loss(ctx)[0] + PNEU_FRIO_S
+        return pa.ganho_da_melhor_troca(ctx, ctx.tyre_wear_max() or 0.0, voltas) > custo * GANHO_CLARO
 
     def _restart(self, ctx: RaceContext) -> Message | None:
         if self.temp_state(ctx) != "frios":
@@ -698,9 +805,16 @@ class TyresBrakesMonitor(Monitor):
             if marcos:
                 m = marcos[-1]
                 self.life_said.update(x for x in r.avisos_vida if x >= m)
-                frase = "vida_boa" if m >= 75 else "vida_caindo" if m > 50 else "vida_50" if m == 50 else "vida_baixa"
                 prio, level = (Priority.NORMAL, 3) if m > 50 else (Priority.ALTA, 2)
-                out.append(self.msg(ctx, "desgaste", frase, prio, level=level, ttl=30, vida=N.extenso(m)))
+                if quais := self.destoam(ctx):
+                    out.append(self.msg(ctx, "desgaste", "vida_destoa", prio, level=level, ttl=30, quais=quais,
+                                        Quais=quais[0].upper() + quais[1:]))
+                else:
+                    frase = "vida_boa" if m >= 75 else "vida_caindo" if m > 50 else "vida_50" if m == 50 else "vida_baixa"
+                    resta = ctx.laps_remaining() if f.session.kind is SessionKind.RACE and self.stint_left(ctx) is None else None
+                    if m < 50 and resta is not None and self.parar_so_pelo_pneu(ctx, resta) is False:
+                        frase = "vida_baixa_fica"
+                    out.append(self.msg(ctx, "desgaste", frase, prio, level=level, ttl=30, vida=N.extenso(m)))
         if f.session.kind is not SessionKind.RACE or ctx.race_start_t is None:
             return out
         life, remaining = self.wear_life(ctx), ctx.laps_remaining()
@@ -709,13 +823,24 @@ class TyresBrakesMonitor(Monitor):
         stint = self.stint_left(ctx)
         if stint is not None:
             remaining = min(remaining, stint)
-        if life < remaining - 0.5:
+        fim = self._chegam_com(ctx, remaining)
+        if life < remaining - 0.5 and not (fim is not None and fim >= CHEGA_BEM):
             if self.wear_life_said is None or life <= self.wear_life_said - WEAR_REPEAT_DROP:
                 self.wear_life_said = life
                 self.wear_ok_said = True
                 frase = "pneus_nao_chegam_parada" if stint is not None else "pneus_nao_chegam"
-                out.append(self.msg(ctx, "desgaste", frase, Priority.ALTA, level=2, ttl=30,
+                parar = None
+                if fim is not None:
+                    parar = self.parar_so_pelo_pneu(ctx, remaining) if stint is None else None
+                    frase = ("pneus_gastos_na_parada" if stint is not None else "pneus_gastos_vale_parar" if parar
+                             else "pneus_gastos_no_fim" if parar is False else frase)
+                out.append(self.msg(ctx, "desgaste", frase, Priority.ALTA, level=2, ttl=30, fim=N.extenso(fim or 0),
                                     voltas=N.voltas(max(life, 1)), pct=N.extenso(round((wear or 0) * 100))))
+                if fim is not None and frase.startswith("pneus_gastos"):
+                    if self.fim_dito is not None and self.fim_dito[0] == frase and fim > self.fim_dito[1] - DIF_VIDA:
+                        out.pop()
+                    else:
+                        self.fim_dito = (frase, fim)
         elif not self.wear_ok_said and not troca and stint is None and remaining >= 5 and life >= remaining + 3 \
                 and len(ctx.tyre_set_laps()) >= 5:
             self.wear_ok_said = True

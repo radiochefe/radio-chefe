@@ -86,13 +86,14 @@ class LapRecord:
     eco: bool = False
 
 
+VOLTA_CALMA = 1.06
 MAPA_ALTO = 0.98
 PISTA_GRANDE_M = 10_000.0
 WOT_MIN_S = 20.0
 WOT_WINDOW_S = 30.0
 CAP_WINDOW_S = 5.0
 DEFAULT_PIT_ENTRY_FRACTION = 0.85
-TYRE_CHANGED_DROP = 0.004
+TYRE_CHANGED_DROP = 0.008
 DEFAULT_PIT_LOSS_S = 25.0
 GUIA_LONGA_S = 4.0
 GUIA_MIN_S = 2.0
@@ -1937,12 +1938,23 @@ class RaceContext:
         molhado = max(ritmo, rapida * self.na_chuva()[1])
         return 1.0 / ((1 - parte) / ritmo + parte / molhado)
 
+    def volta_calma(self, rec: LapRecord) -> bool:
+        f = self.frame
+        if f is None or f.session.kind is SessionKind.RACE or not rec.time or rec.wet:
+            return False
+        melhor = min((lap.time for lap in self.laps if lap.time and not lap.wet and not lap.first), default=None)
+        recorde = self.records.get(self._fuel_key() or "")
+        melhor = min((x for x in (melhor, recorde) if x), default=None)
+        return melhor is not None and rec.time > melhor * VOLTA_CALMA
+
     def _learn_fuel(self, f: TelemetryFrame, rec: LapRecord) -> None:
         if (not rec.fuel_used or rec.fuel_used <= 0 or rec.pit or not rec.green or rec.first or rec.stopped
                 or not self._fuel_key()):
             return
         if rec.wet:
             self._aprender_na_chuva(rec)
+            return
+        if self.volta_calma(rec):
             return
         self.consumo_em[self._fuel_key()] = time.time()
         vals = self.fuel_by_track_car.setdefault(self._fuel_key(), [])

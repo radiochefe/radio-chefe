@@ -95,6 +95,7 @@ SC_OLHA_S = 5.0
 CONSERTA_CALADO_S = 200.0
 CONSERTO_S = 15.0
 SUSPENSAO_TORTA = 0.02
+RITMO_INCERTO = 0.015
 UNDERCUT_TANQUE, UNDERCUT_DESGASTE = 0.4, 0.25
 RIVAL_FOLGA_VOLTAS = 0.5
 RIVAL_CERTEZA_VOLTAS = 1.0
@@ -115,6 +116,10 @@ def minimo_meio(use: float, laps: int, formation: float) -> int:
 
 def _vezes_en(n: int) -> str:
     return "once" if n == 1 else "twice" if n == 2 else f"{N.extenso(n)} times"
+
+
+def com_parada(rules) -> bool:
+    return bool(rules.mandatory_pit) and rules.refuel_allowed is not False
 
 
 class StrategyMonitor(Monitor):
@@ -1914,6 +1919,9 @@ class StrategyMonitor(Monitor):
         reserve = self.fuel.reserve_laps(ctx)
         need_seco = use * (laps_seco + formation + reserve)
         need = use * (laps * (1 - chuva * (1 - consumo_c)) + formation + reserve)
+        cabe_mais = not com_parada(rules) and bool(mins) and self._volta_a_mais(ctx, pace) and need_seco + use <= cap
+        if cabe_mais:
+            need, need_seco = need + use, need_seco + use
         com_chuva = (L(" Já contei a chuva da previsão: menos voltas e menos consumo.", " That already counts the forecast"
                        " rain: fewer laps and lower consumption.") if need_seco - need >= 1 else "")
         dur = L(f"{N.extenso(mins)} minutos", f"{N.extenso(mins)} minute") if mins else N.voltas(laps)
@@ -1936,6 +1944,9 @@ class StrategyMonitor(Monitor):
                     + (", mais a de apresentação" if formation else "")
                     + f". {gasto}, precisamos de uns {cheio} litros e o tanque leva {litros}.")
         head += com_chuva
+        if cabe_mais:
+            head += L(" Já contei uma volta a mais, que pode caber no tempo.", " That already counts one extra lap, which may fit"
+                      " in the time.")
         larga = N.extenso(math.ceil(need))
         if rules.refuel_allowed is False:
             if need <= cap:
@@ -2115,6 +2126,14 @@ class StrategyMonitor(Monitor):
         return L(f"O safety car programado é aleatório: larga com {larga} litros, {ate}, e segura a parada o quanto der para"
                  f" pegar ele. Aí você {faz}{cumpre}.", f"The scheduled safety car is random: start with {larga} litres,"
                  f" {ate}, and hold the stop as long as you can to catch it. Then {faz}{cumpre}.")
+
+    def _volta_a_mais(self, ctx: RaceContext, pace: float) -> bool:
+        from radiochefe.vision.session_rules import parse_duration
+
+        s = ctx.frame.session
+        total = s.time_total if s.kind is SessionKind.RACE else 60 * (parse_duration(ctx.session_rules.duration)[0] or 0)
+        voltas = (total or 0.0) / pace
+        return voltas > 0 and math.ceil(voltas) - voltas <= min(RITMO_INCERTO * voltas, 0.5)
 
     def _race_length(self, ctx: RaceContext, pace: float) -> tuple[int | None, int | None]:
         from radiochefe.vision.session_rules import parse_duration

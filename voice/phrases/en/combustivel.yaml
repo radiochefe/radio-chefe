@@ -41,16 +41,16 @@ mapa_nao_poupa:
   - "The {mapa} map barely changed consumption. You can go back to high, it isn't worth it."
 
 no_limite_mapa:
-  - "Fuel is on the limit: we make the flag, but no margin. Put the fuel map on low and we get there comfortably."
-  - "{nome_}fuel is right on the limit. Switch the map to low and we make it without stopping."
+  - "Fuel is on the limit. Put the map on low now, for one or two laps, then you can go back to high."
+  - "{nome_}fuel is right on the limit. Map on low now, just for one or two laps: it's to finish with some margin."
 
 nao_chega_mapa:
-  - "{nome_}at this pace we're {litros} short of the finish: we need to save {por_volta} a lap. Put the fuel map on low and we make it without stopping."
-  - "Fuel is {litros} short, {por_volta} a lap. Switch the map to low: that gets us there, no stop needed."
+  - "{nome_}at this pace we're {litros} short of the finish: we need to save {por_volta} a lap. Put the map on low now and stay there until I tell you: that way we make it without stopping."
+  - "Fuel is {litros} short, {por_volta} a lap. Switch the map to low now, until I tell you: that gets us there, no stop needed."
 
 nao_chega_mapa_e_aliviar:
-  - "{nome_}we're {litros} short of the finish: we need to save {por_volta} a lap. Fuel map on low and we make it without stopping."
-  - "Fuel is {litros} short, {por_volta} a lap. Map on low: that gets us there without stopping."
+  - "{nome_}we're {litros} short of the finish: we need to save {por_volta} a lap. Map on low now and stay there until I tell you: that way we make it without stopping."
+  - "Fuel is {litros} short, {por_volta} a lap. Map on low now, until I tell you: that gets us there without stopping."
 
 economia_nao_deu:
   - "{nome_}the saving isn't working: still {litros} short of the finish. Better to stop for {abastecer} and get back to full pace."
@@ -66,8 +66,8 @@ mapa_baixo_antes_do_verde:
   - "{nome_}you're on the low map. Go to the high one for the {largada}{depois}."
 
 no_limite:
-  - "Fuel is on the limit: we make the flag, but no margin."
-  - "{nome_}we can finish, but it's tight. Save a bit and we get there."
+  - "Fuel is on the limit: we make the flag, but no margin. Stay on the low map for one or two more laps."
+  - "{nome_}we can finish, but it's tight. One or two more laps on the low map and we get there."
 
 agora_chega:
   - "Good, with this consumption the fuel now makes it to the end."

@@ -36,7 +36,7 @@ COUNT_MIN_S = 3.5
 COUNT_AUDIO_LEAD_S = 0.2
 FIRST_BOXES = 3
 REQUEST_REPEAT_S = 30.0
-DESGASTE_PARA_CONTAR = 0.01
+DESGASTE_PARA_CONTAR = 0.02
 PE_NO_LIMITADOR = 0.5
 SPEEDING_MARGIN_KMH = 3.0
 PUNICAO_PIT_S = 10.0
@@ -46,7 +46,8 @@ COUNT_WORDS_EN = {5: "five", 4: "four", 3: "three", 2: "two", 1: "one", 0: "now!
 
 SLICK_POUCAS_VOLTAS = 6.0
 
-PNEU_USADO = 0.03
+GASTO_JUNTO, GANHO_JUNTO = 0.18, 0.6
+PNEU_USADO = 0.06
 TROCA_NO_SC_S = 12.0
 VOLTAS_DEPOIS_DO_SC = 4.0
 DITO_VALE_S, DITO_DIF_L = 120.0, 5.0
@@ -94,6 +95,7 @@ class PitAssistMonitor(Monitor):
         self.pit = pit or PitStopRule()
         self.car_types = car_types or {}
         self.limite_aprendido: dict[str, int] = {}
+        self.tyres = None
         self.tyre_limit = 0.5
         self.strategy = None
         self.weather = None
@@ -226,6 +228,14 @@ class PitAssistMonitor(Monitor):
             gain += (min(measured, PERDA_MAX_X * espera) - espera) * n * 0.6
         return gain
 
+    def ganho_da_melhor_troca(self, ctx: RaceContext, wear: float, voltas: float) -> float:
+        rate, n = ctx.tyre_wear_per_lap() or 0.0, int(round(voltas))
+        medido, espera = ctx.tyre_pace_loss(), self._loss_per_lap(wear)
+        peso = min(max((medido or 0.0) / espera, 1.0), PERDA_MAX_X) if espera > 0 else 1.0
+        velho = [self._loss_per_lap(wear + rate * k) for k in range(n)]
+        novo = [self._loss_per_lap(rate * k) for k in range(n)]
+        return peso * max((sum(velho[m:]) - sum(novo[:n - m]) for m in range(n)), default=0.0)
+
     def _troca_custa(self, ctx: RaceContext) -> float:
         classe = ctx.player.car_class if ctx.player else ""
         fuel_s = 0.0 if pneu_depois_da_gasolina(classe) else self._refill(ctx) / ctx.refuel_rate(self.pit.refuel(classe))
@@ -241,7 +251,11 @@ class PitAssistMonitor(Monitor):
             return True
         extra = self._troca_custa(ctx)
         fim = wear + (ctx.tyre_wear_per_lap() or 0.0) * after
-        return fim > self.tyre_limit or extra <= 0.5 or self._new_tyre_gain(ctx, wear, after) > extra
+        return fim > self.tyre_limit or self._troca_paga(self._new_tyre_gain(ctx, wear, after), extra, wear)
+
+    @staticmethod
+    def _troca_paga(ganho: float, extra: float, wear: float) -> bool:
+        return extra <= 0.5 or ganho > extra * (GANHO_JUNTO if wear >= GASTO_JUNTO else 1.0)
 
     def _relarga_com_pneu_novo(self, ctx: RaceContext, wear: float) -> bool:
         esperado, restam = self.strategy.sc_esperado(ctx) if self.strategy is not None else None, ctx.laps_remaining()
@@ -280,7 +294,11 @@ class PitAssistMonitor(Monitor):
                      " Pneu gasto trava e escorrega mais fácil.",
                      f" Worth changing tyres: with these you'd reach the end of the stint with {fim} percent life."
                      " Worn tyres lock up and slide more easily.")
-        if extra <= 0.5 or gain > extra:
+        if self._troca_paga(gain, extra, wear):
+            if gain <= extra and extra > 0.5:
+                return L(f" Vale trocar os pneus: custa uns {N.segundos(extra)} no box, mas eles já estão com {vida} por cento"
+                         " de vida e só pioram até o fim.", f" Worth changing tyres: it costs about {N.segundos(extra)} in the"
+                         f" pits, but they're already at {vida} percent life and only get worse from here.")
             custo = L("quase nada", "almost nothing") if extra <= 1.0 else L(f"uns {N.segundos(extra)}",
                                                                              f"about {N.segundos(extra)}")
             ganho = L(f", e devolve uns {N.segundos(gain)} até o fim",
@@ -320,8 +338,11 @@ class PitAssistMonitor(Monitor):
         f = ctx.frame
         if f is not None and f.session.kind is not SessionKind.RACE:
             wear = ctx.tyre_wear_max()
-            pneus = L(f" Pneus com {N.extenso(round(wear * 100))} por cento de desgaste.",
-                      f" Tyres at {N.extenso(round(wear * 100))} percent wear.") if wear and wear >= 0.05 else ""
+            pneus = ""
+            if wear and wear >= 0.05 and self.tyres is not None:
+                quais = self.tyres.destoam(ctx)
+                pneus = f" {quais[0].upper()}{quais[1:]}." if quais else \
+                    L(" Pneus", " Tyres") + self.tyres.vida_falada(ctx).replace(",", "", 1) + "."
             return L("Box confirmado. ", "Box confirmed. ") + self._limiter_part(ctx) + pneus
         if self.strategy is not None and self.strategy.indo_consertar(ctx):
             return L("Box confirmado. ", "Box confirmed. ") + self._limiter_part(ctx) + self._servico_curto(ctx)

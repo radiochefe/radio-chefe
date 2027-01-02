@@ -89,6 +89,7 @@ class EconomiaMonitor(Monitor):
         self.falhou = False
         self.recusada = False
         self.deixou: set[int] = set()
+        self.so_folga = False
         self.taxa: float | None = None
         self.colado: tuple[int, float] | None = None
         self.disputa_volta = -99
@@ -294,7 +295,7 @@ class EconomiaMonitor(Monitor):
         self.normal = max(use, self.normal, self.fuel.per_lap(ctx) or 0.0, self.fuel.consumo_no_alto(ctx) or 0.0)
         self.comeca, self.dito_volta, self.sem_poupar = None, ctx.laps_completed, 0
         self.resolvida = self.falhou = self.poupa_pouco = self.veredito = False
-        self.deixou, self.taxa = set(), None
+        self.deixou, self.taxa, self.so_folga = set(), None, False
         self.desde, self.curta = ctx.laps_completed, None
         self.ritmo = ctx.my_pace()
         self.total, self.poupou, self.fim_previsto = max(self._falta(ctx, self.normal, paradas) or 0.0, 0.0), 0.0, None
@@ -323,6 +324,7 @@ class EconomiaMonitor(Monitor):
     def no_limite(self, ctx: RaceContext, use: float) -> None:
         if (ctx.laps_remaining() or 0.0) >= 2.0 and not ctx.choveu:
             self._liga(ctx, 0, use, tira=False)
+            self.so_folga = True
 
     def depois_da_parada(self, ctx: RaceContext) -> Message | None:
         c = self.conta(ctx)
@@ -537,8 +539,9 @@ class EconomiaMonitor(Monitor):
             return None
         volta = ctx.laps_completed
         self._mede(ctx, c)
-        if c.falta <= -0.1 * c.normal:
-            era_ja = self.ja(ctx) and (self._poupado(ctx)[0] > 0 or self.poupou > 0)
+        pronto = 0.0 if self.so_folga else -0.1 * c.normal
+        if c.falta <= pronto:
+            era_ja = self.ja(ctx) and (self._poupado(ctx)[0] > 0 or self.poupou > 0 or (self.so_folga and self.fuel.mapa_baixo()))
             sobra = N.litros(self._sobra(ctx, c))
             no_alto = self.fuel.no_alto()
             total = N.litros(self.total)

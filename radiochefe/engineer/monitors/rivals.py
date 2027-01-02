@@ -177,8 +177,11 @@ class RivalsMonitor(Monitor):
         frase = "rival_desclassificado" if c.status is CarStatus.DQ else "rival_abandonou"
         if c.race_class != mine:
             frase = "lider_geral_desclassificado" if c.status is CarStatus.DQ else "lider_geral_abandonou"
-        return self.msg(ctx, f"fora.{c.index}", frase, Priority.NORMAL, level=3, ttl=40, quem=quem(c, ctx),
-                        ganho=ganho)
+        t = ctx.frame.t
+        perto = c.race_class == mine and (c.index in (self.prev_front, self.prev_back)
+                                          or t - max(self.front_t.get(c.index, -1e9), self.back_t.get(c.index, -1e9)) <= 60)
+        return self.msg(ctx, f"fora.{c.index}", frase, Priority.ALTA if perto else Priority.NORMAL, level=2 if perto else 3,
+                        ttl=40, quem=quem(c, ctx), ganho=ganho)
 
     def _track_gap(self, ctx: RaceContext, c: CarState) -> float | None:
         f, p = ctx.frame, ctx.player

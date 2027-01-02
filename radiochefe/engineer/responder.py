@@ -1182,11 +1182,6 @@ class Responder:
             partes.append(self._pararam_lado(tras, L("atrás de você", "behind you"), tras) if tras else
                           L("Não tem ninguém atrás de você.", "There's nobody behind you."))
         st = self.e.strategy
-        if (not ctx.session_rules.mandatory_pit and p.index not in ctx.cars_stopped and ctx.laps_remaining() is not None
-                and st.needs_stop(ctx) is None
-                and any(c.index not in ctx.cars_stopped for c in (frente if na_frente else []) + (tras if atras else []))):
-            partes.append(L("O nosso combustível dá até o fim, então eles também podem ir direto.",
-                            "Our fuel makes the end, so they may go straight through too."))
         if ctx.stops_done:
             n, ult = ctx.stops_done, self._ultima_parada_nossa(ctx.minhas_paradas)
             partes.append(L(f"Nós paramos {N.quantidade(n, 'vez', 'vezes', True)}{ult}.",
@@ -1437,12 +1432,10 @@ class Responder:
         f = ctx.frame
         if f is None or not f.car.tyres or any(t.temp_c is None for t in f.car.tyres):
             return self._say("pneus", "sem_dados")
-        temps = [t.temp_c for t in f.car.tyres]
         estado_txt = {"frios": L(" ainda frios,", " still cold,"), "quentes": L(" quentes demais,", " too hot,"),
                       "esquentando": L(" passando do ponto, esquentando,", " going over the window, heating up,"),
                       "quase": L(" quase no ponto,", " nearly in the window,"),
                       "no ponto": L(" no ponto,", " in the window,")}.get(mon.temp_state(ctx), L("", ":"))
-        wear = ctx.tyre_wear_max() or 0.0
         vida = ""
         life, remaining = mon.wear_life(ctx), ctx.laps_remaining()
         stint = mon.stint_left(ctx) if f.session.kind is SessionKind.RACE else None
@@ -1451,22 +1444,27 @@ class Responder:
                     else L(f" Aguentam mais umas {N.voltas(max(life, 1))}, não chegam até a parada.",
                            f" About {N.voltas(max(life, 1))} left in them, not enough to reach the stop."))
         elif life is not None and f.session.kind is SessionKind.RACE and remaining is not None:
+            fim = mon._chegam_com(ctx, remaining)
             vida = (L(" Vão até o fim.", " They'll go to the end.") if life >= remaining
+                    else L(f" Vão até o fim, com uns {N.extenso(fim)} por cento.",
+                           f" They'll go to the end, at about {N.extenso(fim)} percent.") if fim is not None and fim >= 50
+                    else L(f" Vão até o fim, mas chegam com uns {N.extenso(fim)} por cento.",
+                           f" They'll go to the end, but down to about {N.extenso(fim)} percent.") if fim is not None
                     else L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them."))
         elif life is not None and life < 200:
             vida = L(f" Aguentam mais umas {N.voltas(max(life, 1))}.", f" About {N.voltas(max(life, 1))} left in them.")
         vida += self._cambagem_dos_pneus()
-        if mon.temp_state(ctx) in ("frios", "quase", "no ponto") and (sozinho := mon.frio_sozinho(ctx)):
-            return self._say("pneus", "pneus", estado=L("", ":"), frente=N.extenso(round((temps[0] + temps[1]) / 2)),
-                             tras=N.extenso(round((temps[2] + temps[3]) / 2)),
-                             desgaste=N.extenso(max(0, round((1 - wear) * 100))), vida=" " + sozinho + vida)
+        sozinho = (mon.frio_sozinho(ctx) if mon.temp_state(ctx) in ("frios", "quase", "no ponto") else None) \
+            or mon.quente_sozinho(ctx)
+        if sozinho:
+            return self._say("pneus", "pneus", estado=L("", ":"), graus=mon.graus_falados(ctx), desgaste=mon.vida_falada(ctx),
+                             vida=" " + sozinho + vida)
         if pista_fria(ctx) and mon.temp_state(ctx) in ("frios", "quase"):
             g = graus_da_pista(ctx)
             vida = L(f" {g[0].upper() + g[1:]}: com esse frio demora mais a esquentar.",
                      f" {g[0].upper() + g[1:]}: in this cold they take longer to warm up.") + vida
-        return self._say("pneus", "pneus", estado=estado_txt, frente=N.extenso(round((temps[0] + temps[1]) / 2)),
-                         tras=N.extenso(round((temps[2] + temps[3]) / 2)),
-                         desgaste=N.extenso(max(0, round((1 - wear) * 100))), vida=vida)
+        return self._say("pneus", "pneus", estado=estado_txt, graus=mon.graus_falados(ctx), desgaste=mon.vida_falada(ctx),
+                         vida=vida)
 
     def _freios(self, _i: Intent):
         ctx, mon = self.e.ctx, self.e.tyres

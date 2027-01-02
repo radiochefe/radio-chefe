@@ -40,11 +40,14 @@ export function tanque(volta) {
 
 export const psi = (kpa) => (kpa == null ? null : kpa / KPA_POR_PSI);
 
+export const DIF_LADOS = 10;
+
 export function extremos(pneus) {
   const med = pneus.map((p) => mediana([p[0], p[1], p[2]]));
-  const idx = med.map((m, i) => [m, i]).filter(([m]) => m != null).sort((a, b) => a[0] - b[0]);
-  if (idx.length < 2) return null;
-  return { frio: idx[0][1], quente: idx[idx.length - 1][1], diferenca: idx[idx.length - 1][0] - idx[0][0] };
+  const eixos = [[0, 1], [2, 3]].filter(([a, b]) => med[a] != null && med[b] != null)
+    .map(([a, b]) => (med[a] <= med[b] ? { frio: a, quente: b, diferenca: med[b] - med[a] } : { frio: b, quente: a, diferenca: med[a] - med[b] }))
+    .filter((e) => e.diferenca >= DIF_LADOS);
+  return eixos.sort((a, b) => b.diferenca - a.diferenca)[0] || null;
 }
 
 export function asas(classe, carro) {

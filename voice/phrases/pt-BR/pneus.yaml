@@ -43,12 +43,16 @@ pneus_todos_quentes:
   - "{nome_}os quatro pneus estão quentes demais. Acelera com calma nas saídas de curva."
 
 vida_boa:
-  - "Pneus com {vida} por cento de vida, aderência ainda boa."
-  - "{nome_}pneus em {vida} por cento de vida, tudo certo com a aderência."
+  - "Pneus com {vida} por cento de vida: daqui para a frente a aderência cai aos poucos."
+  - "{nome_}pneus em {vida} por cento de vida, a aderência já começa a cair um pouco."
+
+vida_destoa:
+  - "{Quais}."
+  - "{nome_}atenção aos pneus: {quais}."
 
 vida_caindo:
-  - "Pneus em {vida} por cento de vida: começam a perder um pouco de rendimento."
-  - "{nome_}vida dos pneus em {vida} por cento, a aderência começa a cair."
+  - "Pneus em {vida} por cento de vida: já perdem rendimento, freia um pouco antes."
+  - "{nome_}vida dos pneus em {vida} por cento, a aderência está caindo."
 
 vida_50:
   - "Pneus com metade da vida: já muito gastos, perdendo aderência."
@@ -58,6 +62,10 @@ vida_baixa:
   - "Pneus em {vida} por cento de vida: aderência caindo muito. Hora de pensar em trocar."
   - "{nome_}só {vida} por cento de vida nos pneus, está escorregando. Pensa em parar."
 
+vida_baixa_fica:
+  - "Pneus em {vida} por cento de vida: aderência caindo muito. Parar só por eles não compensa: freia antes e acelera com calma."
+  - "{nome_}{vida} por cento de vida nos pneus. Ficamos na pista, que parar custa mais: freia um pouco antes."
+
 pneus_nao_chegam_parada:
   - "Atenção com os pneus: no ritmo atual aguentam mais umas {voltas}, não chegam até a nossa parada."
   - "{nome_}o desgaste preocupa: os pneus aguentam mais umas {voltas}, menos do que falta para a parada."
@@ -65,6 +73,17 @@ pneus_nao_chegam_parada:
 pneus_nao_chegam:
   - "Pneus não chegam ao fim: no ritmo atual aguentam mais umas {voltas}."
   - "{nome_}o desgaste preocupa: os pneus não chegam ao fim, aguentam mais umas {voltas}."
+
+pneus_gastos_no_fim:
+  - "No ritmo atual, os pneus chegam ao fim com uns {fim} por cento de vida. Parar só para trocar não compensa: cuida deles nas freadas."
+  - "{nome_}os pneus vão até o fim, mas chegam com uns {fim} por cento de vida. Parar só por isso custa mais do que ganha."
+
+pneus_gastos_vale_parar:
+  - "No ritmo atual, os pneus chegam ao fim com uns {fim} por cento de vida. Parar para trocar sai mais rápido do que ficar com eles. A escolha é sua."
+
+pneus_gastos_na_parada:
+  - "No ritmo atual, os pneus chegam à nossa parada com uns {fim} por cento de vida. Cuida deles nas freadas."
+  - "{nome_}os pneus aguentam até a parada, mas chegam com uns {fim} por cento de vida."
 
 pneus_vao_ate_o_fim:
   - "Desgaste tranquilo, {pct} por cento: os pneus vão até o fim."

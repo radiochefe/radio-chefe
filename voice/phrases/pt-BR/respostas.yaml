@@ -115,7 +115,7 @@ tl_conta_ultimo:
   - "{n} de {limite}, esse foi o último. No próximo é punição."
 
 pneus:
-  - "Pneus{estado} dianteiros a {frente} graus, traseiros a {tras}, com {desgaste} por cento de vida.{vida}"
+  - "Pneus{estado} {graus}{desgaste}.{vida}"
 
 freios:
   - "Freios: dianteiros {frente} graus, traseiros {tras}. {analise}"
