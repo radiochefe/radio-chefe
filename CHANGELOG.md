@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.72 (2027-01-02)
+
+- Nos gráficos da corrida, as voltas sem chuva mas com a pista ainda molhada aparecem com fundo listrado. Vale também para as corridas já guardadas.
+- *In the race charts, laps with no rain but a track that's still wet now have a striped background. Saved races get it too.*
+
 ## 0.3.71 (2027-01-02)
 
 - Com chuva na previsão, a estratégia é montada pelo clima: uma fala só, com a parada na hora de trocar o pneu, sem volta marcada.

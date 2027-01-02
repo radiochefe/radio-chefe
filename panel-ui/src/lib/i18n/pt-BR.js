@@ -400,7 +400,7 @@ export default {
   "cor.aba.distancia": "Distância para o líder",
   "cor.dist.lider": "líder",
   "cor.dist.atras": "{s} s atrás do líder",
-  "cor.chuva": "Chuva",
+  "cor.chuva": "Chuva", "cor.molhada": "Sem chuva, pista molhada",
   "cor.pos_modo": "Quem aparece",
   "cor.pos_um": "Um piloto",
   "cor.pos_todos": "Todos",

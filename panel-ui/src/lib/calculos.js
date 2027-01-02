@@ -198,6 +198,23 @@ export function semSobrepor(outras, fica) {
 export const CHUVA_VOLTA = 0.12;
 export const voltasComChuva = (voltas) => voltasSeguidas(voltas, (v) => v.chuva >= CHUVA_VOLTA);
 
+const ENCHARCOU = 0.28, SECOU_C = 70, SECOU = 1.03;
+export function voltasAindaMolhadas(voltas) {
+  const vs = voltas || [], ini = vs.find((v) => v.chuva >= ENCHARCOU)?.n;
+  if (ini == null) return [];
+  const antes = vs.filter((v) => v.n < ini && v.tempo > 0 && !v.pit && !v.primeira && v.chuva < CHUVA_VOLTA).map((v) => v.tempo);
+  const seco = antes.length ? Math.min(...antes) * SECOU : null;
+  let molhada = false;
+  return voltasSeguidas(vs, (v) => {
+    if (v.chuva >= CHUVA_VOLTA) { molhada ||= v.n >= ini; return false; }
+    if (!molhada) return false;
+    const graus = (v.pneus || []).slice(0, 4).map((p) => p?.[0]).filter((x) => x != null);
+    const quente = graus.length === 4 && graus.reduce((a, b) => a + b, 0) / 4 >= SECOU_C;
+    if (seco ? !v.pit && v.tempo > 0 && v.tempo <= seco : v.pit || quente) molhada = false;
+    return molhada;
+  });
+}
+
 export const voltasEconomizando = (voltas) => voltasSeguidas(voltas, (v) => v.tanque?.poupou);
 function voltasSeguidas(voltas, vale) {
   const out = [];

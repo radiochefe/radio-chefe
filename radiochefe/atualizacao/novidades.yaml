@@ -1,3 +1,10 @@
+- versao: 0.3.72
+  data: 2027-01-02
+  pt-BR:
+    - "Nos gráficos da corrida, as voltas sem chuva mas com a pista ainda molhada aparecem com fundo listrado. Vale também para as corridas já guardadas."
+  en:
+    - "In the race charts, laps with no rain but a track that's still wet now have a striped background. Saved races get it too."
+
 - versao: 0.3.71
   data: 2027-01-02
   pt-BR:

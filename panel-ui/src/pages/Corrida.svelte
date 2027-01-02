@@ -15,7 +15,7 @@
   import { itensDosPneus } from "../lib/pneus.js";
   import { C, eixoX, eixoY, tooltip, grade } from "../lib/theme.js";
   import { t } from "../lib/i18n.svelte.js";
-  import { duracaoDaProva, lados, ladosDaChuva, sobra, melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, ritmosDaCorrida, CHUVA_VOLTA, distanciaLider, voltasComChuva, voltasEconomizando, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
+  import { duracaoDaProva, lados, ladosDaChuva, sobra, melhorComTracado, melhorVolta, ritmoMedio as calcRitmo, ritmosDaCorrida, CHUVA_VOLTA, voltasAindaMolhadas, distanciaLider, voltasComChuva, voltasEconomizando, voltasSafetyCar, semSobrepor, resumoDistancia, posicoesDeTodos } from "../lib/calculos.js";
 
   let { id, ir, voltar, trocar = (x) => ir("corrida", { id: x }), inicial = {}, guardar = () => {} } = $props();
   let d = $state(null);
@@ -97,13 +97,23 @@
   });
 
   const faixasChuva = $derived(voltasComChuva(d?.voltas));
+  const faixasMolhada = $derived(corrida ? voltasAindaMolhadas(d?.voltas) : []);
   const faixasSC = $derived(d ? voltasSafetyCar(d.eventos, d.voltas) : []);
   const faixa = (de, ate, cor, opacity) => [{ xAxis: de, itemStyle: { color: cor, opacity } }, { xAxis: ate }];
-  const marcar = (chuva, sc) => (chuva.length || sc.length ? { silent: true, data: [
+
+  const listras = $derived.by(() => {
+    const c = document.createElement("canvas"); c.width = c.height = 8;
+    const g = c.getContext("2d"); if (!g) return C.muted;
+    g.strokeStyle = C.muted; g.lineWidth = 1.6;
+    for (const k of [-8, 0, 8]) { g.beginPath(); g.moveTo(k, 8); g.lineTo(k + 8, 0); g.stroke(); }
+    return { image: c, repeat: "repeat" };
+  });
+  const marcar = (chuva, sc, molhada) => (chuva.length || sc.length || molhada.length ? { silent: true, data: [
+    ...molhada.map(([a, b]) => faixa(a, b, listras, 0.2)),
     ...chuva.map(([a, b]) => faixa(a, b, C.muted, 0.16)), ...sc.map(([a, b]) => faixa(a, b, C.safetyCar.cor, C.safetyCar.forca))] } : undefined);
   const noSC = $derived(faixasSC.map((f) => f.voltas));
   const ladosChuva = $derived(ladosDaChuva(semSobrepor(faixasChuva, noSC), noSC));
-  const areas = $derived(marcar(ladosChuva, lados(noSC)));
+  const areas = $derived(marcar(ladosChuva, lados(noSC), lados(semSobrepor(faixasMolhada, noSC))));
 
   const paradas = $derived.by(() => {
     if (!d || !corrida) return [];
@@ -265,7 +275,7 @@
   const molhadas = $derived(new Set(d?.molhadas ?? (d?.voltas || []).filter((v) => v.chuva >= CHUVA_VOLTA).map((v) => v.n)));
   const ritmos = $derived(ritmosDaCorrida(validas, molhadas, noSC));
 
-  const faixasEco = $derived(semSobrepor(voltasEconomizando(voltasVis), [...noSC, ...faixasChuva]));
+  const faixasEco = $derived(semSobrepor(voltasEconomizando(voltasVis), [...noSC, ...faixasChuva, ...faixasMolhada]));
   const corEco = $derived(C.series[2]);
   const opRitmo = $derived.by(() => {
     if (!d || validas.length < 2) return null;
@@ -351,6 +361,7 @@
   {#if faixasChuva.length || faixasSC.length}
     <div class="muted legenda-mini" data-teste="legenda-faixas">
       {#if faixasChuva.length}<span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")} &nbsp;{/if}
+      {#if faixasMolhada.length}<span class="faixa-chuva molhada" aria-hidden="true"></span>{t("cor.molhada")} &nbsp;{/if}
       {#if faixasSC.length}<span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}{/if}
     </div>
   {/if}
@@ -519,6 +530,7 @@
         <div class="muted legenda-mini dist-legenda">
           <span><span class="traco-box" style="border-color:{C.text2}" aria-hidden="true"></span>{t("cor.dist.parada")}</span>
           {#if faixasChuva.length}<span><span class="faixa-chuva" aria-hidden="true"></span>{t("cor.chuva")}</span>{/if}
+          {#if faixasMolhada.length}<span><span class="faixa-chuva molhada" aria-hidden="true"></span>{t("cor.molhada")}</span>{/if}
           {#if distancia.faixas.length}<span><span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}</span>{/if}
         </div>
       {:else if aba === "tempos" && opRitmo}
@@ -530,6 +542,7 @@
           {#if ritmoMedio}{#if !ritmos.geral}<span class="tracejado" aria-hidden="true"></span> {/if}{t("cor.ritmo", { tempo: F.tempo(ritmos.geral ?? ritmoMedio) })}{/if}
           {#if ritmos.seco}&nbsp; <span data-teste="ritmo-seco"><span class="tracejado" aria-hidden="true"></span> {t("cor.ritmo_seco", { tempo: F.tempo(ritmos.seco) })}</span>{/if}
           {#if faixasChuva.length || ritmos.chuva}&nbsp; <span data-teste="ritmo-chuva"><span class="faixa-ritmo" class:traco={ritmos.chuva} aria-hidden="true" style:--f={C.muted}></span>{ritmos.chuva ? t("cor.ritmo_chuva", { tempo: F.tempo(ritmos.chuva) }) : t("cor.chuva")}</span>{/if}
+          {#if faixasMolhada.length}&nbsp; <span data-teste="pista-molhada"><span class="faixa-chuva molhada" aria-hidden="true"></span>{t("cor.molhada")}</span>{/if}
           {#if faixasEco.length}&nbsp; <span data-teste="ritmo-economia" title={t("cor.ritmo_economia_dica")}><span class="faixa-ritmo" class:traco={ritmos.economia} aria-hidden="true" style:--f={corEco}></span>{ritmos.economia ? t("cor.ritmo_economia", { tempo: F.tempo(ritmos.economia) }) : t("cor.economizando")}</span>{/if}
           {#if faixasSC.length}&nbsp; <span class="faixa-sc" aria-hidden="true" style:background={C.safetyCar.cor} style:opacity={C.safetyCar.forca * 2}></span>{t("cor.dist.sc")}{/if}
         </div>
@@ -680,6 +693,7 @@
   .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: none;
     color: var(--text2); cursor: pointer; }
   .chip.on { font-weight: 600; }
+  .faixa-chuva.molhada { background: repeating-linear-gradient(135deg, var(--text-secondary, #8a8f98) 0 1.5px, transparent 1.5px 4px); opacity: 0.6; }
   .faixa-chuva { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px;
     background: var(--text-secondary, #8a8f98); opacity: .35; }
   .faixa-ritmo { display: inline-block; position: relative; width: 22px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -2px;

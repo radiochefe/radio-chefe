@@ -399,7 +399,7 @@ export default {
   "cor.aba.distancia": "Gap to leader",
   "cor.dist.lider": "leader",
   "cor.dist.atras": "{s} s behind the leader",
-  "cor.chuva": "Rain",
+  "cor.chuva": "Rain", "cor.molhada": "No rain, wet track",
   "cor.pos_modo": "Who is shown",
   "cor.pos_um": "One driver",
   "cor.pos_todos": "Everyone",
