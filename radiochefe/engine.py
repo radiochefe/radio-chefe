@@ -177,6 +177,8 @@ class Engine:
         from radiochefe.storage.reports import ReportWriter
 
         self.report = ReportWriter(report_path)
+        for chave, tempo in self.report.recordes().items():
+            self.ctx.records[chave] = min(tempo, self.ctx.records.get(chave, tempo))
         self.campeonato = CampeonatoMonitor(self.phrases, self.report)
         self.campeonato.strategy, fluxo.campeonato = self.strategy, self.campeonato.no_resultado
         self.monitors.append(self.campeonato)

@@ -35,6 +35,11 @@ PARADO_KMH = 5.0
 ANDANDO_KMH = 50.0
 
 
+def _entre(valores: list, k: float) -> int:
+    i = min(int(k), len(valores) - 2)
+    return round(valores[i] + min(k - i, 1.0) * (valores[i + 1] - valores[i]))
+
+
 def melhor_da_classe(sessao: dict, classificacao: list[dict]) -> float | None:
     if not sessao.get("multiclasse"):
         return sessao.get("melhor_sessao")
@@ -902,7 +907,8 @@ class Bridge:
         chave = (n[0]["n"], n[0]["fim"]) if n else None
         if getattr(self, "_modos_cache", (0, None))[0] != chave:
             cl = {}
-            for r in self._q("SELECT sessao, dados FROM classificacao"):
+            for r in self._q("SELECT c.sessao, c.dados FROM classificacao c JOIN sessoes s ON s.id = c.sessao "
+                             "WHERE s.tipo <> 'time_attack'"):
                 try:
                     cl[r["sessao"]] = json.loads(r["dados"]) or []
                 except (TypeError, ValueError):
@@ -1272,14 +1278,18 @@ class Bridge:
         metros = [x * TRACE_STEP_M for x in meu["d"]]
         eu = next((q for q in d["pilotos"] if q["voce"]), None)
         volta = self.tracado(sid, eu["n"]) if eu else None
-        if eu and volta:
+        if p.get("v"):
+            vs = [p["v"][0], *p["v"]]
+            tr["v"] = [_entre(vs, m / passo) for m in metros]
+        elif eu and volta:
             real = dict(zip(volta["d"], volta["v"], strict=True))
             tr["v"] = velocidades_do_rival(p["t"], eu["t"], passo, metros, [real.get(x, 0) for x in meu["d"]])
         else:
             tr["v"] = velocidades(p["t"], passo, metros)
         tr["a"], tr["f"], tr["m"], tr["rival"] = [], [], [], True
         tr["fd"], tr["ft"] = [(k + 1) * passo for k in range(len(p["t"]))], [x / 1000 for x in p["t"]]
-        return {"sessao": sid, "n": f"r:{nome}", "rival": nome, **m, "carro": self._carros_da_tabela(sid).get(nome, ""),
+        return {"sessao": sid, "n": f"r:{nome}", "rival": nome, "exata": bool(p.get("v")), **m,
+                "carro": self._carros_da_tabela(sid).get(nome, ""),
                 "tempo": p["tempo"], "setores": [], "tracado": tr, "curvas": d["curvas"]}
 
     def _carros_da_tabela(self, sid: str) -> dict[str, str]:
@@ -1323,7 +1333,14 @@ class Bridge:
             return {}
 
     def _recorde(self, pista_id: str, carro: str) -> float | None:
-        return (self._aprendido().get("recordes") or {}).get(f"{pista_id}|{carro}")
+        return self._recordes().get(f"{pista_id}|{carro}")
+
+    def _recordes(self) -> dict[str, float]:
+        from radiochefe.storage.reports import SQL_RECORDES
+        out = dict(self._aprendido().get("recordes") or {})
+        for r in self._q(SQL_RECORDES):
+            out[r["chave"]] = min(r["tempo"], out.get(r["chave"], r["tempo"]))
+        return out
 
     def _melhor_tracado(self, pista_id: str) -> dict | None:
         r = self._q("SELECT t.dados FROM tracados t JOIN sessoes s ON s.id = t.sessao JOIN voltas v ON v.sessao = t.sessao "
@@ -1428,7 +1445,7 @@ class Bridge:
         sessoes = self._q("SELECT * FROM sessoes WHERE pista_id = ? ORDER BY inicio DESC", (pista_id,))
         if not sessoes:
             return None
-        recordes = self._aprendido().get("recordes") or {}
+        recordes = self._recordes()
         carros: dict[str, dict] = {}
         for s in sessoes:
             c = carros.setdefault(s["carro"], {"carro": s["carro"], "classe": s["classe"], "melhor": None, "sessoes": 0,
@@ -1463,7 +1480,7 @@ class Bridge:
 
     def pistas(self) -> list[dict]:
         sessoes = self._q("SELECT pista_id, pista, carro, tipo, melhor_volta, comprimento, inicio, voltas FROM sessoes")
-        recordes = self._aprendido().get("recordes") or {}
+        recordes = self._recordes()
         por: dict[str, dict] = {}
         for s in sessoes:
             p = por.setdefault(s["pista_id"], {"pista_id": s["pista_id"], "pista": s["pista"], "sessoes": 0,

@@ -79,6 +79,8 @@ def _datas(ms: list[re.Match], ano: str) -> list[str]:
         if not a and ano:
             antes = out[-1] if out and out[-1] else ""
             a = str(int(antes[:4]) + (mes < int(antes[5:7]))) if antes else ano
+            if "/" in a:
+                a = a[:4] if mes > 6 else a[5:]
         if m.re is _SO_MES:
             out.append(f"{a}-{mes:02d}" if a else "")
         else:
@@ -153,6 +155,13 @@ def _data_na_linha_de_cima(texto: str) -> str:
     return "\n".join(out)
 
 
+def _temporada_dupla(texto: str) -> str:
+    for m in re.finditer(r"(?<![\d/.-])(20\d\d)\s?[/–-]\s?(20)?(\d\d)(?![\d/.-])", texto):
+        if int(m[3]) == (int(m[1]) + 1) % 100:
+            return f"{m[1]}/20{m[3]}"
+    return ""
+
+
 def _ano_do_texto(texto: str) -> str:
     ano = r"\b(20\d\d)\b(?!\s*[/.-]\s*\d)"
     linhas = [re.sub(r"\b\d{1,2}[/.-]\d{1,2}[/.-]20\d\d\b|\b20\d\d-\d\d-\d\d\b", " ", _limpo(x)) for x in texto.splitlines()]
@@ -173,7 +182,7 @@ def calendario(texto: str) -> list[dict]:
     from radiochefe.pista_pelo_nome import mesmo_lugar
 
     texto = _data_na_linha_de_cima(texto)
-    ano = _ano_do_texto(texto)
+    ano = _temporada_dupla(texto) or _ano_do_texto(texto)
     escritas = {n: _limpo(x).strip() for n, x in enumerate(texto.splitlines())}
     pistas_em: list[int] = []
     listas: dict[str, list[tuple[str, re.Match | None]]] = {

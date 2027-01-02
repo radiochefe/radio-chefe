@@ -9,6 +9,7 @@
   const punicaoDe = (l) => Math.round((l.voce ? punicao : l.punicao_s) || 0);
 
   const corrida = $derived(modo === "corrida");
+  const fantasmas = $derived(modo === "fantasmas");
 
   const LIMITE = 20;
   let aberto = $state(false);
@@ -119,8 +120,10 @@
           <th class="num paradas c-paradas">{t("cl.paradas")}</th><th class="num c-dif">{t("cl.diferenca")}</th>
           <th class="num int c-int">{t("cl.intervalo")}</th>
         {/if}
+        {#if fantasmas}<th class="c-carro">{t("cl.carro")}</th>{/if}
         {#if comSetores}{#each [1, 2, 3] as n}<th class="num c-setor setor">S{n}</th>{/each}{/if}
         <th class="num c-melhor">{t("cl.melhor")}</th>
+        {#if fantasmas}<th class="num c-dif">{t("cl.diferenca")}</th>{/if}
         {#if corrida}
           <th class="c-stints"><div class="trilha regua">{#each marcas as v}<span style="left: {pct(v)}">{v}</span>{/each}</div></th>
         {/if}
@@ -145,12 +148,14 @@
             <td class="num">{#if l.fora}<span title={l.saiu ? t("cl.saiu_na", { n: (l.voltas || 0) + 1 }) : t("cl.abandonou_na", { n: (l.voltas || 0) + 1 })}>{l.desclassificado ? "DSQ" : t("cl.abandonou")}</span>{:else if i === 0}{t("cl.lider")}{:else}<span title={l.previsto ? t("cl.previsto") : undefined}>{l.previsto && l.gap_s != null ? "~" : ""}{dif(l.gap_s, l.gap_voltas)}</span>{/if}</td>
             <td class="num muted int">{i === 0 || l.fora ? "" : `${l.previsto && l.int_s != null ? "~" : ""}${dif(l.int_s, l.int_voltas)}`}</td>
           {/if}
+          {#if fantasmas}<td class="muted carro" title={l.carro}>{l.carro || "—"}</td>{/if}
           {#if comSetores}
             {#each [0, 1, 2] as i}
               <td class="num setor muted" class:roxo={setorRoxo(l, i)}>{l.setores_melhor?.[i] ? F.tempo(l.setores_melhor[i]) : "—"}</td>
             {/each}
           {/if}
           <td class="num" class:roxo={roxo(l)}>{F.tempo(l.melhor)}</td>
+          {#if fantasmas}<td class="num muted">{i === 0 || !l.melhor ? "" : dif(l.melhor - linhas[0].melhor)}</td>{/if}
           {#if corrida}
             <td class="stints">
               <div class="trilha">
@@ -194,7 +199,7 @@
   .filtro button.ativo { background: var(--brand); border-color: var(--brand); color: #fff; }
   .ideal-rotulo { font-weight: 700; color: var(--text-secondary); }
   .ideal-setor { font-family: var(--num); font-variant-numeric: tabular-nums; }
-  .s-roxo { display: inline-block; background: #7c3aed; color: #fff; font-weight: 700; border-radius: 4px;
+  .s-roxo { display: inline-block; background: var(--best); color: #fff; font-weight: 700; border-radius: 4px;
             line-height: 1; padding: 4px 5px 2px; margin-right: 4px; font-size: 13px; }
   @supports (text-box: trim-both cap alphabetic) { .s-roxo { text-box: trim-both cap alphabetic; padding: 4px 5px; } }
   .ideal-topo { font-size: 13px; display: flex; align-items: baseline; gap: 5px; }
@@ -208,7 +213,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
   .c-pos { width: 34px; } .c-ganho { width: 40px; } .c-nome { width: 18%; } .c-classe { width: 80px; }
   .c-paradas { width: 62px; } .c-dif { width: 80px; } .c-int { width: 76px; } .c-melhor { width: 72px; }
-  .c-stints { width: auto; }
+  .c-stints { width: auto; } .c-carro { width: 26%; } .tempo .c-dif { width: 96px; }
   .c-setor { width: 72px; }
   .tempo .c-nome { width: auto; } .tempo .c-classe { width: 110px; } .tempo .c-melhor { width: 90px; }
   th { text-align: left; font-weight: 600; color: var(--text-muted); font-size: 11px; text-transform: uppercase;

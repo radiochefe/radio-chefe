@@ -203,7 +203,7 @@ def resultado_enxuto(linhas: list[dict], tipo: str) -> list[dict]:
     out = []
     for r in linhas:
         r = {k: v for k, v in r.items() if k != "voltas_det"}
-        if tipo != "corrida" and not r.get("voce") and r.get("pos") != p1:
+        if tipo not in ("corrida", "time_attack") and not r.get("voce") and r.get("pos") != p1:
             r["melhor"] = r["setores"] = r["setores_melhor"] = None
         out.append(r)
     return out

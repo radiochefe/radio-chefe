@@ -282,6 +282,8 @@ def convert(sm: SharedMemory, t: float) -> TelemetryFrame | None:
 
     cars: list[CarState] = []
     ids = _stable_ids(sm, n)
+    esperando_a_volta = (E.enum_or_raw(E.SessionState, sm.mSessionState) == E.SessionState.TIME_ATTACK
+                         and sm.mCurrentTime < 0)
     for i in range(n):
         p = sm.mParticipantInfo[i]
         if not p.mIsActive:
@@ -312,7 +314,7 @@ def convert(sm: SharedMemory, t: float) -> TelemetryFrame | None:
                 pos_or_none(sm.mFastestSector2Times[i]),
                 pos_or_none(sm.mFastestSector3Times[i]),
             ),
-            lap_invalid=bool(sm.mLapsInvalidated[i]),
+            lap_invalid=bool(sm.mLapsInvalidated[i]) and not (is_player and esperando_a_volta),
             speed=float(sm.mSpeeds[i]),
             nationality=int(sm.mNationalities[i]),
             tyre_compound=text(sm.mTyreCompound[0]) or None if is_player else None,

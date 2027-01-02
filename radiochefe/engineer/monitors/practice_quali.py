@@ -263,6 +263,8 @@ class PracticeQualiMonitor(Monitor):
     def _contra_mim(self, ctx: RaceContext, e: ev.LapCompleted, tempo: str) -> Message | None:
         esta = next((lap for lap in reversed(ctx.laps) if lap.number == e.number), None)
         antes = [lap for lap in ctx.laps if lap.time and lap.valid and not lap.pit and lap is not esta]
+        if ctx.tt_anterior is not None:
+            antes.append(ctx.tt_anterior)
         self.laps_since_talk = 0
         if not antes:
             return self.msg(ctx, "volta", "sozinho_primeira", Priority.ALTA, level=3, ttl=25, tempo=tempo)

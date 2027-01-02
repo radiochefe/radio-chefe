@@ -177,7 +177,7 @@
       const p = pontoEm(voltas[i], m);
       return p ? `<tr><td style="padding-right:12px">${bolinha(cor(i))}${x.rival ? `${esc(x.rival)} ` : ""}${esc(F.tempo(x.tempo))}</td>`
         + `<td style="text-align:right;padding-right:12px">${Math.round(p.v)} km/h</td>`
-        + (x.rival ? `<td colspan="3" style="color:${C.muted}">${esc(t("cmp.rival_aprox"))}</td></tr>` : `<td style="padding-right:12px">${esc(t("mp.marcha", { n: p.g }))}</td>`
+        + (temRival ? "</tr>" : `<td style="padding-right:12px">${esc(t("mp.marcha", { n: p.g }))}</td>`
         + `<td style="text-align:right;color:${C.good};padding-right:12px">${esc(t("cmp.acelerador"))} <b>${pct(p.a)}</b></td>`
         + `<td style="text-align:right;color:${C.freio}">${esc(t("cmp.freio"))} <b>${pct(p.f)}</b></td></tr>`) : "";
     }).join("");
@@ -210,7 +210,7 @@
     return idx.sort((a, b) => (tem(b) - tem(a)) || s * (dados[a].tempo - dados[b].tempo) || a - b);
   });
   const opPedais = $derived.by(() => {
-    if (!minhas.length) return null;
+    if (!minhas.length || temRival) return null;
     const todos = minhas.map((_, k) => k);
     const ultimo = minhas.length - 1;
     const pedal = (k, campo, nomeP, c, extra = {}) => ({
@@ -391,11 +391,11 @@
       </div>
       {#if analise.length}
         <table class="analise">
-          <thead><tr><th>{nomeCurva(grupos[escolhida], ingles)}</th><th>{t("cmp.freou")}</th><th>{t("cmp.freio_max")}</th><th>{t("cmp.vmin")}</th><th>{t("cmp.fundo")}</th></tr></thead>
+          <thead><tr><th>{nomeCurva(grupos[escolhida], ingles)}</th>{#if !temRival}<th>{t("cmp.freou")}</th><th>{t("cmp.freio_max")}</th>{/if}<th>{t("cmp.vmin")}</th>{#if !temRival}<th>{t("cmp.fundo")}</th>{/if}</tr></thead>
           <tbody>
             {#each analise as { x, r }, i (x.sessao + x.n)}
               <tr><td><span class="bolinha" style="background:{cor(i)}"></span> {nome(x)}</td>
-                {#if x.rival && r}<td colspan="2" class="muted">{t("cmp.rival_sem_pedal")}</td><td>≈ {Math.round(r.vmin)} km/h</td><td class="muted">—</td>
+                {#if temRival}<td>{r ? `${x.rival && !x.exata ? "≈ " : ""}${Math.round(r.vmin)} km/h` : "—"}</td>
                 {:else if r}<td>{freada(r.freada)}</td><td>{r.freada == null ? "—" : pct(r.freio)}</td><td>{Math.round(r.vmin)} km/h</td>
                   <td>{r.fundo == null ? t("cmp.sem_fundo") : t("cmp.depois", { m: Math.round(r.fundo) })}</td>
                 {:else}<td colspan="4">—</td>{/if}</tr>
@@ -408,7 +408,7 @@
   {/if}
   <div class="card" style="margin-top: 14px" bind:clientWidth={largura}><h2>{t("cmp.velocidade")}</h2>
     <Chart option={opVel} height={260 + topo(dados.length)} onzoom={zoomDoMouse} />
-    {#if temRival}<div class="muted setores" style="margin: 8px 0 0" data-teste="nota-rival">{t("cmp.rival_nota")}</div>{/if}</div>
+    {#if dados.some((x) => x.rival && !x.exata)}<div class="muted setores" style="margin: 8px 0 0" data-teste="nota-rival">{t("cmp.rival_nota")}</div>{/if}</div>
   {#if opPedais}
   <div class="card" style="margin-top: 14px" data-ordem={ordem.map((i) => dados[i].tempo).join(" ")}><div class="titulo-ordem"><h2>{t("cmp.pedais")}</h2>
     {#if minhas.length > 1}
@@ -421,7 +421,7 @@
     <Chart option={opPedais} height={alturaPedais} onzoom={zoomDoMouse} /></div>
   {/if}
 {/if}
-{#if minhas.length && opVel}
+{#if minhas.length && opVel && !temRival}
 
   <div class="card" style="margin-top: 14px"><h2>{t("ader.titulo")} <span class="nota-mapa">{t("ader.sub")}</span></h2>
     <AderenciaG dados={minhas.map((m) => m.x)} cor={(k) => cor(minhas[k].i)} {nome} {janela} />

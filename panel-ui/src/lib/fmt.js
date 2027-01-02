@@ -64,7 +64,7 @@ export function litros(l) {
 
 export function mes(ym) {
   const [y, m] = (ym || "").split("-");
-  return m ? `${t("fmt.meses").split(",")[Number(m) - 1]}/${y.slice(2)}` : ym;
+  return m ? `${t("fmt.meses").split(",")[Number(m) - 1]} ${y}` : ym;
 }
 
 export const carroCurto = (c) => (c || "").split(" - ")[0];

@@ -16,6 +16,7 @@ from radiochefe.state.race_context import LapRecord, RaceContext
 from radiochefe.storage import sala
 from radiochefe.storage.acerto import Acerto
 from radiochefe.storage.danos import Danos
+from radiochefe.storage.fantasmas import Fantasmas, juntar_rastros, juntar_tabelas
 from radiochefe.storage.freadas import Freadas
 from radiochefe.storage.rastros import Rastros
 from radiochefe.storage.tanque import Tanque
@@ -193,7 +194,17 @@ def open_db(path: Path, readonly: bool = False) -> sqlite3.Connection:
     con.commit()
     if con.execute("PRAGMA user_version").fetchone()[0] < 3:
         _desgaste_na_escala_da_hud(con)
+    if con.execute("PRAGMA user_version").fetchone()[0] < 4:
+        con.execute("UPDATE voltas SET valida = 1 WHERE valida = 0 AND pit = 0 AND EXISTS (SELECT 1 FROM sessoes s WHERE "
+                    "s.id = voltas.sessao AND s.tipo = 'time_attack' AND ABS(s.melhor_volta - voltas.tempo) < 0.002)")
+        con.execute("PRAGMA user_version = 4")
+        con.commit()
     return con
+
+
+SQL_RECORDES = ("SELECT s.pista_id || '|' || s.carro AS chave, MIN(v.tempo) AS tempo "
+                "FROM voltas v JOIN sessoes s ON s.id = v.sessao "
+                "WHERE v.valida = 1 AND v.pit = 0 AND v.tempo > 0 AND s.carro <> '' GROUP BY s.pista_id, s.carro")
 
 
 @dataclass
@@ -216,6 +227,7 @@ class _Sessao:
     danos: Danos = field(default_factory=Danos)
     trechos: Trechos = field(default_factory=Trechos)
     rastros: Rastros = field(default_factory=Rastros)
+    fantasmas: Fantasmas = field(default_factory=Fantasmas)
     freadas: Freadas = field(default_factory=Freadas)
     transito: Transito = field(default_factory=Transito)
     fila_sc: FilaDoSafetyCar = field(default_factory=FilaDoSafetyCar)
@@ -495,6 +507,16 @@ class ReportWriter:
                 self._db = None
         return self._db
 
+    def recordes(self) -> dict[str, float]:
+        if self.path is None or not self.path.exists():
+            return {}
+        db = self._conn()
+        try:
+            return dict(db.execute(SQL_RECORDES).fetchall()) if db is not None else {}
+        except sqlite3.Error:
+            log.exception("Não consegui ler os recordes das corridas guardadas")
+            return {}
+
     def _fechar_sessao(self, spoken: list) -> None:
         if self.save(spoken) and self._db is not None:
             juntar_time_trials(self._db)
@@ -561,6 +583,8 @@ class ReportWriter:
                 _sem_derrubar(s.transito.observe, f, p, lap_now)
         if modo not in MODOS_DE_TEMPO:
             s.rastros.observe(f, p.race_class)
+        elif f.session.kind is SessionKind.TIME_ATTACK:
+            _sem_derrubar(s.fantasmas.observe, f)
         if f.weather.rain is not None:
             s.chuva[lap_now] = max(s.chuva.get(lap_now, 0.0), round(f.weather.rain, 3))
         self._voltas_dos_carros(f, s)
@@ -590,7 +614,7 @@ class ReportWriter:
             "carros_classe": len(mine), "comprimento": f.session.track_length,
         }
         if modo in MODOS_DE_TEMPO:
-            s.classificacao = []
+            s.classificacao = self._tabela_dos_fantasmas(ctx, s)
         elif modo in ("corrida", "classificacao", "treino"):
             s.classificacao = classificacao(ctx, s.carros, s.voltas_carros, s.visto_em)
             da_classe = [r for r in s.classificacao if r.get("classe") == p.race_class]
@@ -802,6 +826,30 @@ class ReportWriter:
                  "tanque": json.loads(tanque) if tanque else None})))
         return out
 
+    @staticmethod
+    def _tabela_dos_fantasmas(ctx: RaceContext, s: _Sessao) -> list[dict]:
+        p = ctx.player
+        if p is None or not s.fantasmas.todos:
+            return []
+        da_melhor = [round(x, 3) for x in (p.best_sectors or ())[:3] if x]
+        meus = da_melhor if len(da_melhor) == 3 else ctx.best_lap_sectors.get(p.index)
+        return s.fantasmas.tabela({
+            "nome": p.name, "carro": p.car_name, "classe": p.race_class, "voce": True,
+            "melhor": round(p.best_lap, 3) if p.best_lap else None, "setores_melhor": meus,
+            "setores": ctx.best_sector_any.get(p.index) or meus})
+
+    @staticmethod
+    def _rastros_dos_fantasmas(s: _Sessao, numeradas: list[tuple[int, LapRecord]]) -> dict | None:
+        if not s.fantasmas.todos:
+            return None
+        boas = [(r.time, n) for n, r in numeradas if r.time and r.valid and not r.pit and n in s.tracados]
+        minha = min(boas, default=None)
+        inteiro = (s.tracados[minha[1]] if minha else
+                   max((s.tracados[n] for n, _ in numeradas if n in s.tracados), key=lambda t: len(t["d"]), default=None))
+        nome = next((x["nome"] for x in s.classificacao if x.get("voce")), "")
+        return s.fantasmas.rastros(nome, s.meta.get("comprimento"), inteiro,
+                                   (minha[1], minha[0], s.tracados[minha[1]]) if minha else None)
+
     def save(self, spoken: list) -> bool:
         s = self.cur
         if s is None or not s.meta or (not s.laps and not (s.meta.get("tipo") == "corrida" and s.meta.get("abandono"))
@@ -849,7 +897,7 @@ class ReportWriter:
                     if m["tipo"] == "corrida":
                         quali_pelo_grid(db, m["pista_id"], s.inicio, s.classificacao)
                         marcar_outra_sala(db, s.id, m["pista_id"], s.inicio, s.classificacao)
-                rastros = s.rastros.dados()
+                rastros = s.rastros.dados() or _sem_derrubar(self._rastros_dos_fantasmas, s, numeradas)
                 if rastros:
                     db.execute("INSERT OR REPLACE INTO rastros VALUES (?,?)",
                                (s.id, json.dumps(rastros, ensure_ascii=False, separators=(",", ":"))))
@@ -909,7 +957,7 @@ def _mover_para(db: sqlite3.Connection, ant: dict, atual: dict) -> None:
     db.execute("UPDATE tracados SET sessao = ?, n = n + ? WHERE sessao = ?", (para, n, de))
     db.execute("UPDATE eventos SET sessao = ?, volta = volta + ?, t = t + ? WHERE sessao = ?", (para, n, dt, de))
     db.execute("UPDATE falas SET sessao = ?, t = t + ? WHERE sessao = ?", (para, dt, de))
-    db.execute("DELETE FROM classificacao WHERE sessao = ?", (de,))
+    _juntar_fantasmas(db, de, para, n)
     _juntar_freadas(db, de, para, n)
     db.execute("UPDATE OR REPLACE favoritas SET sessao = ? WHERE sessao = ?", (para, de))
     a, b = (db.execute("SELECT melhor_volta, melhor_sessao, fim, chegada, chegada_classe, carros, carros_classe "
@@ -931,6 +979,17 @@ def _sem_derrubar(conta, *args):
             _JA_FALHOU.add(nome)
             log.exception("a análise %s falhou", nome)
         return None
+
+
+def _juntar_fantasmas(db: sqlite3.Connection, de: str, para: str, n: int) -> None:
+    for tabela, juntar in (("classificacao", lambda a, b: juntar_tabelas(a or [], b or [])),
+                           ("rastros", lambda a, b: juntar_rastros(a, b, n))):
+        a, b = ((json.loads(r[0]) if (r := db.execute(f"SELECT dados FROM {tabela} WHERE sessao = ?", (i,)).fetchone())  # nosec B608
+                 else None) for i in (para, de))
+        if b:
+            db.execute(f"INSERT OR REPLACE INTO {tabela} VALUES (?,?)",  # nosec B608 - tabela fixa
+                       (para, json.dumps(juntar(a, b), ensure_ascii=False, separators=(",", ":"))))
+            db.execute(f"DELETE FROM {tabela} WHERE sessao = ?", (de,))  # nosec B608
 
 
 def _juntar_freadas(db: sqlite3.Connection, de: str, para: str, n: int) -> None:

@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.73 (2027-01-02)
+
+- No time trial, uma tabela com os tempos dos fantasmas e o seu, e a comparação curva a curva com cada um deles.
+- Reiniciar o time trial não apaga mais a sua melhor volta no rádio.
+- *Time trials now have a table with the ghosts' times and yours, and a corner-by-corner comparison with each of them.*
+- *Restarting a time trial no longer wipes your best lap from the radio.*
+
 ## 0.3.72 (2027-01-02)
 
 - Nos gráficos da corrida, as voltas sem chuva mas com a pista ainda molhada aparecem com fundo listrado. Vale também para as corridas já guardadas.

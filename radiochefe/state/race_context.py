@@ -21,6 +21,7 @@ from radiochefe.telemetry.model import (
 )
 from radiochefe.tracks import entrada_box
 
+TIME_TRIAL_VALE_S = 3600.0
 LAP_TIME_DELAY_S = 1.5
 CONTADOR_S = 1.0
 CONTATO_MESMO_S = 2.0
@@ -215,6 +216,8 @@ class RaceContext:
         self.class_best_by_track: dict[str, dict[str, float]] = {}
         self._class_best_t = -1e9
         self.garage_box: dict[str, tuple[float, str]] = {}
+        self._time_trials: dict[tuple, tuple] = {}
+        self._tt_indice = 0
         self._reset_state()
 
     def reference(self) -> dict[str, float] | None:
@@ -244,6 +247,7 @@ class RaceContext:
 
     def _reset_state(self) -> None:
         self.session_key: tuple | None = None
+        self.tt_anterior: LapRecord | None = None
         self.contatos: list[Contato] = []
         self._toque_antes: float | None = None
         self.prev: TelemetryFrame | None = None
@@ -1048,6 +1052,35 @@ class RaceContext:
             return None
         return (target - p.lap_distance) % f.session.track_length
 
+    def _guardar_time_trial(self, t: float) -> None:
+        key = self.session_key
+        if key is None or len(key) < 2 or key[1] is not SessionKind.TIME_ATTACK:
+            return
+        voltas = [r for r in (*self.laps, self.tt_anterior) if r is not None and r.time and r.valid and not r.pit]
+        i = self._tt_indice
+        self._time_trials[key] = (t, min(voltas, key=lambda r: r.time or 1e9, default=None),
+                                  self.best_sector_any.get(i), self.best_lap_sectors.get(i))
+
+    def _retomar_time_trial(self, f: TelemetryFrame) -> None:
+        visto = self._time_trials.get(self.session_key or ())
+        if visto is None or f.player is None or not 0 <= f.t - visto[0] <= TIME_TRIAL_VALE_S:
+            return
+        _, self.tt_anterior, setores, da_melhor = visto
+        if setores:
+            self.best_sector_any[f.player.index] = list(setores)
+        if da_melhor:
+            self.best_lap_sectors[f.player.index] = list(da_melhor)
+
+    def _melhor_de_antes(self, f: TelemetryFrame) -> None:
+        p, r = f.player, self.tt_anterior
+        if p is None or f.session.kind is not SessionKind.TIME_ATTACK:
+            return
+        self._tt_indice = p.index
+        if r is not None and r.time and (not p.best_lap or r.time < p.best_lap):
+            p.best_lap = r.time
+            if len(r.sectors) >= 3 and all(r.sectors[:3]):
+                p.best_sectors = tuple(r.sectors[:3])
+
     def session_duration_s(self) -> float | None:
         s = self.frame.session if self.frame else None
         if not s:
@@ -1063,6 +1096,7 @@ class RaceContext:
         if f.session.phase is SessionPhase.RESTARTING:
             if self.session_key is not None:
                 out.append(ev.SessionReset(t, "reinicio"))
+            self._guardar_time_trial(t)
             self._reset_state()
             self.frame = f
             return out
@@ -1086,14 +1120,17 @@ class RaceContext:
         if key != self.session_key:
             if self.session_key is not None:
                 out.append(ev.SessionReset(t, "nova_sessao"))
+            self._guardar_time_trial(t)
             self._reset_state()
             self.session_key = key
+            self._retomar_time_trial(f)
             self.track_limit_max = None
             tl = f.session.track_length
             if f.session.track_id and tl and abs(self.track_lengths.get(f.session.track_id, 0.0) - tl) > 1.0:
                 self.track_lengths[f.session.track_id] = float(tl)
                 self.save_learned()
         self.frame = f
+        self._melhor_de_antes(f)
         self._lap_rain = max(self._lap_rain, f.weather.rain or 0.0)
         if (f.weather.rain or 0.0) >= CHOVEU_ACIMA:
             self.choveu = True
@@ -1603,7 +1640,7 @@ class RaceContext:
                 self.track_lengths[tid] = float(v)
         for key, v in (data.get("recordes") or {}).items():
             if isinstance(v, int | float) and v > 0:
-                self.records[key] = float(v)
+                self.records[key] = min(float(v), self.records.get(key, float(v)))
         for key, v in (data.get("referencia") or {}).items():
             tid, _, car = key.partition("|")
             if isinstance(v, dict) and tid:

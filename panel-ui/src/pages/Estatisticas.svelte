@@ -46,6 +46,13 @@
   const rotulos = $derived(serie.map((m, i) => (passo === "dia" ? `${(viraAno({ de: serie[0].de, ate: serie[6].de }) ? comAno : diaMes)(m.de)}\n${lista("est.dias_semana")[i]}`
     : passo === "semana" ? `${t("est.semana_n", { n: i + 1 })}\n${faixa(m)}` : F.mes(m.de.slice(0, 7)))));
 
+  const meses = $derived(passo === "mês" && serie.length ? P.eixoDosMeses(serie.map((m) => m.de.slice(0, 7))) : null);
+  const eixoTempo = () => eixoX({ type: "category", data: rotulos,
+    ...(meses?.centro ? { name: meses.centro, nameLocation: "middle", nameGap: 32, nameTextStyle: { color: C.text2, fontSize: 13, fontWeight: 600 } } : {}),
+    axisLabel: { color: C.text2, lineHeight: 17, interval: meses ? (i) => meses.aparece[i] : 0,
+      ...(meses ? { formatter: (v, i) => v.split(" ")[0] + (meses.ano[i] ? `\n${meses.ano[i]}` : "") } : {}) } });
+  const pe = $derived(meses?.centro ? { bottom: 52 } : {});
+
   const ref = $derived(filtro.ref || e?.hoje || "");
   const anos = $derived(e ? P.anos(e.primeira, e.hoje) : []);
   const pode = (n) => P.pode(filtro.periodo, P.andar(filtro.periodo, ref, n), e.primeira, e.hoje);
@@ -64,8 +71,8 @@
   });
 
   const opCorridas = $derived(serie.length ? {
-    grid: grade({ top: 34 }), tooltip: tooltip({ trigger: "axis" }), legend: legenda(),
-    xAxis: eixoX({ type: "category", data: rotulos, axisLabel: { color: C.text2, interval: e.periodo ? 0 : "auto", lineHeight: 17 } }),
+    grid: grade({ top: 34, ...pe }), tooltip: tooltip({ trigger: "axis" }), legend: legenda(),
+    xAxis: eixoTempo(),
     yAxis: eixoY({ type: "value", minInterval: 1 }),
     series: [
       { type: "bar", name: t("est.corridas"), data: serie.map((m) => m.corridas), barMaxWidth: 28, itemStyle: { color: C.series[0], borderRadius: [4, 4, 0, 0] } },
@@ -82,10 +89,10 @@
       : { value: Math.max(pior - Math.round(v), 0.5), pos: Math.round(v), itemStyle: { color: cor, borderRadius: [4, 4, 0, 0] } });
     const rotulo = { show: true, position: "top", color: C.text, fontWeight: 700, formatter: (p) => (p.data?.pos ? `P${p.data.pos}` : "") };
     return {
-      grid: grade({ top: 40, left: 16 }), legend: legenda(),
+      grid: grade({ top: 40, left: 16, ...pe }), legend: legenda(),
       tooltip: tooltip({ trigger: "axis", formatter: (ps) => `${ps[0].axisValue.replace("\n", " · ")}<br>` + ps.map((p) =>
         `${p.marker}${p.seriesName}: <b>${p.data?.pos ? "P" + p.data.pos : "—"}</b>`).join("<br>") }),
-      xAxis: eixoX({ type: "category", data: rotulos, axisLabel: { color: C.text2, interval: e.periodo ? 0 : "auto", lineHeight: 17 } }),
+      xAxis: eixoTempo(),
       yAxis: eixoY({ type: "value", show: false, max: pior }),
       series: [
         { type: "bar", name: t("sl.quali"), data: serie.map((m) => barra(m.quali, C.series[3])), barMaxWidth: 26, barGap: "20%", label: rotulo,

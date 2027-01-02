@@ -54,3 +54,12 @@ export function aoTrocar(antes, depois, ref, primeira, hoje) {
   const [a, m] = partes(ref);
   return depois === "semana" || depois === "mes" ? noMes(a, m, primeira, hoje) : ref;
 }
+
+export function eixoDosMeses(yms) {
+  const anos = [...new Set(yms.map((x) => x.slice(0, 4)))];
+  const passo = [1, 2, 3, 6, 12].find((k) => yms.length / k <= 14) || 12;
+  const aparece = yms.map((x) => (Number(x.slice(5, 7)) - 1) % passo === 0);
+  const visto = new Set();
+  const ano = yms.map((x, i) => (anos.length > 1 && aparece[i] && !visto.has(x.slice(0, 4)) ? (visto.add(x.slice(0, 4)), x.slice(0, 4)) : ""));
+  return { centro: anos.length === 1 ? anos[0] : "", aparece, ano };
+}

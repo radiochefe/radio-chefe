@@ -443,6 +443,12 @@
         voltas={corrida ? d.voltas : null} selecionado={piloto || null} onescolher={(n) => (piloto = n || "")} /></div>
   {/if}
 
+  {#if F.soTempo(s.tipo) && d.classificacao?.length > 1}
+
+    <div class="card" style="margin: 14px 0" data-teste="tabela-fantasmas"><h2>{t("cor.fantasmas")}</h2>
+      <Classificacao linhas={d.classificacao} modo="fantasmas" /></div>
+  {/if}
+
   {#if s.compactada}
     <div class="card compactada muted">{t("cor.compactada")}</div>
   {/if}
@@ -454,7 +460,7 @@
             <button role="tab" class:ativa={aba === chave} aria-selected={aba === chave} onclick={() => (aba = chave)}>{nome}</button>
           {/each}
         </div>
-        {#if d.classificacao?.length > 1}
+        {#if d.classificacao?.length > 1 && !F.soTempo(s.tipo)}
           <label class="filtro-piloto">{t("cor.piloto")}
             <select bind:value={piloto} aria-label={t("cor.piloto")}>
               {#each d.classificacao as l, i (l.nome + i)}
