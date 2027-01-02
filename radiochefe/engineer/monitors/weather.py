@@ -37,6 +37,7 @@ SLICK_PERDENDO_PCT = 1.045
 CHUVA_PASSOU_C, CHUVA_QUENTE_C = 50.0, 62.0
 CHUVA_ESFRIOU_C = 46.0
 SECANDO_S = 10.0
+ESFRIA_VOLTAS = 3
 SUBIU_VOLTAS, SUBIU_C = 3, 10.0
 AMARELANDO = 100.0
 COR_VALE_S = 10.0
@@ -152,6 +153,7 @@ class WeatherMonitor(Monitor):
         self.soma_c = [0.0, 0.0]
         self.tracado_dito = False
         self.passou_dito = False
+        self.esfriou, self.pneu_volta = False, 0
         self.saiu_do_box: float | None = None
         self.vai_engrossar_dito, self.vai_engrossar_volta = False, -99
         self.chuva_volta: int | None = None
@@ -236,7 +238,8 @@ class WeatherMonitor(Monitor):
 
     def _chuva(self, ctx: RaceContext, t: float, rain: float) -> list[Message | None]:
         lv = nivel(rain, self.level)
-        self.molhou = self.molhou or lv != "seco"
+        self.molhou = (self.molhou or lv != "seco" or ctx.frame is not None and ctx.frame.session.kind is SessionKind.RACE
+                       and weather_plan.larga_molhada(ctx))
         if lv in ("chuva", "forte"):
             self.raining_since = self.raining_since if self.raining_since is not None else t
             self.dry_since = None
@@ -392,7 +395,7 @@ class WeatherMonitor(Monitor):
         left = ctx.laps_remaining()
         if self.secando and (left is None or left >= 2):
             return "slick"
-        if self.level != "seco" or (left is not None and left < SLICK_MIN_VOLTAS):
+        if self.level != "seco" or (left is not None and left < SLICK_MIN_VOLTAS) or weather_plan.chove_de_novo(ctx):
             return None
         ganho = self.ganho_de_quem_trocou(ctx)
         return "slick" if ganho is not None and ganho >= 0 else None
@@ -487,16 +490,26 @@ class WeatherMonitor(Monitor):
         amarelou = self.amarelando(ctx)
         if media is None or (media < CHUVA_ESFRIOU_C and not amarelou):
             self.quente_desde, self.secando = None, False
+            self.esfriou = media is not None
+            if p is not None and not pneu_de_chuva(p.tyre_compound):
+                self.pneu_volta = ctx.laps_completed + 1
             if media is None:
                 self.secando_dito = self.tracado_dito = self.passou_dito = False
             return None
         if p.pit_mode is not PitMode.NONE:
             self.saiu_do_box, self.quente_desde = t, None
+            self.esfriou, self.pneu_volta = False, ctx.laps_completed
             return None
         if f.session.phase is not SessionPhase.GREEN or not f.in_car:
             return None
         if (self.saiu_do_box is not None and t - self.saiu_do_box < SAIU_DO_BOX_S) or self.level in ("chuva", "forte"):
             self.quente_desde = None
+            return None
+        if not self.esfriou and ctx.laps_completed - self.pneu_volta < ESFRIA_VOLTAS:
+            self.quente_desde, self.secando = None, False
+            return None
+        if weather_plan.chove_de_novo(ctx):
+            self.quente_desde, self.secando = None, False
             return None
         if media >= CHUVA_PASSOU_C and self.quente_desde is None:
             self.quente_desde = t
@@ -567,7 +580,7 @@ class WeatherMonitor(Monitor):
         ganho = self.ganho_de_quem_trocou(ctx) if volta else None
         paga = ganho is not None and ganho >= GANHO_TROCA_S and ganho * (left - 1) > CUSTO_PARADA_S
         frase, dados = None, {}
-        if pode and paga:
+        if pode and paga and not (wet and weather_plan.chove_de_novo(ctx)):
             frase = "troca_para_slick" if wet else "troca_para_chuva_rivais"
             self.acompanha = (ctx.laps_completed, ganho)
             dados = {"ganho": N.quantidade(max(round(ganho), 1), L("segundo", "second"), L("segundos", "seconds"))}
@@ -669,7 +682,7 @@ class WeatherMonitor(Monitor):
             self.slick_said = True
             return [self.msg(ctx, "pneu", "chuva_de_slick", Priority.ALTA, level=2, ttl=30,
                              nivel=nome_do_nivel(self.level or "chuva", ctx.frame.weather.rain or 0.0))]
-        if (wet is True and not self.wets_said and self.dry_since is not None
+        if (wet is True and not self.wets_said and self.dry_since is not None and not weather_plan.chove_de_novo(ctx)
                 and t - self.dry_since >= WETS_ON_DRY_S):
             self.wets_said = True
             return [self.msg(ctx, "pneu", "seco_de_chuva", Priority.NORMAL, level=2, ttl=30)]

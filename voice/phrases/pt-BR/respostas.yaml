@@ -49,7 +49,7 @@ estrategia_chega_justo:
 estrategia_parar:
   - "{mapa}{Faltam} e o combustível não chega: mais uma parada, box {no_fim}, coloca {abastecer}."
 estrategia_parar_na_chuva:
-  - "{mapa}{Faltam} e o combustível não chega. Uma parada só, junto com a chuva: {quando}coloca {abastecer}."
+  - "{mapa}{Faltam} e o combustível não chega. Uma parada só, junto com {com}: {quando}coloca {abastecer}."
 estrategia_parar_mais_vezes:
   - "{mapa}{Faltam} e ainda são {paradas} paradas. A próxima é box {no_fim}: coloca {abastecer}.{tanque}"
 
@@ -57,7 +57,7 @@ estrategia_economia:
   - "{mapa}{Faltam}: dá sem parar se economizar {por_volta} por volta. Vale a pena, economiza uma parada."
 
 estrategia_dano:
-  - "Com esse dano, a estratégia é parar: {motivo}. Box para reparar."
+  - "Com esse dano, a estratégia é parar: {motivo}. {plano}"
 
 estrategia_treino:
   - "Ainda não estamos na corrida: o combustível dá para {voltas}. Para o plano da corrida eu preciso da duração da prova; deixa a tela das regras aberta uns segundos."

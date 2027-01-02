@@ -1,3 +1,12 @@
+- versao: 0.3.71
+  data: 2027-01-02
+  pt-BR:
+    - "Com chuva na previsão, a estratégia é montada pelo clima: uma fala só, com a parada na hora de trocar o pneu, sem volta marcada."
+    - "Depois da chuva, o rádio espera a pista secar de verdade antes de falar em parar."
+  en:
+    - "With rain in the forecast, the strategy is built around the weather: one single message, with the stop when it's time to change tyres, not on a fixed lap."
+    - "After the rain, the radio waits for the track to really dry before talking about stopping."
+
 - versao: 0.3.70
   data: 2027-01-01
   pt-BR:

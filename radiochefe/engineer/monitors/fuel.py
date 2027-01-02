@@ -984,13 +984,15 @@ class FuelMonitor(Monitor):
                             chave = "nao_chega_enche"
                         quando = N.na_volta(self.planned_box_lap(ctx, use) or lap + 1, ctx.laps_completed + 1)
                         espera = ""
-                        if not no_sc and chave.startswith("nao_chega") and paradas == 1 and eco is not None and eco.strategy:
+                        if (not no_sc and chave.startswith(("nao_chega", "na_obrig")) and paradas <= 1
+                                and eco is not None and eco.strategy):
                             espera = eco.strategy.parada_na_chuva(ctx)
                         if espera:
                             chave, quando = "nao_chega_com_chuva", espera
                         out.append(self.msg(ctx, "fim", chave,
                                             Priority.ALTA, level=2, ttl=60, litros=N.litros(max(short, 0.5)),
-                                            abastecer=abastecer, sc=no_sc, quando=quando))
+                                            abastecer=abastecer, sc=no_sc, quando=quando,
+                                            com=eco.strategy.junta_com(ctx) if espera and eco is not None else ""))
                 elif mapa:
                     so_mapa = 100 * per_lap_saving / use_m <= 100 * WOT_SHARE * MAP_EFFECT * (1 - 0.9)
                     out.append(self.msg(ctx, "fim", "nao_chega_mapa" if so_mapa else "nao_chega_mapa_e_aliviar",

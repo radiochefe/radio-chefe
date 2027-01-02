@@ -35,6 +35,7 @@ class SessionRules:
     practice_rate: int | None = None
     quali_weather: tuple[str, ...] | None = None
     quali_rate: int | None = None
+    livetrack: str | None = None
     raw: dict[str, str] = field(default_factory=dict)
 
     def merge(self, other: SessionRules) -> None:
@@ -65,7 +66,7 @@ class SessionRules:
         return out
 
 
-CLIMA_DA_TELA = {"race_weather", "weather_rate", "practice_weather", "practice_rate", "quali_weather", "quali_rate"}
+CLIMA_DA_TELA = {"race_weather", "weather_rate", "practice_weather", "practice_rate", "quali_weather", "quali_rate", "livetrack"}
 
 LABELS: dict[str, tuple[str, str]] = {
     "avisos de limite de pista antes de punicao": ("track_limits_max", "int"),
@@ -82,7 +83,12 @@ LABELS: dict[str, tuple[str, str]] = {
     "duracao": ("duration", "text"),
     "hora de inicio": ("start_time", "text"),
     "progressao de tempo": ("time_progression", "int"),
+    "livetrack": ("livetrack", "text"),
+    "pre ajuste do livetrack": ("livetrack", "text"),
 }
+LIVETRACK = {"evolucao padrao": "padrao", "progressao padrao": "padrao", "padrao": "padrao", "molhado": "molhado",
+             "umido": "umido", "sem borracha": "sem_borracha", "leve": "leve", "borracha leve": "leve", "medio": "medio",
+             "borracha media": "medio", "pesado": "pesado", "borracha pesada": "pesado"}
 
 _FIX = str.maketrans({"1": "i", "0": "o", "|": "i", "!": "i"})
 
@@ -157,6 +163,12 @@ def parse_sc(value: str) -> tuple[bool, int | None] | None:
     return None if b is None else (b, None)
 
 
+def parse_livetrack(value: str) -> str | None:
+    v = _norm(value)
+    nota, nome = max((SequenceMatcher(None, v, k).ratio(), n) for k, n in LIVETRACK.items())
+    return nome if nota >= 0.8 else None
+
+
 def _parse_value(name: str, kind: str, value: str):
     if name == "weather_progression":
         return _parse_progressao(value)
@@ -170,6 +182,8 @@ def _parse_value(name: str, kind: str, value: str):
         return parse_bool(value)
     if kind == "int":
         return parse_int(value)
+    if name == "livetrack":
+        return parse_livetrack(value)
     v = value.strip()
     if name == "duration" and not re.search(r"\d", v):
         return None

@@ -65,7 +65,7 @@ chuva_amarelando:
   - "The wets are turning yellow on screen: they'll overheat and slide. The racing line is drying, I'd stop for slicks. The laps left pay for the stop."
 
 secando:
-  - "Wets are heating up: the track is drying. Careful on corner exits."
+  - "Wets are heating up: the track is drying. On the straights, run through the wet part to cool them, and get back to the dry line for the corners."
 
 secando_fica:
   - "Wets are heating up, the track is drying. Only a few laps left, not worth stopping: save the tyres on corner exits."

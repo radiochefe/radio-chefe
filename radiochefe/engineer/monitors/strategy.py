@@ -101,6 +101,8 @@ RIVAL_FOLGA_VOLTAS = 0.5
 RIVAL_CERTEZA_VOLTAS = 1.0
 RIVAL_CHEGA_VOLTAS = 1.0
 RIVAL_GASTA = 0.92
+SLICK_PAGA_VOLTAS = 5
+SEM_PARAR_VOLTAS = 12
 CHUVA_MOLHA_S = 180.0
 
 
@@ -442,6 +444,8 @@ class StrategyMonitor(Monitor):
         return "pode" if ctx.session_rules.weather_progression and weather_plan.vem_chuva(ctx) is not False else None
 
     def parada_na_chuva(self, ctx: RaceContext) -> str:
+        if weather_plan.de_pneu_de_chuva(ctx):
+            return self._parada_ao_secar(ctx)
         ultima, chuva, atual = self._latest_box_lap(ctx), self.chuva_na_parada(ctx), ctx.laps_completed + 1
         if chuva is None:
             return ""
@@ -466,6 +470,40 @@ class StrategyMonitor(Monitor):
                      f"stop when the slicks start to slide{teto}, fit wets, ")
         return chega + L(f"{'' if chega else 's'}egura de slick até a pista molhar{teto}. Aí para, põe pneu de chuva, ",
                          f"{'' if chega else 'h'}old on with slicks until the track gets wet{teto}. Then stop, fit wets, ")
+
+    def espera_secar(self, ctx: RaceContext) -> bool:
+        w, f = self.weather, ctx.frame
+        if (w is None or f is None or f.session.kind is not SessionKind.RACE or not weather_plan.de_pneu_de_chuva(ctx)
+                or weather_plan.chove_ate_o_fim(ctx)):
+            return False
+        return w.molhou
+
+    def _parada_ao_secar(self, ctx: RaceContext) -> str:
+        ultima, atual, w = self._latest_box_lap(ctx), ctx.laps_completed + 1, self.weather
+        if w is None or not self.espera_secar(ctx) or ultima is None or ultima <= atual:
+            return ""
+        teto = L(f", no máximo {N.na_volta(ultima, atual)}", f", {N.na_volta(ultima, atual)} at the latest")
+        if weather_plan.chove_de_novo(ctx):
+            return L(f"segue de pneu de chuva, que vem mais chuva, e para{teto}, ",
+                     f"stay on wets, more rain is coming, and stop{teto}, ")
+        if w.secando:
+            return L(f"para quando sentir a aderência voltando{teto}, põe slick, ",
+                     f"stop when you feel the grip coming back{teto}, fit slicks, ")
+        if w.level != "seco" and not any(x.clima not in weather_plan.CHOVE for x in weather_plan.faltam(ctx)):
+            return L(f"segue de pneu de chuva e para{teto}. Se a pista secar antes, a parada é a do slick: ",
+                     f"stay on wets and stop{teto}. If the track dries sooner, that's the stop for slicks: ")
+        return L(f"segura de pneu de chuva até a pista secar{teto}. Aí para, põe slick se ela já estiver seca, ",
+                 f"hold on with wets until the track dries{teto}. Then stop, fit slicks if it's dry by then, ")
+
+    def junta_com(self, ctx: RaceContext) -> str:
+        if not weather_plan.de_pneu_de_chuva(ctx):
+            return L("a chuva", "the rain")
+        return L("a troca de pneu", "the tyre change")
+
+    def clima_manda(self, ctx: RaceContext) -> bool:
+        chuva = self.chuva_na_parada(ctx)
+        return (chuva in ("chegando", "chovendo") or self.espera_secar(ctx)
+                or chuva == "pode" and bool(self.parada_na_chuva(ctx)))
 
     def _chuva_texto(self, ctx: RaceContext) -> str:
         return {
@@ -753,6 +791,8 @@ class StrategyMonitor(Monitor):
             return ""
         volta, ultima = esperado[0], self._latest_box_lap(ctx)
         if ultima is not None and volta > ultima:
+            return ""
+        if self.clima_manda(ctx):
             return ""
         v = N.extenso(volta, True)
         cap, use = ctx.frame.car.fuel_capacity_l, self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx)
@@ -1468,7 +1508,7 @@ class StrategyMonitor(Monitor):
         if (self.transito_dito or e.pit or ctx.laps_completed < 2 or p.pit_mode is not PitMode.NONE or ctx.joined_late
                 or f.session.phase is not SessionPhase.GREEN or f.flags.full_course_yellow or f.car.pit_requested
                 or self.damage_stop_said or self._uma_a_menos() or not self.needs_stop(ctx)
-                or self.chuva_na_parada(ctx) in ("chegando", "chovendo") or ctx.laps_to_next_pit_entry() is None):
+                or self.clima_manda(ctx) or ctx.laps_to_next_pit_entry() is None):
             return None
         lentos = self.lentos_a_frente(ctx)
         chegam = [x for x in lentos if x[0] / x[1] <= COMBOIO_VOLTAS]
@@ -1520,7 +1560,7 @@ class StrategyMonitor(Monitor):
         if (e.number - self.undercut_lap < UNDERCUT_REPEAT_LAPS or ctx.laps_completed < 3 or left is None
                 or left < UNDERCUT_MIN_LEFT or p.pit_mode is not PitMode.NONE or f.flags.full_course_yellow):
             return None
-        if not self.needs_stop(ctx) or self.chuva_na_parada(ctx) in ("chegando", "chovendo"):
+        if not self.needs_stop(ctx) or self.clima_manda(ctx):
             return None
         use = self.fuel.per_lap(ctx) if self.fuel else None
         if use and self.needs_stop(ctx) == "combustivel" and self.fuel.reaches_line(ctx, use):
@@ -1626,7 +1666,7 @@ class StrategyMonitor(Monitor):
         f, p = ctx.frame, ctx.player
         if (c.race_class != p.race_class or c.index in self.overcut_said or p.pit_mode is not PitMode.NONE
                 or f.flags.full_course_yellow or not self.needs_stop(ctx) or c.lap_distance is None or ctx.over
-                or self.chuva_na_parada(ctx) in ("chegando", "chovendo") or self._fora_da_briga(ctx, c)):
+                or self.clima_manda(ctx) or self._fora_da_briga(ctx, c)):
             return ""
         length, speed = f.session.track_length, max(f.car.speed, 20.0)
         ahead = (c.lap_distance - p.lap_distance) % length / speed
@@ -1665,7 +1705,7 @@ class StrategyMonitor(Monitor):
         f, p = ctx.frame, ctx.player
         if (e.pit or p.pit_mode is not PitMode.NONE or f.flags.full_course_yellow or f.car.pit_requested or ctx.joined_late
                 or f.session.phase is not SessionPhase.GREEN or self.fuel is None or not self.needs_stop(ctx)
-                or self.fuel.esperando_o_sc(ctx) or self.chuva_na_parada(ctx) in ("chegando", "chovendo")):
+                or self.fuel.esperando_o_sc(ctx) or self.clima_manda(ctx)):
             return None
         use, atual = self.fuel.per_lap(ctx), ctx.laps_completed + 1
         plano = self.fuel.planned_box_lap(ctx, use) if use else None
@@ -1698,7 +1738,7 @@ class StrategyMonitor(Monitor):
             return None
         if ultima <= agora:
             return None
-        if self.chuva_na_parada(ctx) in ("chegando", "chovendo"):
+        if self.clima_manda(ctx):
             return None
         self.marcada = None
         loss = self.stop_loss(ctx)[0]
@@ -1718,7 +1758,7 @@ class StrategyMonitor(Monitor):
                 or f.session.phase is not SessionPhase.GREEN or f.car.pit_requested or self.damage_stop_said
                 or self.fuel is not None and self.fuel.esperando_o_sc(ctx)
                 or self.undercut_lap == e.number or self.avisos_parada >= AVISOS_PARADA_MAX or not self.needs_stop(ctx)
-                or self.chuva_na_parada(ctx) in ("chegando", "chovendo")):
+                or self.clima_manda(ctx)):
             return None
         use = self.fuel.per_lap(ctx) if self.fuel else None
         agora, last = self.fuel.next_entry_lap(ctx) if self.fuel else None, self._latest_box_lap(ctx)
@@ -1780,6 +1820,17 @@ class StrategyMonitor(Monitor):
         if left is not None and left <= 1.0:
             return None
         self.damage_stop_said, self.conserta_t = True, ctx.frame.t
+        texto = self.texto_do_conserto(ctx)
+        if self.economia is not None and self.economia.esquece_no_box():
+            texto += L(" Esquece a economia: mapa alto e ritmo forte até o fim.",
+                       " Forget the saving: high map and push to the end.")
+        m = self.msg(ctx, "dano_box", "sc_estrategia", Priority.ALTA, level=1, ttl=40, texto=texto)
+        if m is not None:
+            m.still_valid = lambda: ctx.player is not None and ctx.player.pit_mode is PitMode.NONE
+        return m
+
+    def texto_do_conserto(self, ctx: RaceContext) -> str:
+        dmg = self.damage
         w = self.stop_window(ctx)
         now = self.fuel.next_entry_lap(ctx) if self.fuel else None
         rules = ctx.session_rules
@@ -1788,6 +1839,8 @@ class StrategyMonitor(Monitor):
         change = {"slick": "fit slicks", "chuva": "fit wets"}.get(tipo or "", "change tyres")
         molhada = self.pit_assist is not None and self.pit_assist.segue_de_chuva(ctx)
         if molhada:
+            troca, change = "segue de pneu de chuva", "stay on wets"
+        elif tipo is None and self.espera_secar(ctx):
             troca, change = "segue de pneu de chuva", "stay on wets"
         elif self.pit_assist is not None and self.pit_assist.deixa_os_pneus(ctx):
             troca, change = "segue com esses pneus", "keep these tyres"
@@ -1803,9 +1856,19 @@ class StrategyMonitor(Monitor):
             add = round((self.pit_assist.litros_da_parada(ctx) if self.pit_assist is not None else 0.0) or w[1])
             obrig = (L(", e já é a obrigatória", ", and it counts as the mandatory stop")
                      if self.needs_stop(ctx) == "obrigatoria" else "")
-            texto = L(f"Box nesta volta: conserta, {troca} e coloca {N.litros(add)}. Com isso vamos até o"
-                      f" fim, sem parar de novo{obrig}.", f"Box this lap: repair, {change} and put in {N.litros(add)}."
-                      f" That gets us to the end without stopping again{obrig}.")
+            vem_seca = tipo is None and self.espera_secar(ctx)
+            vem_chuva = tipo != "chuva" and not weather_plan.de_pneu_de_chuva(ctx) and any(
+                x.clima in weather_plan.MOLHA for x in weather_plan.faltam(ctx))
+            if vem_seca or vem_chuva:
+                fim = (L("Com isso o combustível dá até o fim. Se a pista secar e o slick valer, a outra parada é só para o pneu",
+                         "That's fuel to the end. If the track dries and slicks are worth it, the other stop is just for tyres")
+                       if vem_seca else
+                       L("Com isso o combustível dá até o fim. Se a pista molhar, a outra parada é só para o pneu de chuva",
+                         "That's fuel to the end. If the track gets wet, the other stop is just for wets"))
+            else:
+                fim = L("Com isso vamos até o fim, sem parar de novo", "That gets us to the end without stopping again")
+            texto = L(f"Box nesta volta: conserta, {troca} e coloca {N.litros(add)}. {fim}{obrig}.",
+                      f"Box this lap: repair, {change} and put in {N.litros(add)}. {fim}{obrig}.")
         else:
             texto = L(f"Box nesta volta: conserta, {troca} e enche o tanque. ",
                       f"Box this lap: repair, {change} and fill the tank. ") + self._depois_de_encher(ctx, now)
@@ -1822,15 +1885,13 @@ class StrategyMonitor(Monitor):
             texto += L(" A pista está secando. Se ainda sentir ela molhada, fica de pneu de chuva.",
                        " The track is drying. If it still feels wet, stay on wets.")
         elif molhada:
-            texto += L(" A pista ainda deve estar molhada. Se já sentir aderência, o slick passa a valer.",
-                       " The track should still be wet. If you already feel the grip, slicks become an option.")
-        if self.economia is not None and self.economia.esquece_no_box():
-            texto += L(" Esquece a economia: mapa alto e ritmo forte até o fim.",
-                       " Forget the saving: high map and push to the end.")
-        m = self.msg(ctx, "dano_box", "sc_estrategia", Priority.ALTA, level=1, ttl=40, texto=texto)
-        if m is not None:
-            m.still_valid = lambda: ctx.player is not None and ctx.player.pit_mode is PitMode.NONE
-        return m
+            if "outra parada" not in texto and "other stop" not in texto:
+                texto += L(" A pista ainda deve estar molhada. Se já sentir aderência, o slick passa a valer.",
+                           " The track should still be wet. If you already feel the grip, slicks become an option.")
+            if dmg is not None and not dmg.severe_reason(ctx):
+                texto += L(" Se o carro estiver guiável, dá para segurar até secar e fazer tudo numa parada só.",
+                           " If the car is driveable, you can hold on until it dries and do it all in one stop.")
+        return texto
 
     def _depois_de_encher(self, ctx: RaceContext, agora: int) -> str:
         use = self.fuel.per_lap(ctx) or self.fuel.provisional_per_lap(ctx) if self.fuel else None
@@ -1891,6 +1952,17 @@ class StrategyMonitor(Monitor):
         clima = weather_plan.estrategia_do_clima(ctx, bool(ctx.session_rules.mandatory_pit)) if full else ""
         if self._com_clima:
             clima = ""
+        elif full and (passos := weather_plan.plano(ctx)) and passos[0].clima in weather_plan.MOLHA \
+                and not weather_plan.trocas_de_pneu(ctx) and not any(x.clima == "aleatorio" for x in passos):
+            clima = L("Larga de pneu de chuva e fica nele.", "Start on wets and stay on them.")
+            if any(x.clima not in weather_plan.CHOVE for x in passos):
+                clima += L(" A chuva para um pouco no meio, mas volta: não deve dar tempo de a pista secar.",
+                           " The rain stops for a bit in the middle, but it comes back: the track shouldn't have time to dry.")
+        elif full and any(x.clima == "aleatorio" for x in weather_plan.plano(ctx)):
+            clima = L("O clima é aleatório: se a pista mudar, a parada passa a ser a da troca de pneu, e eu refaço a conta na"
+                      " hora.",
+                      "The weather is random: if the track changes, the stop moves to the tyre change, and I'll redo the numbers"
+                      " then.")
         if full is not None and ctx.frame.session.kind is SessionKind.RACE:
             full = self._short or full
         return f"{full} {clima}" if clima else full
@@ -1958,6 +2030,24 @@ class StrategyMonitor(Monitor):
         mandatory = bool(rules.mandatory_pit)
         fuel_stops = math.ceil(max(need - cap, 0.0) / cap) if need > cap else 0
         stops = max(fuel_stops, 1 if mandatory else 0)
+        rate = ctx.refuel_rate(self.pit_assist.pit.refuel(p.car_class)) if self.pit_assist else 2.5
+        tyre_s = self.pit_assist.tyre_change_s(ctx) if self.pit_assist else 15.0
+        free = max(tyre_s - REFUEL_MARGIN_S, 0.0) * rate
+        if trocas := weather_plan.trocas_de_pneu(ctx):
+            junta = stops == 1 and trocas[0][0] == "chuva" and self._ate_onde(
+                ctx, laps, pace, cap, use, reserve, formation, mins)[1] == "chuva"
+            if not junta:
+                if stops > 1:
+                    stops = max(stops, math.ceil((laps - max(math.floor(cap / use - formation - folga(use)), 1))
+                                                 / voltas_por_tanque(cap, use)))
+                so_chuva = use * (laps * consumo_c + formation + reserve)
+                corpo = self._plano_pelo_clima(ctx, trocas, stops, laps, pace, cap, use, need, free, formation, mins, so_chuva)
+                if stops == 1 and need_seco <= cap:
+                    corpo += L(f" Se não for abastecer na parada, larga com {N.extenso(math.ceil(need_seco))}.",
+                               f" If you won't refuel at the stop, start with {N.extenso(math.ceil(need_seco))}.")
+                self._com_clima = True
+                self._short = L("Estratégia: ", "Strategy: ") + corpo[0].lower() + corpo[1:]
+                return f"{head} {corpo}"
         if stops == 0:
             if rules.mandatory_pit is None:
                 aviso = L(" Só que ainda não li na tela se tem parada obrigatória: se tiver, para na metade da prova.",
@@ -1970,9 +2060,6 @@ class StrategyMonitor(Monitor):
             self._short = L(f"Estratégia: sem parar, larga com {larga} litros.", f"Strategy: no stop, start with {larga} litres.")
             return head + L(f" Dá sem parar: larga com {larga} litros.",
                             f" We can do it without stopping: start with {larga} litres.")
-        rate = ctx.refuel_rate(self.pit_assist.pit.refuel(p.car_class)) if self.pit_assist else 2.5
-        tyre_s = self.pit_assist.tyre_change_s(ctx) if self.pit_assist else 15.0
-        free = max(tyre_s - REFUEL_MARGIN_S, 0.0) * rate
         if stops == 1:
             alvo, evento = self._ate_onde(ctx, laps, pace, cap, use, reserve, formation, mins)
             if evento == "sc_aleatorio":
@@ -2094,6 +2181,108 @@ class StrategyMonitor(Monitor):
         return None, ""
 
     @staticmethod
+    def _depois_da_troca(trocas: list) -> str:
+        out = ""
+        for tipo, x in trocas:
+            q = weather_plan.quando(x)
+            out += (L(f" Depois a chuva deve parar{q}, e a pista demora para secar: quando secar, se ainda valer, é outra parada,"
+                      " para o slick.", f" Then the rain should stop{q}, and the track takes a while to dry: when it does, if"
+                      " it's still worth it, that's another stop, for slicks.") if tipo == "slick" else
+                    L(f" Depois a chuva deve voltar{q}: se a pista molhar, é outra parada, para o pneu de chuva.",
+                      f" Then the rain should be back{q}: if the track gets wet, that's another stop, for wets."))
+        return out
+
+    def _plano_pelo_clima(self, ctx: RaceContext, trocas: list, stops: int, laps: int, pace: float, cap: float, use: float,
+                          need: float, free: float, formation: float, mins: int | None, so_chuva: float) -> str:
+        rules = ctx.session_rules
+        tipo, x = trocas[0]
+        quando, tanque = weather_plan.quando(x), N.extenso(math.floor(cap))
+        para_seco = tipo == "slick"
+        vira = (x.em_s or 0.0) / pace if x.em_s is not None else float(x.volta or 0)
+        demora = (weather_plan.SECA_PLANO_S if para_seco else CHUVA_MOLHA_S) / pace
+        alvo = math.ceil(vira + demora)
+        pneu = L("pneu de chuva", "wets") if para_seco else L("slick", "slicks")
+        ja_parou = para_seco and x.em_s == 0.0
+        chega = (L(" A pista larga molhada, mas sem chuva, e demora para secar.",
+                   " The track starts wet but with no rain, and takes a while to dry.") if ja_parou else
+                 L(f" A chuva deve parar{quando}, mas a pista demora para secar.",
+                   f" The rain should stop{quando}, but the track takes a while to dry.") if para_seco else
+                 L(f" A chuva deve chegar{quando}.", f" The rain should come{quando}."))
+        poe = L("põe slick", "fit slicks") if para_seco else L("põe pneu de chuva", "fit wets")
+        virou = L("secar", "dries") if para_seco else L("molhar", "gets wet")
+        cumpre = L(", e já cumpre a obrigatória", ", and that's the mandatory stop done") if rules.mandatory_pit else ""
+        resto = self._depois_da_troca(trocas[1:])
+        nem_seca = para_seco and len(trocas) == 1 and alvo >= laps - SLICK_PAGA_VOLTAS
+        sc = ""
+        if rules.scheduled_sc:
+            sc = L(" Tem safety car programado: se ele sair com a pista já pedindo a troca, para nele.",
+                   " There's a scheduled safety car: if it comes out when the track already calls for the change, stop under it.")
+        if stops == 0:
+            if nem_seca:
+                so = L(" Pode nem dar tempo de secar: aí vai com ele até o fim, sem parar.",
+                       " It may not dry in time: then stay on them to the end, no stop.")
+            elif para_seco:
+                so = L(" Quando secar, para só para pôr slick, se as voltas que faltarem pagarem a parada.",
+                       " When it does, stop just for slicks, if the laps left pay for the stop.")
+            else:
+                so = L(" Quando a pista molhar, para só para pôr pneu de chuva.",
+                       " When the track gets wet, stop just to fit wets.")
+            if rules.mandatory_pit is None:
+                so += L(" Ainda não li na tela se tem parada obrigatória: se tiver, aproveita a troca para cumprir.",
+                        " I haven't read on screen yet whether there's a mandatory stop: if there is, use the change for it.")
+            larga = N.extenso(math.ceil(need))
+            return L(f"Larga de {pneu} com {larga} litros, que dá até o fim.",
+                     f"Start on {pneu} with {larga} litres, enough to the end.") + chega + so + resto + sc
+        if stops == 1:
+            cheio = use * (alvo + formation + 1)
+            start = int(min(math.floor(cap), math.ceil(need), max(math.ceil(need - free), math.ceil(cheio),
+                                                                  minimo_meio(use, laps, formation))))
+            add = max(math.ceil(need - start), 0)
+            last = max(min(math.floor((start - use * (formation + 1)) / use), laps), 1)
+            falta = math.ceil(need - use * (alvo + formation) - cap)
+            abre = L(f"Larga de {pneu} com {N.extenso(start)} litros, dá até a volta {N.extenso(last, True)}.",
+                     f"Start on {pneu} with {N.extenso(start)} litres, enough to lap {N.extenso(last)}.")
+            if add < 1:
+                abre = L(f"Larga de {pneu} com {N.extenso(start)} litros, que dá até o fim.",
+                         f"Start on {pneu} with {N.extenso(start)} litres, enough to the end.")
+            if not para_seco and last < alvo:
+                return abre + L(f" A chuva só deve chegar depois,{quando}: se ela não vier antes, para no limite do combustível e"
+                                f" coloca {uns_litros(add)}, o suficiente para chegar ao fim. Quando a pista molhar, é outra"
+                                " parada, só para o pneu de chuva.", f" The rain should only come later,{quando}: if it isn't"
+                                f" here by then, stop at the fuel limit and put in {uns_litros(add)}, enough for the end. When"
+                                " the track gets wet, that's another stop, just for wets.") + resto + sc
+            if falta > 0 and not para_seco:
+                return abre + chega + L(f" Quando a pista molhar, para, põe pneu de chuva e enche o tanque{cumpre}. Mais adiante"
+                                        f" ainda falta uma parada curta, de {uns_litros(falta)}.", f" When the track gets wet,"
+                                        f" stop, fit wets and fill the tank{cumpre}. Later there's still a short stop to do, for"
+                                        f" {uns_litros(falta)}.") + resto + sc
+            coloca = (L(f" e coloca {uns_litros(add)}, o suficiente para chegar ao fim",
+                        f" and put in {uns_litros(add)}, enough to make the end") if add else
+                      L(", sem precisar abastecer", ", no fuel needed"))
+            corpo = abre + chega + L(f" Uma parada só: quando a pista {virou}, para, {poe}{coloca}{cumpre}.",
+                                     f" One stop only: when the track {virou}, stop, {poe}{coloca}{cumpre}.")
+            if nem_seca:
+                corpo += L(" Pode nem dar tempo de secar: aí segue de pneu de chuva e para só pelo combustível."
+                           if not cumpre else " Pode nem dar tempo de secar: aí segue de pneu de chuva depois da parada.",
+                           " It may not dry in time: then stay on wets after the stop.")
+            sem_parar = math.ceil(so_chuva)
+            if para_seco and len(trocas) == 1 and not rules.mandatory_pit and sem_parar <= cap \
+                    and laps - alvo <= SEM_PARAR_VOLTAS:
+                corpo += L(f" A outra opção é largar com {N.extenso(sem_parar)} litros e ir de pneu de chuva até o fim, sem"
+                           " parar.", f" The other option is to start with {N.extenso(sem_parar)} litres and stay on wets to the"
+                           " end, no stop.")
+            return corpo + resto + sc
+        primeira = max(math.floor(cap / use - formation - folga(use)), 1)
+        junta = (L(" O slick entra na parada em que a pista já estiver seca, sem parada a mais.",
+                   " Slicks go on at the stop where the track is already dry, with no extra stop.") if para_seco else
+                 L(" Se a pista molhar antes de uma parada, antecipa essa parada: põe pneu de chuva e já abastece.",
+                   " If the track gets wet before a stop, bring that stop forward: fit wets and refuel at once."))
+        return (L(f"{N.extenso(stops, True).capitalize()} paradas pelo combustível. Larga de {pneu} com o tanque cheio, {tanque}"
+                  f" litros: dá até a volta {N.extenso(primeira, True)}.", f"{N.extenso(stops).capitalize()} stops for fuel."
+                  f" Start on {pneu} with a full tank, {tanque} litres: enough to lap {N.extenso(primeira)}.")
+                + chega + junta + resto + sc)
+
+    @staticmethod
     def _plano_do_evento(ctx: RaceContext, evento: str, alvo: int | None, laps: int, start: int, add: int, last: int,
                          mandatory: bool, justo: bool = False) -> str:
         larga, volta = N.extenso(start), N.extenso(min(last, laps), True)
@@ -2107,8 +2296,7 @@ class StrategyMonitor(Monitor):
             quando = weather_plan.quando(chuva)
             chega = (L(f"A chuva deve chegar antes,{quando}", f"The rain should come before that,{quando}") if add
                      else L(f"A chuva deve chegar{quando}", f"The rain should come{quando}"))
-            volta_slick = (L(f" Quando secar,{weather_plan.quando(seca)}, volta para o slick.",
-                             f" When it dries,{weather_plan.quando(seca)}, go back to slicks.") if seca else "")
+            volta_slick = StrategyMonitor._depois_da_troca([("slick", seca)]) if seca else ""
             return L(f"Larga de slick com {larga} litros, {ate}. {chega}: aí você para, põe pneu de chuva{mais}{cumpre}."
                      f"{volta_slick}", f"Start on slicks with {larga} litres, {ate}. {chega}: then you stop, fit wets{mais}"
                      f"{cumpre}.{volta_slick}")

@@ -65,7 +65,7 @@ chuva_amarelando:
   - "O pneu de chuva já está amarelando na tela: vai superaquecer e escorregar. O traçado está secando, eu pararia para o slick. As voltas que faltam pagam a parada."
 
 secando:
-  - "Pneu de chuva esquentando: a pista está secando. Cuidado na saída das curvas."
+  - "Pneu de chuva esquentando: a pista está secando. Nas retas, passa na parte molhada para esfriar ele, e nas curvas volta para o traçado seco."
 
 secando_fica:
   - "Pneu de chuva esquentando, a pista está secando. Faltam poucas voltas, não compensa parar: poupa o pneu na saída das curvas."

@@ -8,6 +8,8 @@ from radiochefe.state.race_context import RaceContext
 from radiochefe.telemetry.model import SessionKind
 
 SINCRONIZADO = -1
+SECA_PLANO_S = 900.0
+DE_NOVO_S, DE_NOVO_VOLTAS = 600.0, 6
 SECA_S = 300.0
 CHOVE = {"chuva_fina", "chuva", "temporal", "tempestade", "neblina_chuva", "neblina_pesada_chuva"}
 MOLHA = CHOVE - {"chuva_fina", "neblina_chuva"}
@@ -155,7 +157,47 @@ def so_chuva_fina(ctx: RaceContext) -> bool:
 
 def clima_mudando(ctx: RaceContext) -> bool:
     f = ctx.frame
-    return f is not None and ((f.weather.rain or 0.0) > 0.02 or vem_chuva(ctx) is True)
+    return f is not None and ((f.weather.rain or 0.0) > 0.02 or vem_chuva(ctx) is True or de_pneu_de_chuva(ctx))
+
+
+def de_pneu_de_chuva(ctx: RaceContext) -> bool:
+    from radiochefe.engineer.monitors.weather import pneu_de_chuva
+
+    return ctx.player is not None and pneu_de_chuva(ctx.player.tyre_compound) is True
+
+
+def chove_de_novo(ctx: RaceContext) -> bool:
+    p = ctx.player
+    for x in faltam(ctx):
+        if x.clima in MOLHA:
+            if x.em_s is not None:
+                return x.em_s <= DE_NOVO_S
+            return x.volta is not None and p is not None and x.volta - (p.laps_completed or 0) <= DE_NOVO_VOLTAS
+    return False
+
+
+def larga_molhada(ctx: RaceContext) -> bool:
+    return ctx.session_rules.livetrack == "molhado"
+
+
+def trocas_de_pneu(ctx: RaceContext) -> list[tuple[str, Passo]]:
+    passos = plano(ctx)
+    if not passos or any(x.clima == "aleatorio" for x in passos):
+        return []
+    molhado, out = passos[0].clima in CHOVE, []
+    if not molhado and larga_molhada(ctx):
+        molhado, passos = True, [passos[0], Passo(passos[0].clima, 0.0), *passos[1:]]
+    for k, x in enumerate(passos[1:], 1):
+        if x.clima in MOLHA and not molhado:
+            molhado = True
+            out.append(("chuva", x))
+        elif x.clima not in CHOVE and molhado:
+            volta = next((y for y in passos[k:] if y.clima in MOLHA), None)
+            if volta is not None and volta.em_s is not None and x.em_s is not None and volta.em_s - x.em_s < SECA_PLANO_S:
+                continue
+            molhado = False
+            out.append(("slick", x))
+    return out
 
 
 def texto_da_corrida(ctx: RaceContext) -> str:
@@ -221,14 +263,17 @@ def estrategia_do_clima(ctx: RaceContext, obrigatoria: bool) -> str:
                " Light rain may not even wet the track: then you can stay on slicks.") if fina else ""
     if chove[0]:
         seca = next(x for x, c in zip(passos, chove, strict=True) if not c)
-        return L(f"Pelo clima: larga de pneu de chuva e, quando secar{_quando(seca)}, volta para o slick.",
-                 f"Weather-wise: start on wets and go back to slicks when it dries{_quando(seca)}.") + obrig
+        return L("Pelo clima: larga de pneu de chuva e, quando a pista secar, volta para o slick. A chuva deve parar"
+                 f"{_quando(seca)}, mas a pista demora para secar.", "Weather-wise: start on wets and go back to slicks when the"
+                 f" track dries. The rain should stop{_quando(seca)}, but the track takes a while to dry.") + obrig
     i = chove.index(True)
     if any(not c for c in chove[i:]):
         seca = next(x for x, c in zip(passos[i:], chove[i:], strict=True) if not c)
         return L(f"Pelo clima: larga de slick; se a chuva molhar a pista{_quando(passos[i])}, para e põe pneu de chuva,"
-                 f" e quando secar{_quando(seca)}, volta para o slick.", f"Weather-wise: start on slicks; if the rain wets"
-                 f" the track{_quando(passos[i])}, stop for wets, and go back to slicks when it dries{_quando(seca)}.") \
+                 " e quando a pista secar, volta para o slick. A chuva deve parar"
+                 f"{_quando(seca)}, mas a pista demora para secar.", f"Weather-wise: start on slicks; if the rain wets"
+                 f" the track{_quando(passos[i])}, stop for wets, and go back to slicks when it dries. The rain should stop"
+                 f"{_quando(seca)}, but the track takes a while to dry.") \
             + obrig + talvez
     return L(f"Pelo clima: larga de slick; se a chuva molhar a pista{_quando(passos[i])}, para e põe pneu de chuva.",
              f"Weather-wise: start on slicks; if the rain wets the track{_quando(passos[i])}, stop for wets.") + obrig + talvez

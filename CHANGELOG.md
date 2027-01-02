@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do Rádio Chefe. / What changed in each version of Radio Chef.
 
+## 0.3.71 (2027-01-02)
+
+- Com chuva na previsão, a estratégia é montada pelo clima: uma fala só, com a parada na hora de trocar o pneu, sem volta marcada.
+- Depois da chuva, o rádio espera a pista secar de verdade antes de falar em parar.
+- *With rain in the forecast, the strategy is built around the weather: one single message, with the stop when it's time to change tyres, not on a fixed lap.*
+- *After the rain, the radio waits for the track to really dry before talking about stopping.*
+
 ## 0.3.70 (2027-01-01)
 
 - Desgaste do pneu igual ao da tela do jogo, no rádio, no Ao vivo e nos relatórios. Antes aparecia a metade. As corridas guardadas já foram corrigidas.

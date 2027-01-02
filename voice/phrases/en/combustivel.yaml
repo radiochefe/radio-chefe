@@ -9,8 +9,8 @@ nao_chega_precisa_parar:
   - "{nome_}on this consumption we may need a stop {quando}, for about {abastecer}, with margin.{sc}"
 
 nao_chega_com_chuva:
-  - "{nome_}fuel won't make the end, so we'll combine the stop with the rain: {quando}put in {abastecer}."
-  - "We'll be short on fuel, but it's one stop only, together with the rain: {quando}put in {abastecer}."
+  - "{nome_}fuel won't make the end, so we'll combine the stop with {com}: {quando}put in {abastecer}."
+  - "We'll be short on fuel, but it's one stop only, together with {com}: {quando}put in {abastecer}."
 
 nao_chega_sem_reabastecer:
   - "Fuel doesn't add up and refuelling isn't allowed in this lobby: {litros} short. We need to save {por_volta} a lap."

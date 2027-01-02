@@ -417,7 +417,7 @@ class Responder:
             frase, base["paradas"] = "estrategia_parar_mais_vezes", N.extenso(n, True)
             base["tanque"] = mon.conta_do_tanque(ctx, use)
         elif prefix == "estrategia" and (espera := self.e.strategy.parada_na_chuva(ctx)):
-            return self._say(key, "estrategia_parar_na_chuva", quando=espera,
+            return self._say(key, "estrategia_parar_na_chuva", quando=espera, com=self.e.strategy.junta_com(ctx),
                              abastecer=mon.abastecer_txt(ctx, use, refill, margem=True), **base)
         return self._say(key, frase, no_fim=N.no_fim_da_volta(box_lap, ctx.laps_completed + 1),
                          abastecer=mon.abastecer_txt(ctx, use, refill, margem=prefix == "estrategia", so_esta=varias), **base)
@@ -431,7 +431,11 @@ class Responder:
         fuel, use, is_race = st
         reason = self.e.damage.box_reason(self.e.ctx)
         if reason and not self.e.damage.late_no_stop(self.e.ctx):
-            return self._say("estrategia", "estrategia_dano", motivo=reason)
+            plano = L("Box para reparar.", "Box for repairs.")
+            if is_race and self.e.ctx.player is not None and self.e.ctx.player.pit_mode is PitMode.NONE:
+                vem = weather_plan.texto_do_que_vem(self.e.ctx) if weather_plan.faltam(self.e.ctx) else ""
+                plano = " ".join(x for x in (self.e.strategy.texto_do_conserto(self.e.ctx), vem) if x)
+            return self._say("estrategia", "estrategia_dano", motivo=reason, plano=plano)
         sem_consumo = self.e.ctx.sem_consumo()
         if not is_race and sem_consumo:
             return self._say("estrategia", self._sem_consumo_frase(), clima=weather_plan.estrategia_do_clima(
@@ -1620,8 +1624,10 @@ class Responder:
                 combustivel = L("Combustível: chega se economizar um pouco.", "Fuel: we make it if you save a little.")
             elif plano == "parar":
                 box = self.e.fuel.planned_box_lap(ctx, st[1]) or (ctx.laps_completed + 1)
-                combustivel = L(f"Combustível não chega: box {N.no_fim_da_volta(box, ctx.laps_completed + 1)}.",
-                                f"Fuel won't make it: box {N.no_fim_da_volta(box, ctx.laps_completed + 1)}.")
+                espera = self.e.strategy.parada_na_chuva(ctx)
+                combustivel = (L("Combustível não chega: ", "Fuel won't make it: ") + espera.rstrip(",: ") + "." if espera else
+                               L(f"Combustível não chega: box {N.no_fim_da_volta(box, ctx.laps_completed + 1)}.",
+                                f"Fuel won't make it: box {N.no_fim_da_volta(box, ctx.laps_completed + 1)}."))
             else:
                 combustivel = L("Combustível dá até o fim.", "Fuel makes it to the end.")
         return self._say("visao", "visao_geral", posicao=posicao, andamento=andamento, combustivel=combustivel)

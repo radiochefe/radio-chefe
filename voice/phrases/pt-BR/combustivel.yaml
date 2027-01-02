@@ -9,8 +9,8 @@ nao_chega_precisa_parar:
   - "{nome_}pelo consumo, pode ser preciso uma parada {quando}, colocando uns {abastecer}, com margem.{sc}"
 
 nao_chega_com_chuva:
-  - "{nome_}o combustível não chega ao fim, e a gente junta a parada com a chuva: {quando}coloca {abastecer}."
-  - "Vai faltar combustível, mas a parada é uma só, junto com a chuva: {quando}coloca {abastecer}."
+  - "{nome_}o combustível não chega ao fim, e a gente junta a parada com {com}: {quando}coloca {abastecer}."
+  - "Vai faltar combustível, mas a parada é uma só, junto com {com}: {quando}coloca {abastecer}."
 
 nao_chega_sem_reabastecer:
   - "Combustível não fecha e a sala não permite reabastecer: faltam {litros}. Precisamos economizar {por_volta} por volta."
